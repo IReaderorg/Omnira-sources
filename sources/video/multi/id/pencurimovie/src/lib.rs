@@ -7,7 +7,7 @@ pub mod controls;
 pub mod reference;
 
 use omnira_regional_video::{
-    Guest, routing,
+    Guest, episode, media, routing,
     web::{self, Episode, Hosted, Result, Web},
 };
 use omnira_source_sdk::{
@@ -78,13 +78,13 @@ fn cards(body: &str, more: bool) -> Result<BookPage> {
             continue;
         }
         let title = name.split('(').next().unwrap_or_default().trim();
-        let cover = (3..=6)
-            .filter_map(|i| web::field(&row, i))
-            .find(|v| !v.starts_with("data:"));
-        if let Some(item) = web::item::<Registration>(href, title, cover)
+        if let Some(mut item) = web::item::<Registration>(href, title, None)
             && (web::field(&row, 8).is_none() || item.key.contains("/series/"))
             && seen.insert(item.key.clone())
         {
+            item.cover_url = [4, 5, 6, 3].into_iter().find_map(|i| {
+                web::item::<Registration>(href, title, web::field(&row, i))?.cover_url
+            });
             page.books.push(item);
         }
     }
@@ -92,17 +92,99 @@ fn cards(body: &str, more: bool) -> Result<BookPage> {
     Ok(page)
 }
 
-fn offers(html: &str, path: &str, edition: Edition<'_>) -> Result<Vec<Track>> {
+fn offers(html: &str, path: &str, edition: Edition<'_>, bound: Point) -> Result<Vec<Track>> {
+    let page = format!("{}/{path}", Registration::BASE);
+    let denied = ".locked,.premium,[data-requires-login],[data-requires-auth],[data-private],[data-paid],[data-login-required]";
+    let guarded = format!(
+        ":is({denied}) div.movieplay, div.movieplay:is({denied}), div.movieplay :is({denied}) :is(video,source,track,iframe)"
+    );
+    if !web::rows(html, &guarded, &[("", "class")], 128)?.is_empty() {
+        return Err(Failure::Unavailable);
+    }
     let mut tracks = Vec::new();
     controls::collect(
         html,
-        &format!("{}/{path}", Registration::BASE),
+        &page,
         Registration::NAME,
         edition,
         "div.movieplay",
         &["data-src"],
         &mut tracks,
     )?;
+    // The shared collector owns host selection, expiry and URL checks.
+    // Local hints may narrow an existing choice but never create a new one.
+    let rows = web::rows(
+        html,
+        "div.movieplay video, div.movieplay video source, div.movieplay video track",
+        &[
+            ("", "src"),
+            ("", "data-src"),
+            ("", "data-lazy-src"),
+            ("", "label"),
+            ("", "title"),
+            ("", "lang"),
+            ("", "data-language"),
+            ("", "data-requires-login"),
+            ("", "data-private"),
+            ("", "data-paid"),
+        ],
+        128,
+    )?;
+    let scope = bound.map_or((None, None), |(s, n)| (Some(s), Some(n)));
+    let mut hints = BTreeMap::<String, Vec<_>>::new();
+    for row in &rows {
+        let Some(raw) = (0..3).find_map(|i| web::field(row, i)) else {
+            continue;
+        };
+        let Some(url) = web::direct_url(&page, raw) else {
+            continue;
+        };
+        hints.entry(url).or_default().push(row);
+    }
+    tracks.retain_mut(|track| {
+        let Some(url) = track.url.as_deref() else {
+            return true;
+        };
+        let name = episode::filename(url);
+        let Some(mut selected) = episode::include(scope, name) else {
+            return false;
+        };
+        let mut language = track.language.clone();
+        for row in hints.get(url).into_iter().flatten() {
+            if row[7..].iter().any(Option::is_some) {
+                return false;
+            }
+            for label in row[3..5].iter().flatten() {
+                let Some(next) = episode::include(selected, label) else {
+                    return false;
+                };
+                selected = next;
+            }
+            if track.kind == "video" && track.edition.is_none() {
+                for tag in row[5..7].iter().flatten().filter_map(|s| spoken(s)) {
+                    if language.as_deref().is_some_and(|other| tag != other) {
+                        return false;
+                    }
+                    language = Some(tag.to_owned());
+                }
+            }
+        }
+        if track.kind == "video" {
+            track.language = language;
+            if media::quality(&track.label).is_none()
+                && let Some(n) = media::quality(name)
+            {
+                track.label = format!("{n}p");
+            }
+        }
+        true
+    });
+    if !tracks
+        .iter()
+        .any(|track| track.kind == "video" && track.url.is_some())
+    {
+        tracks.retain(|track| track.kind == "video");
+    }
     if tracks.is_empty() {
         return Err(if routing::ROUTING.supported() {
             Failure::Unavailable
@@ -111,6 +193,16 @@ fn offers(html: &str, path: &str, edition: Edition<'_>) -> Result<Vec<Track>> {
         });
     }
     Ok(tracks)
+}
+
+fn spoken(value: &str) -> Option<&str> {
+    match value.to_ascii_lowercase().as_str() {
+        "indonesia" | "bahasa indonesia" | "indonesian" => Some("id"),
+        "japanese" => Some("ja"),
+        "english" => Some("en"),
+        _ => media::language(value)
+            .filter(|s| s.len() == 2 && s.bytes().all(|c| c.is_ascii_alphabetic())),
+    }
 }
 
 fn coordinates(label: &str, season: u32, episode: u32) -> Result<()> {
@@ -143,7 +235,7 @@ fn show(body: &str) -> Result<Vec<Episode>> {
             .filter(|v| (1..=999_999).contains(v))
             .ok_or(Failure::InvalidResponse)?;
         let nodes = section
-            .select("div.les-content a[href]")
+            .select("div.les-content a[href]:not([hidden],[disabled],[data-premium],[data-locked],[data-paid],[aria-disabled=true],.locked):not(:is([hidden],[data-premium],[data-locked],.locked) *)")
             .map_err(|_| Failure::InvalidResponse)?;
         if nodes.len() > remaining {
             return Err(Failure::InvalidResponse);
@@ -151,7 +243,8 @@ fn show(body: &str) -> Result<Vec<Episode>> {
         remaining -= nodes.len();
         for node in nodes {
             let label = node.text();
-            let Some(n) = web::ordinal(&label, &["Episode"]).filter(|v| (1..=999_999).contains(v))
+            let Some(n) =
+                web::ordinal(&label, &["Episode", "Ep"]).filter(|v| (1..=999_999).contains(v))
             else {
                 continue;
             };
@@ -285,7 +378,7 @@ impl Web for Registration {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
-        let meta = web::info::<Self>(
+        let mut meta = web::info::<Self>(
             path,
             body,
             &[
@@ -300,6 +393,25 @@ impl Web for Registration {
         if excluded(&meta.title) || meta.genres.iter().any(|v| excluded(v)) {
             return Err(Failure::Permission);
         }
+        if meta.cover_url.is_none() {
+            let rows = web::rows(
+                body,
+                "div.mvic-desc img",
+                &[
+                    ("", "data-original"),
+                    ("", "data-src"),
+                    ("", "data-lazy-src"),
+                    ("", "src"),
+                ],
+                1,
+            )?;
+            if let Some(row) = rows.first() {
+                meta.cover_url = row
+                    .iter()
+                    .flatten()
+                    .find_map(|src| web::item::<Self>(path, &meta.title, Some(src))?.cover_url);
+            }
+        }
         Ok(meta)
     }
 
@@ -311,7 +423,7 @@ impl Web for Registration {
         if !web::rows(body, "div.tvseason", &[("", "class")], 1)?.is_empty() {
             return Err(Failure::Stale);
         }
-        offers(body, path, Edition::movie())?;
+        offers(body, path, Edition::movie(), None)?;
         web::film::<Self>(&format!("film/{path}"), &meta.title)
     }
 
@@ -346,15 +458,27 @@ impl Web for Registration {
                 return Err(Failure::Stale);
             }
         }
-        routing::selected(req, edition, Self::NAME, offers(&body, path, edition)?)
+        routing::selected(
+            req,
+            edition,
+            Self::NAME,
+            offers(&body, path, edition, bound)?,
+        )
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spoken_languages_are_explicit() {
+        assert_eq!(spoken("Bahasa Indonesia"), Some("id"));
+        assert!(spoken("Sub Indo").is_none());
+        assert!(spoken("720p").is_none());
+    }
 
     #[test]
     fn only_canonical_public_targets_carry_a_coordinate() {
