@@ -1,5 +1,6 @@
 use crate::{SITE, reader::*};
 use serde_json::json;
+use std::collections::BTreeMap;
 
 const WORK: &str = "read/m/";
 
@@ -41,6 +42,40 @@ pub fn validate(path: &str) -> ResultOf<()> {
     id(path).map(|_| ())
 }
 
+// Browser links can put the current chapter before the work. Only the
+// numeric work id is allowed to select an API request.
+fn linked_work(query: &str) -> ResultOf<u32> {
+    let mut work = None;
+    for pair in query.split('#').next().ok_or(DENIED)?.split('&') {
+        if let Some(raw) = pair.strip_prefix("m=") {
+            if work.is_some() {
+                return Err(DENIED.into());
+            }
+            work = Some(id(&format!("read?m={raw}"))?);
+        }
+    }
+    work.ok_or_else(|| DENIED.into())
+}
+
+// The JSON API publishes both root-relative and document-relative paths.
+// Dot prefixes are relative to the site root, never the API request path.
+fn asset(raw: &str) -> ResultOf<String> {
+    let raw = raw.trim();
+    if raw.starts_with("./") || raw.starts_with("../") {
+        let url = omnira_source_sdk::host::utilities::join(&format!("{SITE}/"), raw)?;
+        if origin(&url)? != SITE {
+            return Err(DENIED.into());
+        }
+        return Ok(url);
+    }
+    image(SITE, raw)
+}
+
+fn thumbnail(row: &Value) -> Option<String> {
+    let url = asset(row["thumbnail"].as_str()?).ok()?;
+    cover(Some(&url))
+}
+
 fn genres(filters: &[FilterValue]) -> ResultOf<Vec<Value>> {
     let selected = filter_text(filters, "genres");
     if selected.is_empty() {
@@ -67,9 +102,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             has_next_page: false,
         });
     }
-    if let Some(raw) = q.strip_prefix(&format!("{SITE}/read?m=")) {
-        let path = format!("read?m={}", raw.split('&').next().ok_or(DENIED)?);
-        return Ok(one_book(details(&format!("{WORK}{}", id(&path)?))?));
+    if let Some(query) = q.strip_prefix(&format!("{SITE}/read?")) {
+        return Ok(one_book(details(&format!(
+            "{WORK}{}",
+            linked_work(query)?
+        ))?));
     }
     let data = match mode {
         "popular" => post_json("api/popularmangalist", json!({}))?,
@@ -97,7 +134,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
                 key,
                 title: name.to_owned(),
                 author: None,
-                cover_url: cover(row["thumbnail"].as_str()),
+                cover_url: thumbnail(row),
             });
         }
     }
@@ -154,9 +191,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         title: required(&data["name"])?.into(),
         author: value("author"),
         description: (!text.is_empty()).then(|| text.join("\n\n")),
-        cover_url: cover(data["thumbnail"].as_str()),
+        cover_url: thumbnail(&data),
         genres,
-        status: value("translateState"),
+        status: value("translateState").map(|state| match state.to_lowercase().as_str() {
+            "překládá se" => "Ongoing".into(),
+            "dokončeno" => "Completed".into(),
+            "hiatus" | "pozastaveno" => "On hiatus".into(),
+            "zrušeno" => "Cancelled".into(),
+            _ => state,
+        }),
     })
 }
 
@@ -164,17 +207,27 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
         let data = xhr_json(&format!("{SITE}/api/chapterdata?mangaId={}", id(path)?))?;
+        let mut seen = BTreeMap::new();
         for group in array(&data)? {
             for row in array(&group["chapters"])? {
-                let key = row["id"].as_u64().ok_or(BAD)?.to_string();
+                let key = row["id"].as_u64().ok_or(BAD)?;
                 let raw = required(&row["nameFixed"])?;
+                if let Some(previous) = seen.insert(key, raw) {
+                    if previous != raw {
+                        return Err(BAD.into());
+                    }
+                    continue;
+                }
+                if seen.len() > 4096 {
+                    return Err(LIMIT.into());
+                }
                 let number = raw.parse::<f32>().ok();
                 let name = if number.is_some() {
                     format!("{raw}. kapitola")
                 } else {
                     raw.into()
                 };
-                chapters.push(chapter(path, &key, &name, number)?);
+                chapters.push(chapter(path, &key.to_string(), &name, number)?);
             }
         }
         chapters.reverse();
@@ -193,7 +246,10 @@ pub fn images(path: &str, part: &str) -> ResultOf<Images> {
     ))?;
     let mut urls = vec![];
     for page in array(&data["pages"])? {
-        urls.push(image(SITE, required(&page["image"])?)?);
+        urls.push(asset(required(&page["image"])?)?);
+    }
+    if urls.is_empty() {
+        return Err(BAD.into());
     }
     Ok(Images::Direct(urls))
 }

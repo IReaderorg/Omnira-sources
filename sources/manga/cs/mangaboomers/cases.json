@@ -418,6 +418,225 @@
           }
         ]
       }
+    },
+    {
+      "name": "public-link-with-ordered-chapter-params",
+      "request": {
+        "op": "search",
+        "query": "https://manga-boomers.cz/read?c=8&m=3#reader",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/mangaInfo",
+          "contentType": "application/json",
+          "body": "{\"id\": 3, \"name\": \"Mrak\"}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "read/m/3",
+              "title": "Mrak"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-duplicate-work-query",
+      "request": {
+        "op": "search",
+        "query": "https://manga-boomers.cz/read?m=3&m=7",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-resolves-relative-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/popularmangalist",
+          "contentType": "application/json",
+          "body": "[{\"id\":3,\"name\":\"Mrak\",\"thumbnail\":\"./art/cloud.webp\"}]",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "read/m/3",
+              "title": "Mrak",
+              "cover_url": "https://manga-boomers.cz/art/cloud.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-bind-local-cover-and-credit",
+      "request": {
+        "op": "book_details",
+        "book_key": "read/m/3"
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/mangaInfo",
+          "contentType": "application/json",
+          "body": "{\"id\":3,\"name\":\"Mrak\",\"thumbnail\":\"./art/cloud.webp\",\"author\":\" Ms. Stone \",\"description\":\"<p>One</p><p>Two</p>\",\"translateState\":\" Dokončeno \"}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "read/m/3",
+          "title": "Mrak",
+          "cover_url": "https://manga-boomers.cz/art/cloud.webp",
+          "author": "Ms. Stone",
+          "description": "One\n\nTwo",
+          "status": "Completed"
+        }
+      }
+    },
+    {
+      "name": "details-foreign-art-stays-hidden",
+      "request": {
+        "op": "book_details",
+        "book_key": "read/m/3"
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/mangaInfo",
+          "contentType": "application/json",
+          "body": "{\"id\":3,\"name\":\"Mrak\",\"thumbnail\":\"https://example.invalid/cover.png\"}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "read/m/3",
+          "title": "Mrak",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "overlapping-index-pages-keep-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "read/m/3"
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/chapterdata?mangaId=3",
+          "contentType": "application/json",
+          "body": "[{\"chapters\":[{\"id\":10,\"nameFixed\":\"2\"},{\"id\":8,\"nameFixed\":\"1.5\"}]},{\"chapters\":[{\"id\":8,\"nameFixed\":\"1.5\"},{\"id\":7,\"nameFixed\":\"Úvod\"}]}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "read/m/3/episode/7",
+              "title": "Úvod"
+            },
+            {
+              "key": "read/m/3/episode/8",
+              "title": "1.5. kapitola"
+            },
+            {
+              "key": "read/m/3/episode/10",
+              "title": "2. kapitola"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "conflicting-chapter-identity",
+      "request": {
+        "op": "chapters",
+        "book_key": "read/m/3"
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/chapterdata?mangaId=3",
+          "contentType": "application/json",
+          "body": "[{\"chapters\":[{\"id\":8,\"nameFixed\":\"1.5\"},{\"id\":8,\"nameFixed\":\"2\"}]}]"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "chapter-relative-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "read/m/3/episode/8"
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/chapterdata?mangaId=3",
+          "contentType": "application/json",
+          "body": "[{\"chapters\": [{\"id\": 8, \"nameFixed\": \"1.5\"}]}]"
+        },
+        {
+          "url": "https://manga-boomers.cz/api/pagedata?mangaId=3&chapterId=8",
+          "contentType": "application/json",
+          "body": "{\"pages\":[{\"image\":\"./z\"},{\"image\":\"./a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga-boomers.cz/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manga-boomers.cz/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "read/m/3/episode/8"
+      },
+      "responses": [
+        {
+          "url": "https://manga-boomers.cz/api/chapterdata?mangaId=3",
+          "contentType": "application/json",
+          "body": "[{\"chapters\": [{\"id\": 8, \"nameFixed\": \"1.5\"}]}]"
+        },
+        {
+          "url": "https://manga-boomers.cz/api/pagedata?mangaId=3&chapterId=8",
+          "contentType": "application/json",
+          "body": "{\"pages\":[]}"
+        }
+      ],
+      "expectError": "source.invalid_response"
     }
   ]
 }
