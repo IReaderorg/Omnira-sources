@@ -3,6 +3,86 @@
   "source": "org.omnira.de.spiegeltv",
   "cases": [
     {
+      "name": "clear-drm-false-selects-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\"},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}],\"drm\":false}]}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","adaptive":true},{"kind":"video","format":"mp4","language":"de","height":720},{"kind":"subtitle","format":"vtt","language":"de"}]}]}]}}
+    },
+    {
+      "name": "paid-jw-item-suppresses-all-choices",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\"},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}],\"requiresSubscription\":true}]}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "denied-file-blocks-duplicate-with-different-query",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/locked.mp4?other\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}]}]}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "expired-playlist-blocks-all-files",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\"},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}]}],\"expires\":4070908800}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.expired"
+    },
+    {
+      "name": "future-item-hidden",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\"},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}],\"availableFrom\":\"2099-01-03T00:00:00Z\"}]}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "earliest-expiry-applied-to-each-caption-and-file",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\",\"expires\":4070995200},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}],\"expiresAt\":\"2099-01-03T00:00:00Z\"}],\"expires\":4071168000}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","adaptive":true,"expires_at":4070995200},{"kind":"video","format":"mp4","language":"de","height":720,"expires_at":4071081600},{"kind":"subtitle","format":"vtt","language":"de","expires_at":4071081600}]}]}]}}
+    },
+    {
+      "name": "expired-manifest-and-caption-keep-public-file",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\",\"expires\":4070908800},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\",\"expiresAt\":\"2098-12-30T00:00:00Z\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}]}]}","expectRequest":{"credential":"none","cookie":false},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","language":"de","height":720}]}]}]}}
+    },
+    {
+      "name": "nested-video-on-free-article",
+      "request": {"op":"resolve","version":1,"work_key":"video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\",\"video\":{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\"}}</script></head></html>"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"video/report-a-story.html","kind":"movie","title":"SPIEGEL TV","parts":[{"key":"item-AbCd1234","kind":"movie","title":"Field Test","segments":[{"key":"video","kind":"video","tracks":[{"key":"spiegeltv","kind":"video","label":"SPIEGEL TV","server":"SPIEGEL TV","deferred_key":"links.v1.builtin.spiegeltv.m.AbCd1234","seekable":true}]}]}],"metadata":{"omnira.playback.provider.spiegeltv":{"version":1,"values":{"origin":"https://cdn.jwplayer.com"}}}}}
+    },
+    {
+      "name": "nested-video-from-unrelated-article",
+      "request": {"op":"resolve","version":1,"work_key":"video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\",\"video\":{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\",\"mainEntityOfPage\":\"https://www.spiegel.de/video/wrong.html\"}}</script></head></html>"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "different-canonical-article-url",
+      "request": {"op":"resolve","version":1,"work_key":"video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\",\"url\":\"https://www.spiegel.de/video/wrong.html\",\"video\":{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\"}}</script></head></html>"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "premium-video-on-free-article",
+      "request": {"op":"resolve","version":1,"work_key":"video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\",\"video\":{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\",\"premium\":true}}</script></head></html>"}],
+      "expectError": "source.permission"
+    },
+    {
       "name": "extensionless-articles-bound-to-result-id",
       "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
       "responses": [{"url":"https://www.spiegel.de/services/sitesearch/search?q=SPIEGEL%20TV&segments=spon&page_size=20&page=1","contentType":"application/json","body":"{\"num_results\":6,\"results\":[{\"url\":\"https://www.spiegel.de/panorama/muster-a-12345678-90ab-4cde-8123-456789abcdef\",\"id\":\"12345678-90ab-4cde-8123-456789abcdef\",\"access_level\":\"free\",\"style\":\"video\",\"is_live\":false,\"heading\":\"Field Test\",\"header_image\":\"/images/poster.jpg\"},{\"url\":\"https://www.spiegel.de/panorama/other-a-12345678-90ab-4cde-8123-456789abcdef\",\"id\":\"12345678-90ab-4cde-8123-456789abcdee\",\"access_level\":\"free\",\"style\":\"video\",\"is_live\":false,\"heading\":\"Field Test\",\"header_image\":\"/images/poster.jpg\"},{\"url\":\"https://www.spiegel.de/panorama/muster-a-bad-90ab-4cde-8123-456789abcdef\",\"id\":\"12345678-90ab-4cde-8123-456789abcdef\",\"access_level\":\"free\",\"style\":\"video\",\"is_live\":false,\"heading\":\"Field Test\",\"header_image\":\"/images/poster.jpg\"},{\"url\":\"/services/sitesearch/search\",\"id\":\"12345678-90ab-4cde-8123-456789abcdef\",\"access_level\":\"free\",\"style\":\"video\",\"is_live\":false,\"heading\":\"Field Test\",\"header_image\":\"/images/poster.jpg\"},{\"url\":\"https://www.spiegel.de/panorama/subscriber-a-12345678-90ab-4cde-8123-456789abcdef\",\"id\":\"12345678-90ab-4cde-8123-456789abcdef\",\"access_level\":\"premium\",\"style\":\"video\",\"is_live\":false,\"heading\":\"Field Test\",\"header_image\":\"/images/poster.jpg\"},{\"url\":\"https://www.spiegel.de/../muster-a-12345678-90ab-4cde-8123-456789abcdef\",\"id\":\"12345678-90ab-4cde-8123-456789abcdef\",\"access_level\":\"free\",\"style\":\"video\",\"is_live\":false,\"heading\":\"Field Test\",\"header_image\":\"/images/poster.jpg\"}]}","expectRequest":{"credential":"none","cookie":false}}],

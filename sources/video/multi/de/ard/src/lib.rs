@@ -2,7 +2,7 @@
 //! ARD Mediathek — anonymous on-demand pages. No live feed, sign-in,
 // age-gate workaround or synthetic client headers.
 use europe_video::{
-    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, get_projected, https,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get_projected, https,
     identifier, language, media_format, text, video,
 };
 use omnira_source_sdk::{
@@ -85,18 +85,35 @@ impl Teaser {
         let title = self
             .title
             .as_deref()
-            .or(self.short_title.as_deref())
-            .and_then(|s| text(s, 256))?;
+            .and_then(|s| text(s, 256))
+            .or_else(|| self.short_title.as_deref().and_then(|s| text(s, 256)))?;
         Some((id, title))
     }
 }
 
 fn picture(image: &Image) -> Option<String> {
-    let url = image.src.as_deref()?.replace("{width}", "480");
-    ((url.starts_with(COVER) || url.starts_with(PICTURES))
-        && !url.contains('?')
-        && https(&url).is_some())
-    .then_some(url)
+    let raw = image.src.as_deref()?;
+    if !(raw.starts_with(COVER) || raw.starts_with(PICTURES)) {
+        return None;
+    }
+    // Only the recognized public resize template has a canonical image
+    // resource. Catalog covers must be queryless. Unknown parameters,
+    // including signed URLs, always invalidate the whole candidate.
+    if let Some((path, query)) = raw.split_once('?') {
+        let id = path.strip_prefix("https://api.ardmediathek.de/image-service/images/")?;
+        let revision = query.strip_prefix("w={width}&ch=")?;
+        if id.is_empty()
+            || id.contains(['/', '{', '}'])
+            || revision.len() != 16
+            || !revision.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return None;
+        }
+        return https(path).map(str::to_owned);
+    }
+    let url = raw.replace("{width}", "480");
+    https(&url)?;
+    Some(url)
 }
 
 const PAGE_SIZE: usize = 128;
@@ -132,6 +149,35 @@ const GROUP_FIELDS: &[&str] = &[
     "widgets.teasers.shortTitle",
     "widgets.teasers.availableFrom",
     "widgets.teasers.availableTo",
+];
+// Search and the final player lookup have different payloads. Never
+// materialize an unrelated recommendation rail as part of a selected item.
+const SEARCH_FIELDS: &[&str] = &[
+    "teasers.id",
+    "teasers.links.target.id",
+    "teasers.links.target.type",
+    "teasers.coreAssetType",
+    "teasers.title",
+    "teasers.shortTitle",
+    "teasers.images.*.src",
+];
+const PLAYER_FIELDS: &[&str] = &[
+    "id",
+    "title",
+    "coreAssetType",
+    "widgets.id",
+    "widgets.type",
+    "widgets.title",
+    "widgets.embeddable",
+    "widgets.geoblocked",
+    "widgets.isGeoBlocked",
+    "widgets.blockedByFsk",
+    "widgets.blockedByLoginOnly",
+    "widgets.availableFrom",
+    "widgets.availableTo",
+    "widgets.drm",
+    "widgets.requiresSubscription",
+    "widgets.mediaCollection",
 ];
 const ASSET_FIELDS: &[&str] = &[
     "id",
@@ -249,6 +295,9 @@ struct Widget {
     blocked_by_fsk: Option<bool>,
     blocked_by_login_only: Option<bool>,
     geoblocked: Option<bool>,
+    is_geo_blocked: Option<bool>,
+    drm: Option<bool>,
+    requires_subscription: Option<bool>,
     embeddable: Option<bool>,
     media_collection: Option<Value>,
     publication_service: Option<Publisher>,
@@ -288,7 +337,7 @@ fn rails<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<BookPage, D::Er
     #[derive(Deserialize)]
     struct Rail {
         #[serde(default)]
-        teasers: Vec<Teaser>,
+        teasers: Option<Vec<Teaser>>,
     }
     struct Rails;
     impl<'de> Visitor<'de> for Rails {
@@ -307,7 +356,9 @@ fn rails<'de, D: Deserializer<'de>>(d: D) -> std::result::Result<BookPage, D::Er
                 let Some(rail) = seq.next_element::<Rail>()? else {
                     return Ok(listing.page());
                 };
-                listing.extend(&rail.teasers);
+                if let Some(teasers) = rail.teasers {
+                    listing.extend(&teasers);
+                }
             }
             while seq.next_element::<IgnoredAny>()?.is_some() {}
             Ok(listing.page())
@@ -416,7 +467,12 @@ fn load(path: &str, details: bool) -> Result<Document> {
         }
         return Ok(data);
     }
-    let (body, clock) = europe_video::get_timed(&format!("{API}/{path}?embedded=true&mcV6=true"))?;
+    let url = format!("{API}/{path}?embedded=true&mcV6=true");
+    let (body, clock) = if details {
+        europe_video::get_timed(&url)?
+    } else {
+        europe_video::get_timed_projected(&url, PLAYER_FIELDS)?
+    };
     let mut data = document(bucket, id, &body)?;
     data.deadline = available_until(player(&data)?, clock)?;
     Ok(data)
@@ -445,6 +501,13 @@ fn available_until(
 
 impl Widget {
     fn limit_teasers(&mut self, clock: europe_video::publication::ResponseTime) -> Result<()> {
+        if self
+            .teasers
+            .iter()
+            .all(|t| t.available_from.is_none() && t.available_to.is_none())
+        {
+            return Ok(());
+        }
         let dates: Vec<_> = self
             .teasers
             .iter()
@@ -506,15 +569,16 @@ fn windows(groups: &[Widget]) -> Result<Vec<usize>> {
     if pages > ASSET_REQUESTS {
         // Use the first embedded window of each season, reserving scarce
         // requests for seasons with no embedded entries at all.
-        if groups.iter().filter(|w| w.teasers.is_empty()).count() > ASSET_REQUESTS {
-            return Err(Fail::Unavailable);
-        }
+        let mut available = ASSET_REQUESTS;
         for (w, limit) in groups.iter().zip(&mut limits) {
-            *limit = (*limit).min(if w.teasers.is_empty() {
-                ASSET_PAGE
+            if !w.teasers.is_empty() {
+                *limit = (*limit).min(w.teasers.len());
+            } else if available > 0 {
+                *limit = (*limit).min(ASSET_PAGE);
+                available -= 1;
             } else {
-                w.teasers.len()
-            });
+                *limit = 0;
+            }
         }
     }
     Ok(limits)
@@ -527,7 +591,7 @@ fn season_rows(
     fetch: &mut impl FnMut(&str) -> Result<Widget>,
 ) -> Result<Vec<Teaser>> {
     let count = widget.total();
-    if limit <= widget.teasers.len() {
+    if limit <= widget.teasers.len() || *remaining == 0 {
         widget.teasers.truncate(limit);
         return Ok(widget.teasers);
     }
@@ -539,7 +603,13 @@ fn season_rows(
     let mut n = 0;
     let mut rows: Vec<Teaser> = Vec::new();
     while rows.len() < limit {
-        *remaining = remaining.checked_sub(1).ok_or(Fail::Unavailable)?;
+        // The asset service may impose a smaller page size. Keep already
+        // verified targets when we reach the request cap. A changed or
+        // malformed page still fails the whole navigation as stale.
+        if *remaining == 0 {
+            break;
+        }
+        *remaining -= 1;
         let url = format!(
             "{API}/page-gateway/widgets/ard/asset/{key}?pageNumber={n}&pageSize={ASSET_PAGE}&embedded=true"
         );
@@ -672,10 +742,16 @@ fn player(data: &Document) -> Result<&Widget> {
             }
         }
     }
-    if widget.geoblocked == Some(true) {
+    if widget.geoblocked == Some(true) || widget.is_geo_blocked == Some(true) {
         return Err(Fail::Region);
     }
-    if widget.blocked_by_fsk == Some(true) || widget.embeddable == Some(false) {
+    if widget.requires_subscription == Some(true) {
+        return Err(Fail::Subscription);
+    }
+    if widget.drm == Some(true)
+        || widget.blocked_by_fsk == Some(true)
+        || widget.embeddable == Some(false)
+    {
         return Err(Fail::Permission);
     }
     if widget.blocked_by_login_only == Some(true) {
@@ -715,6 +791,9 @@ fn protected(value: &Value) -> bool {
         "requiresLogin",
         "isTrailer",
         "isPreview",
+        "requiresSubscription",
+        "premium",
+        "isDrm",
     ]
     .iter()
     .any(|key| !matches!(value[*key], Value::Null | Value::Bool(false)))
@@ -905,7 +984,7 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
 }
 
 impl Service for Ard {
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const ID: &'static str = "org.omnira.de.ard";
     const NAME: &'static str = "ARD Mediathek";
     const LANGUAGE: &'static str = "de";
@@ -947,7 +1026,10 @@ impl Service for Ard {
         let body = if section == "home" {
             get_projected(&format!("{API}/{BASE}home"), Self::HOME_FIELDS)?
         } else {
-            get(&format!("{API}/{BASE}editorial/{section}"))?
+            get_projected(
+                &format!("{API}/{BASE}editorial/{section}"),
+                Self::HOME_FIELDS,
+            )?
         };
         front(&body)
     }
@@ -961,7 +1043,7 @@ impl Service for Ard {
             let url = format!(
                 "{API}/search-system/search/{bucket}/ard?query={encoded}&pageSize=30&platform=MEDIA_THEK&sortingCriteria=SCORE_DESC"
             );
-            let data: Widget = decode(&get(&url)?)?;
+            let data: Widget = decode(&get_projected(&url, SEARCH_FIELDS)?)?;
             listing.extend(&data.teasers);
         }
         Ok(listing.search_page(encoded))
@@ -1062,8 +1144,41 @@ mod tests {
     use omnira_source_sdk::{ExtendedSource, content::Request};
 
     #[test]
+    fn image_service_only_accepts_the_public_width_template() {
+        let make = |raw: &str| {
+            picture(&Image {
+                src: Some(raw.into()),
+            })
+        };
+        let suffix = "?w={width}&ch=0123456789abcdef";
+        let good = format!("{COVER}image-service/images/cover{suffix}");
+        assert_eq!(
+            make(&good),
+            Some(format!("{COVER}image-service/images/cover"))
+        );
+        for invalid in [
+            format!("{good}&w=100"),
+            format!("{good}&token=unknown"),
+            good.replace("abcdef", "xyz123"),
+            good.replace(COVER, PICTURES),
+            good.replace("images/", "images/../"),
+            good.replace("images/", "not-images/"),
+            good.replace("w={width}", "w=large"),
+        ] {
+            assert!(make(&invalid).is_none())
+        }
+    }
+
+    #[test]
     fn projections_fit_the_v1_host_without_losing_episode_bounds() {
-        for paths in [Ard::HOME_FIELDS, DETAIL_FIELDS, GROUP_FIELDS, ASSET_FIELDS] {
+        for paths in [
+            Ard::HOME_FIELDS,
+            DETAIL_FIELDS,
+            GROUP_FIELDS,
+            ASSET_FIELDS,
+            SEARCH_FIELDS,
+            PLAYER_FIELDS,
+        ] {
             assert!((1..=16).contains(&paths.len()));
         }
         assert!(GROUP_FIELDS.contains(&"widgets.teasers.availableFrom"));

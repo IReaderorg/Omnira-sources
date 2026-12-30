@@ -2,8 +2,10 @@
 //! SPIEGEL TV. Only a freely accessible article with one public JW media
 //! reference can advertise a video. No iframe traversal or token handling.
 use europe_video::{
-    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, get_projected, https,
-    identifier, language, media_format, text, video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, get_projected, get_timed,
+    https, identifier, language, media_format,
+    publication::{self, ResponseTime},
+    text, video,
 };
 use omnira_source_sdk::{
     host::html::Node,
@@ -14,7 +16,7 @@ use omnira_source_sdk::{
     },
 };
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 const WEB: &str = "https://www.spiegel.de";
 const PLAYER: &str = "https://cdn.jwplayer.com";
@@ -167,11 +169,37 @@ fn article(scripts: impl IntoIterator<Item = String>, path: &str) -> Result<(Boo
         }
     }
     let (news_group, meta) = article.ok_or(Fail::Unavailable)?;
-    if meta["isAccessibleForFree"] != true {
+    if meta["isAccessibleForFree"] != true || restricted(&meta) {
         return Err(Fail::Subscription);
     }
     let key = format!("{WEB}/{path}");
     let news_bound = matches_page(&meta, &key)?;
+    if !meta["url"].is_null()
+        && meta["url"]
+            .as_str()
+            .and_then(|u| u.split(['?', '#']).next())
+            != Some(&key)
+    {
+        return Err(Fail::Stale);
+    }
+    // A single VideoObject can be inline on the NewsArticle. Reject
+    // conflicting or ambiguous declarations instead of picking a player.
+    if !meta["video"].is_null() {
+        let nested = match &meta["video"] {
+            Value::Array(v) if v.len() == 1 => &v[0],
+            v if v.is_object() => v,
+            _ => return Err(Fail::Stale),
+        };
+        if nested["@type"] == "VideoObject" {
+            if !news_bound && meta["url"].is_null() {
+                return Err(Fail::Stale);
+            }
+            if player.is_some() {
+                return Err(Fail::Stale);
+            }
+            player = Some((news_group, nested.clone()));
+        }
+    }
     let (video_group, video) = player.ok_or(Fail::Unavailable)?;
     let video_bound = matches_page(&video, &key)?;
     // Never borrow an unrelated player's access decision from another script.
@@ -243,7 +271,6 @@ fn load(path: &str) -> Result<(BookDetails, String)> {
 
 fn restricted(item: &Value) -> bool {
     [
-        "drm",
         "keySystems",
         "licenseUrl",
         "headers",
@@ -255,6 +282,12 @@ fn restricted(item: &Value) -> bool {
     .any(|field| !item[*field].is_null())
         || [
             "isLive",
+            "drm",
+            "requiresSubscription",
+            "requiresLogin",
+            "premium",
+            "private",
+            "blocked",
             "requiresAuth",
             "encrypted",
             "isTrailer",
@@ -264,7 +297,35 @@ fn restricted(item: &Value) -> bool {
         .any(|field| !matches!(item[*field], Value::Null | Value::Bool(false)))
 }
 
-fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
+// Only explicit publisher fields count. Never parse a media URL for
+// a signature or a timestamp. UTC text and Unix seconds are both used.
+fn deadline(row: &Value, clock: ResponseTime) -> Result<Option<u64>> {
+    let start = match &row["availableFrom"] {
+        Value::Null => None,
+        Value::String(s) => Some(s.as_str()),
+        _ => return Err(Fail::InvalidResponse),
+    };
+    clock.window(start, None)?;
+    let mut earliest: Option<u64> = None;
+    for field in ["expires", "expiresAt", "availabilityEnds"] {
+        let end = match &row[field] {
+            Value::Null => continue,
+            Value::String(s) => clock.window(None, Some(s))?,
+            Value::Number(n) => {
+                clock.bounds(None, Some(n.as_u64().ok_or(Fail::InvalidResponse)?))?
+            }
+            _ => return Err(Fail::InvalidResponse),
+        };
+        earliest = earliest.into_iter().chain(end).min();
+    }
+    Ok(earliest)
+}
+
+fn file_key(row: &Value) -> Option<&str> {
+    row["file"].as_str().and_then(https)?.split('?').next()
+}
+
+fn playlist_at(id: &str, raw: &str, clock: ResponseTime, links: &mut Links) -> Result<()> {
     let data: Value = decode(raw)?;
     let rows = data["playlist"].as_array().ok_or(Fail::Unavailable)?;
     if rows.len() > 32 {
@@ -279,12 +340,46 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
     if restricted(&data) || unrelated(&data) || restricted(item) {
         return Err(Fail::Permission);
     }
-    let mut files = BroadcastFiles::default();
+    let end = deadline(&data, clock)?
+        .into_iter()
+        .chain(deadline(item, clock)?)
+        .min();
+    let mut files = BroadcastFiles::until(end);
+    let mut denied = BTreeSet::new();
+    let mut deadlines = BTreeMap::<&str, u64>::new();
+    for (name, limit) in [("sources", 256), ("tracks", 64)] {
+        let Some(rows) = item[name].as_array() else {
+            continue;
+        };
+        if rows.len() > limit {
+            return Err(Fail::InvalidResponse);
+        }
+        for row in rows {
+            let Some(path) = file_key(row) else { continue };
+            if restricted(row) || unrelated(row) {
+                denied.insert(path);
+                continue;
+            }
+            match deadline(row, clock) {
+                Err(_) => {
+                    denied.insert(path);
+                }
+                Ok(Some(end)) => {
+                    deadlines
+                        .entry(path)
+                        .and_modify(|prior| *prior = (*prior).min(end))
+                        .or_insert(end);
+                }
+                Ok(None) => {}
+            }
+        }
+    }
+
     let mut video_count = 0;
     for entry in item["sources"].as_array().into_iter().flatten().take(256) {
-        if restricted(entry) || unrelated(entry) {
+        let Some(path) = file_key(entry).filter(|key| !denied.contains(key)) else {
             continue;
-        }
+        };
         let Some(url) = entry["file"].as_str().and_then(https) else {
             continue;
         };
@@ -329,6 +424,7 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
             track.width = Some(w as u32);
             track.height = Some(h as u32);
         }
+        publication::restrict(&mut track, deadlines.get(path).copied())?;
         if files.offer_variant(track, None, Some(&label)) {
             video_count += 1;
             if video_count == 48 {
@@ -340,10 +436,10 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         return Err(Fail::Unavailable);
     }
     for item in item["tracks"].as_array().into_iter().flatten().take(64) {
-        if restricted(item)
-            || unrelated(item)
-            || !matches!(item["kind"].as_str(), Some("captions" | "subtitles"))
-        {
+        let Some(path) = file_key(item).filter(|key| !denied.contains(key)) else {
+            continue;
+        };
+        if !matches!(item["kind"].as_str(), Some("captions" | "subtitles")) {
             continue;
         }
         let Some(url) = item["file"].as_str().and_then(https) else {
@@ -361,13 +457,16 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         if item["kind"] == "captions" {
             caption.label.push_str(" · CC");
         }
+        publication::restrict(&mut caption, deadlines.get(path).copied())?;
         files.offer_variant(caption, None, item["kind"].as_str());
     }
     files.publish(links)
 }
 
 impl Service for Spiegel {
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] =
+        &[publication::TIME_UTILITY];
     const ID: &'static str = "org.omnira.de.spiegeltv";
     const NAME: &'static str = "SPIEGEL TV";
     const LANGUAGE: &'static str = "de";
@@ -420,13 +519,18 @@ impl Service for Spiegel {
         if series || !media_id(id) {
             return Err(Fail::Permission);
         }
-        playlist(id, &get(&format!("{PLAYER}/v2/media/{id}"))?, links)
+        let (raw, clock) = get_timed(&format!("{PLAYER}/v2/media/{id}"))?;
+        playlist_at(id, &raw, clock, links)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
+        playlist_at(id, raw, Default::default(), links)
+    }
 
     fn article(raw: &str, path: &str) -> Result<(BookDetails, String)> {
         super::article([raw.to_owned()], path)
