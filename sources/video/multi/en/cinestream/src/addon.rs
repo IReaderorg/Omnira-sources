@@ -334,6 +334,33 @@ pub(super) fn subtitles_with(
     renditions::standalone_captions(&rows, allowed_origins)
 }
 
+// Catalog streams and selected HTTP services both carry an explicit
+// video identity. Consume only the chosen row and keep its sidecars local.
+pub(super) fn bound_media(
+    body: &mut Value,
+    stream_id: &str,
+    expiry: Option<u64>,
+    allowed_origins: &[&str],
+) -> Result<(Vec<Value>, Vec<Value>), Failure> {
+    let mut streams = rows(body, "streams").ok_or(Failure::InvalidResponse)?;
+    streams.retain_mut(|row| {
+        if bind_row(row, stream_id, expiry).is_err() {
+            return false;
+        }
+        if let Some(subtitles) = row.get_mut("subtitles").and_then(Value::as_array_mut) {
+            subtitles.truncate(MAX_ROWS);
+            subtitles.retain_mut(|sub| bind_row(sub, stream_id, expiry).is_ok());
+        }
+        true
+    });
+    if !renditions::offered(&streams, allowed_origins) {
+        return Err(Failure::Unavailable);
+    }
+    let mut inline = rows(body, "subtitles").unwrap_or_default();
+    inline.retain_mut(|row| bind_row(row, stream_id, expiry).is_ok());
+    Ok((streams, inline))
+}
+
 pub(super) fn resolve_with(
     manifest: &str,
     id: &str,
@@ -360,23 +387,7 @@ pub(super) fn resolve_with(
             return Err(Failure::Unavailable);
         }
         let expiry = deadline(&[&body])?;
-        let mut streams = rows(&mut body, "streams").ok_or(Failure::InvalidResponse)?;
-        streams.retain_mut(|row| {
-            if bind_row(row, stream_id, expiry).is_err() {
-                return false;
-            }
-            if let Some(subtitles) = row.get_mut("subtitles").and_then(Value::as_array_mut) {
-                subtitles.truncate(MAX_ROWS);
-                subtitles.retain_mut(|sub| bind_row(sub, stream_id, expiry).is_ok());
-            }
-            true
-        });
-        if !renditions::offered(&streams, allowed_origins) {
-            return Err(Failure::Unavailable);
-        }
-        let mut inline = rows(&mut body, "subtitles").unwrap_or_default();
-        inline.retain_mut(|row| bind_row(row, stream_id, expiry).is_ok());
-        (streams, inline)
+        bound_media(&mut body, stream_id, expiry, allowed_origins)?
     };
     // Caption discovery is optional. Its failure cannot erase a successfully
     // resolved stream or any inline captions returned alongside it.

@@ -1,0 +1,846 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "exact-episode-control",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}]}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-video-id-is-not-a-direct-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "stale-hints-do-not-replace-another-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\",\"behaviorHints\":{\"video_id\":\"tt9100037:2:4\"}},{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}]}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-first-row-does-not-mask-valid-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\",\"video_id\":\"tt9100037:2:4\"}]},{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}]}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-inline-caption-does-not-follow-direct-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/de.vtt\",\"lang\":\"de\",\"videoId\":\"tt9100037:2:4\"},{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\"}]}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-sidecar-does-not-follow-direct-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}]}],\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/de.vtt\",\"lang\":\"de\",\"behaviorHints\":{\"video_id\":\"tt9100037:2:4\"}}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "restricted-direct-sidecar-keeps-independent-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}]}],\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/de.vtt\",\"lang\":\"de\",\"configurationRequired\":true}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-film-parent-falls-back-to-exact-child",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.movie.tt9100037"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"movie\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037\",\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\"}]}]}],\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\",\"videoId\":\"tt789\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.movie.tt9100037",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "exact-id-trailer-is-not-a-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.movie.tt9100037"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"movie\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037\",\"type\":\"teaser\",\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/teaser.mp4\",\"quality\":\"720p\"}]}],\"streams\":[]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "exact-id-promo-does-not-preempt-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.movie.tt9100037"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"movie\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037\",\"type\":\"promo\",\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\"}]},{\"id\":\"tt9100037\",\"type\":\"movie\",\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\"}]}]}],\"streams\":[]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.movie.tt9100037",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "numbered-episode-is-not-a-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.movie.tt9100037"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/movie/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"movie\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037\",\"number\":4,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\"}]}],\"streams\":[]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "auth-required-video-is-not-a-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/other.mp4\",\"quality\":\"720p\",\"behaviorHints\":{\"authenticationRequired\":true}},{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}]}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "external-file-still-refused",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://other.example.org/feature.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "stream-lifetime-shortens-embedded-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.direct.series.tt9100037.2.3"
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"id\":\"tt9100037\",\"type\":\"series\",\"name\":\"River\",\"videos\":[{\"id\":\"tt9100037:2:3\",\"season\":2,\"episode\":3,\"streams\":[{\"url\":\"https://v3-cinemeta.strem.io/feature.mp4\",\"quality\":\"720p\",\"videoId\":\"tt9100037:2:3\",\"subtitles\":[{\"url\":\"https://v3-cinemeta.strem.io/fr.vtt\",\"lang\":\"fr\",\"video_id\":\"tt9100037:2:3\"}],\"expiresAt\":2100000000}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.direct.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "url": "https://v3-cinemeta.strem.io/feature.mp4",
+                      "format": "mp4",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "vtt",
+                      "url": "https://v3-cinemeta.strem.io/fr.vtt",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-direct-index-exact",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "meta/series/tt9100042.json"
+      },
+      "grants": [
+        "https://v3-cinemeta.strem.io"
+      ],
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100042.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt9100042\",\"name\":\"River Light\",\"year\":2022,\"country\":\"India\",\"videos\":[{\"id\":\"tt9100042:2:3\",\"season\":2,\"episode\":3,\"firstAired\":\"2024-02-01\",\"streams\":[{\"videoId\":\"tt9100042:2:3\",\"url\":\"https://v3-cinemeta.strem.io/river.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "meta/series/tt9100042.json",
+          "parts": [
+            {
+              "key": "s2-e3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "direct",
+                      "deferred_key": "links.v1.direct.series.tt9100042.2.3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-direct-index-stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "meta/series/tt9100042.json"
+      },
+      "grants": [
+        "https://v3-cinemeta.strem.io"
+      ],
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100042.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt9100042\",\"name\":\"River Light\",\"year\":2022,\"country\":\"India\",\"videos\":[{\"id\":\"tt9100042:2:3\",\"season\":2,\"episode\":3,\"firstAired\":\"2024-02-01\",\"streams\":[{\"videoId\":\"tt9100042:2:39\",\"url\":\"https://v3-cinemeta.strem.io/river.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "meta/series/tt9100042.json",
+          "parts": [
+            {
+              "key": "s2-e3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "vaplayer"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-direct-index-duplicate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "meta/series/tt9100042.json"
+      },
+      "grants": [
+        "https://v3-cinemeta.strem.io"
+      ],
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/meta/series/tt9100042.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"tt9100042\",\"name\":\"River Light\",\"year\":2022,\"country\":\"India\",\"videos\":[{\"id\":\"tt9100042:2:3\",\"season\":2,\"episode\":3,\"firstAired\":\"2024-02-01\",\"streams\":[{\"videoId\":\"tt9100042:2:39\",\"url\":\"https://v3-cinemeta.strem.io/river.mp4\"}]},{\"id\":\"tt9100042:2:3\",\"season\":2,\"episode\":3,\"firstAired\":\"2024-02-01\",\"streams\":[{\"videoId\":\"tt9100042:2:3\",\"url\":\"https://v3-cinemeta.strem.io/good.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "meta/series/tt9100042.json",
+          "parts": [
+            {
+              "key": "s2-e3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "direct",
+                      "deferred_key": "links.v1.direct.series.tt9100042.2.3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime-direct-index-exact",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "grants": [
+        "https://anime-kitsu.strem.fun"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"name\":\"River Light\",\"year\":2022,\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2,\"streams\":[{\"videoId\":\"kitsu:42:2\",\"url\":\"https://v3-cinemeta.strem.io/river.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "direct",
+                      "deferred_key": "links.v1.direct.anime.kitsu.42.2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime-direct-index-stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "grants": [
+        "https://anime-kitsu.strem.fun"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"name\":\"River Light\",\"year\":2022,\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2,\"streams\":[{\"videoId\":\"kitsu:42:29\",\"url\":\"https://v3-cinemeta.strem.io/river.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "anizone"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime-direct-index-duplicate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/42/"
+      },
+      "grants": [
+        "https://anime-kitsu.strem.fun"
+      ],
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"name\":\"River Light\",\"year\":2022,\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2,\"streams\":[{\"videoId\":\"kitsu:42:29\",\"url\":\"https://v3-cinemeta.strem.io/river.mp4\"}]},{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2,\"streams\":[{\"videoId\":\"kitsu:42:2\",\"url\":\"https://v3-cinemeta.strem.io/good.mp4\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/42/",
+          "parts": [
+            {
+              "key": "s1-e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "direct",
+                      "deferred_key": "links.v1.direct.anime.kitsu.42.2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
