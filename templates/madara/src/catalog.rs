@@ -4,7 +4,7 @@
 
 use super::*;
 use omnira_source_sdk::{host::html::Node, protocol::BookItem, simple::encode_query_component};
-use omnira_template_simple_html::factory::novel::{cover, text};
+use omnira_template_simple_html::factory::novel::{cover, reader_selector, text};
 use std::collections::BTreeSet;
 
 pub(super) fn route<P: Profile>(
@@ -82,13 +82,17 @@ pub fn catalog<P: Profile>(
     if rows.len() > 512 {
         return Err("source.limit".into());
     }
+    let had_rows = !rows.is_empty();
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     for row in rows {
         let Some(link) = row.select_first(".post-title a[href], h3.h5 a[href]")? else {
             continue;
         };
-        let title = link.text().trim().to_owned();
+        let mut title = link.text().trim().to_owned();
+        if title.is_empty() {
+            title = link.attr("title").unwrap_or_default().trim().to_owned();
+        }
         let href = link.attr("href").unwrap_or_default();
         let path = href.trim().split(['?', '#']).next().unwrap_or_default();
         let Ok(key) = page_link(def, url, path) else {
@@ -101,21 +105,15 @@ pub fn catalog<P: Profile>(
             key,
             title,
             author: text(&row, ".author-content a")?,
-            cover_url: cover(def, &row, url, "img")?,
+            cover_url: card_cover(def, &row, url)?,
         });
     }
-    if books.is_empty()
-        && doc
-            .select_first(".no-results, .no-posts, .no-result, .nothing-found")?
-            .is_none()
-    {
-        return Err(invalid());
-    }
+    // A route-matched pager is still useful after filtering an entire page.
     let mut has_next_page = false;
-    if !books.is_empty() && page < 100 {
-        let next = doc.select(
+    if had_rows && page < 100 {
+        let next = doc.select(&enabled_pager(
             ".nav-previous a, link[rel=next], a.next.page-numbers, .navigation-ajax a.load-ajax",
-        )?;
+        ))?;
         if !next.is_empty() {
             let target = route::<P>(browse, page.max(1) + 1, filters)?;
             let expected = target.split('?').next().unwrap_or_default();
@@ -134,19 +132,44 @@ pub fn catalog<P: Profile>(
             // It signals another numbered page, never an address to execute.
             if !has_next_page && matches!(P::INDEX, Index::Archive | Index::ListCategoryPosts) {
                 has_next_page = doc
-                    .select_first(concat!(
+                    .select_first(&enabled_pager(concat!(
                         ".navigation-ajax a.load-ajax:not([href]), ",
                         ".navigation-ajax a.load-ajax[href=''], ",
                         ".navigation-ajax a.load-ajax[href='#']"
-                    ))?
+                    )))?
                     .is_some();
             }
         }
+    }
+    if books.is_empty()
+        && !has_next_page
+        && doc
+            .select_first(".no-results, .no-posts, .no-result, .nothing-found")?
+            .is_none()
+    {
+        return Err(invalid());
     }
     Ok(BookPage {
         books,
         has_next_page,
     })
+}
+
+// Apply the disabled checks to each fixed pager selector, including controls
+// disabled by a containing list item. Never follow a supplied URL directly.
+fn enabled_pager(selectors: &str) -> String {
+    selectors.split(", ").map(|selector| {
+        format!("{selector}:not(.disabled, .disabled *, [aria-disabled=true], [aria-disabled=true] *, [hidden], [hidden] *)")
+    }).collect::<Vec<_>>().join(", ")
+}
+
+fn card_cover(def: &Definition<'_>, row: &Node, url: &str) -> Result<Option<String>, String> {
+    let thumb = reader_selector(".item-thumb img, .tab-thumb img, .c-image-hover img");
+    if row.select_first(&thumb)?.is_some() {
+        // Do not replace a disallowed thumbnail with an unrelated badge.
+        return cover(def, row, url, &thumb);
+    }
+    cover(def, row, url, &reader_selector("img"))
 }
 
 pub fn details<P: Profile>(
@@ -183,7 +206,10 @@ pub fn details<P: Profile>(
             status = Some(state);
             break;
         }
-        if status.is_none() && !label.is_empty() {
+        if status.is_none()
+            && !label.is_empty()
+            && !(label.chars().count() == 4 && label.chars().all(char::is_numeric))
+        {
             status = Some(label.to_owned());
         }
     }
@@ -193,7 +219,7 @@ pub fn details<P: Profile>(
         author,
         description,
         genres,
-        cover_url: cover(def, &doc, key, ".summary_image img")?,
+        cover_url: cover(def, &doc, key, &reader_selector(".summary_image img"))?,
         status,
     })
 }

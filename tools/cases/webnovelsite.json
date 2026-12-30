@@ -17,7 +17,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.webnovelsite","name":"Web Novel Site","lang":"en","version":3,"base_urls":["https://webnovel.site"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.webnovelsite","name":"Web Novel Site","lang":"en","version":4,"base_urls":["https://webnovel.site"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",
@@ -69,6 +69,30 @@
       "name": "private",
       "request": {"op":"chapter_content","chapter_key":"https://webnovel.site/novel/cloud/chapter-1/"},
       "responses": [{"url":"https://webnovel.site/novel/cloud/chapter-1/","body":"<div class='chapter-locked'>Private</div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "details-ignore-year-and-busy-image",
+      "request": {"op":"book_details","book_key":"https://webnovel.site/novel/reed/"},
+      "responses": [{"url":"https://webnovel.site/novel/reed/","body":"<div class='post-title'><h1>Reed</h1></div><div class='summary_image'><div aria-busy='true'><img src='/blank.gif'></div><a><img data-lazy-src='/reed.jpg'></a></div><div class='post-status'><div class='summary-content'>2023</div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://webnovel.site/novel/reed/","title":"Reed","cover_url":"https://webnovel.site/reed.jpg","status":null}}
+    },
+    {
+      "name": "ordered-public-chapters-only",
+      "request": {"op":"chapters","book_key":"https://webnovel.site/novel/reed/","page":1},
+      "responses": [{"url":"https://webnovel.site/novel/reed/ajax/chapters/","body":"<ul><li class='wp-manga-chapter '><a href='/novel/reed/two/'>Two</a></li><li class='wp-manga-chapter chapter-paywall'><a href='/novel/reed/locked/'>Locked</a></li><li class='wp-manga-chapter '><a href='/novel/reed/one/'>One</a></li></ul>","method":"POST"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://webnovel.site/novel/reed/one/","title":"One"},{"key":"https://webnovel.site/novel/reed/two/","title":"Two"}],"has_next_page":false}}
+    },
+    {
+      "name": "direct-and-aligned-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://webnovel.site/novel/reed/one/"},
+      "responses": [{"url":"https://webnovel.site/novel/reed/one/","body":"<div class='reading-content'><p>First.</p><div class='text-right'><p>Middle.</p></div><p>Last.</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First."},{"kind":"text","text":"Middle."},{"kind":"text","text":"Last."}]}
+    },
+    {
+      "name": "paywalled-prose-denied",
+      "request": {"op":"chapter_content","chapter_key":"https://webnovel.site/novel/reed/one/"},
+      "responses": [{"url":"https://webnovel.site/novel/reed/one/","body":"<section class='paywall'><div class='reading-content'><p>First.</p><div class='text-right'><p>Middle.</p></div><p>Last.</p></div></section>"}],
       "expectError": "source.subscription"
     }
   ]

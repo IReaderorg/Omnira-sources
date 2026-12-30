@@ -31,6 +31,54 @@
       "request": {"op":"chapter_content","chapter_key":"https://tunovelaligera.com/mar/capitulo-8/"},
       "responses": [{"url":"https://tunovelaligera.com/mar/capitulo-8/","body":"<div class='entry-content_wrap'><p>Primero.</p><div><p>Publicidad</p></div><p>Fin.</p></div>"}],
       "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Primero."},{"kind":"text","text":"Fin."}]}
+    },
+    {
+      "name": "catalog-cover-beside-badge",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/","body":"<div class='page-item-detail'><img src='/badge.svg'><div class='item-thumb'><img data-src='/reed.jpg' src='/blank.gif'></div><h3 class='post-title'><a href='/novelas/reed/'>Reed</a></h3></div><div class='nav-previous'><a href='/novelas/page/2/'>Next</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://tunovelaligera.com/novelas/reed/","title":"Reed","cover_url":"https://tunovelaligera.com/reed.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "next-after-filtered-card",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/","body":"<div class='page-item-detail'><img src='/badge.svg'><div class='item-thumb'><img data-src='/reed.jpg' src='/blank.gif'></div><h3 class='post-title'><a href='https://outside.invalid/novel/other/'>Reed</a></h3></div><div class='nav-previous'><a href='/novelas/page/2/'>Next</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "search-titled-anchor",
+      "request": {"op":"search","query":"Reed","page":1},
+      "responses": [{"url":"https://tunovelaligera.com/?s=Reed&post_type=wp-manga","body":"<div class='c-tabs-item__content'><div class='post-title'><h3 class='h4'><a href='/novelas/reed/' title='Reed'></a></h3></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://tunovelaligera.com/novelas/reed/","title":"Reed"}],"has_next_page":false}}
+    },
+    {
+      "name": "details-ignore-year-and-busy-image",
+      "request": {"op":"book_details","book_key":"https://tunovelaligera.com/novelas/reed/"},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/reed/","body":"<div class='post-title'><h1>Reed</h1></div><div class='summary_image'><div aria-busy='true'><img src='/blank.gif'></div><a><img data-lazy-src='/reed.jpg'></a></div><div class='post-status'><div class='summary-content'>2023</div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://tunovelaligera.com/novelas/reed/","title":"Reed","cover_url":"https://tunovelaligera.com/reed.jpg","status":null}}
+    },
+    {
+      "name": "ordered-public-chapters-only",
+      "request": {"op":"chapters","book_key":"https://tunovelaligera.com/novelas/reed/","page":1},
+      "responses": [{"url":"https://tunovelaligera.com/novelas/reed/?lcp_page0=1","body":"<ul id='lcp_instance_1'><li class=''><a href='/reed/one/'>One</a></li><li class='chapter-paywall'><a href='/reed/locked/'>Locked</a></li><li class=''><a href='/reed/two/'>Two</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://tunovelaligera.com/reed/one/","title":"One"},{"key":"https://tunovelaligera.com/reed/two/","title":"Two"}],"has_next_page":false}}
+    },
+    {
+      "name": "direct-and-aligned-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://tunovelaligera.com/reed/one/"},
+      "responses": [{"url":"https://tunovelaligera.com/reed/one/","body":"<div class='entry-content_wrap'><p>First.</p></div><div class='reading-content'><div class='text-right'><p>Middle.</p><p>Last.</p></div></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"First."},{"kind":"text","text":"Middle."},{"kind":"text","text":"Last."}]}
+    },
+    {
+      "name": "paywalled-prose-denied",
+      "request": {"op":"chapter_content","chapter_key":"https://tunovelaligera.com/reed/one/"},
+      "responses": [{"url":"https://tunovelaligera.com/reed/one/","body":"<section class='paywall'><div class='entry-content_wrap'><p>First.</p></div><div class='reading-content'><div class='text-right'><p>Middle.</p><p>Last.</p></div></div></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "loading-shell-is-not-content",
+      "request": {"op":"chapter_content","chapter_key":"https://tunovelaligera.com/reed/one/"},
+      "responses": [{"url":"https://tunovelaligera.com/reed/one/","body":"<div class='entry-content_wrap'><p>Loading...</p></div>"}],
+      "expectError": "source.unavailable"
     }
   ]
 }

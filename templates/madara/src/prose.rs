@@ -3,7 +3,7 @@
 // not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::*;
-use omnira_source_sdk::host::{html::Node, utilities};
+use omnira_source_sdk::host::utilities;
 use omnira_template_simple_html::factory::novel::{reader_selector, text};
 
 const SKIP: &str = ".code-block, .adsbygoogle, .wp-biographia-container-around, .chapter-nav, .c-selectpicker, #chapter-heading, .text-center, .sharedaddy, .social-share, .ad-slot, .advertisement, [aria-busy=true]";
@@ -12,9 +12,12 @@ pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageConte
     if !chapter::<P>(key) {
         return Err(invalid());
     }
-    let doc = Node::parse(body)?;
+    let doc = chapters::checked_document(body)?;
     if doc
-        .select_first(".chapter-protected, .chapter-locked, .post-password-form")?
+        .select_first(concat!(
+            ".chapter-protected, .chapter-locked, .locked-chapter, ",
+            ".post-password-form, .paywall, .chapter-paywall"
+        ))?
         .is_some()
     {
         return Err(Failure::Subscription.into());
@@ -23,16 +26,27 @@ pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageConte
     // MadaraNovelArchive uses direct paragraphs. Selecting a whole wrapper
     // includes nested promos, and falling back from one root loses siblings.
     let paragraphs = match P::INDEX {
-        Index::Archive => Some(".reading-content > .text-left > p, .reading-content > p"),
-        Index::ListCategoryPosts => {
-            Some(".entry-content_wrap > p, .reading-content > .text-left > p")
-        }
+        Index::Archive => Some(concat!(
+            ".reading-content > .text-left > p, .reading-content > .text-right > p, ",
+            ".reading-content > p"
+        )),
+        Index::ListCategoryPosts => Some(concat!(
+            ".entry-content_wrap > p, .reading-content > .text-left > p, ",
+            ".reading-content > .text-right > p"
+        )),
         _ => None,
     };
     let mut bodies = doc.select(&reader_selector(
         paragraphs.unwrap_or(".reading-content > .text-left, .reading-content > .text-right"),
     ))?;
-    if paragraphs.is_none() && bodies.is_empty() {
+    if paragraphs.is_none() && !bodies.is_empty() {
+        // An aligned block may be just the middle of a chapter. Select direct
+        // siblings in document order without also selecting the nested prose.
+        bodies = doc.select(&reader_selector(concat!(
+            ".reading-content > .text-left, .reading-content > .text-right, ",
+            ".reading-content > p, .reading-content > img"
+        )))?;
+    } else if paragraphs.is_none() {
         for selector in [
             ".reading-content",
             ".entry-content_wrap",
@@ -86,7 +100,10 @@ pub fn content<P: Profile>(key: &str, body: &str) -> Result<Vec<ChapterPageConte
                     | "Come and read on our website wuxia worldsite. Thanks")
         )
     });
-    if result.is_empty() {
+    if result.is_empty()
+        || matches!(result.as_slice(), [ChapterPageContent::Text { text }]
+        if text.trim().trim_end_matches(['.', '…']).eq_ignore_ascii_case("loading"))
+    {
         return Err(Failure::Unavailable.into());
     }
     if let Some(title) = text(&doc, &reader_selector(P::HEADING))?
