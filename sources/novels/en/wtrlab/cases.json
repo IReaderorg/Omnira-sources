@@ -3,6 +3,18 @@
   "source": "org.omnira.en.wtrlab",
   "cases": [
     {
+      "name": "next-after-unusable-series",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://wtr-lab.com/en/novel-list?page=1","body":"<script id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"series\":[{\"slug\":\"bad/path\"}],\"count\":21}}}</script>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "listing-follows-count",
+      "request": {"op":"book_list","listing_id":"latest","page":2},
+      "responses": [{"url":"https://wtr-lab.com/en/novel-list?page=2","body":"<script id=\"__NEXT_DATA__\">{\"props\":{\"pageProps\":{\"series\":[{\"raw_id\":17,\"slug\":\"moon\",\"status\":0,\"data\":{\"title\":\"Moon\",\"author\":\"Ray\",\"description\":\"Stars\"}}],\"count\":11}}}</script>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://wtr-lab.com/en/novel/17/moon","title":"Moon"}],"has_next_page":false}}
+    },
+    {
       "name": "only-ready-lines-of-requested-order",
       "request": {"op":"reader_chapter","version":1,"chapter_key":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web"},
       "responses": [{"url":"https://wtr-lab.com/en/novel/17/moon/chapter-11?service=web","body":"<aside aria-busy='true'><div id='chapter-11'><div class='chapter-body' data-chapter-id='7'><p class='wtr-line' data-line='0'>Stale</p></div></div></aside><div id='chapter-11'><div class='chapter-body' data-chapter-id='7'><div class='wtr-line' data-line='0'>First <b>line</b>.</div><div>Advertisement</div><p class='wtr-line' aria-busy='true' data-line='1'>Loading</p><p class='wtr-line' data-line='2'>Last.<span aria-busy='true'>Loading</span></p></div></div><div id='chapter-12'><div class='chapter-body' data-chapter-id='8'><p class='wtr-line' data-line='0'>Not this one</p></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
@@ -29,7 +41,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wtrlab","name":"WTRLab","lang":"en","version":3,"nsfw":false,"base_urls":["https://wtr-lab.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wtrlab","name":"WTRLab","lang":"en","version":4,"nsfw":false,"base_urls":["https://wtr-lab.com"]}}
     },
     {
       "name": "listing",

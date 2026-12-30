@@ -106,7 +106,7 @@ fn entries(slug: &str, toc: &Value, page: u32, more: bool) -> R<ChapterPage> {
 
 impl Profile for WuxiaClick {
     const ID: &'static str = "org.omnira.en.wuxiaclick";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "WuxiaClick";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wuxia.click";
@@ -138,9 +138,9 @@ impl Profile for WuxiaClick {
         if page_number(&listing["page"]).is_some_and(|n| n != page) {
             return Err(INVALID.into());
         }
-        Ok(book_page(
+        Ok(catalog_page(
             items,
-            page_number(&listing["totalPages"]).is_some_and(|n| n > page),
+            page < 100 && page_number(&listing["totalPages"]).is_some_and(|n| n > page),
         ))
     }
 
