@@ -15,7 +15,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeMap;
 
 struct Av1;
-type AnimeAv1 = Guest<Hosted<Av1>, 4>;
+type AnimeAv1 = Guest<Hosted<Av1>, 5>;
 omnira_source_sdk::export_extended_source!(AnimeAv1);
 
 fn show(path: &str) -> Option<&str> {
@@ -29,13 +29,41 @@ fn episode(path: &str) -> Option<(&str, u32)> {
     ((1..=999_999).contains(&n) && n.to_string() == value).then_some((show(work)?, n))
 }
 
+fn local(href: &str) -> Option<&str> {
+    web::path::<Av1>(href).map(|p| p.trim_end_matches('/'))
+}
+
+fn canonical(html: &str, expected: &str) -> Result<()> {
+    for row in rows(html, "link[rel=canonical]", &[("", "href")], 2)? {
+        if field(&row, 0).and_then(local) != Some(expected) {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(())
+}
+
 fn catalog(body: &str) -> Result<BookPage> {
-    web::catalog::<Av1>(
+    let mut result = web::empty();
+    let mut seen = std::collections::BTreeSet::new();
+    for row in rows(
         body,
         "main section div.grid article",
-        &[("a", "href"), ("header h3", ""), ("div figure img", "src")],
-        false,
-    )
+        &[
+            ("a[href*='/media/'],a[href^='media/']", "href"),
+            ("header h3", ""),
+            ("div figure img", "src"),
+        ],
+        512,
+    )? {
+        if let Some(path) = field(&row, 0).and_then(local)
+            && let Some(title) = field(&row, 1)
+            && let Some(item) = web::item::<Av1>(path, title, field(&row, 2))
+            && seen.insert(item.key.clone())
+        {
+            result.books.push(item);
+        }
+    }
+    Ok(result)
 }
 
 impl Web for Av1 {
@@ -68,8 +96,7 @@ impl Web for Av1 {
                 &[("a", "href"), ("header div", ""), ("div figure img", "src")],
                 128,
             )? {
-                let Some((work, _)) = field(&row, 0).and_then(web::path::<Self>).and_then(episode)
-                else {
+                let Some((work, _)) = field(&row, 0).and_then(local).and_then(episode) else {
                     continue;
                 };
                 let Some(name) = field(&row, 1) else { continue };
@@ -107,6 +134,7 @@ impl Web for Av1 {
         show(path).map(|_| "anime").ok_or(Fail::Permission)
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
+        canonical(html, path)?;
         web::info::<Self>(
             path,
             html,
@@ -119,6 +147,7 @@ impl Web for Av1 {
         )
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        canonical(html, path)?;
         let mut found = BTreeMap::new();
         for row in rows(
             html,
@@ -130,7 +159,7 @@ impl Web for Av1 {
             &[("", "href"), ("", "")],
             512,
         )? {
-            let Some(target) = field(&row, 0).and_then(web::path::<Self>) else {
+            let Some(target) = field(&row, 0).and_then(local) else {
                 continue;
             };
             let Some((work, n)) = episode(target) else {
@@ -142,6 +171,9 @@ impl Web for Av1 {
             let title = field(&row, 1)
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("Episodio {n}"));
+            if web::ordinal(&title, &["episodio", "ep"]).is_some_and(|v| v != n) {
+                continue;
+            }
             if let Some(ep) = web::episode::<Self>(target, &title, Some(n)) {
                 found.entry(n).or_insert(ep);
             }
@@ -156,11 +188,7 @@ impl Web for Av1 {
             return Err(Fail::Permission);
         }
         let html = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
-        for row in rows(&html, "link[rel=canonical]", &[("", "href")], 2)? {
-            if field(&row, 0).and_then(web::path::<Self>) != Some(target) {
-                return Err(Fail::Stale);
-            }
-        }
+        canonical(&html, target)?;
         routing::selected(request, edition, Self::NAME, servers::list(&html)?)
     }
 }

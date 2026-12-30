@@ -2,6 +2,7 @@ id = "org.omnira.es.animeytx"
 name = "AnimeYTX"
 lang = "es"
 version = 1
+last_updated = "20261230"
 abi = 1
 draft = true
 supported_types = ["anime"]

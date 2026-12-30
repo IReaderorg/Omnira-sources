@@ -63,7 +63,7 @@ fn local(raw: &str) -> Option<&str> {
     Some(value)
 }
 
-fn catalog(route: &str, latest: bool) -> Result<BookPage> {
+fn catalog(route: &str, latest: bool, number: u32) -> Result<BookPage> {
     let html = web::fetch::<Anime>(&format!("{}/{route}", Anime::BASE))?;
     let (selector, link, title, img) = if latest {
         (
@@ -80,7 +80,26 @@ fn catalog(route: &str, latest: bool) -> Result<BookPage> {
             ".aniyt-anime-poster img",
         )
     };
-    let more = !rows(&html, ".aniyt-pagination a.next", &[("", "class")], 8)?.is_empty();
+    let prefix = if route.starts_with("tv/") { "tv/" } else { "" };
+    let query = route.find('?').map_or("", |i| &route[i..]);
+    let more = number < 1000
+        && rows(
+            &html,
+            ".aniyt-pagination a.next:not([disabled],[aria-disabled=true],.disabled)",
+            &[("", "href")],
+            8,
+        )?
+        .iter()
+        .any(|row| {
+            // Some older layouts expose only the next control. When its
+            // URL is present require the same search or directory filter.
+            let Some(href) = field(row, 0) else {
+                return true;
+            };
+            let expected = format!("{}/{prefix}page/{}/{query}", Anime::BASE, number + 1);
+            web::direct_url(Anime::BASE, href)
+                .is_some_and(|url| url.replace("%20", "+") == expected)
+        });
     let mut page = web::catalog::<Anime>(
         &html,
         selector,
@@ -199,7 +218,7 @@ fn entries(path: &str, html: &str) -> Result<Vec<Episode>> {
     let book = info(path, html)?;
     let links = rows(
         html,
-        ".aniyt-episode-card, .eplister ul li",
+        ":is(.aniyt-episode-card,.eplister ul li):not(.disabled,[disabled],[aria-disabled=true],[hidden],.locked,.premium,[data-locked],[data-premium])",
         &[
             ("a", "href"),
             (".aniyt-card-code, .epl-num", ""),
@@ -226,7 +245,7 @@ fn entries(path: &str, html: &str) -> Result<Vec<Episode>> {
             season: None,
         }]);
     }
-    let mut indexed = BTreeMap::new();
+    let mut indexed = BTreeMap::<_, Episode>::new();
     let mut seen = BTreeSet::new();
     for row in &links {
         let (Some(player), Some(n)) = (
@@ -240,6 +259,12 @@ fn entries(path: &str, html: &str) -> Result<Vec<Episode>> {
         if !safe(&title)
             || !episode::agrees((None, Some(n)), &[&title, player])
             || parse(&target).is_none()
+        {
+            continue;
+        }
+        if indexed
+            .get(&n)
+            .is_some_and(|ep| ep.target == target && ep.title == title)
         {
             continue;
         }
@@ -289,7 +314,7 @@ impl Web for Anime {
         if key == "airing" {
             route.push_str("?estado=emision");
         }
-        catalog(&route, key == "latest")
+        catalog(&route, key == "latest", page)
     }
     fn search(q: &str, page: u32) -> Result<BookPage> {
         if !safe(q) {
@@ -301,7 +326,7 @@ impl Web for Anime {
             String::new()
         };
         let q = encode_query_component(q).replace("%20", "+");
-        catalog(&format!("{route}?s={q}"), false)
+        catalog(&format!("{route}?s={q}"), false, page)
     }
     fn kind(path: &str) -> Result<&'static str> {
         if local(path) != Some(path) {
@@ -336,7 +361,16 @@ impl Web for Anime {
         } else {
             web::fetch::<Self>(&format!("{}/{watch}", Self::BASE))?
         };
-        if parent(&player)?.is_some_and(|p| p != work) {
+        for row in rows(&player, "link[rel=canonical]", &[("", "href")], 2)? {
+            if field(&row, 0)
+                .and_then(local)
+                .map(|p| p.trim_end_matches('/'))
+                != Some(watch.trim_end_matches('/'))
+            {
+                return Err(Failure::Stale);
+            }
+        }
+        if parent(&player)?.is_some_and(|p| p.trim_end_matches('/') != work.trim_end_matches('/')) {
             return Err(Failure::Stale);
         }
         players::selected(req, edition, &player, number)
