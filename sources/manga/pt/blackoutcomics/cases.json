@@ -1,0 +1,493 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.blackoutcomics",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/ranking",
+          "contentType": "text/html",
+          "body": "<div id=\"rankingContent\"><a class=\"webtoon-card\" href=\"/comics/7\"><img src=\"/mar.jpg?v=12\"><h2>Mar</h2></a><a class=\"webtoon-card\" href=\"/comics/7\"><img src=\"/mar.jpg?v=12\"><h2>Mar</h2></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://blackoutcomics.com/comics/7",
+              "title": "Mar",
+              "cover_url": "https://blackoutcomics.com/mar.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/atualizados-recente?page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"webtoon-grid\"><a class=\"webtoon-card\" href=\"/comics/7\"><img src=\"/mar.jpg?v=12\"><h2>Mar</h2></a></div><a class=\"pagerx__link\" rel=\"next\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://blackoutcomics.com/comics/7",
+              "title": "Mar",
+              "cover_url": "https://blackoutcomics.com/mar.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "filtered",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "status",
+            "value": "Completos"
+          },
+          {
+            "id": "gen",
+            "value": "Mar azul"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics?status=completed&gen=Mar%20azul",
+          "contentType": "text/html",
+          "body": "<div class=\"webtoon-grid\"><a class=\"webtoon-card\" href=\"/comics/7\"><img src=\"/mar.jpg?v=12\"><h2>Mar</h2></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://blackoutcomics.com/comics/7",
+              "title": "Mar",
+              "cover_url": "https://blackoutcomics.com/mar.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-search",
+      "request": {
+        "op": "search",
+        "query": "Mar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/",
+          "contentType": "text/html",
+          "body": "<meta name=\"csrf-token\" content=\"example\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackoutcomics.com/comics/search-preview",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"PJT_ID\": 7, \"PJT_NAME\": \"Mar\", \"PJT_IMG_PR\": \"mar.jpg\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://blackoutcomics.com/comics/7",
+              "title": "Mar",
+              "cover_url": "https://blackoutcomics.com/mar.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://blackoutcomics.com/comics/7"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7",
+          "contentType": "text/html",
+          "body": "<h1 class=\"project-title\">Mar</h1><img class=\"project-cover\" src=\"/mar.jpg\"><div class=\"project-description\"><p>Azul</p></div><div class=\"project-genres\"><span class=\"genre-tag\">Drama</span></div><span class=\"status-pill\">Completo</span><div id=\"tab-capitulos-list\"><div class=\"normal_ep premium\"><span class=\"num\">3</span></div><div class=\"normal_ep\"><span class=\"num\">2</span><div class=\"cell-title\"><strong class=\"line-3\">Onda</strong></div></div><div class=\"normal_ep\"><span class=\"num\">1</span><a href=\"/comics/7/ler/capitulo-1\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://blackoutcomics.com/comics/7",
+          "title": "Mar",
+          "description": "Azul",
+          "status": "Completed",
+          "genres": [
+            "Drama"
+          ],
+          "cover_url": "https://blackoutcomics.com/mar.jpg"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://blackoutcomics.com/comics/7",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7",
+          "contentType": "text/html",
+          "body": "<h1 class=\"project-title\">Mar</h1><img class=\"project-cover\" src=\"/mar.jpg\"><div class=\"project-description\"><p>Azul</p></div><div class=\"project-genres\"><span class=\"genre-tag\">Drama</span></div><span class=\"status-pill\">Completo</span><div id=\"tab-capitulos-list\"><div class=\"normal_ep premium\"><span class=\"num\">3</span></div><div class=\"normal_ep\"><span class=\"num\">2</span><div class=\"cell-title\"><strong class=\"line-3\">Onda</strong></div></div><div class=\"normal_ep\"><span class=\"num\">1</span><a href=\"/comics/7/ler/capitulo-1\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://blackoutcomics.com/comics/7/ler/capitulo-1",
+              "title": "Capítulo 1"
+            },
+            {
+              "key": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+              "title": "Capítulo 2 - Onda"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://blackoutcomics.com/comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<script>const ADS = [\"ignore\"];</script><script>const S = [\"z.jpg\", \"/a.webp\"];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://blackoutcomics.com/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://blackoutcomics.com/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/7",
+        "part_key": "comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7",
+          "contentType": "text/html",
+          "body": "<h1 class=\"project-title\">Mar</h1><img class=\"project-cover\" src=\"/mar.jpg\"><div class=\"project-description\"><p>Azul</p></div><div class=\"project-genres\"><span class=\"genre-tag\">Drama</span></div><span class=\"status-pill\">Completo</span><div id=\"tab-capitulos-list\"><div class=\"normal_ep premium\"><span class=\"num\">3</span></div><div class=\"normal_ep\"><span class=\"num\">2</span><div class=\"cell-title\"><strong class=\"line-3\">Onda</strong></div></div><div class=\"normal_ep\"><span class=\"num\">1</span><a href=\"/comics/7/ler/capitulo-1\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<script>const ADS = [\"ignore\"];</script><script>const S = [\"z.jpg\", \"/a.webp\"];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comics/7",
+          "parts": [
+            {
+              "key": "comics/7/ler/capitulo-2",
+              "title": "Capítulo 2 - Onda",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://blackoutcomics.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://blackoutcomics.com/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "review-external",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/7",
+        "part_key": "comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7",
+          "contentType": "text/html",
+          "body": "<h1 class=\"project-title\">Mar</h1><img class=\"project-cover\" src=\"/mar.jpg\"><div class=\"project-description\"><p>Azul</p></div><div class=\"project-genres\"><span class=\"genre-tag\">Drama</span></div><span class=\"status-pill\">Completo</span><div id=\"tab-capitulos-list\"><div class=\"normal_ep premium\"><span class=\"num\">3</span></div><div class=\"normal_ep\"><span class=\"num\">2</span><div class=\"cell-title\"><strong class=\"line-3\">Onda</strong></div></div><div class=\"normal_ep\"><span class=\"num\">1</span><a href=\"/comics/7/ler/capitulo-1\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<script>S=[\"https://art.test/p.png\"]</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comics/7",
+          "parts": [
+            {
+              "key": "comics/7/ler/capitulo-2",
+              "title": "Capítulo 2 - Onda",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://art.test/p.png"
+                    }
+                  ],
+                  "metadata": {
+                    "omnira.illustrated": {
+                      "version": 1,
+                      "values": {
+                        "origin": "review"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-not-listed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/7",
+        "part_key": "comics/7/ler/capitulo-3"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7",
+          "contentType": "text/html",
+          "body": "<h1 class=\"project-title\">Mar</h1><img class=\"project-cover\" src=\"/mar.jpg\"><div class=\"project-description\"><p>Azul</p></div><div class=\"project-genres\"><span class=\"genre-tag\">Drama</span></div><span class=\"status-pill\">Completo</span><div id=\"tab-capitulos-list\"><div class=\"normal_ep premium\"><span class=\"num\">3</span></div><div class=\"normal_ep\"><span class=\"num\">2</span><div class=\"cell-title\"><strong class=\"line-3\">Onda</strong></div></div><div class=\"normal_ep\"><span class=\"num\">1</span><a href=\"/comics/7/ler/capitulo-1\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://blackoutcomics.com/comics/7"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7",
+          "contentType": "text/html",
+          "body": "<div id=\"tab-capitulos-list\"><div class=\"normal_ep\"><span class=\"num\">2</span><a href=\"/comics/99/ler/capitulo-2\"></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "age-gate",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://blackoutcomics.com/comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<div class=\"age-gate\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://blackoutcomics.com/comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<div class=\"login-required\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "challenge",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://blackoutcomics.com/comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<form id=\"challenge-form\"></form>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "foreign-script",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://blackoutcomics.com/comics/7/ler/capitulo-2"
+      },
+      "responses": [
+        {
+          "url": "https://blackoutcomics.com/comics/7/ler/capitulo-2",
+          "contentType": "text/html",
+          "body": "<script src=\"/assets/a.js\">S=[\"/b\"]</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

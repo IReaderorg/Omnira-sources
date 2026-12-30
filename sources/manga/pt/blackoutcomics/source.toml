@@ -1,0 +1,12 @@
+id = "org.omnira.pt.blackoutcomics"
+name = "Blackout Comics"
+lang = "pt-BR"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://blackoutcomics.com"]
+cover_origins = ["https://blackoutcomics.com"]
+description = "Illustrated series from Blackout Comics."
