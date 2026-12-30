@@ -565,6 +565,154 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "stale-series-before-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/vento/"
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/anime/vento/",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/anime/other/\"><h1>Vento</h1><div class=\"pagAniListaContainer\"><a href=\"/video/vento-3/\">Episódio 3</a><a href=\"https://other.example.org/video/1\">Episódio 1</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "one-linked-series-in-search",
+      "request": {
+        "op": "search",
+        "query": "O Vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/?s=O+Vento",
+          "contentType": "text/html",
+          "body": "<div class=\"aniItem\"><a href=\"/tag/ano/\">2022</a><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div><div class=\"aniItem\"><a href=\"/tag/ano/\">2022</a><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anitube.news/anime/vento/",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "next-search-different-term",
+      "request": {
+        "op": "search",
+        "query": "O Vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/?s=O+Vento",
+          "contentType": "text/html",
+          "body": "<div class=\"aniItem\"><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div><div class=\"aniItem\"><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div><a class=\"next page-numbers\" href=\"/page/2/?s=Outro\">Next</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anitube.news/anime/vento/",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "category-final-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "ficcao-cientifica",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/page/2/?s=ficcao%20cientifica",
+          "contentType": "text/html",
+          "body": "<div class=\"aniItem\"><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div><nav class=\"pagination\"><a class=\"prev page-numbers\" href=\"/?s=ficcao%20cientifica\">1</a><span class=\"page-numbers current\">2</span></nav>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anitube.news/anime/vento/",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "matching-next-search-encoding",
+      "request": {
+        "op": "search",
+        "query": "O Vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/?s=O+Vento",
+          "contentType": "text/html",
+          "body": "<div class=\"aniItem\"><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div><div class=\"aniItem\"><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div><a class=\"next page-numbers\" href=\"/page/2/?s=O%20Vento\">Next</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anitube.news/anime/vento/",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }
