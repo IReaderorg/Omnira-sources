@@ -1,5 +1,5 @@
 //! Apache-2.0, Keiyoushi src/ar/mangatime, 79b9d048914d.
-use crate::{SITE, reader::*, shared::*};
+use crate::{SITE, access::readable, reader::*, shared::*};
 use serde_json::json as object;
 
 inputs!(clean, times, parameter, string, scalar, list);
@@ -7,11 +7,10 @@ inputs!(clean, times, parameter, string, scalar, list);
 pub fn filters() -> Vec<FilterDef> {
     vec![]
 }
-fn parts(path: &str) -> ResultOf<(&str, &str)> {
+fn parts(path: &str) -> ResultOf<(&str, &str, &str)> {
     let (kind, rest) = path.split_once('/').ok_or(BAD)?;
     let (slug, id) = rest.split_once('/').ok_or(BAD)?;
-    clean(kind)?;
-    Ok((clean(slug)?, clean(id)?))
+    Ok((clean(kind)?, clean(slug)?, clean(id)?))
 }
 pub fn validate(path: &str) -> ResultOf<()> {
     parts(path).map(|_| ())
@@ -56,7 +55,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
     })
 }
 pub fn details(path: &str) -> ResultOf<BookDetails> {
-    let row = query("content.getSeriesBySlug", object!({"slug":parts(path)?.0}))?;
+    let (kind, slug, series) = parts(path)?;
+    let row = query("content.getSeriesBySlug", object!({"slug":slug}))?;
+    if row.get("slug").is_some_and(|v| v != slug)
+        || row.get("type").is_some_and(|v| v != kind)
+        || row.get("id").is_some_and(|v| v != series)
+    {
+        return Err(DENIED.into());
+    }
     let mut genres = list(&row["genres"], "name");
     genres.extend(string(&row["type"]));
     let genres = genres
@@ -80,38 +86,62 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if n != 1 {
         return Err("source.removed".into());
     }
+    let (_, slug, series) = parts(path)?;
     let data = query(
         "content.getChapters",
-        object!({"seriesId":parts(path)?.1,"limit":-1}),
+        object!({"seriesId":series,"limit":-1}),
     )?;
+    if !matches_series(&data, slug, series) || !readable(&data) {
+        return Err(DENIED.into());
+    }
     let mut chapters = vec![];
     let mut dates = vec![];
-    for row in array(&data["chapters"])?.iter().rev() {
-        let number = scalar(&row["number"])?;
-        if row["isUnlocked"] == false || number.parse::<u32>().is_err() {
+    for row in array(&data["chapters"])? {
+        if !matches_series(row, slug, series) || !readable(row) || row["isUnlocked"] == false {
             continue;
         }
-        let mut title = format!("الفصل {number}");
-        if let Some(text) = string(&row["title"]) {
-            title.push_str(&format!(" - {text}"));
+        let number = scalar(&row["number"])?;
+        if number.parse::<u32>().is_err() {
+            continue;
         }
+        let title = match string(&row["title"]) {
+            Some(text) if text.contains(&number) => text,
+            Some(text) => format!("الفصل {number} - {text}"),
+            None => format!("الفصل {number}"),
+        };
         chapters.push(chapter(path, &number, &title, number.parse().ok())?);
         dates.push(string(&row["publishedAt"]).unwrap_or_default());
     }
     times(&mut chapters, &dates, None)?;
+    chapters.sort_by(|a, b| {
+        a.number
+            .partial_cmp(&b.number)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     Ok(ChapterPage {
         chapters,
         has_next_page: false,
     })
 }
+fn matches_series(row: &Value, slug: &str, series: &str) -> bool {
+    row.get("seriesSlug").is_none_or(|v| v == slug)
+        && row.get("seriesId").is_none_or(|v| v == series)
+}
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let (slug, series) = parts(path)?;
+    let (_, slug, series) = parts(path)?;
     let number = id.parse::<u32>().map_err(|_| BAD)?;
     let data = query(
         "content.getChapterPages",
         object!({"seriesSlug":slug,"chapterNumber":number}),
     )?;
-    if data["isUnlocked"] != true || data["seriesId"] != series {
+    if data["isUnlocked"] != true
+        || !readable(&data)
+        || data["seriesId"] != series
+        || !matches_series(&data, slug, series)
+        || data
+            .get("chapterNumber")
+            .is_some_and(|v| v != number && v != id)
+    {
         return Err(DENIED.into());
     }
     direct(

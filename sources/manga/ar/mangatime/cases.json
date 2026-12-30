@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.mangatime",
+  "cases": [
+    {
+      "name": "latest-cover-next-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/search.searchSeries?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A24%2C%22page%22%3A2%2C%22sortBy%22%3A%22recent%22%2C%22sortOrder%22%3A%22desc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"results\":[{\"id\":\"abc\",\"title\":\"قطرة\",\"slug\":\"drop\",\"type\":\"manga\",\"coverUrl\":\"/a cover.webp\"}],\"hasMore\":true}}}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangatime.org/manga/drop/abc",
+              "title": "قطرة",
+              "cover_url": "https://mangatime.org/a%20cover.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-query",
+      "request": {
+        "op": "search",
+        "query": "أمل",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/search.searchSeries?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A24%2C%22page%22%3A1%2C%22query%22%3A%22%D8%A3%D9%85%D9%84%22%2C%22sortBy%22%3A%22popularity%22%2C%22sortOrder%22%3A%22desc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"results\":[{\"id\":\"abc\",\"title\":\"قطرة\",\"slug\":\"drop\",\"type\":\"manga\",\"coverUrl\":\"/a cover.webp\"}],\"hasMore\":false}}}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangatime.org/manga/drop/abc",
+              "title": "قطرة",
+              "cover_url": "https://mangatime.org/a%20cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "matching-series",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangatime.org/manga/drop/abc"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getSeriesBySlug?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22slug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"id\":\"abc\",\"title\":\"قطرة\",\"slug\":\"drop\",\"type\":\"manga\",\"coverUrl\":\"/a cover.webp\"}}}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangatime.org/manga/drop/abc",
+          "title": "قطرة",
+          "cover_url": "https://mangatime.org/a%20cover.webp"
+        }
+      }
+    },
+    {
+      "name": "wrong-slug",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangatime.org/manga/drop/abc"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getSeriesBySlug?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22slug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"id\":\"abc\",\"title\":\"قطرة\",\"slug\":\"other\",\"type\":\"manga\",\"coverUrl\":\"/a cover.webp\"}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-type",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangatime.org/manga/drop/abc"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getSeriesBySlug?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22slug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"id\":\"abc\",\"title\":\"قطرة\",\"slug\":\"drop\",\"type\":\"manhwa\",\"coverUrl\":\"/a cover.webp\"}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-id",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangatime.org/manga/drop/abc"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getSeriesBySlug?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22slug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"id\":\"def\",\"title\":\"قطرة\",\"slug\":\"drop\",\"type\":\"manga\",\"coverUrl\":\"/a cover.webp\"}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-chapter-labels",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangatime.org/manga/drop/abc"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":1},{\"number\":2,\"title\":\"الفصل 2\"},{\"number\":3,\"title\":\"نهاية\"}]}}}}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangatime.org/manga/drop/abc/episode/1",
+              "title": "الفصل 1",
+              "number": 1
+            },
+            {
+              "key": "https://mangatime.org/manga/drop/abc/episode/2",
+              "title": "الفصل 2",
+              "number": 2
+            },
+            {
+              "key": "https://mangatime.org/manga/drop/abc/episode/3",
+              "title": "الفصل 3 - نهاية",
+              "number": 3
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangatime.org/manga/drop/abc"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":3,\"isUnlocked\":false},{\"number\":2,\"locked\":true},{\"number\":\"1\"}]}}}}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangatime.org/manga/drop/abc/episode/1",
+              "title": "الفصل 1",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "locked-at-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"locked\":true,\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-series-at-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"seriesId\":\"different\",\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-slug-at-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"abc\",\"seriesSlug\":\"other\",\"isUnlocked\":true,\"pages\":[\"/z page.webp\",\"/aa.webp\"],\"chapterNumber\":2}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "permitted-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"abc\",\"isUnlocked\":true,\"pages\":[\"/z page.webp\",\"/aa.webp\"],\"chapterNumber\":2}}}}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangatime.org/z%20page.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangatime.org/aa.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-number",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"abc\",\"isUnlocked\":true,\"pages\":[\"/z page.webp\",\"/aa.webp\"],\"chapterNumber\":3}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-series-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"other\",\"isUnlocked\":true,\"pages\":[\"/z page.webp\",\"/aa.webp\"]}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "not-unlocked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"abc\",\"isUnlocked\":false,\"pages\":[\"/z page.webp\",\"/aa.webp\"]}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "restricted-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"abc\",\"isUnlocked\":true,\"pages\":[\"/z page.webp\",\"/aa.webp\"],\"isLocked\":true}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangatime.org/manga/drop/abc/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapters?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22limit%22%3A-1%2C%22seriesId%22%3A%22abc%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"chapters\":[{\"number\":2,\"title\":\"تمهيد\"}]}}}}]"
+        },
+        {
+          "url": "https://mangatime.org/api/trpc/content.getChapterPages?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22chapterNumber%22%3A2%2C%22seriesSlug%22%3A%22drop%22%7D%7D%7D",
+          "contentType": "application/json",
+          "body": "[{\"result\":{\"data\":{\"json\":{\"seriesId\":\"abc\",\"isUnlocked\":true,\"pages\":[\"https://other.invalid/page.jpg\"]}}}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

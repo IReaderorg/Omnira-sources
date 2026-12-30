@@ -1,5 +1,7 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/ar/mangatime (Dto.kt, MangaTime.kt).
+#[path = "../../../../../templates/mihon_es_pt_it/public.rs"]
+pub mod access;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;

@@ -5,6 +5,8 @@ inputs!(
     public,
     page,
     public_link,
+    at,
+    route,
     select,
     times,
     parameter,
@@ -17,7 +19,16 @@ pub fn filters() -> Vec<FilterDef> {
     vec![]
 }
 pub fn validate(path: &str) -> ResultOf<()> {
-    work_path(path, "home/")
+    // WordPress permalinks can include date or category components.
+    // issue() requires the exact local path, not just a matching slug.
+    if !path.starts_with("home/")
+        || path.trim_end_matches('/') == "home"
+        || path.contains("/episode/")
+        || local_path(&format!("/{path}"))? != path
+    {
+        return Err(DENIED.into());
+    }
+    Ok(())
 }
 fn posts() -> String {
     format!("{SITE}/home/wp-json/wp/v2/posts?categories=21")
@@ -36,17 +47,27 @@ fn issue(path: &str) -> ResultOf<Value> {
         .cloned()
         .ok_or_else(|| BAD.into())
 }
-fn reader(body: &Node) -> ResultOf<String> {
+fn reader(body: &Node, post: &str) -> ResultOf<String> {
     let src = need(body, "iframe[src*='/bonus/comics/']@src")?;
-    let path = local_path(&src)?;
-    if !path.contains("bonus/comics/") {
+    let path = route(post, &src)?;
+    let (directory, _) = path.rsplit_once('/').ok_or(BAD)?;
+    // Keep existing nested reader URLs. Match complete path segments and
+    // require an issue folder beneath the reader, even for index pages.
+    if !(directory.starts_with("bonus/comics/") || directory.contains("/bonus/comics/"))
+        || directory.ends_with('/')
+    {
         return Err(DENIED.into());
     }
-    Ok(format!("{}/", path.rsplit_once('/').ok_or(BAD)?.0))
+    Ok(format!("{directory}/"))
 }
 fn info(row: &Value) -> ResultOf<BookDetails> {
+    let link = required(&row["link"])?;
+    let path = local_path(link)?;
+    validate(&path)?;
     let doc = public(Node::parse(required(&row["content"]["rendered"])?)?)?;
-    let art = reader(&doc).ok().map(|id| format!("{SITE}/{id}l/1.jpg"));
+    let art = reader(&doc, link)
+        .ok()
+        .map(|id| format!("{SITE}/{id}l/1.jpg"));
     let lines = doc
         .select("body > :not(.hupso-share-buttons)")?
         .into_iter()
@@ -59,7 +80,7 @@ fn info(row: &Value) -> ResultOf<BookDetails> {
         .collect::<Vec<_>>()
         .join("\n\n");
     Ok(BookDetails {
-        key: scalar(&row["link"])?,
+        key: format!("{SITE}/{path}"),
         title: Node::parse(required(&row["title"]["rendered"])?)?.text(),
         author: None,
         genres: vec![],
@@ -100,7 +121,9 @@ pub fn catalog(_mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<Book
     })
 }
 pub fn details(path: &str) -> ResultOf<BookDetails> {
-    info(&issue(path)?)
+    let mut details = info(&issue(path)?)?;
+    details.key = format!("{SITE}/{path}");
+    Ok(details)
 }
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if n != 1 {
@@ -108,7 +131,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     }
     let row = issue(path)?;
     let body = public(Node::parse(required(&row["content"]["rendered"])?)?)?;
-    let id = reader(&body)?;
+    let id = reader(&body, required(&row["link"])?)?;
     let mut chapters = vec![chapter(path, &id, "Chapter", None)?];
     times(&mut chapters, &[scalar(&row["date_gmt"])?], None)?;
     Ok(ChapterPage {
