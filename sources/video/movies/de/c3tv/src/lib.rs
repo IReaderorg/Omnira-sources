@@ -2,7 +2,8 @@
 //! MediaCCC event API. A conference event is a single presentation, not
 //! a collection of one episode per audio language or encoding.
 use europe_video::{
-    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, https, identifier, language, text, video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, https, identifier,
+    language, text, video,
 };
 use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage},
@@ -24,7 +25,26 @@ omnira_source_sdk::export_extended_source!(Guest);
 
 #[derive(Deserialize)]
 struct Feed {
-    events: Vec<Card>,
+    events: Vec<Row<Card>>,
+}
+
+// A malformed sibling must not invalidate an otherwise usable public
+// response. Decode each row atomically so bad state or binding fields
+// can never turn into a missing (and therefore less restrictive) field.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Row<T> {
+    Valid(T),
+    Invalid(serde::de::IgnoredAny),
+}
+
+impl<T> Row<T> {
+    fn valid(&self) -> Option<&T> {
+        match self {
+            Self::Valid(item) => Some(item),
+            Self::Invalid(_) => None,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -52,7 +72,7 @@ impl Card {
         slug(url.strip_prefix(FRONT)?.trim_end_matches('/'))
     }
 
-    fn book(&self) -> Option<BookItem> {
+    fn book(&self, detail: bool) -> Option<BookItem> {
         let id = self.id()?;
         let people = self
             .persons
@@ -62,7 +82,11 @@ impl Card {
             .take(4)
             .collect::<Vec<_>>()
             .join(", ");
-        let cover = [self.thumb_url.as_deref(), self.poster_url.as_deref()]
+        let mut images = [self.thumb_url.as_deref(), self.poster_url.as_deref()];
+        if detail {
+            images.reverse();
+        }
+        let cover = images
             .into_iter()
             .flatten()
             .find(|s| s.starts_with(POSTER) && !s.contains('?') && https(s).is_some());
@@ -81,7 +105,8 @@ fn parse_feed(body: &str) -> Result<BookPage> {
     let books = feed
         .events
         .iter()
-        .filter_map(Card::book)
+        .filter_map(Row::valid)
+        .filter_map(|card| card.book(false))
         .filter(|v| seen.insert(v.key.clone()))
         .take(128)
         .collect();
@@ -99,7 +124,7 @@ struct Event {
     description: Option<String>,
     tags: Option<Vec<String>>,
     release_date: Option<String>,
-    recordings: Option<Vec<Recording>>,
+    recordings: Option<Vec<Row<Recording>>>,
 }
 
 #[derive(Deserialize)]
@@ -134,7 +159,13 @@ fn load(id: &str) -> Result<Event> {
 
 fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
     let mut files = BroadcastFiles::default();
-    for row in item.recordings.iter().flatten().take(256) {
+    for row in item
+        .recordings
+        .iter()
+        .flatten()
+        .take(256)
+        .filter_map(Row::valid)
+    {
         if row
             .event_url
             .as_ref()
@@ -179,9 +210,11 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             file.into_iter()
                 .chain(row.url.as_deref().and_then(https))
                 .find(|u| europe_video::format_from_url(u) == Some(kind))
-                .or_else(|| file.filter(|u| {
-                    !u.starts_with(API) && europe_video::format_from_url(u).is_none()
-                }))
+                .or_else(|| {
+                    file.filter(|u| {
+                        !u.starts_with(API) && europe_video::format_from_url(u).is_none()
+                    })
+                })
         } else {
             file.filter(|u| europe_video::format_from_url(u).is_none_or(|fmt| fmt == kind))
         };
@@ -191,7 +224,9 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
         if europe_video::media_format(url, mime) != Some(kind) {
             continue;
         }
-        let record_id = row.url.as_deref()
+        let record_id = row
+            .url
+            .as_deref()
             .and_then(|url| url.strip_prefix("https://api.media.ccc.de/public/recordings/"))
             .filter(|s| identifier(s))
             .or(row.filename.as_deref());
@@ -220,12 +255,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             quality.push_str(tier);
         }
         let key = format!("rec-{lang}-{kind}-{}", size.map_or(0, |(_, h)| h));
-        let mut track = video(
-            &key,
-            &format!("{quality} · {lang}"),
-            url,
-            kind,
-        )?;
+        let mut track = video(&key, &format!("{quality} · {lang}"), url, kind)?;
         track.language = Some(lang.into());
         if let Some((w, h)) = size {
             track.width = Some(w);
@@ -237,7 +267,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
 }
 
 impl Service for C3 {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.de.c3tv";
     const NAME: &'static str = "C3TV";
     const LANGUAGE: &'static str = "de";
@@ -247,9 +277,8 @@ impl Service for C3 {
     const ORIGINS: &'static [&'static str] = &[API];
     const PROVIDER: &'static str = "c3tv";
     const RESOLVER: &'static str = API;
-    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[
-        europe_video::publication::TIME_UTILITY,
-    ];
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] =
+        &[europe_video::publication::TIME_UTILITY];
     fn supports(id: &str, series: bool) -> bool {
         !series && slug(id).is_some()
     }
@@ -267,7 +296,7 @@ impl Service for C3 {
     }
     fn details(path: &str) -> Result<BookDetails> {
         let e = load(path_id(path)?)?;
-        let book = e.card.book().ok_or(Fail::InvalidResponse)?;
+        let book = e.card.book(true).ok_or(Fail::InvalidResponse)?;
         let mut tags = BTreeSet::new();
         Ok(BookDetails {
             key: book.key,
@@ -384,7 +413,13 @@ mod tests {
         add_recordings(&item, &mut links).unwrap();
         let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
         assert_eq!(tracks.len(), 3);
-        assert_eq!(tracks[0].key, "rec-deu-mp4-0");
+        // The stable primary depends on file identity, not feed order.
+        assert!(tracks[..2].iter().any(|t| t.key == "rec-deu-mp4-0"));
+        assert!(
+            tracks[..2]
+                .iter()
+                .any(|t| t.key.starts_with("rec-deu-mp4-0.file-"))
+        );
         assert!(tracks[0].label.contains("720p"));
         assert!(tracks[1].label.contains("HQ"));
         assert_eq!(tracks[1].width, None);

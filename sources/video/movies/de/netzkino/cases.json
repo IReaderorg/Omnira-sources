@@ -3,6 +3,24 @@
   "source": "org.omnira.de.netzkino",
   "cases": [
     {
+      "name": "article-query-denied-before-request",
+      "request": {"op":"book_details","book_key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?x=1"},
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "home-thumbnail",
+      "request": {"op":"book_list","listing_id":"home","page":1,"filters":[]},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/index.json?d=www","contentType":"application/json","body":"{\"homepage_categories\":[{\"posts\":[{\"id\":125,\"thumbnail\":\"https://api.netzkino.de.simplecache.net/images/film.jpg\",\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}]},{\"posts\":[{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}},{\"id\":121,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"18\"]}}]}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json","title":"Licht","cover_url":"https://api.netzkino.de.simplecache.net/images/film.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "first-approved-featured-image",
+      "request": {"op":"book_details","book_key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json"},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"featured_img_all\":[\"https://foreign.example.org/a.jpg\",\"/images/film.jpg\"],\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_details","details":{"key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json","title":"Licht","cover_url":"https://api.netzkino.de.simplecache.net/images/film.jpg"}}
+    },
+    {
       "name": "home-categories",
       "request": {
         "op": "book_list",
@@ -99,7 +117,7 @@
         "work_key": "capi-2.0a/movies/125.json?x=1"
       },
       "responses": [],
-      "expectError": "source.permission"
+      "expectError": "source.invalid_response"
     },
     {
       "name": "index",

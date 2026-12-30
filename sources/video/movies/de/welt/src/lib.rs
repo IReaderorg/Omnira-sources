@@ -19,6 +19,8 @@ use std::collections::BTreeSet;
 
 const WEB: &str = "https://www.welt.de";
 const PREFIX: &str = "mediathek/";
+const ROWS: omnira_source_sdk::capabilities::Feature =
+    omnira_source_sdk::capabilities::Feature::new("host.html_rows", 1);
 struct Welt;
 type Guest = Video<Welt>;
 omnira_source_sdk::export_extended_source!(Guest);
@@ -65,6 +67,10 @@ fn book(href: &str, name: &str, seen: &mut BTreeSet<String>) -> Option<BookItem>
     })
 }
 
+fn picture(raw: &str) -> Option<String> {
+    source_url(raw).filter(|url| url.starts_with("https://www.welt.de/") && !url.contains('?'))
+}
+
 fn results(body: &str, offset: u32) -> Result<BookPage> {
     let doc: Value = decode(body)?;
     if doc["offset"] != offset {
@@ -80,7 +86,9 @@ fn results(body: &str, offset: u32) -> Result<BookPage> {
             if row["premium"] != false || row["sponsored"] == true || row["productStory"] == true {
                 return None;
             }
-            book(row["url"].as_str()?, row["headline"].as_str()?, &mut seen)
+            let mut item = book(row["url"].as_str()?, row["headline"].as_str()?, &mut seen)?;
+            item.cover_url = row["teaserImage"].as_str().and_then(picture);
+            Some(item)
         })
         .collect();
     Ok(BookPage {
@@ -369,11 +377,7 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
             key,
             title,
             author: None,
-            cover_url: video.attr("poster").filter(|url| {
-                url.starts_with("https://www.welt.de/")
-                    && !url.contains('?')
-                    && https(url).is_some()
-            }),
+            cover_url: video.attr("poster").as_deref().and_then(picture),
             description,
             status: None,
             genres: vec![],
@@ -383,13 +387,14 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
 }
 
 impl Service for Welt {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.de.welt";
     const NAME: &'static str = "WELT Mediathek";
     const LANGUAGE: &'static str = "de";
     const DESCRIPTION: &'static str =
         "Frei zugängliche Reportagen, Dokumentationen, Magazine und Gespräche von WELT.";
     const ORIGINS: &'static [&'static str] = &[WEB];
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[ROWS];
     const PROVIDER: &'static str = "welt";
     const RESOLVER: &'static str = WEB;
     const SECTIONS: &'static [(&'static str, &'static str)] = &[
@@ -406,21 +411,47 @@ impl Service for Welt {
             return Err(Fail::Unsupported);
         }
         let raw = get(&format!("{WEB}/{PREFIX}{section}/"))?;
-        let node = Node::parse(&raw).map_err(|_| Fail::InvalidResponse)?;
-        let anchors = select(
-            &node,
-            concat!(
-                "section.c-stage article:not([data-premium=true]) h4 a, ",
-                "article.c-teaser:not([data-premium=true]):not([data-external=true]) ",
-                "h3.c-teaser__headline a.c-teaser__headline-link",
-            ),
-        )?;
-        let mut seen = BTreeSet::new();
-        let books = anchors
-            .iter()
-            .filter_map(|a| book(&a.attr("href")?, &a.text(), &mut seen))
-            .take(128)
-            .collect();
+        // Parse the listing once. Per-article node queries are too costly
+        // for a full Mediathek section on the interpreter.
+        let books =
+            if ROWS.supported() {
+                const HEADLINE: &str = "h3.c-teaser__headline a.c-teaser__headline-link, h4 a";
+                let rows = utilities::html_rows(
+                &raw,
+                concat!(
+                    "section.c-stage article:not([data-premium=true]):not([data-external=true]), ",
+                    "article.c-teaser:not([data-premium=true]):not([data-external=true])",
+                ),
+                &[(HEADLINE,"href"),(HEADLINE,""),("picture img","data-src"),("picture img","src")],
+                256,
+            ).map_err(|_| Fail::InvalidResponse)?;
+                let mut seen = BTreeSet::new();
+                rows.iter()
+                    .filter_map(|row| {
+                        let mut item =
+                            book(row.first()?.as_deref()?, row.get(1)?.as_deref()?, &mut seen)?;
+                        item.cover_url = row.iter().skip(2).flatten().find_map(|url| picture(url));
+                        Some(item)
+                    })
+                    .take(128)
+                    .collect()
+            } else {
+                let node = Node::parse(&raw).map_err(|_| Fail::InvalidResponse)?;
+                let anchors = select(
+                    &node,
+                    concat!(
+                        "section.c-stage article:not([data-premium=true]) h4 a, ",
+                        "article.c-teaser:not([data-premium=true]):not([data-external=true]) ",
+                        "h3.c-teaser__headline a.c-teaser__headline-link",
+                    ),
+                )?;
+                let mut seen = BTreeSet::new();
+                anchors
+                    .iter()
+                    .filter_map(|a| book(&a.attr("href")?, &a.text(), &mut seen))
+                    .take(128)
+                    .collect()
+            };
         Ok(BookPage {
             books,
             has_next_page: false,
