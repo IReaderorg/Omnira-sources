@@ -40,9 +40,10 @@ const SERIES: &[&str] = &[
 const EXCLUDE: &[&str] = &["Anime", "Novel", "Novela", "Chapter"];
 const FILTERS: &[(&str, &[&str])] = &[];
 
-#[path = "../../../../../templates/mihon_zeistmanga/provider.rs"]
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
+#[path = "../../../../../templates/mihon_zeistmanga/provider.rs"]
+pub mod zeist;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);
