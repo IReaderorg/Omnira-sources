@@ -2,6 +2,7 @@ id = "org.omnira.multi.comicfury"
 name = "Comic Fury"
 lang = "multi"
 version = 1
+last_updated = "20261230"
 abi = 1
 draft = true
 public_preview = false

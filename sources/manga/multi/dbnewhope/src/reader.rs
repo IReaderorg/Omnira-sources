@@ -1,7 +1,12 @@
 //! Keiyoushi src/all/dbnewhope, 79b9d048914d, Apache-2.0. See NOTICE.
 use super::SITE;
 use mihon_illustrated::*;
-use omnira_source_sdk::host::html::Node;
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::{Page, Request},
+    host::html::Node,
+    templates::media::Edition as ComicEdition,
+};
 
 #[derive(Default)]
 pub struct Provider;
@@ -45,11 +50,15 @@ fn page(path: &str) -> ResultOf<Node> {
 }
 
 fn image(doc: &Node, path: &str) -> ResultOf<String> {
-    let src = doc
-        .select_first("img.manga-page")?
-        .and_then(|img| img.attr("src"))
-        .ok_or(INVALID)?;
-    links::absolute(&SITE, path, &src)
+    let node = doc.select_first("img.manga-page")?.ok_or(INVALID)?;
+    links::absolute(&SITE, path, &source(&node).ok_or(INVALID)?)
+}
+
+fn source(node: &Node) -> Option<String> {
+    ["data-src", "src"]
+        .into_iter()
+        .filter_map(|a| node.attr(a))
+        .find(|v| !v.trim().is_empty() && !v.starts_with("data:"))
 }
 
 fn number(title: &str) -> Option<f32> {
@@ -110,7 +119,7 @@ impl Reader for Provider {
             description,
             cover_url: doc
                 .select_first("img.masthead-avatar")?
-                .and_then(|img| links::absolute(&SITE, e.landing, &img.attr("src")?).ok()),
+                .and_then(|img| links::absolute(&SITE, e.landing, &source(&img)?).ok()),
             status: None,
             author: None,
             genres: vec![],
@@ -131,6 +140,14 @@ impl Reader for Provider {
                 continue;
             };
             let url = links::path(&SITE, path, &link.attr("href").ok_or(INVALID)?)?;
+            // Neutral legacy folders are shared. A named edition must match this index.
+            let folder = url.split('/').next().ok_or(INVALID)?;
+            if EDITIONS
+                .iter()
+                .any(|e| e.lang != key && e.index.split('/').next() == Some(folder))
+            {
+                continue;
+            }
             chapters.push(ChapterItem {
                 key: chapter_key(key, &url),
                 number: number(&title),
@@ -161,4 +178,69 @@ impl Reader for Provider {
         }
         Ok(images)
     }
+}
+
+fn failure(err: String) -> Failure {
+    match err.as_str() {
+        DENIED => Failure::Permission,
+        INVALID | LIMIT => Failure::InvalidResponse,
+        UNSUPPORTED => Failure::Unsupported,
+        "source.authentication" => Failure::Authentication,
+        "source.verification" => Failure::Verification,
+        "source.subscription" => Failure::Subscription,
+        "source.removed" => Failure::Removed,
+        "source.rate_limited" => Failure::RateLimited,
+        "source.unavailable" => Failure::Unavailable,
+        _ => Failure::Network,
+    }
+}
+
+// Four requests per illustrated resolve. Revalidate membership and page count on
+// every continuation, then spend the remaining two requests on unseen pages.
+pub(super) fn selected(req: &Request, key: &str) -> Result<Page, Failure> {
+    let offset = match req.cursor.as_deref() {
+        None => 0,
+        Some(cursor) => cursor
+            .parse::<usize>()
+            .ok()
+            .filter(|i| *i >= 3 && *i < 512 && i % 2 == 1 && i.to_string() == cursor)
+            .ok_or(Failure::InvalidResponse)?,
+    };
+    let chapter = Provider
+        .chapters(&req.work_key)
+        .map_err(failure)?
+        .into_iter()
+        .find(|row| row.key == key)
+        .ok_or(Failure::Permission)?;
+    let route = key.split_once("/chapter/").ok_or(Failure::Permission)?.1;
+    let first = page(route).map_err(failure)?;
+    let count = first
+        .select("div.nav select option")
+        .map_err(failure)?
+        .len()
+        .max(1);
+    if offset >= count || count > 512 {
+        return Err(Failure::InvalidResponse);
+    }
+    let mut urls = vec![];
+    if offset == 0 {
+        urls.push(image(&first, route).map_err(failure)?);
+    }
+    let start = (offset + 1).max(2);
+    let end = (start + 1).min(count);
+    for i in start..=end {
+        let doc = page(&format!("{route}?page={i}")).map_err(failure)?;
+        urls.push(image(&doc, route).map_err(failure)?);
+    }
+    let edition = ComicEdition {
+        direction: Some(SITE.direction),
+        language: Some(&req.work_key),
+        ..ComicEdition::manga()
+    };
+    let mut part = edition.part(key, &chapter.title, edition.numbered_images(offset, urls)?);
+    part.number = chapter.number.map(|n| n.to_string());
+    Ok(Page {
+        work: edition.work(&req.work_key, SITE.name, vec![part]),
+        next_cursor: (end < count).then(|| end.to_string()),
+    })
 }

@@ -232,6 +232,15 @@ impl Archive<'_> {
     }
 }
 
+fn picture(node: &Node, path: &str) -> ResultOf<String> {
+    let raw = ["data-src", "src"]
+        .into_iter()
+        .filter_map(|name| node.attr(name))
+        .find(|s| !s.is_empty() && !s.starts_with("data:"))
+        .ok_or(INVALID)?;
+    absolute(&SITE, path, &raw)
+}
+
 fn pages(key: &str) -> ResultOf<Vec<String>> {
     let (_, path) = key.split_once("/chapter/").ok_or(DENIED)?;
     let path = path.strip_suffix('~').unwrap_or(path);
@@ -252,7 +261,7 @@ fn pages(key: &str) -> ResultOf<Vec<String>> {
     images
         .into_iter()
         .map(|n| {
-            let url = absolute(&SITE, path, &n.attr("src").ok_or(INVALID)?)?;
+            let url = picture(&n, path)?;
             if url.contains('?') {
                 return Err(DENIED.into());
             }
@@ -340,8 +349,7 @@ impl Reader for Provider {
             }
             let cover_url = anchor
                 .select_first("img")?
-                .and_then(|n| n.attr("src"))
-                .and_then(|s| absolute(&SITE, &path, &s).ok());
+                .and_then(|node| picture(&node, &path).ok());
             books.push(BookItem {
                 key,
                 title,
@@ -385,7 +393,10 @@ impl Reader for Provider {
             author: (!authors.is_empty()).then_some(authors),
             description: text(&doc, "div.username-and-title em")?,
             genres,
-            cover_url: None,
+            cover_url: doc
+                .select_first("meta[property='og:image']")?
+                .and_then(|m| m.attr("content"))
+                .and_then(|raw| absolute(&SITE, script, &raw).ok()),
             status: None,
         })
     }

@@ -113,6 +113,13 @@ fn criteria(filters: &[FilterValue]) -> ResultOf<String> {
     Ok(params.join("&"))
 }
 
+fn artwork(node: &Node) -> Option<String> {
+    ["data-real-src", "data-src", "src"]
+        .into_iter()
+        .filter_map(|name| node.attr(name))
+        .find_map(|raw| cover(Some(&raw)))
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut url = if !q.is_empty() {
         if q.chars().count() < 3 {
@@ -136,7 +143,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         url
     };
     if n > 1 {
-        url.push_str(&format!("&skip={}", (n - 1) * 10));
+        let skip = (n - 1).checked_mul(10).ok_or(LIMIT)?;
+        url.push_str(&format!("&skip={skip}"));
     }
     let doc = document(&url)?;
     let mut books = vec![];
@@ -149,11 +157,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             .trim_end_matches('/');
         let path = format!("{slug}/about");
         validate(&path)?;
-        books.push(book(
-            &path,
-            &link.text(),
-            attr(&card, "a > img", "data-real-src")?.as_deref(),
-        )?);
+        let cover = card.select_first("a > img")?.as_ref().and_then(artwork);
+        books.push(book(&path, &link.text(), cover.as_deref())?);
     }
     Ok(BookPage {
         books,
@@ -163,9 +168,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
-    let article = document(&key)?
-        .select_first("article.common-article")?
-        .ok_or(BAD)?;
+    let doc = document(&key)?;
+    let article = doc.select_first("article.common-article")?.ok_or(BAD)?;
     let mut authors: Vec<_> = article
         .select("p.serial-about-authors a")?
         .iter()
@@ -192,7 +196,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         author: (!authors.is_empty()).then(|| authors.join(", ")),
         description: field(&article, "section.serial-about-text")?,
         status: Some(if complete { "Completed" } else { "Ongoing" }.into()),
-        cover_url: None,
+        cover_url: attr(&doc, "meta[property='og:image']", "content")?
+            .as_deref()
+            .and_then(|s| cover(Some(s)))
+            .or(article
+                .select_first("img.serial-cover, .serial-cover img")?
+                .as_ref()
+                .and_then(artwork)),
     })
 }
 
@@ -229,6 +239,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let series = path.strip_suffix("/about").ok_or(DENIED)?;
     let doc = document(&format!("{SITE}/{series}/{}", decimal(id)?))?;
-    let raw = attr(&doc, "img.issue", "src")?.ok_or(DENIED)?;
-    Ok(Images::Direct(vec![image(SITE, &raw)?]))
+    let node = doc.select_first("img.issue")?.ok_or(DENIED)?;
+    let raw = ["data-real-src", "data-src", "src"]
+        .into_iter()
+        .filter_map(|name| node.attr(name))
+        .find(|s| !s.trim().is_empty() && !s.starts_with("data:"))
+        .ok_or(DENIED)?;
+    let url = image(&format!("{SITE}/{series}"), &raw)?;
+    Ok(Images::Direct(vec![url]))
 }
