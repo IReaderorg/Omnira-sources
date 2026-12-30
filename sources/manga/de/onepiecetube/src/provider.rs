@@ -1,4 +1,7 @@
-use crate::{SITE, reader::*};
+use crate::{SITE, reader::*, shared::*};
+use std::collections::{BTreeMap, BTreeSet};
+
+inputs!(public, page);
 
 const SPIN: &str = "manga/spin-off-mangaliste";
 const SUFFIX: &str = "-mangaliste";
@@ -39,18 +42,37 @@ fn spin_route(row: &Value) -> ResultOf<String> {
     Ok(format!("manga/spin-off/{slug}"))
 }
 
+// The spin-off list describes each series by a numeric special id. The menu
+// may be repeated or absent entirely on a detail page.
+fn spin_titles(index: &Value) -> ResultOf<Vec<BookItem>> {
+    let mut by_id = BTreeMap::new();
+    for row in array(&index["entries"])? {
+        if let Some(id) = row["specials_id"].as_u64() {
+            by_id.entry(id).or_insert(row);
+        }
+    }
+    let mut books = vec![];
+    for special in array(&index["specials"])? {
+        let id = special["id"].as_u64().ok_or(BAD)?;
+        if let Some(row) = by_id.get(&id) {
+            let path = spin_route(row)?;
+            validate(&path)?;
+            books.push(book(&path, required(&special["name"])?, None)?);
+        }
+    }
+    Ok(books)
+}
+
 fn titles(doc: &Node, index: &Value) -> ResultOf<Vec<BookItem>> {
     let mut books = vec![];
+    let mut seen = BTreeSet::new();
     for a in doc.select("a.dropdown-item[href$='-mangaliste']")? {
         let path = href(&a)?;
+        if !seen.insert(path.clone()) {
+            continue;
+        }
         if path == SPIN {
-            let rows = array(&index["entries"])?;
-            for special in array(&index["specials"])? {
-                let id = special["id"].as_u64().ok_or(BAD)?;
-                if let Some(row) = rows.iter().find(|r| r["specials_id"].as_u64() == Some(id)) {
-                    books.push(book(&spin_route(row)?, required(&special["name"])?, None)?);
-                }
-            }
+            books.extend(spin_titles(index)?);
         } else if validate(&path).is_ok() {
             books.push(book(&path, &format!("One Piece {}", a.text()), None)?);
         }
@@ -76,7 +98,7 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
                 has_next_page: false,
             });
         }
-        let doc = document(&format!("{SITE}/{SPIN}"))?;
+        let doc = page(&format!("{SITE}/{SPIN}"))?;
         for item in titles(&doc, &data(&doc)?)? {
             let include = if let Some(link) = link {
                 let mut parts = link.split('/').filter(|s| !s.is_empty());
@@ -109,7 +131,7 @@ fn listing(path: &str) -> ResultOf<(Node, Value)> {
     } else {
         path
     };
-    let doc = document(&format!("{SITE}/{route}"))?;
+    let doc = page(&format!("{SITE}/{route}"))?;
     let index = data(&doc)?;
     Ok((doc, index))
 }
@@ -131,23 +153,29 @@ fn entries<'a>(path: &str, data: &'a Value) -> ResultOf<Vec<&'a Value>> {
     Ok(result)
 }
 
+fn series_title(path: &str, doc: &Node, index: &Value) -> ResultOf<Option<String>> {
+    if path.starts_with("manga/spin-off/") {
+        // Older chapter-only indexes still contain the exact reader routes.
+        if index["specials"].is_null() {
+            return Ok(None);
+        }
+        let key = format!("{SITE}/{path}");
+        return Ok(spin_titles(index)?
+            .into_iter()
+            .find(|b| b.key == key)
+            .map(|b| b.title));
+    }
+    Ok(doc
+        .select("a.dropdown-item[href$='-mangaliste']")?
+        .iter()
+        .find(|a| href(a).is_ok_and(|s| s == path))
+        .map(|item| format!("One Piece {}", item.text())))
+}
+
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let (doc, index) = listing(path)?;
     let key = format!("{SITE}/{path}");
-    let title = if path.starts_with("manga/spin-off/") {
-        titles(&doc, &index)?
-            .into_iter()
-            .find(|b| b.key == key)
-            .ok_or(BAD)?
-            .title
-    } else {
-        let menu = doc.select("a.dropdown-item[href$='-mangaliste']")?;
-        let item = menu
-            .iter()
-            .find(|a| href(a).is_ok_and(|s| s == path))
-            .ok_or(BAD)?;
-        format!("One Piece {}", item.text())
-    };
+    let title = series_title(path, &doc, &index)?.ok_or(BAD)?;
     let category = &index["category"];
     let mut text = vec![];
     if let Some(raw) = category["description"].as_str() {
@@ -185,10 +213,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     let mut chapters = vec![];
+    let mut publication = Publication::default();
     if n == 1 {
-        let (_, index) = listing(path)?;
+        let (doc, index) = listing(path)?;
+        publication.title = series_title(path, &doc, &index)?;
+        let mut dates = vec![];
         for row in entries(path, &index)? {
             let id = local_path(required(&row["href"])?)?;
             let number = row["number"].as_u64().ok_or(BAD)?;
@@ -204,19 +235,24 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 lang => title.push_str(&format!(" ({lang})")),
             }
             chapters.push(chapter(path, &id, &title, Some(number as f32))?);
+            dates.push(row["date"].as_str().and_then(day_first).unwrap_or_default());
         }
+        upload_dates(&mut chapters, &dates);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
     })
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    let reader = data(&document(&format!("{SITE}/{id}"))?)?;
+    let reader = data(&page(&format!("{SITE}/{id}"))?)?;
     let mut urls = vec![];
     for row in array(&reader["chapter"]["pages"])? {
         urls.push(image(SITE, required(&row["url"])?)?);
     }
-    Ok(Images::Direct(urls))
+    direct(urls)
 }

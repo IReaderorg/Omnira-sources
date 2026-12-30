@@ -158,6 +158,236 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "one-entry-per-series-on-responsive-menus",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://onepiece.tube/manga/spin-off/fog",
+              "title": "Nebel"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "spin-details-without-navigation",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://onepiece.tube/manga/spin-off/fog"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}],\"category\":{\"description\":\"<b>Other</b> Skip ● <b>Nebel</b> Ghost\",\"published\":\"2024\"}};</script>"
+        },
+        {
+          "url": "https://onepiece.tube/manga/spin-off/fog/1/1",
+          "contentType": "text/html",
+          "body": "<script>window.__data = {\"chapter\":{\"pages\":[{\"url\":\"/z\"},{\"url\":\"/a\"}]}};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://onepiece.tube/manga/spin-off/fog",
+          "title": "Nebel",
+          "cover_url": "https://onepiece.tube/z"
+        }
+      }
+    },
+    {
+      "name": "dated-available-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://onepiece.tube/manga/spin-off/fog"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":2,\"is_available\":false,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/2/1\",\"date\":\"02.01.2024\"},{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://onepiece.tube/manga/spin-off/fog/episode/manga/spin-off/fog/1/1",
+              "title": "1",
+              "number": 1,
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-current-membership",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://onepiece.tube/manga/spin-off/fog/episode/manga/spin-off/fog/1/1"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":false,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}]};</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-locked-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://onepiece.tube/manga/spin-off/fog/episode/manga/spin-off/fog/1/1"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}]};</script>"
+        },
+        {
+          "url": "https://onepiece.tube/manga/spin-off/fog/1/1",
+          "contentType": "text/html",
+          "body": "<div class=\"paywall\"></div><script>window.__data = {\"chapter\":{\"pages\":[{\"url\":\"/z\"},{\"url\":\"/a\"}]}};</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "illustrated-title-and-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/spin-off/fog",
+        "part_key": "manga/spin-off/fog/episode/manga/spin-off/fog/1/1"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}]};</script>"
+        },
+        {
+          "url": "https://onepiece.tube/manga/spin-off/fog/1/1",
+          "contentType": "text/html",
+          "body": "<script>window.__data = {\"chapter\":{\"pages\":[{\"url\":\"/z\"},{\"url\":\"/a\"}]}};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/spin-off/fog",
+          "kind": "manga",
+          "language": "de",
+          "parts": [
+            {
+              "key": "manga/spin-off/fog/episode/manga/spin-off/fog/1/1",
+              "kind": "chapter",
+              "title": "1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://onepiece.tube/z"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://onepiece.tube/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "title": "Nebel"
+        }
+      }
+    },
+    {
+      "name": "empty-page-array",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://onepiece.tube/manga/spin-off/fog/episode/manga/spin-off/fog/1/1"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\":[{\"id\":7,\"name\":\"Nebel\"}],\"entries\":[{\"specials_id\":7,\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\",\"date\":\"02.01.2024\"}]};</script>"
+        },
+        {
+          "url": "https://onepiece.tube/manga/spin-off/fog/1/1",
+          "contentType": "text/html",
+          "body": "<script>window.__data = {\"chapter\":{\"pages\":[]}};</script>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "optional-title-table-missing",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://onepiece.tube/manga/spin-off/fog/episode/manga/spin-off/fog/1/1"
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<script>window.__data = {\"entries\":[{\"name\":\"-\",\"number\":1,\"is_available\":true,\"lang\":\"ger\",\"href\":\"https://onepiece.tube/manga/spin-off/fog/1/1\"}]};</script>"
+        },
+        {
+          "url": "https://onepiece.tube/manga/spin-off/fog/1/1",
+          "contentType": "text/html",
+          "body": "<script>window.__data = {\"chapter\":{\"pages\":[{\"url\":\"/z\"},{\"url\":\"/a\"}]}};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://onepiece.tube/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://onepiece.tube/a"
+          }
+        ]
+      }
     }
   ]
 }
