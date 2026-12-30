@@ -13,8 +13,8 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
     templates::media::Edition,
 };
-use std::collections::BTreeSet;
 use serde_json::Value;
+use std::collections::BTreeSet;
 
 struct Registration;
 impl Web for Registration {
@@ -30,11 +30,25 @@ impl Web for Registration {
 
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("series", "مسلسلات كرتون"),
+        ("new-episodes", "الحلقات الجديدة"),
         ("movies", "أفلام كرتون"),
         ("new-series", "أحدث المسلسلات"),
         ("new-movies", "أحدث الأفلام"),
     ];
     fn list(id: &str, n: u32) -> Result<BookPage> {
+        if id == "new-episodes" {
+            if n != 1 {
+                return Ok(web::empty());
+            }
+            let body = web::fetch::<Self>(&format!("{}/index.php", Self::BASE))?;
+            let rows = web::rows(
+                &body,
+                "a[href*='.html']",
+                &[("", "href"), ("img", "alt"), ("", ""), ("", "title")],
+                768,
+            )?;
+            return Ok(latest(&rows));
+        }
         let (section, last, selector) = match id {
             "series" => ("cartoon.php", 55, SERIES),
             "movies" => ("movies.php", 30, MOVIES),
@@ -51,7 +65,7 @@ impl Web for Registration {
             String::new()
         };
         let html = web::fetch::<Self>(&format!("{}/{section}{page}", Self::BASE))?;
-        web::catalog::<Self>(&html, selector, CARDS, n < last)
+        catalog(&html, selector, n < last)
     }
     fn search(q: &str, n: u32) -> Result<BookPage> {
         if n != 1 {
@@ -65,7 +79,7 @@ impl Web for Registration {
         // ArabicToons.search offers one HTML fallback after an empty public
         // result. Request errors and verification stop before this point.
         let html = web::fetch::<Self>(&url)?;
-        web::catalog::<Self>(&html, &format!("{SERIES}, {MOVIES}"), CARDS, false)
+        catalog(&html, &format!("{SERIES}, {MOVIES}"), false)
     }
     fn kind(raw: &str) -> Result<&'static str> {
         work(raw)
@@ -76,7 +90,7 @@ impl Web for Registration {
         coordinate(path).is_some() || Self::kind(path) == Ok("movie")
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(
+        let mut details = web::info::<Self>(
             path,
             html,
             &[
@@ -86,7 +100,11 @@ impl Web for Registration {
                 ("title", ""),
             ],
             None,
-        )
+        )?;
+        if details.cover_url.is_none() {
+            details.cover_url = poster(path);
+        }
+        Ok(details)
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         let (kind, id) = work(path).ok_or(Failure::InvalidResponse)?;
@@ -126,9 +144,61 @@ impl Web for Registration {
 const SERIES: &str = "a[href*='-anime-streaming']";
 const MOVIES: &str = "a[href*='-movies-streaming']";
 const CARDS: &[web::Field] = &[
-    ("", "href"), ("", "title"), ("img", "src"),
-    ("img", "alt"), ("img", "data-src"), ("", ""),
+    ("", "href"),
+    ("", "title"),
+    ("img", "data-src"),
+    ("img", "alt"),
+    ("img", "src"),
+    ("", ""),
 ];
+
+fn poster(path: &str) -> Option<String> {
+    let (kind, id) = work(path)?;
+    let prefix = if kind == "movie" { "film" } else { "cat" };
+    Some(format!(
+        "{}/images/anime/{prefix}_{id}.jpg",
+        Registration::BASE
+    ))
+}
+
+fn catalog(html: &str, selector: &str, more: bool) -> Result<BookPage> {
+    let mut page = web::catalog::<Registration>(html, selector, CARDS, more)?;
+    for book in &mut page.books {
+        if book.cover_url.is_none() {
+            book.cover_url = web::path::<Registration>(&book.key).and_then(poster);
+        }
+    }
+    Ok(page)
+}
+
+// Keep a single entry per show. Use the ordinary series key so that
+// search, history and the latest episode list all open the same work.
+fn latest(rows: &[web::Row]) -> BookPage {
+    let mut seen = BTreeSet::new();
+    let mut page = web::empty();
+    for row in rows {
+        let Some(path) = web::field(row, 0).and_then(web::path::<Registration>) else {
+            continue;
+        };
+        let Some((id, episode)) = coordinate(path) else {
+            continue;
+        };
+        let Some((show, _)) = path.rsplit_once('-') else {
+            continue;
+        };
+        let title = (1..=3)
+            .find_map(|i| web::field(row, i))
+            .map_or_else(|| format!("حلقة {episode}"), str::to_owned);
+        let href = format!("{show}-anime-streaming.html");
+        let image = format!("/images/anime/mqdefault_{episode}.jpg");
+        if let Some(book) = web::item::<Registration>(&href, &title, Some(&image))
+            && seen.insert(id)
+        {
+            page.books.push(book);
+        }
+    }
+    page
+}
 
 fn number(raw: &str, min: usize, max: usize) -> bool {
     (min..=max).contains(&raw.len()) && raw.bytes().all(|v| v.is_ascii_digit())
@@ -171,16 +241,18 @@ fn episode_links(show: &str, rows: &[web::Row]) -> Vec<Episode> {
         let title = web::field(row, 1)
             .or_else(|| web::field(row, 2))
             .unwrap_or(id);
-        let number = (title != id)
-            .then(|| {
-                title
-                    .split(|c: char| !c.is_ascii_digit())
-                    .rev()
-                    .find(|s| !s.is_empty())?
-                    .parse()
-                    .ok()
-            })
-            .flatten();
+        let number = web::ordinal(title, &["الحلقة", "حلقة", "episode", "ep"]).or_else(|| {
+            (title != id)
+                .then(|| {
+                    title
+                        .split(|c: char| !c.is_ascii_digit())
+                        .rev()
+                        .find(|s| !s.is_empty())?
+                        .parse()
+                        .ok()
+                })
+                .flatten()
+        });
         if let Some(ep) = web::episode::<Registration>(url, title, number) {
             episodes.push(ep);
             ids.insert(id);
@@ -195,7 +267,9 @@ fn search_hits(body: &str) -> Result<BookPage> {
     let root = json.get("results").unwrap_or(&json);
     if [&json, root].iter().any(|value| {
         value.get("success").is_some_and(|ok| ok != true)
-            || value.get("error").is_some_and(|v| !v.is_null() && v != false)
+            || value
+                .get("error")
+                .is_some_and(|v| !v.is_null() && v != false)
             || value.get("requiresLogin").is_some_and(|flag| flag != false)
     }) {
         return Err(Failure::Permission);
@@ -223,7 +297,7 @@ fn search_hits(body: &str) -> Result<BookPage> {
                 continue;
             }
             let href = format!("{slug}-{id}-{suffix}-streaming.html");
-            if let Some(book) = web::item::<Registration>(&href, title, None)
+            if let Some(book) = web::item::<Registration>(&href, title, poster(&href).as_deref())
                 && seen.insert(book.key.clone())
             {
                 page.books.push(book);
@@ -264,4 +338,4 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
