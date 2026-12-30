@@ -165,10 +165,8 @@ fn selected(handle: &str) -> Result<Selected> {
         return Err(Fail::Stale);
     }
     let info = checked_info(nb)?;
-    for (k, n) in [("season", s), ("episodeNummer", e)] {
-        if !info[k].is_null() && number(&info[k]) != Some(n) {
-            return Err(Fail::Stale);
-        }
+    if !matches_episode(&info, (Some(s), Some(e))) {
+        return Err(Fail::Stale);
     }
     Ok(Selected {
         edition: Edition::series(),
@@ -178,16 +176,57 @@ fn selected(handle: &str) -> Result<Selected> {
     })
 }
 
+// Season membership, the selected work and each optional sidecar are
+// separate responses. A bare filename cannot overrule a different episode.
+fn matches_episode(row: &Value, (season, episode): episode::Coordinates) -> bool {
+    [
+        ("season", season),
+        ("episodeNummer", episode),
+        ("episode", episode),
+    ]
+    .into_iter()
+    .all(|(k, expected)| expected.is_none_or(|n| row[k].is_null() || number(&row[k]) == Some(n)))
+}
+
+fn language(name: &str) -> Option<&'static str> {
+    match name.to_lowercase().as_str() {
+        "arabic" | "العربية" | "عربية" | "عربي" | "العربيه" => Some("ar"),
+        "english" | "الإنجليزية" | "الإنكليزية" => Some("en"),
+        _ => None,
+    }
+}
+
+fn resolution(row: &Value) -> Option<u32> {
+    if let Some(height) = number(&row["resolution"]).filter(|n| *n <= 8640) {
+        return Some(height);
+    }
+    // Both APIs also return display labels such as "HD 720". Leave
+    // explicit dimensions and p-suffixed labels to the rendition parser.
+    let mut values = field(row, "resolution")?
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter_map(decimal)
+        .filter(|n| matches!(n, 240 | 360 | 480 | 540 | 576 | 720 | 1080 | 1440 | 2160));
+    let first = values.next()?;
+    values.next().is_none().then_some(first)
+}
+
 fn callback(raw: &Value, caption: bool, scope: episode::Coordinates) -> Option<Value> {
-    if !visible(raw) {
+    if !visible(raw) || !matches_episode(raw, scope) {
         return None;
     }
     let field_name = if caption { "file" } else { "videoUrl" };
-    let url = https(raw[field_name].as_str()?)?;
+    let src = raw[field_name].as_str()?;
+    let local;
+    let url = if src.starts_with('/') && !src.starts_with("//") && !src.contains([':', '@']) {
+        local = format!("{BASE}{src}");
+        https(&local)?
+    } else {
+        https(src)?
+    };
     if !episode::agrees(scope, &[episode::filename(url)])
         || !omnira_regional_video::players::public_hint(url)
         || url.contains('?')
-        || (!raw["url"].is_null() && raw["url"] != url)
+        || (!raw["url"].is_null() && raw["url"] != url && raw["url"] != src)
     {
         return None;
     }
@@ -205,18 +244,25 @@ fn callback(raw: &Value, caption: bool, scope: episode::Coordinates) -> Option<V
                 return None;
             }
         }
-        let name = field(raw, "name")?;
-        let code = match name.to_lowercase().as_str() {
-            "arabic" | "العربية" | "عربي" | "العربيه" => "ar",
-            "english" | "الإنجليزية" => "en",
-            _ => europe_video::language(name)
-                .filter(|s| s.len() <= 3)
-                .unwrap_or("und"),
-        };
+        // Cinemana supplies Arabic ASS captions without a display name.
+        // Preserve an explicit language even for ASS.
+        let name = field(raw, "name").or_else(|| {
+            (SHABAKATY && field(raw, "extention")?.eq_ignore_ascii_case("ass")).then_some("العربية")
+        })?;
+        let code = language(name)
+            .or_else(|| europe_video::language(name).filter(|s| s.len() <= 3))
+            .unwrap_or("und");
         row["lang"] = code.into();
         row["label"] = name.into();
-    } else if let Some(resolution) = number(&raw["resolution"]).filter(|n| *n <= 8640) {
-        row["quality"] = resolution.into();
+    } else {
+        if let Some(height) = resolution(raw) {
+            row["quality"] = height.into();
+        }
+        for key in ["lang", "language", "lang_code"] {
+            if let Some(code) = field(raw, key).and_then(language) {
+                row[key] = code.into();
+            }
+        }
     }
     Some(row)
 }
@@ -288,6 +334,18 @@ mod tests {
             .is_empty()
         );
     }
+    #[test]
+    fn retain_explicit_languages_and_drop_misbound_sidecars() {
+        let row = json!({"file":"/art/episode.ass","name":"English","extention":"ASS","season":2,"episode":5});
+        let track = callback(&row, true, (Some(2), Some(5))).expect("matching episode");
+        assert_eq!(track["lang"], "en");
+        assert_eq!(track["url"], format!("{BASE}/art/episode.ass"));
+        assert!(callback(&row, true, (Some(2), Some(4))).is_none());
+        assert_eq!(resolution(&json!({"resolution":"HD 720"})), Some(720));
+        assert_eq!(resolution(&json!({"resolution":"480 / 720"})), None);
+        assert_eq!(resolution(&json!({"resolution":"1920x1080"})), None);
+    }
+
     #[test]
     fn preserve_caption_identity_and_reject_conflicting_urls() {
         let mut row =

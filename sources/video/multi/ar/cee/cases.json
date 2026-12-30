@@ -955,6 +955,299 @@
           "cover_url": "https://cee.buzz/art/river.jpg"
         }
       }
+    },
+    {
+      "name": "only-selected-coordinate-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cee.steps.series.42.2.3.61"
+      },
+      "responses": [
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/42",
+          "contentType": "application/json",
+          "body": "{\"nb\":\"42\",\"kind\":2,\"en_title\":\"The River Valley\",\"ar_title\":\"وادي النهر\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/videoSeason/id/42",
+          "contentType": "application/json",
+          "body": "[{\"nb\":\"61\",\"season\":2,\"episodeNummer\":\"3\",\"ar_title\":\"رحلة\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/61",
+          "contentType": "application/json",
+          "body": "{\"nb\":\"61\",\"season\":2,\"episodeNummer\":\"3\",\"ar_title\":\"رحلة\",\"translations\":[{\"name\":\"English\",\"file\":\"https://subs.example.org/next.srt\",\"season\":3,\"episodeNummer\":3},{\"name\":\"عربي\",\"file\":\"https://subs.example.org/current.vtt\",\"season\":\"2\",\"episodeNummer\":\"3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/transcoddedFiles/id/61",
+          "contentType": "application/json",
+          "body": "[{\"videoUrl\":\"https://media.example.org/current.mp4\",\"resolution\":\"720p\",\"episodeNummer\":3,\"season\":2},{\"videoUrl\":\"https://media.example.org/next.mp4\",\"resolution\":\"1080p\",\"episodeNummer\":4,\"season\":2}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "cee",
+      "grants": [
+        "https://cee.buzz"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "ar",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-wrong-season-cannot-play",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cee.steps.series.42.2.3.61"
+      },
+      "responses": [
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/42",
+          "contentType": "application/json",
+          "body": "{\"nb\":\"42\",\"kind\":2,\"en_title\":\"The River Valley\",\"ar_title\":\"وادي النهر\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/videoSeason/id/42",
+          "contentType": "application/json",
+          "body": "[{\"nb\":\"61\",\"season\":2,\"episodeNummer\":\"3\",\"ar_title\":\"رحلة\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/61",
+          "contentType": "application/json",
+          "body": "{\"nb\":\"61\",\"season\":2,\"episodeNummer\":\"3\",\"ar_title\":\"رحلة\",\"translations\":[{\"name\":\"العربية\",\"file\":\"https://subs.example.org/river.vtt\",\"extention\":\"vtt\"},{\"name\":\"English\",\"file\":\"https://subs.example.org/river.srt\",\"extention\":\"srt\",\"requiresAuth\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/transcoddedFiles/id/61",
+          "contentType": "application/json",
+          "body": "[{\"videoUrl\":\"https://media.example.org/other.mp4\",\"resolution\":1080,\"season\":\"3\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "cee",
+      "grants": [
+        "https://cee.buzz"
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "quality-tokens-audio-and-local-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cee.movie.7"
+      },
+      "responses": [
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/7",
+          "contentType": "application/json",
+          "body": "{\"nb\":7,\"kind\":\"1\",\"en_title\":\"The River\",\"ar_title\":\"النهر\",\"ar_content\":\"رحلة\",\"categories\":[{\"en_title\":\"Drama\",\"ar_title\":\"دراما\"}],\"translations\":[{\"name\":\"عربية\",\"file\":\"/captions/river.vtt\",\"extention\":\"VTT\"},{\"name\":\"English\",\"file\":\"//other.example.org/escape.srt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/transcoddedFiles/id/7",
+          "contentType": "application/json",
+          "body": "[{\"videoUrl\":\"https://media.example.org/low.mp4\",\"resolution\":\"HD 720\",\"language\":\"Arabic\"},{\"videoUrl\":\"https://media.example.org/high.m3u8\",\"resolution\":\"Full HD - 1080\",\"language\":\"English\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "cee",
+      "grants": [
+        "https://cee.buzz"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "local-file-without-unreviewed-scheme-or-path",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cee.movie.7"
+      },
+      "responses": [
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/7",
+          "contentType": "application/json",
+          "body": "{\"nb\":7,\"kind\":\"1\",\"en_title\":\"The River\",\"ar_title\":\"النهر\",\"ar_content\":\"رحلة\",\"categories\":[{\"en_title\":\"Drama\",\"ar_title\":\"دراما\"}],\"translations\":[{\"name\":\"العربية\",\"file\":\"https://subs.example.org/river.vtt\",\"extention\":\"vtt\"},{\"name\":\"English\",\"file\":\"https://subs.example.org/river.srt\",\"extention\":\"srt\",\"requiresAuth\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/transcoddedFiles/id/7",
+          "contentType": "application/json",
+          "body": "[{\"videoUrl\":\"/public/river.mp4\",\"resolution\":\"540\"},{\"videoUrl\":\"//other.example.org/escape.mp4\"},{\"videoUrl\":\"/%2e%2e/wrong.mp4\"},{\"videoUrl\":\"/public/hidden.mp4\",\"subscription\":true}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "cee",
+      "grants": [
+        "https://cee.buzz"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "540p",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-record-before-video-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cee.steps.series.42.2.3.61"
+      },
+      "responses": [
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/42",
+          "contentType": "application/json",
+          "body": "{\"nb\":\"42\",\"kind\":2,\"en_title\":\"The River Valley\",\"ar_title\":\"وادي النهر\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/videoSeason/id/42",
+          "contentType": "application/json",
+          "body": "[{\"nb\":\"61\",\"season\":2,\"episodeNummer\":\"3\",\"ar_title\":\"رحلة\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cee.buzz/api/android/allVideoInfo/id/61",
+          "contentType": "application/json",
+          "body": "{\"nb\":\"61\",\"season\":2,\"episodeNummer\":\"3\",\"ar_title\":\"رحلة\",\"translations\":[{\"name\":\"العربية\",\"file\":\"https://subs.example.org/river.vtt\",\"extention\":\"vtt\"},{\"name\":\"English\",\"file\":\"https://subs.example.org/river.srt\",\"extention\":\"srt\",\"requiresAuth\":true}],\"episode\":4}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "cee",
+      "grants": [
+        "https://cee.buzz"
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

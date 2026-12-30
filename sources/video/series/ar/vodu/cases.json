@@ -397,6 +397,332 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "catalog-lazy-and-local-artwork",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/search?q=River&sort=newest&sortBy=adddate&sortType=desc&p=1",
+          "body": "<div class=\"grid\"><a href=\"/item/77\"><p class=\"truncate\">River</p><img src='/blank.gif' data-src='covers/river.jpg'><span class=\"ui-chip\">Movie</span></a><a href=\"/item/78\"><p class=\"truncate\">River Show</p><img src='//movie.vodu.me/covers/show.jpg'><span class=\"ui-chip\">مسلسل</span></a><a href=\"/item/79\"><p class=\"truncate\">Unknown</p><span class=\"ui-chip\">HQ</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://movie.vodu.me/film/item/77",
+              "title": "River",
+              "cover_url": "https://movie.vodu.me/covers/river.jpg"
+            },
+            {
+              "key": "https://movie.vodu.me/item/78",
+              "title": "River Show",
+              "cover_url": "https://movie.vodu.me/covers/show.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "season-poster-with-local-hero-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://movie.vodu.me/item/78"
+      },
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/item/78",
+          "body": "<h1>River</h1><div class=w-32><img src='https://other.example.org/wrong.jpg'></div><div class=tv-hero><img src='/art/river.jpg'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "River",
+          "cover_url": "https://movie.vodu.me/art/river.jpg"
+        }
+      }
+    },
+    {
+      "name": "locked-episode-does-not-renumber-its-neighbor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "item/77"
+      },
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/item/77",
+          "body": "<div id='seasonPanel_first'><a href='/play/episode/99' data-locked='true'>Locked</a><a href='/play/episode/100'><p class=font-semibold>Second</p></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "item/77",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.vodu": {
+              "values": {
+                "origin": "https://movie.vodu.me"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.play.episode.100",
+              "number": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-quality-map-uses-explicit-file-and-unnamed-arabic-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vodu.series.p.play.episode.100"
+      },
+      "playbackProvider": "vodu",
+      "grants": [
+        "https://movie.vodu.me"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/play/episode/100",
+          "body": "<script>const qualitiesRaw = {}; const fallbackUrl = \"https://files.example.org/river.mp4\"; const subtitlesRaw = [{\"path\":\"https://cc.example.org/river.vtt\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "MP4",
+                      "server": "Vodu",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "clear-quality-survives-login-only-alternative",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vodu.series.p.play.episode.100"
+      },
+      "playbackProvider": "vodu",
+      "grants": [
+        "https://movie.vodu.me"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/play/episode/100",
+          "body": "<script>const qualitiesRaw = {\"720\":{\"url\":\"https://files.example.org/river.mp4\"},\"1080\":{\"url\":\"https://files.example.org/paid.mp4\",\"requiresLogin\":true}}; const subtitlesRaw=[{\"path\":\"https://cc.example.org/closed.vtt\",\"label\":\"English\",\"requiresAuth\":true}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-subtitle-builder-uses-raw-subtitle-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vodu.series.p.play.episode.100"
+      },
+      "playbackProvider": "vodu",
+      "grants": [
+        "https://movie.vodu.me"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/play/episode/100",
+          "body": "<script>buildSubtitleTracks([]);</script><script>const fallbackUrl = \"https://files.example.org/episode.mp4\";</script><script>const subtitlesRaw = [{\"path\":\"https://cc.example.org/film.vtt\",\"label\":\"العربية\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "MP4",
+                      "server": "Vodu",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-track-urls-cannot-change-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vodu.series.p.play.episode.100"
+      },
+      "playbackProvider": "vodu",
+      "grants": [
+        "https://movie.vodu.me"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/play/episode/100",
+          "body": "<script>const qualitiesRaw = {\"720\":{\"url\":\"https://files.example.org/river.mp4\"}}; const subtitlesRaw=[{\"path\":\"https://cc.example.org/river.vtt\",\"url\":\"https://cc.example.org/other.vtt\",\"label\":\"English\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-required-map-never-authorizes-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vodu.series.p.play.episode.100"
+      },
+      "playbackProvider": "vodu",
+      "grants": [
+        "https://movie.vodu.me"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/play/episode/100",
+          "body": "<script>const qualitiesRaw = {\"720\":{\"url\":\"https://files.example.org/locked.mp4\",\"requiresLogin\":true}}; const fallbackUrl = \"https://files.example.org/fallback.mp4\";</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "local-movie-locked-quality-no-standalone-subtitles",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vodu.series.p.play.episode.100"
+      },
+      "playbackProvider": "vodu",
+      "grants": [
+        "https://movie.vodu.me"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.vodu.me/play/episode/100",
+          "body": "<script>const qualitiesRaw = {\"720\":{\"url\":\"https://files.example.org/river.mp4\",\"requiresAuth\":true}}; const subtitlesRaw = [{\"path\":\"https://cc.example.org/river.vtt\",\"label\":\"Arabic\"}];</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

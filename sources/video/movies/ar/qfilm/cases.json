@@ -420,6 +420,192 @@
           ]
         }
       }
+    },
+    {
+      "name": "card-title-stays-with-video-and-falls-back-to-local-art",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/search.php?keywords=River",
+          "body": "<div class=thumbnail><a title='Promotion' href='/other'></a><a title='River' href='/watch.php?vid=A1b'></a><img data-echo='https://other.example.org/p.jpg' src='covers/river.jpg'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://a.qfilm.tv/vid/A1b",
+              "title": "River",
+              "cover_url": "https://a.qfilm.tv/covers/river.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "detail-local-poster-and-title-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://a.qfilm.tv/vid/A1b"
+      },
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/watch.php?vid=A1b",
+          "body": "<title>مشاهدة فيلم River - كيو فيلم</title><meta itemprop=image content='https://other.example.org/wrong.jpg'><meta property='og:image' content='/art/river.jpg'>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "River",
+          "cover_url": "https://a.qfilm.tv/art/river.jpg"
+        }
+      }
+    },
+    {
+      "name": "public-backup-survives-unavailable-inline-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<video data-headers='required'><source src='https://media.example.org/restricted.mp4'><track kind=captions src='/restricted.vtt' srclang='ar'></video><option value='https://media.example.org/public.mp4'>720p</option>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "QFilm",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "provider-relative-file-and-explicit-arabic-audio",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<option value='/media/river.mp4' data-quality='720'>Arabic</option><option value='//other.example.org/wrong.mp4'>1080p</option>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "disabled-options-never-become-renditions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<option data-locked='1' value='https://media.example.org/locked.mp4'>720p</option><iframe aria-disabled='true' src='https://media.example.org/locked.m3u8'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-inline-only-keeps-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<video data-headers='required' src='https://media.example.org/locked.mp4'></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

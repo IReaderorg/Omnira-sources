@@ -25,21 +25,61 @@ fn video_id(path: &str) -> Result<&str> {
         .ok_or(Failure::InvalidResponse)
 }
 
+fn poster(row: &web::Row, fields: [usize; 2]) -> Option<String> {
+    fields.into_iter().find_map(|i| {
+        let src = web::field(row, i)?;
+        if src.contains(['?', '#', '\\']) || src.split('/').any(|part| part == "..") {
+            return None;
+        }
+        let url = web::direct_url(&format!("{}/", QFilm::BASE), src)?;
+        url.strip_prefix(QFilm::BASE)?.strip_prefix('/')?;
+        Some(url)
+    })
+}
+
 fn cards(url: &str, paged: bool) -> Result<BookPage> {
     let html = web::fetch::<QFilm>(url)?;
-    let more = paged && !web::rows(
-        &html, "a[rel=next], .pagination li:last-child a", &[("", "href")], 12,
-    )?.is_empty();
-    let mut page = web::catalog::<QFilm>(
-        &html, "div.thumbnail",
-        &[("a[href*='watch.php?vid=']", "href"), ("a[title]","title"),
-          ("img[data-echo]","data-echo"), ("h3.caption",""), ("img","src"), ("img","alt")],
-        more,
-    )?;
-    for book in &mut page.books {
-        let watch = web::path::<QFilm>(&book.key).ok_or(Failure::InvalidResponse)?;
-        book.key = format!("{}/vid/{}", QFilm::BASE, video_id(watch)?);
+    let more = paged
+        && !web::rows(
+            &html,
+            "a[rel=next], .pagination li:last-child a",
+            &[("", "href")],
+            12,
+        )?
+        .is_empty();
+    let mut page = web::empty();
+    let mut seen = std::collections::BTreeSet::new();
+    const WATCH: &str = "a[href*='watch.php?vid=']";
+    for row in web::rows(
+        &html,
+        "div.thumbnail",
+        &[
+            (WATCH, "href"),
+            (WATCH, "title"),
+            ("img[data-echo]", "data-echo"),
+            ("h3.caption", ""),
+            ("img", "src"),
+            ("img", "alt"),
+        ],
+        512,
+    )? {
+        let Some(id) = web::field(&row, 0)
+            .and_then(web::path::<QFilm>)
+            .and_then(|path| video_id(path).ok())
+        else {
+            continue;
+        };
+        let Some(title) = [1, 3, 5].into_iter().find_map(|i| web::field(&row, i)) else {
+            continue;
+        };
+        if let Some(mut item) = web::item::<QFilm>(&format!("vid/{id}"), title, None)
+            && seen.insert(item.key.clone())
+        {
+            item.cover_url = poster(&row, [2, 4]);
+            page.books.push(item);
+        }
     }
+    page.has_next_page = more && !page.books.is_empty();
     Ok(page)
 }
 
@@ -50,8 +90,12 @@ fn public_file(src: &str) -> bool {
         && src.starts_with("https://")
         && !src.contains(['?', '#', '\\', '%', '@'])
         && src.matches("://").count() == 1
-        && !src[8..].split('/').any(|part| matches!(part.to_ascii_lowercase().as_str(),
-            "" | "." | ".." | "embed" | "proxy" | "trailer" | "ad" | "ads" | "preview" | "drm"))
+        && !src[8..].split('/').any(|part| {
+            matches!(
+                part.to_ascii_lowercase().as_str(),
+                "" | "." | ".." | "embed" | "proxy" | "trailer" | "ad" | "ads" | "preview" | "drm"
+            )
+        })
 }
 
 fn servers(id: &str) -> Result<Choices> {
@@ -59,21 +103,43 @@ fn servers(id: &str) -> Result<Choices> {
     let page = format!("{}/embed.php?vid={id}", QFilm::BASE);
     let doc = web::fetch::<QFilm>(&page)?;
     let choices = web::rows(
-        &doc, &choices::controls("option[value], iframe[src]"),
-        &[("", "value"), ("", "src"), ("", "data-quality"), ("", "title"), ("", "")],
+        &doc,
+        &format!(
+            "{}:not([data-locked]):not([aria-disabled=true]):not(.locked)",
+            choices::controls("option[value], iframe[src]")
+        ),
+        &[
+            ("", "value"),
+            ("", "src"),
+            ("", "data-quality"),
+            ("", "title"),
+            ("", ""),
+        ],
         64,
     )?;
     // Only a single clear, inline player may contribute its own captions.
     // Continue to the published server list even when that player is present.
-    if !web::rows(&doc,
-        "video[data-headers], video[data-preview], video source[data-headers], video track[data-headers]",
-        &[("", "id")], 16)?.is_empty()
-    {
+    let restricted = !web::rows(&doc,
+        ":is(video,video source,video track):is([data-headers],[data-preview],[data-locked],[aria-disabled=true],.locked)",
+        &[("", "id")], 16)?.is_empty();
+    if !restricted {
+        offers.inline::<QFilm>(&page, &doc)?;
+    } else if choices.is_empty() {
         return Err(Failure::Permission);
     }
-    offers.inline::<QFilm>(&page, &doc)?;
     for row in choices {
-        let Some(src) = web::field(&row, 0).or_else(||web::field(&row, 1)) else { continue };
+        let Some(src) = web::field(&row, 0).or_else(|| web::field(&row, 1)) else {
+            continue;
+        };
+        // Root-relative controls are files on this provider only. Never
+        // reinterpret a protocol-relative or encoded third-party player.
+        let local;
+        let src = if src.starts_with('/') && !src.starts_with("//") && !src.contains(':') {
+            local = format!("{}{src}", QFilm::BASE);
+            &local
+        } else {
+            src
+        };
         let label = choices::hints(&row, 2);
         offers.offer(src, Some(&label), |src, quality| {
             if !public_file(src) {
@@ -82,9 +148,20 @@ fn servers(id: &str) -> Result<Choices> {
             let mut mirror = DefaultHasher::new();
             mirror.write(src.as_bytes());
             let quality = quality.or_else(|| {
-                [4, 3].into_iter().filter_map(|n| web::field(&row, n)).find_map(choices::quality)
+                [4, 3]
+                    .into_iter()
+                    .filter_map(|n| web::field(&row, n))
+                    .find_map(choices::quality)
             });
-            media::video(src, None, QFilm::NAME, quality, None, None, &mirror.finish().to_string())
+            media::video(
+                src,
+                None,
+                QFilm::NAME,
+                quality,
+                None,
+                None,
+                &mirror.finish().to_string(),
+            )
         })?;
     }
     Ok(offers)
@@ -98,29 +175,41 @@ impl Web for QFilm {
     const BASE: &'static str = "https://a.qfilm.tv";
     const INFO: &'static str = "تصفّح الأفلام وصفحات المشاهدة العامة، مع روابط تشغيل مباشرة فقط.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("home", "الصفحة الرئيسية"), ("2026-movies","أفلام 2026"),
-        ("arabic-movies","أفلام عربية"), ("indian-movies","أفلام هندية"),
-        ("foreign-movies","أفلام أجنبية"), ("arabic-series","مسلسلات عربية"),
-        ("foreign-series","مسلسلات أجنبية"),
+        ("home", "الصفحة الرئيسية"),
+        ("2026-movies", "أفلام 2026"),
+        ("arabic-movies", "أفلام عربية"),
+        ("indian-movies", "أفلام هندية"),
+        ("foreign-movies", "أفلام أجنبية"),
+        ("arabic-series", "مسلسلات عربية"),
+        ("foreign-series", "مسلسلات أجنبية"),
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
         match section {
             "home" if n == 1 => cards(&format!("{}/index.php", Self::BASE), false),
             "home" => Ok(web::empty()),
-            key if Self::LISTS.iter().any(|(id,_)| *id == key) =>
-                cards(&format!("{}/category.php?cat={key}&page={n}", Self::BASE), true),
+            key if Self::LISTS.iter().any(|(id, _)| *id == key) => cards(
+                &format!("{}/category.php?cat={key}&page={n}", Self::BASE),
+                true,
+            ),
             _ => Err(Failure::Unsupported),
         }
     }
 
     fn search(q: &str, n: u32) -> Result<BookPage> {
-        if n != 1 { return Ok(web::empty()); }
-        cards(&web::query(&format!("{}/search.php", Self::BASE), "keywords", q)?, false)
+        if n != 1 {
+            return Ok(web::empty());
+        }
+        cards(
+            &web::query(&format!("{}/search.php", Self::BASE), "keywords", q)?,
+            false,
+        )
     }
 
     fn catalog_path(raw: &str) -> Result<&str> {
-        if Self::playable(raw) { return Ok(raw); }
+        if Self::playable(raw) {
+            return Ok(raw);
+        }
         video_id(raw).map(|_| raw)
     }
 
@@ -129,26 +218,61 @@ impl Web for QFilm {
     }
 
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(path,html,&[
-            ("h1",""), ("meta[name=description]","content"), ("meta[itemprop=image]","content"),
-            ("title",""), ("meta[property='og:image']","content"),
-        ],None)
+        let mut details = web::info::<Self>(
+            path,
+            html,
+            &[
+                ("h1", ""),
+                ("meta[name=description]", "content"),
+                ("meta[itemprop=image]", "content"),
+                ("title", ""),
+                ("meta[property='og:image']", "content"),
+            ],
+            None,
+        )?;
+        let fields = web::rows(
+            html,
+            "html",
+            &[
+                ("h1", ""),
+                ("meta[itemprop=image]", "content"),
+                ("meta[property='og:image']", "content"),
+            ],
+            1,
+        )?;
+        if let Some(row) = fields.first() {
+            if web::field(row, 0).is_none() {
+                let title = details
+                    .title
+                    .trim_start_matches("مشاهدة فيلم")
+                    .trim_end_matches("- كيو فيلم")
+                    .trim();
+                if !title.is_empty() {
+                    details.title = title.to_owned();
+                }
+            }
+            details.cover_url = poster(row, [1, 2]);
+        }
+        Ok(details)
     }
 
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
-        web::film::<Self>(path, &Self::details(path,html)?.title)
+        web::film::<Self>(path, &Self::details(path, html)?.title)
     }
 
     fn playable(target: &str) -> bool {
-        target.strip_prefix("vid/").is_some_and(|s| (1..=64).contains(&s.len())
-            && s.bytes().all(|b|b.is_ascii_alphanumeric()))
+        target.strip_prefix("vid/").is_some_and(|s| {
+            (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric())
+        })
     }
 
     fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
-        if req.extraction()?.1.is_some() || edition.work_kind != "movie" || !Self::playable(target) {
+        if req.extraction()?.1.is_some() || edition.work_kind != "movie" || !Self::playable(target)
+        {
             return Err(Failure::Permission);
         }
-        servers(target.strip_prefix("vid/").ok_or(Failure::Permission)?)?.selected::<Self>(req, edition)
+        servers(target.strip_prefix("vid/").ok_or(Failure::Permission)?)?
+            .selected::<Self>(req, edition)
     }
 }
 
@@ -157,7 +281,9 @@ impl Web for QFilm {
 struct Watch;
 
 fn watch(path: &str) -> Result<String> {
-    let id = path.strip_prefix("vid/").filter(|_| QFilm::playable(path))
+    let id = path
+        .strip_prefix("vid/")
+        .filter(|_| QFilm::playable(path))
         .ok_or(Failure::Permission)?;
     web::fetch::<QFilm>(&format!("{}/watch.php?vid={id}", QFilm::BASE))
 }
@@ -174,7 +300,9 @@ impl Site for Watch {
     const EXTRACTOR_CHOICES: bool = true;
 
     fn kind(path: &str) -> Result<&'static str> {
-        QFilm::playable(path).then_some("movie").ok_or(Failure::InvalidResponse)
+        QFilm::playable(path)
+            .then_some("movie")
+            .ok_or(Failure::InvalidResponse)
     }
 
     fn list(id: &str, page: u32) -> Result<BookPage> {
@@ -194,12 +322,14 @@ impl Site for Watch {
     }
 
     fn links(req: &Request, handle: &str, key: &str) -> Result<Page> {
-        if !handle.starts_with("builtin.qfilm.movie.") { return Err(Failure::Permission); }
+        if !handle.starts_with("builtin.qfilm.movie.") {
+            return Err(Failure::Permission);
+        }
         Hosted::<QFilm>::links(req, handle, key)
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Watch, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Watch, 5>);
 
 #[cfg(test)]
 mod tests {
@@ -208,10 +338,12 @@ mod tests {
     #[test]
     fn only_direct_file_choices_can_carry_a_stable_mirror_key() {
         assert!(public_file("https://media.example.org/show.mp4"));
-        for url in ["https://media.example.org/show.mp4?exp=7",
-                    "https://media.example.org/preview/show.mp4",
-                    "https://media.example.org/%2Fproxy/show.mp4",
-                    "https://media.example.org/embed/show.m3u8"] {
+        for url in [
+            "https://media.example.org/show.mp4?exp=7",
+            "https://media.example.org/preview/show.mp4",
+            "https://media.example.org/%2Fproxy/show.mp4",
+            "https://media.example.org/embed/show.m3u8",
+        ] {
             assert!(!public_file(url));
         }
     }
