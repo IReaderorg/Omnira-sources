@@ -34,7 +34,7 @@
         "work":{
           "key":"links.v1.builtin.article-pages.steps.s.S03E02.demo-series.",
           "parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[
-            {"kind":"video","height":720},
+            {"kind":"video","label":"VegaMovies 720p","format":"mp4","seekable":true},
             {"kind":"subtitle","language":"en"},
             {"kind":"video","deferred_key":"extract/host/vcloud.fit/csx1.video.DemoFile"},
             {"kind":"video","deferred_key":"extract/host/vcloud.lol/csx1.file.AltFile"}

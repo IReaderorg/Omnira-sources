@@ -20,7 +20,7 @@ pub(crate) fn refresh<S: Site>(
     let mut choices = Choices::new(request, &choice)?;
     let mixed = factory::mixed_supported();
     let routing = mixed || factory::EXTRACTOR_ROUTING.supported();
-    let (_, mut targets) = read::<S>(item.work_key, Some(item.part_key), routing, steps)?;
+    let (_, mut targets, _) = read::<S>(item.work_key, Some(item.part_key), routing, steps, false)?;
     let mut target = targets.remove(item.part_key).ok_or(Fail::Stale)?;
     if target.overflow {
         return Err(Fail::InvalidResponse);

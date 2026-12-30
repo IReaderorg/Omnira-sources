@@ -12,6 +12,7 @@ use std::collections::BTreeSet;
 
 struct Registration;
 impl Catalog for Registration {
+    const KITSU: bool = true;
     const NAME: &'static str = "RaghavAnime(Kitsu)";
     const ID: &'static str = "org.omnira.en.raghavanimekitsu";
     const BASE: &'static str = "https://kitsu.io";

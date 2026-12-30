@@ -6,6 +6,7 @@ use super::{
 };
 use europe_video::{Fail, Result, get};
 use omnira_cloud_video::factory::{EXTRACTOR_CHOICES, PLAYBACK_EDITIONS};
+use omnira_regional_video::subtitles::{self, Ids};
 use omnira_source_sdk::{
     capabilities::{Feature, HTML_ROWS},
     content::{Page, Request},
@@ -28,6 +29,12 @@ impl<S: Site> Catalog for Articles<S> {
 
     const PLAYBACK_FEATURES: &'static [Feature] = &[EXTRACTOR_CHOICES, PLAYBACK_EDITIONS];
     const STEPPED_RESOLVERS: &'static [&'static str] = &[playback::PAGES];
+    const SUBTITLE_SERVICE: Option<fn(&Request, &str) -> Result<Page>> =
+        if matches!(S::PROFILE, Profile::Vega) {
+            Some(|request, handle| subtitles::resolve(Ids::Imdb, request, handle))
+        } else {
+            None
+        };
 
     fn resolve_selected(request: &Request, site: &Resolver, item: Selection<'_>) -> Result<Page> {
         playback::refresh::<S>(request, site, item)
@@ -67,6 +74,22 @@ impl<S: Site> Catalog for Articles<S> {
         path: &str,
         routing: bool,
     ) -> Result<(ListingDetails, Option<video_listings::Offers>)> {
-        playback::index::<S>(path, routing)
+        let (listing, offers, _) = playback::index::<S>(path, routing, false)?;
+        Ok((listing, offers))
+    }
+
+    fn playback_index(
+        path: &str,
+        routing: bool,
+        assemble: impl FnOnce(ListingDetails, Option<video_listings::Offers>) -> Result<Page>,
+    ) -> Result<Page> {
+        let captions = Self::SUBTITLE_SERVICE.is_some()
+            && omnira_source_sdk::content::subtitles::FEATURE.supported();
+        let (listing, offers, binding) = playback::index::<S>(path, routing, captions)?;
+        let mut page = assemble(listing, offers)?;
+        if let Some(binding) = binding {
+            subtitles::imdb_parts(&mut page.work, &binding.imdb, &binding.parts)?;
+        }
+        Ok(page)
     }
 }

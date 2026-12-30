@@ -3,6 +3,34 @@
   "source": "org.omnira.en.raghavanimekitsu",
   "cases": [
     {
+      "name": "caption-index-binds-kitsu-id-to-mapped-episode",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/417","services":[[2,"https://second.test"]]},
+      "grants": ["https://kitsu.io","https://www.aninami.site"],
+      "responses": [{"url":"https://kitsu.io/api/edge/anime/417?include=mappings","contentType":"application/json","body":"{\"data\":{\"id\":\"417\",\"type\":\"anime\",\"attributes\":{\"ageRating\":\"PG\",\"nsfw\":false,\"canonicalTitle\":\"Example\",\"episodeCount\":7},\"relationships\":{\"mappings\":{\"data\":[{\"type\":\"mappings\",\"id\":\"18\"}]}}},\"included\":[{\"type\":\"mappings\",\"id\":\"18\",\"attributes\":{\"externalSite\":\"anilist/anime\",\"externalId\":\"831\"}}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"id\":\"watch/east/831/sub/seventh\",\"number\":7},{\"id\":\"watch/east/500/sub/second\",\"number\":2}],\"dub\":[{\"id\":\"watch/east/831/dub/seventh\",\"number\":7}]}}}}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"anime/417","parts":[{"key":"e7","metadata":{"omnira.subtitles":{"version":1,"values":{"slot2":"anime.kitsu.417.7"}}},"number":"7"}]}}
+    },
+    {
+      "name": "no-caption-index-with-unattached-mapping",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/417","services":[[2,"https://service.test"]]},
+      "grants": ["https://kitsu.io"],
+      "responses": [{"url":"https://kitsu.io/api/edge/anime/417?include=mappings","contentType":"application/json","body":"{\"data\":{\"id\":\"417\",\"type\":\"anime\",\"attributes\":{\"ageRating\":\"PG\",\"nsfw\":false,\"canonicalTitle\":\"Example\",\"episodeCount\":7},\"relationships\":{\"mappings\":{\"data\":[]}}},\"included\":[{\"type\":\"mappings\",\"id\":\"18\",\"attributes\":{\"externalSite\":\"anilist/anime\",\"externalId\":\"831\"}}]}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "kitsu-captions-use-explicit-namespace",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.anime.kitsu.417.7"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [{"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"kitsu\"]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://service.test/region/subtitles/series/kitsu:417:7.json","contentType":"application/json","body":"{\"subtitles\":[{\"url\":\"https://media.test/ja.vtt\",\"lang\":\"ja\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.anime.kitsu.417.7","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/ja.vtt","language":"ja","kind":"subtitle"}]}]}]}}
+    },
+    {
+      "name": "kitsu-captions-reject-imdb-only-service",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.anime.kitsu.417.7"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [{"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "safe-search",
       "request": {"op":"search","query":"Example","page":1,"filters":[]},
       "responses": [

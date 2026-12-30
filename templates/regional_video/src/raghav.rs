@@ -24,6 +24,7 @@ const ORIGIN: &str = "https://www.aninami.site";
 const SERVICE: &str = "aninami";
 
 pub trait Catalog {
+    const KITSU: bool = false;
     const NAME: &'static str;
     const ID: &'static str;
     const BASE: &'static str;
@@ -73,6 +74,11 @@ fn identify<C: Catalog>(path: &str) -> Result<u32> {
 }
 
 impl<C: Catalog> Site for Raghav<C> {
+    const SUBTITLE_IDS: crate::subtitles::Ids = if C::KITSU {
+        crate::subtitles::Ids::Kitsu
+    } else {
+        crate::subtitles::Ids::None
+    };
     const NAME: &'static str = C::NAME;
     const ID: &'static str = C::ID;
     const BASE: &'static str = C::BASE;
@@ -118,10 +124,20 @@ impl<C: Catalog> Site for Raghav<C> {
         })
     }
     fn episodes(req: &Request) -> Result<Page> {
-        let show = C::show(identify::<C>(&req.work_key)?)?;
+        let catalog_id = identify::<C>(&req.work_key)?;
+        let show = C::show(catalog_id)?;
         let id = show.anilist.ok_or(Failure::Unavailable)?;
         let indexed = read_episodes(id, &get(&format!("{ORIGIN}/api/episodes/{id}"))?)?;
-        index(req, id, show, indexed)
+        let count = show.count;
+        let mut page = index(req, id, show, indexed)?;
+        // Kitsu details verifies the attached AniList mapping; read_episodes
+        // checks each explicit episode number against that same mapped work.
+        if C::KITSU
+            && let Some(count) = count.filter(|n| *n > 1)
+        {
+            crate::subtitles::kitsu(&mut page.work, catalog_id, count)?;
+        }
+        Ok(page)
     }
     fn links(req: &Request, handle: &str, key: &str) -> Result<Page> {
         if key != SERVICE {

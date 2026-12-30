@@ -187,7 +187,7 @@ impl Numbers {
         self.serial
     }
 
-    pub fn entries(self, meta: Option<&[Video]>) -> Result<Vec<Episode>> {
+    pub fn entries(&self, meta: Option<&[Video]>) -> Result<Vec<Episode>> {
         let mut rows = BTreeMap::new();
         for (season, number) in &self.episodes {
             let season = match (season, self.seasons.len()) {
@@ -239,7 +239,7 @@ impl Numbers {
             .into_iter()
             .map(|((season, number), name)| {
                 let id = match season {
-                    Some(s) => format!("S{s:02}E{number:02}"),
+                    Some(s) => episode_key(s, number),
                     None => format!("E{number:02}"),
                 };
                 Episode {
@@ -254,11 +254,58 @@ impl Numbers {
 }
 
 #[derive(serde::Deserialize)]
+#[serde(untagged)]
+pub(super) enum CaptionField<T> {
+    Valid(T),
+    // This optional field never invalidates an otherwise readable listing.
+    Other(serde::de::IgnoredAny),
+}
+
+impl<T: PartialEq> CaptionField<T> {
+    pub(super) fn matches(&self, expected: &T) -> bool {
+        matches!(self, Self::Valid(actual) if actual == expected)
+    }
+}
+
+#[derive(serde::Deserialize)]
 pub(super) struct Video {
+    id: Option<CaptionField<String>>,
+    #[serde(rename = "imdbSeason")]
+    imdb_season: Option<CaptionField<u32>>,
+    #[serde(rename = "imdbEpisode")]
+    imdb_episode: Option<CaptionField<u32>>,
     season: u32,
     episode: u32,
     name: Option<String>,
     title: Option<String>,
+}
+
+fn episode_key(season: u32, number: u32) -> String {
+    format!("S{season:02}E{number:02}")
+}
+
+impl Numbers {
+    pub(super) fn caption_key(&self, video: &Video, imdb: &str) -> Option<(String, bool)> {
+        let (season, number) = (video.season, video.episode);
+        // Metadata can fill in the catalog, but never supply a missing
+        // article coordinate for a request to a separate service.
+        if season == 0 || number == 0 || !self.episodes.contains(&(Some(season), number)) {
+            return None;
+        }
+        let exact = video
+            .id
+            .as_ref()
+            .is_some_and(|id| id.matches(&format!("{imdb}:{season}:{number}")))
+            && video
+                .imdb_season
+                .as_ref()
+                .is_none_or(|s| s.matches(&season))
+            && video
+                .imdb_episode
+                .as_ref()
+                .is_none_or(|n| n.matches(&number));
+        Some((episode_key(season, number), exact))
+    }
 }
 
 #[cfg(test)]
@@ -294,6 +341,9 @@ mod tests {
         index.observe("Season 2 1080p").unwrap();
         index.observe("S01E03").unwrap();
         let meta = [(2, 1), (1, 3), (1, 4), (3, 8)].map(|(season, episode)| Video {
+            id: None,
+            imdb_season: None,
+            imdb_episode: None,
             season,
             episode,
             name: Some(format!("Item {episode}")),
@@ -345,6 +395,9 @@ mod marker_cases {
             index.observe(label).unwrap();
         }
         let meta = [Video {
+            id: None,
+            imdb_season: None,
+            imdb_episode: None,
             season: 0,
             episode: 3,
             title: None,

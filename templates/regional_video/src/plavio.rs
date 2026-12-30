@@ -47,6 +47,7 @@ const SECTIONS: &[(&str, &str, &str)] = &[
 ];
 
 impl<C: Channel> Site for Plavio<C> {
+    const SUBTITLE_IDS: crate::subtitles::Ids = crate::subtitles::Ids::Imdb;
     const ID: &'static str = C::ID;
     const NAME: &'static str = C::NAME;
     const LANG: &'static str = "en";
@@ -118,7 +119,9 @@ impl<C: Channel> Site for Plavio<C> {
 
     fn episodes(req: &Request) -> Result<Page, Failure> {
         let work = WorkId::parse(&req.work_key)?;
-        episodes(work, &get(&work.url())?, C::NAME, req.cursor.as_deref())
+        let mut page = episodes(work, &get(&work.url())?, C::NAME, req.cursor.as_deref())?;
+        crate::subtitles::imdb(&mut page.work, work.id)?;
+        Ok(page)
     }
 
     fn links(req: &Request, handle: &str, provider: &str) -> Result<Page, Failure> {

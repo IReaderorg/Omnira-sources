@@ -3,6 +3,27 @@
   "source": "org.omnira.hi.rogmovies",
   "cases": [
     {
+      "name": "caption-index-series",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"field-series/","services":[[2,"https://second.test"]]},
+      "grants": ["https://rogmovies.vip","https://v3-cinemeta.strem.io"],
+      "responses": [{"url":"https://rogmovies.vip/field-series/","contentType":"text/html","body":"<title>Download Field Series</title><main><p><img src=\"/img/field.jpg\"></p><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a><h3>S01E02 720p <a href=\"/media/main.m3u8\">Video</a></h3></main>"},{"url":"https://v3-cinemeta.strem.io/meta/series/tt1234567.json","contentType":"application/json","body":"{\"meta\":{\"id\":\"tt1234567\",\"type\":\"series\",\"name\":\"Field\",\"videos\":[{\"id\":\"tt1234567:1:2\",\"season\":1,\"episode\":2,\"title\":\"Second\"}]}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"field-series/","parts":[{"key":"S01E02","metadata":{"omnira.subtitles":{"version":1,"values":{"slot2":"series.tt1234567.1.2"}}},"segments":[{"key":"video","tracks":[{"key":"server-article","kind":"video"}]}]}]}}
+    },
+    {
+      "name": "caption-index-conflicting-episode-id",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"field-series/","services":[[2,"https://second.test"]]},
+      "grants": ["https://rogmovies.vip","https://v3-cinemeta.strem.io"],
+      "responses": [{"url":"https://rogmovies.vip/field-series/","contentType":"text/html","body":"<title>Download Field Series</title><main><p><img src=\"/img/field.jpg\"></p><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a><h3>S01E02 720p <a href=\"/media/main.m3u8\">Video</a></h3></main>"},{"url":"https://v3-cinemeta.strem.io/meta/series/tt1234567.json","contentType":"application/json","body":"{\"meta\":{\"id\":\"tt1234567\",\"type\":\"series\",\"name\":\"Field\",\"videos\":[{\"id\":\"tt1234567:1:9\",\"season\":1,\"episode\":2,\"title\":\"Second\"}]}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"field-series/","parts":[{"key":"S01E02","metadata":{},"segments":[{"key":"video","tracks":[{"key":"server-article","kind":"video"}]}]}]}}
+    },
+    {
+      "name": "approved-caption-service-only",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.series.tt1234567.1.2"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [{"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://service.test/region/subtitles/series/tt1234567:1:2.json","contentType":"application/json","body":"{\"subtitles\":[{\"lang\":\"en\",\"url\":\"https://media.test/en.vtt\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.series.tt1234567.1.2","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/en.vtt","language":"en","kind":"subtitle"}]}]}]}}
+    },
+    {
       "name": "home-permalinks",
       "request": {
         "op": "book_list",
@@ -481,7 +502,7 @@
                     {
                       "kind": "video",
                       "format": "webm",
-                      "height": 1080,
+                      "label": "Rogmovies 1080p",
                       "seekable": true
                     }
                   ]
@@ -596,7 +617,7 @@
                       "kind": "video",
                       "language": "ja",
                       "format": "hls",
-                      "height": 720,
+                      "label": "Rogmovies 720p",
                       "seekable": true,
                       "adaptive": true
                     },

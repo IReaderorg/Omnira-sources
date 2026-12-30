@@ -159,7 +159,9 @@ fn index_rows(req: &Request, work: Work<'_>, row: &Value) -> Result<Page> {
 
 pub(super) fn index(request: &Request) -> Result<Page> {
     let work = Work::parse(&request.work_key)?;
-    index_rows(request,work,&work.load()?)
+    let mut page = index_rows(request, work, &work.load()?)?;
+    omnira_regional_video::subtitles::imdb(&mut page.work, work.id)?;
+    Ok(page)
 }
 
 pub(super) fn selected(request: &Request, handle: &str, key: &str) -> Result<Page> {

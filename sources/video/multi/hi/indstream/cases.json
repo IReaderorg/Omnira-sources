@@ -3,6 +3,27 @@
   "source": "org.omnira.hi.indstream",
   "cases": [
     {
+      "name": "episode-captions-omit-player-specific-identifiers",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/tt0000001","services":[[1,"https://service.test"],[2,"https://second.test"]]},
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [{"url":"https://v3-cinemeta.strem.io/meta/series/tt0000001.json","contentType":"application/json","body":"{\"meta\":{\"id\":\"tt0000001\",\"type\":\"series\",\"name\":\"River\",\"moviedb_id\":17,\"videos\":[{\"id\":\"tt0000001:2:3\",\"name\":\"Water\",\"season\":2,\"episode\":3},{\"id\":\"tt0000002:2:4\",\"season\":2,\"episode\":4}]}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"series/tt0000001","parts":[{"key":"series.tt0000001.17.2.3","metadata":{"omnira.subtitles":{"version":1,"values":{"slot1":"series.tt0000001.2.3","slot2":"series.tt0000001.2.3"}}},"number":"3"}]}}
+    },
+    {
+      "name": "episode-captions-require-exact-coordinates",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":1,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.1.subtitles.series.tt0000001.2.3"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [{"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://service.test/region/subtitles/series/tt0000001:2:3.json","contentType":"application/json","body":"{\"subtitles\":[{\"url\":\"https://media.test/hi.vtt\",\"lang\":\"hi\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.1.subtitles.series.tt0000001.2.3","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/hi.vtt","language":"hi","kind":"subtitle"}]}]}]}}
+    },
+    {
+      "name": "series-captions-reject-film-only-service",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.series.tt0000001.2.3"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [{"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"movie\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "global-genre-pagination",
       "request": {
         "op": "book_list",

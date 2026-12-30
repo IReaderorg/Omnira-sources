@@ -9,6 +9,7 @@ pub mod plavio;
 pub mod players;
 pub mod raghav;
 pub mod routing;
+pub mod subtitles;
 pub mod web;
 
 use omnira_source_sdk::{
@@ -40,6 +41,7 @@ pub trait Site {
     const EXTRACTOR_ROUTING: bool = false;
     const EXTRACTOR_CHOICES: bool = false;
     const PLAYBACK_STEPS: bool = false;
+    const SUBTITLE_IDS: subtitles::Ids = subtitles::Ids::None;
     fn origins() -> Vec<String> {
         vec![Self::BASE.into()]
     }
@@ -165,6 +167,9 @@ impl<S: Site> ExtendedSource for Guest<S> {
         if S::PLAYBACK_STEPS {
             capabilities.push(web::steps::FEATURE.optional());
         }
+        if S::SUBTITLE_IDS != subtitles::Ids::None {
+            capabilities.push(omnira_source_sdk::content::subtitles::FEATURE.optional());
+        }
         if S::HTML {
             capabilities.push(HTML_ROWS.required());
         }
@@ -191,6 +196,9 @@ impl<S: Site> ExtendedSource for Guest<S> {
             return Err(Failure::Unsupported);
         }
         if let Some(handle) = request.playback_links()? {
+            if S::SUBTITLE_IDS != subtitles::Ids::None && handle.starts_with("svc.") {
+                return subtitles::resolve(S::SUBTITLE_IDS, request, handle);
+            }
             let key = settings::get("playback.provider").ok_or(Failure::Permission)?;
             let (provider, _) = handle
                 .strip_prefix("builtin.")

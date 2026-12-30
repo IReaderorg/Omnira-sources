@@ -118,8 +118,9 @@ type Articles = BTreeMap<String, Targets>;
 pub(super) fn index<S: Site>(
     path: &str,
     routing: bool,
-) -> Result<(ListingDetails, Option<Offers>)> {
-    let (listing, targets) = read::<S>(path, None, routing, false)?;
+    captions: bool,
+) -> Result<(ListingDetails, Option<Offers>, Option<details::CaptionIds>)> {
+    let (listing, targets, binding) = read::<S>(path, None, routing, false, captions)?;
     let mut offers = Offers::new();
     let mixed = routing && omnira_cloud_video::factory::mixed_supported();
     let steps = omnira_cloud_video::factory::PLAYBACK_STEPS.supported();
@@ -138,11 +139,11 @@ pub(super) fn index<S: Site>(
         }
         row.extractors = links.extractors;
     }
-    Ok((listing, Some(offers)))
+    Ok((listing, Some(offers), binding))
 }
 
 fn selected<S: Site>(item: Selection<'_>, links: &mut Links) -> Result<()> {
-    let (_, mut targets) = read::<S>(item.work_key, Some(item.part_key), false, false)?;
+    let (_, mut targets, _) = read::<S>(item.work_key, Some(item.part_key), false, false, false)?;
     let chosen = targets.remove(item.part_key).ok_or(Fail::Stale)?;
     if !chosen.has_video() {
         return Err(Fail::Unavailable);
@@ -158,7 +159,8 @@ fn read<S: Site>(
     selected: Option<&str>,
     routing: bool,
     steps: bool,
-) -> Result<(ListingDetails, Articles)> {
+    captions: bool,
+) -> Result<(ListingDetails, Articles, Option<details::CaptionIds>)> {
     if !article(path) {
         return Err(Fail::Permission);
     }
@@ -166,9 +168,9 @@ fn read<S: Site>(
     let url = format!("{root}/{path}");
     let doc = Node::parse(&get(&url)?).map_err(|_| Fail::InvalidResponse)?;
     // Metadata enrichment is never part of an approved playback request.
-    let mut listing = details::parse::<S>(&url, &doc, selected.is_none())?;
+    let (mut listing, binding) = details::parse::<S>(&url, &doc, selected.is_none(), captions)?;
     let targets = scan::scan::<S>(&doc, path, &mut listing.entries, selected, routing, steps)?;
-    Ok((listing, targets))
+    Ok((listing, targets, binding))
 }
 
 fn target(root: &str, href: &str) -> Option<String> {

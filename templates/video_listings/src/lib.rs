@@ -61,6 +61,8 @@ pub trait Catalog {
     /// declaration nor the presence of another resolver authorizes a call.
     const PLAYBACK_FEATURES: &'static [Feature] = &[];
     const STEPPED_RESOLVERS: &'static [&'static str] = &[];
+    /// Independent selected-service lookup, never a catalog or player grant.
+    const SUBTITLE_SERVICE: Option<fn(&Request, &str) -> Result<Page>> = None;
 
     /// Invoked only after the provider, work, part and route all match.
     /// Override for mixed offers or multiple cuts. Direct callbacks keep
@@ -78,6 +80,17 @@ pub trait Catalog {
     /// None retains the static predicate used by service-backed catalogs.
     fn load_playback(path: &str, _routing: bool) -> Result<(ListingDetails, Option<Offers>)> {
         Self::load(path).map(|listing| (listing, None))
+    }
+
+    /// Allow a catalog to bind metadata from this exact load to the final
+    /// routed parts without refetching the article or changing legacy offers.
+    fn playback_index(
+        path: &str,
+        routing: bool,
+        assemble: impl FnOnce(ListingDetails, Option<Offers>) -> Result<Page>,
+    ) -> Result<Page> {
+        let (listing, offers) = Self::load_playback(path, routing)?;
+        assemble(listing, offers)
     }
 }
 
@@ -192,6 +205,9 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
         }
         if !T::RESOLVERS.is_empty() {
             features.push(PROVIDERS.optional());
+            if T::SUBTITLE_SERVICE.is_some() {
+                features.push(omnira_source_sdk::content::subtitles::FEATURE.optional());
+            }
             features.extend(
                 T::PLAYBACK_FEATURES
                     .iter()
@@ -247,6 +263,11 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
             if !enabled {
                 return Err(Fail::Unavailable);
             }
+            if handle.starts_with("svc.")
+                && let Some(resolve) = T::SUBTITLE_SERVICE
+            {
+                return resolve(request, handle);
+            }
             let approved = omnira_source_sdk::host::settings::get("playback.provider");
             return playback::selected(
                 request,
@@ -262,19 +283,24 @@ impl<T: Catalog> ExtendedSource for Listings<T> {
         }
         T::validate(&request.work_key)?;
         let routing = T::ROUTE_EXTRACTORS && ROUTING.supported();
-        let (listing, offers) = if enabled || routing {
-            T::load_playback(&request.work_key, routing)?
-        } else {
-            (T::load(&request.work_key)?, None)
+        let assemble = |listing: ListingDetails, offers| {
+            if listing.details.key != format!("{}/{}", T::ORIGINS[0], request.work_key) {
+                return Err(Fail::Stale);
+            }
+            let mut result = page(request, T::NAME, listing)?;
+            if enabled || routing {
+                playback::choices(&mut result.work, routes, offers)?;
+            }
+            Ok(result)
         };
-        if listing.details.key != format!("{}/{}", T::ORIGINS[0], request.work_key) {
-            return Err(Fail::Stale);
+        if enabled {
+            T::playback_index(&request.work_key, routing, assemble)
+        } else if routing {
+            let (listing, offers) = T::load_playback(&request.work_key, true)?;
+            assemble(listing, offers)
+        } else {
+            assemble(T::load(&request.work_key)?, None)
         }
-        let mut result = page(request, T::NAME, listing)?;
-        if enabled || routing {
-            playback::choices(&mut result.work, routes, offers)?;
-        }
-        Ok(result)
     }
 }
 

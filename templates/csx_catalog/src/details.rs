@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use super::{
     Profile, Site, clean,
-    episodes::{Numbers, Video},
+    episodes::{CaptionField, Numbers, Video},
     thumbnail, title,
 };
 use europe_video::{Fail, Result, decode, get};
 use omnira_source_sdk::{host::html::Node, protocol::BookDetails};
 use serde::Deserialize;
+use std::collections::BTreeSet;
 use video_listings::{Entries, ListingDetails};
 
 fn first(doc: &Node, selector: &str) -> Result<Option<Node>> {
@@ -35,6 +36,7 @@ struct Cinemeta {
 #[derive(Deserialize)]
 struct Meta {
     id: String,
+    imdb_id: Option<CaptionField<String>>,
     #[serde(rename = "type")]
     media_type: Option<String>,
     name: Option<String>,
@@ -42,6 +44,56 @@ struct Meta {
     genre: Option<Vec<String>>,
     genres: Option<Vec<String>>,
     videos: Option<Vec<Video>>,
+}
+
+pub(super) struct CaptionIds {
+    pub(super) imdb: String,
+    pub(super) parts: BTreeSet<String>,
+}
+
+impl Meta {
+    // A details card can tolerate absent fields; a third-party lookup cannot.
+    // Only accept the unique article link verified by the Cinemeta response.
+    fn caption_ids(
+        &self,
+        mut links: impl Iterator<Item = Option<String>>,
+        coordinates: &Numbers,
+    ) -> Option<CaptionIds> {
+        if imdb(&links.next()??)? != self.id
+            || links.next().is_some()
+            || self
+                .imdb_id
+                .as_ref()
+                .is_some_and(|value| !value.matches(&self.id))
+        {
+            return None;
+        }
+        Some(CaptionIds {
+            imdb: self.id.clone(),
+            parts: self.caption_parts(coordinates)?,
+        })
+    }
+
+    fn caption_parts(&self, coordinates: &Numbers) -> Option<BTreeSet<String>> {
+        Some(match self.media_type.as_deref()? {
+            "movie" => BTreeSet::from(["film".into()]),
+            "series" => {
+                let mut valid = BTreeSet::new();
+                let mut invalid = BTreeSet::new();
+                for video in self.videos.as_ref()? {
+                    let Some((key, exact)) = coordinates.caption_key(video, &self.id) else {
+                        continue;
+                    };
+                    if !exact || !valid.insert(key.clone()) {
+                        invalid.insert(key);
+                    }
+                }
+                valid.retain(|key| !invalid.contains(key));
+                valid
+            }
+            _ => return None,
+        })
+    }
 }
 
 fn metadata(body: &str, id: &str, kind: &str) -> Result<Meta> {
@@ -97,10 +149,15 @@ fn vega_summary(doc: &Node) -> Result<Option<String>> {
 
 pub(super) fn load<S: Site>(url: &str, body: &str) -> Result<ListingDetails> {
     let doc = Node::parse(body).map_err(|_| Fail::InvalidResponse)?;
-    parse::<S>(url, &doc, true)
+    Ok(parse::<S>(url, &doc, true, false)?.0)
 }
 
-pub(super) fn parse<S: Site>(url: &str, doc: &Node, enrich: bool) -> Result<ListingDetails> {
+pub(super) fn parse<S: Site>(
+    url: &str,
+    doc: &Node,
+    enrich: bool,
+    captions: bool,
+) -> Result<(ListingDetails, Option<CaptionIds>)> {
     let profile = S::PROFILE;
     let label = if profile == Profile::Mod {
         attr(doc, r#"meta[property="og:title"]"#, "content")?
@@ -222,23 +279,116 @@ pub(super) fn parse<S: Site>(url: &str, doc: &Node, enrich: bool) -> Result<List
     } else {
         Entries::Film("film".into())
     };
-    Ok(ListingDetails {
-        details: BookDetails {
-            key: url.into(),
-            title: name,
-            author: None,
-            description: synopsis,
-            cover_url: image.as_deref().and_then(|s| thumbnail(S::ORIGINS[0], s)),
-            genres,
-            status: None,
+    let binding = if captions {
+        meta.as_ref().and_then(|m| {
+            let links = doc.select(r#"main a[href*="imdb.com/title/"]"#).ok()?;
+            m.caption_ids(links.iter().map(|node| node.attr("href")), &coordinates)
+        })
+    } else {
+        None
+    };
+    Ok((
+        ListingDetails {
+            details: BookDetails {
+                key: url.into(),
+                title: name,
+                author: None,
+                description: synopsis,
+                cover_url: image.as_deref().and_then(|s| thumbnail(S::ORIGINS[0], s)),
+                genres,
+                status: None,
+            },
+            entries,
         },
-        entries,
-    })
+        binding,
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn captions_require_a_single_exact_record_for_each_episode() {
+        let body = r#"{"meta":{"id":"tt1234567","type":"series","videos":[
+            {"season":1,"episode":2,"id":"tt1234567:1:2","imdbSeason":1,"imdbEpisode":2},
+            {"season":1,"episode":3,"id":"tt1234567:1:4"},
+            {"season":1,"episode":4,"id":"tt7654321:1:4"},
+            {"season":1,"episode":5,"id":"tt1234567:1:5"},
+            {"season":1,"episode":5,"id":"tt1234567:1:6"},
+            {"season":1,"episode":6},
+            {"season":1,"episode":7,"id":7},
+            {"season":0,"episode":1,"id":"tt1234567:0:1"},
+            {"season":2,"episode":1,"id":"tt1234567:2:1"},
+            {"season":2,"episode":1,"id":"tt1234567:2:1"},
+            {"season":1,"episode":8,"id":"tt1234567:1:8"},
+            {"season":1,"episode":9,"id":"tt1234567:1:9","imdbSeason":3},
+            {"season":1,"episode":10,"id":"tt1234567:1:10","imdbEpisode":1},
+            {"season":1,"episode":11,"id":"tt1234567:1:11","imdbEpisode":"?"}
+        ]}}"#;
+        let meta = metadata(body, "tt1234567", "series").expect("still displayable");
+        let mut coordinates = Numbers::default();
+        for line in [
+            "S01E02",
+            "S01E03",
+            "S01E04",
+            "S01E05",
+            "S01E06",
+            "S01E07",
+            "Episode 8",
+            "S01E09",
+            "S01E10",
+            "S01E11",
+            "S02E01",
+        ] {
+            coordinates.observe(line).expect("article");
+        }
+        assert_eq!(
+            meta.caption_parts(&coordinates),
+            Some(BTreeSet::from(["S01E02".into()]))
+        );
+        let film =
+            metadata(r#"{"meta":{"id":"tt1234567"}}"#, "tt1234567", "movie").expect("legacy title");
+        assert!(film.caption_parts(&coordinates).is_none());
+    }
+
+    #[test]
+    fn movie_captions_require_one_matching_article_link() {
+        let meta = metadata(
+            r#"{"meta":{"id":"tt1234567","type":"movie"}}"#,
+            "tt1234567",
+            "movie",
+        )
+        .unwrap();
+        let link = Some("https://www.imdb.com/title/tt1234567/".to_owned());
+        let other = Some("https://www.imdb.com/title/tt7654321/".to_owned());
+        let coordinates = Numbers::default();
+        let conflict = metadata(
+            r#"{"meta":{"id":"tt1234567","imdb_id":"tt7654321","type":"movie"}}"#,
+            "tt1234567",
+            "movie",
+        )
+        .expect("catalog still available");
+        assert!(
+            conflict
+                .caption_ids([link.clone()].into_iter(), &coordinates)
+                .is_none()
+        );
+        assert!(
+            meta.caption_ids([link.clone(), other.clone()].into_iter(), &coordinates)
+                .is_none()
+        );
+        assert!(
+            meta.caption_ids([other].into_iter(), &coordinates)
+                .is_none()
+        );
+        assert!(
+            meta.caption_ids([link].into_iter(), &coordinates)
+                .unwrap()
+                .parts
+                .contains("film")
+        );
+    }
 
     #[test]
     fn external_metadata_requires_real_identity_and_matching_type() {
