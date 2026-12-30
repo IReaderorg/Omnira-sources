@@ -10,7 +10,7 @@
       "name":"over-budget-page-count",
       "request":{"op":"chapter_content","chapter_key":"https://manga.uno/r/demo/8"},
       "responses":[{"method":"GET","url":"https://manga.uno/api/chapter/8","contentType":"application/json","body":"{\"chapter\":{\"page_count\":513}}"}],
-      "expect":{"kind":"error","message":"source.invalid_response"}
+      "expectError":"source.invalid_response"
     }
   ]
 }
