@@ -28,6 +28,25 @@ fn title(card: &Node) -> ResultOf<Option<String>> {
     Ok(field(card, ".comic-title-ru, .event-title")?.or(field(card, ".comic-title-en")?))
 }
 
+fn relative(document: &str, raw: &str) -> ResultOf<String> {
+    let base = document.rsplit_once('/').map_or("", |(base, _)| base);
+    image(&format!("{SITE}/{base}"), raw.trim())
+}
+
+fn picture(node: &Node, selector: &str, document: &str) -> ResultOf<Option<String>> {
+    let Some(img) = node.select_first(selector)? else {
+        return Ok(None);
+    };
+    let Some(src) = ["data-src", "data-lazy-src", "src"]
+        .into_iter()
+        .filter_map(|attr| img.attr(attr))
+        .find(|s| !s.trim().is_empty() && !s.trim_start().starts_with("data:"))
+    else {
+        return Ok(None);
+    };
+    Ok(Some(relative(document, &src)?))
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/comics/series/")) {
@@ -78,7 +97,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     } else {
         format!("comics/series/page/{n}")
     };
-    let doc = document(&format!("{SITE}/{path}"))?;
+    let listing_path = path;
+    let doc = document(&format!("{SITE}/{listing_path}"))?;
     let selector = if events {
         ".events-grid .event-card, .list_events"
     } else {
@@ -94,7 +114,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let path = href(&link)?;
         validate(&path)?;
         let name = title(&card)?.unwrap_or_else(|| link.text());
-        books.push(book(&path, &name, attr(&card, "img", "src")?.as_deref())?);
+        let poster = picture(&card, "img", &listing_path).ok().flatten();
+        books.push(book(&path, &name, poster.as_deref())?);
     }
     Ok(BookPage {
         books,
@@ -140,15 +161,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         status: None,
         genres: vec![],
         description: field(&doc, ".series-description")?,
-        cover_url: cover(attr(&doc, poster, "src")?.as_deref()),
+        cover_url: cover(picture(&doc, poster, path).ok().flatten().as_deref()),
     })
 }
 
-fn options(doc: &Node) -> ResultOf<Vec<String>> {
+fn options(doc: &Node, document: &str) -> ResultOf<Vec<String>> {
     doc.select("select.mobilePageSelector option")?
         .iter()
         .filter_map(|el| el.attr("value").filter(|s| !s.trim().is_empty()))
-        .map(|s| local_path(&s))
+        .map(|s| local_path(&relative(document, &s)?))
         .collect()
 }
 
@@ -192,7 +213,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     } else {
         publication.title = field(&doc, ".series-main h1")?.or(field(&doc, ".series-main h2")?);
         issues(&doc, path, &mut chapters)?;
-        let pages = options(&doc)?;
+        let pages = options(&doc, path)?;
         if pages.len() > 8 {
             return Err(LIMIT.into());
         }
@@ -210,8 +231,8 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     })
 }
 
-fn reader_pages(doc: &Node) -> ResultOf<Vec<String>> {
-    let pages = options(doc)?;
+fn reader_pages(doc: &Node, path: &str) -> ResultOf<Vec<String>> {
+    let pages = options(doc, path)?;
     if !pages.is_empty() {
         return Ok(pages);
     }
@@ -242,19 +263,16 @@ fn reader_pages(doc: &Node) -> ResultOf<Vec<String>> {
     Ok(vec![])
 }
 
-fn page_image(doc: &Node) -> ResultOf<String> {
-    image(
-        SITE,
-        &attr(doc, ".image_online, #b_image, #image", "src")?.ok_or(BAD)?,
-    )
+fn page_image(doc: &Node, path: &str) -> ResultOf<String> {
+    picture(doc, ".image_online, #b_image, #image", path)?.ok_or_else(|| BAD.into())
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let current = id.to_owned();
     let doc = document(&format!("{SITE}/{id}"))?;
-    let pages = reader_pages(&doc)?;
+    let pages = reader_pages(&doc, id)?;
     if pages.is_empty() {
-        return Ok(Images::Direct(vec![page_image(&doc)?]));
+        return Ok(Images::Direct(vec![page_image(&doc, &current)?]));
     }
     if pages.len() > 1024 {
         return Err(LIMIT.into());
@@ -268,9 +286,9 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         Box::new(move |n| {
             let selected = pages.get(n.checked_sub(1).ok_or(BAD)?).ok_or(BAD)?;
             if selected == &current {
-                return page_image(&doc);
+                return page_image(&doc, &current);
             }
-            page_image(&document(&format!("{SITE}/{selected}"))?)
+            page_image(&document(&format!("{SITE}/{selected}"))?, selected)
         }),
     ))
 }
