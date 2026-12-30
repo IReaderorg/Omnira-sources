@@ -37,7 +37,7 @@
         "page": {
           "books": [
             {
-              "key": "https://omicaso.org/manga.php?slug=awan",
+              "key": "series/awan",
               "title": "Awan"
             }
           ],
@@ -50,7 +50,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "manga.php?slug=awan",
+        "work_key": "series/awan",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
@@ -85,6 +85,458 @@
             "url": "https://omicaso.org/a"
           }
         ]
+      }
+    },
+    {
+      "name": "query-not-an-illustrated-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga.php?slug=awan",
+        "part_key": "manga.php?slug=awan/episode/read.php?manga=awan&chapter=3"
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "saved-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://omicaso.org/manga.php?slug=awan"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<h1>Awan</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://omicaso.org/manga.php?slug=awan",
+          "title": "Awan"
+        }
+      }
+    },
+    {
+      "name": "saved-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://omicaso.org/manga.php?slug=awan",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://omicaso.org/manga.php?slug=awan/episode/read.php?manga=awan&chapter=3",
+              "title": "Tiga"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "series/awan"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<h1>Awan</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "series/awan",
+          "title": "Awan"
+        }
+      }
+    },
+    {
+      "name": "current-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "series/awan",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "series/awan/episode/3",
+              "title": "Tiga"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/awan/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        },
+        {
+          "url": "https://omicaso.org/read.php?manga=awan&chapter=3",
+          "contentType": "text/html",
+          "body": "<img data-reader-image src=\"/b\"><img data-reader-image src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://omicaso.org/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://omicaso.org/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/awan"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/awan",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "series/awan/episode/3",
+              "title": "Tiga"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/awan",
+        "part_key": "series/awan/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        },
+        {
+          "url": "https://omicaso.org/read.php?manga=awan&chapter=3",
+          "contentType": "text/html",
+          "body": "<img data-reader-image src=\"/b\"><img data-reader-image src=\"/a\">"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/awan",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "series/awan/episode/3",
+              "title": "Tiga",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://omicaso.org/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://omicaso.org/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not-listed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/awan",
+        "part_key": "series/awan/episode/9999"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=awan&amp;chapter=3\"><strong>Tiga</strong></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "projected-is-not-public",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://omicaso.org/series/awan"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "linked",
+      "request": {
+        "op": "search",
+        "query": "https://omicaso.org/manga.php?slug=awan",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<h1>Awan</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reader-link",
+      "request": {
+        "op": "search",
+        "query": "https://omicaso.org/read.php?manga=awan&chapter=3",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<h1>Awan</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "old-comik-link",
+      "request": {
+        "op": "search",
+        "query": "https://omicaso.org/comik/awan/",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<h1>Awan</h1>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-slug",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/awan",
+        "part_key": "series/awan/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?manga=rain&amp;chapter=3\"><strong>Tiga</strong></a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reordered-parameters",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/awan",
+        "part_key": "series/awan/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/manga.php?slug=awan&order=desc",
+          "body": "<a class=\"chapter-row\" href=\"/read.php?chapter=3&amp;manga=awan\"><strong>Tiga</strong></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://omicaso.org/read.php?chapter=3&manga=awan",
+          "body": "<img data-reader-image src=\"/b\"><img data-reader-image src=\"/a\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/awan",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "series/awan/episode/3",
+              "title": "Tiga",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://omicaso.org/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://omicaso.org/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/api/manga.php?page=1&limit=20&mode=all&sort=updated",
+          "body": "{\"items\": [{\"slug\": \"awan\", \"title\": \"Awan\"}], \"has_more\": false}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "rain",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://omicaso.org/api/manga.php?page=1&limit=20&mode=all&sort=updated&q=rain",
+          "body": "{\"items\": [{\"slug\": \"awan\", \"title\": \"Awan\"}], \"has_more\": false}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/awan",
+              "title": "Awan"
+            }
+          ],
+          "has_next_page": false
+        }
       }
     }
   ]

@@ -98,16 +98,16 @@ fn route(raw: &str, prefix: &str) -> ResultOf<String> {
     Ok(path.into())
 }
 
-pub fn validate(path: &str) -> ResultOf<()> {
+fn validate_route(path: &str) -> ResultOf<()> {
     if route(path, "comic.php?")? == path {
         return Ok(());
     }
     Err(DENIED.into())
 }
 
-pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+fn browse(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if q.starts_with(&format!("{SITE}/comic.php?")) {
-        return Ok(one_book(details(&route(q, "comic.php?")?)?));
+        return Ok(one_book(work_details(&route(q, "comic.php?")?)?));
     }
     let mut parts = vec![];
     let mut sort = if mode == "latest" { "update" } else { "hits" };
@@ -142,7 +142,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     })
 }
 
-pub fn details(path: &str) -> ResultOf<BookDetails> {
+fn work_details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
     let mut author = None;
@@ -173,7 +173,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+fn chapter_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
         let doc = document(&format!("{SITE}/{path}"))?;
@@ -188,7 +188,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     })
 }
 
-pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+fn viewer(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{id}"))?;
     let mut urls = vec![];
     for img in doc.select("section[data-reader-images] img")? {
@@ -198,4 +198,96 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         return Err(UNSUPPORTED.into());
     }
     Ok(Images::Direct(urls))
+}
+
+// Keep public query URLs for existing ABI 1 entries. New illustrated work
+// keys are relative, and only this call's fresh index supplies viewer URLs.
+const WORK: &str = "series/";
+#[derive(Default)]
+pub struct Series;
+impl Profile for Series {
+    const RELATIVE_PREFIX: Option<&'static str> = Some(WORK);
+}
+// Guazi links can carry more than one field. The validated grammar
+// excludes slashes so field/value pairs are unambiguous path segments.
+fn fields(raw: &str, prefix: &str) -> ResultOf<String> {
+    let path = route(raw, prefix)?;
+    let query = path.strip_prefix(prefix).ok_or(DENIED)?;
+    let mut seen = std::collections::BTreeSet::new();
+    for pair in query.split('&') {
+        let (key, _) = pair.split_once('=').ok_or(DENIED)?;
+        if !seen.insert(key) {
+            return Err(DENIED.into());
+        }
+    }
+    Ok(query.replace(['=', '&'], "/"))
+}
+fn projected(route: &str) -> ResultOf<String> {
+    Ok(format!("{WORK}{}", fields(route, "comic.php?")?))
+}
+fn public(key: &str) -> ResultOf<String> {
+    if let Some(segments) = key.strip_prefix(WORK) {
+        let mut parts = segments.split('/');
+        let mut params = vec![];
+        while let Some(name) = parts.next() {
+            let value = parts.next().ok_or(DENIED)?;
+            params.push(format!("{name}={value}"));
+        }
+        let url = format!("comic.php?{}", params.join("&"));
+        if projected(&url)? != key {
+            return Err(DENIED.into());
+        }
+        return Ok(url);
+    }
+    validate_route(key)?;
+    Ok(key.into())
+}
+fn episode(route: &str) -> ResultOf<String> {
+    fields(route, "chapter.php?")
+}
+
+pub fn validate(key: &str) -> ResultOf<()> {
+    public(key).map(drop)
+}
+pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    let mut page = browse(mode, q, n, filters)?;
+    let prefix = format!("{SITE}/");
+    for item in &mut page.books {
+        item.key = projected(item.key.strip_prefix(&prefix).ok_or(DENIED)?)?;
+    }
+    Ok(page)
+}
+pub fn details(key: &str) -> ResultOf<BookDetails> {
+    let mut details = work_details(&public(key)?)?;
+    if key.starts_with(WORK) {
+        details.key = key.to_owned();
+    }
+    Ok(details)
+}
+pub fn chapters(key: &str, n: u32) -> ResultOf<Index> {
+    let path = public(key)?;
+    let mut index = Index::from(chapter_page(&path, n)?);
+    if key.starts_with(WORK) {
+        let prefix = format!("{SITE}/{path}/episode/");
+        let mut routes = serde_json::Map::new();
+        for row in &mut index.page.chapters {
+            let route = row.key.strip_prefix(&prefix).ok_or(DENIED)?;
+            let id = episode(route)?;
+            let entry = format!("{SITE}/{key}/episode/{id}");
+            if routes.insert(id, Value::String(route.to_owned())).is_some() {
+                return Err(BAD.into());
+            }
+            row.key = entry;
+        }
+        index.publication.current_index = Some(Value::Object(routes));
+    }
+    Ok(index)
+}
+pub fn images(selected: &Selection<'_>, id: &str) -> ResultOf<Images> {
+    let route = if selected.starts_with(WORK) {
+        selected.index()?[id].as_str().ok_or(DENIED)?
+    } else {
+        id
+    };
+    viewer(&public(selected)?, route)
 }

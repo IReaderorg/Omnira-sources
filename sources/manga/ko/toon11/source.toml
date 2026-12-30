@@ -1,7 +1,8 @@
 id = "org.omnira.ko.toon11"
 name = "11toon"
 lang = "ko"
-version = 4
+version = 5
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["manga"]

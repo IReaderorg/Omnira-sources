@@ -37,7 +37,7 @@
         "page": {
           "books": [
             {
-              "key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+              "key": "series/4",
               "title": "산"
             }
           ],
@@ -50,7 +50,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "bbs/board.php?bo_table=toons&is=4",
+        "work_key": "series/4",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
@@ -85,6 +85,407 @@
             "url": "https://www.11toon.com/a"
           }
         ]
+      }
+    },
+    {
+      "name": "query-not-an-illustrated-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "bbs/board.php?bo_table=toons&is=4",
+        "part_key": "bbs/board.php?bo_table=toons&is=4/episode/bbs/board.php?wr_id=7"
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "saved-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "body": "<h2 class=title>산</h2>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "title": "산"
+        }
+      }
+    },
+    {
+      "name": "saved-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4/episode/bbs/board.php?wr_id=7",
+              "title": "1화"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "series/4"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "body": "<h2 class=title>산</h2>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "series/4",
+          "title": "산"
+        }
+      }
+    },
+    {
+      "name": "current-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "series/4",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "series/4/episode/7",
+              "title": "1화"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        },
+        {
+          "url": "https://www.11toon.com/bbs/board.php?wr_id=7",
+          "contentType": "text/html",
+          "body": "<script>img_list = [\"//www.11toon.com/b\",\"//www.11toon.com/a\"];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.11toon.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.11toon.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/4"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/4",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "series/4/episode/7",
+              "title": "1화"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/4",
+        "part_key": "series/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        },
+        {
+          "url": "https://www.11toon.com/bbs/board.php?wr_id=7",
+          "contentType": "text/html",
+          "body": "<script>img_list = [\"//www.11toon.com/b\",\"//www.11toon.com/a\"];</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/4",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "series/4/episode/7",
+              "title": "1화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.11toon.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.11toon.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not-listed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/4",
+        "part_key": "series/4/episode/9999"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "contentType": "text/html",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?wr_id=7'\"><span class=\"episode-title\">1화</span></button></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "projected-is-not-public",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.11toon.com/series/4"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "linked",
+      "request": {
+        "op": "search",
+        "query": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "body": "<h2 class=title>산</h2>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/4",
+              "title": "산"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "board-page-two",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/4",
+        "part_key": "series/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "body": "<span class=\"pg_current\"></span><a class=\"pg_page\" href=\"/bbs/board.php?bo_table=toons&amp;is=4&amp;page=2\">2</a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4&page=2",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?bo_table=toons&amp;wr_id=7&amp;is=4'\"><span class=\"episode-title\">1화</span></button></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&wr_id=7&is=4",
+          "body": "<script>img_list = [\"//www.11toon.com/b\",\"//www.11toon.com/a\"];</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/4",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "series/4/episode/7",
+              "title": "1화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.11toon.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.11toon.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/4",
+        "part_key": "series/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toons&is=4",
+          "body": "<ul id=\"comic-episode-list\"><li><button onclick=\"location.href='./board.php?bo_table=toons&amp;wr_id=7&amp;is=8'\"><span class=\"episode-title\">1화</span></button></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/board.php?bo_table=toon_c&sord=&type=upd&page=1",
+          "body": "<ul><li data-id=\"4\"><h3 class=\"homelist-title\">산</h3></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/4",
+              "title": "산"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "rain",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.11toon.com/bbs/search_stx.php?stx=rain",
+          "body": "<ul><li data-id=\"4\"><h3 class=\"homelist-title\">산</h3></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/4",
+              "title": "산"
+            }
+          ],
+          "has_next_page": false
+        }
       }
     }
   ]

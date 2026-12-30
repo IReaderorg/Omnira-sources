@@ -37,7 +37,7 @@
         "page": {
           "books": [
             {
-              "key": "https://www.guazimanhua.com/comic.php?id=1",
+              "key": "series/id/1",
               "title": "晴天"
             }
           ],
@@ -50,7 +50,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "comic.php?id=1",
+        "work_key": "series/id/1",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
@@ -85,6 +85,402 @@
             "url": "https://www.guazimanhua.com/a"
           }
         ]
+      }
+    },
+    {
+      "name": "query-not-an-illustrated-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic.php?id=1",
+        "part_key": "comic.php?id=1/episode/chapter.php?id=2"
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "saved-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.guazimanhua.com/comic.php?id=1"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "body": "<div class=\"mobile-comic-title\">晴天</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.guazimanhua.com/comic.php?id=1",
+          "title": "晴天"
+        }
+      }
+    },
+    {
+      "name": "saved-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.guazimanhua.com/comic.php?id=1",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.guazimanhua.com/comic.php?id=1/episode/chapter.php?id=2",
+              "title": "一"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "series/id/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "body": "<div class=\"mobile-comic-title\">晴天</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "series/id/1",
+          "title": "晴天"
+        }
+      }
+    },
+    {
+      "name": "current-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "series/id/1",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "series/id/1/episode/id/2",
+              "title": "一"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/id/1/episode/id/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        },
+        {
+          "url": "https://www.guazimanhua.com/chapter.php?id=2",
+          "contentType": "text/html",
+          "body": "<section data-reader-images><img src=\"/b\"><img src=\"/a\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.guazimanhua.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.guazimanhua.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/id/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/id/1",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/id/1/episode/id/2",
+              "title": "一"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/id/1",
+        "part_key": "series/id/1/episode/id/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        },
+        {
+          "url": "https://www.guazimanhua.com/chapter.php?id=2",
+          "contentType": "text/html",
+          "body": "<section data-reader-images><img src=\"/b\"><img src=\"/a\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/id/1",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/id/1/episode/id/2",
+              "title": "一",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.guazimanhua.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.guazimanhua.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not-listed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/id/1",
+        "part_key": "series/id/1/episode/9999"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "contentType": "text/html",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2\">一</a></div></section>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "projected-is-not-public",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.guazimanhua.com/series/id/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "linked",
+      "request": {
+        "op": "search",
+        "query": "https://www.guazimanhua.com/comic.php?id=1",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "body": "<div class=\"mobile-comic-title\">晴天</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/id/1",
+              "title": "晴天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/id/1",
+        "part_key": "series/id/1/episode/id/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"https://invalid.example/chapter.php?id=2\">一</a></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "multi-field-identifier",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/id/1",
+        "part_key": "series/id/1/episode/id/2/line/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/comic.php?id=1",
+          "body": "<section class=\"mobile-comic-all-chapters\"><div class=\"mobile-chapter-grid\"><a href=\"chapter.php?id=2&amp;line=2\">一</a></div></section>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.guazimanhua.com/chapter.php?id=2&line=2",
+          "body": "<section data-reader-images><img src=\"/b\"><img src=\"/a\"></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/id/1",
+          "kind": "manhua",
+          "parts": [
+            {
+              "key": "series/id/1/episode/id/2/line/2",
+              "title": "一",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.guazimanhua.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.guazimanhua.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/category.php?sort=update&page=1",
+          "body": "<article class=\"card\"><a class=\"cover-wrap\" href=\"/comic.php?id=1\"></a><h3><a>晴天</a></h3></article>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/id/1",
+              "title": "晴天"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "rain",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.guazimanhua.com/category.php?keyword=rain&sort=hits&page=1",
+          "body": "<article class=\"card\"><a class=\"cover-wrap\" href=\"/comic.php?id=1\"></a><h3><a>晴天</a></h3></article>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/id/1",
+              "title": "晴天"
+            }
+          ],
+          "has_next_page": false
+        }
       }
     }
   ]
