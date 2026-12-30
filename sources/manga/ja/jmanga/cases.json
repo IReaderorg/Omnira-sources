@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.jmanga",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/filter/?sort=most-viewed&p=1",
+          "body": "<div class=\"manga_list-sbs\"><a class=\"manga-poster\" href=\"/read/star-raw/\"><img alt=\"星\" data-src=\" /star.jpg \" src=\"data:image/png;base64,AB\"></a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://jmanga.review/read/star-raw/",
+              "title": "星",
+              "cover_url": "https://jmanga.review/star.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "star",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/?q=star&p=1",
+          "body": "<div class=\"manga_list-sbs\"><a class=\"manga-poster\" href=\"/read/star-raw/\"><img alt=\"星\" data-src=\" /star.jpg \" src=\"data:image/png;base64,AB\"></a></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://jmanga.review/read/star-raw/",
+              "title": "星",
+              "cover_url": "https://jmanga.review/star.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://jmanga.review/read/star-raw/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\"17\"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://jmanga.review/read/star-raw/",
+          "title": "星",
+          "cover_url": "https://jmanga.review/star.jpg"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "read/star-raw/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\"17\"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "read/star-raw/",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "read/star/ja/chapter-1-raw/",
+              "title": "第1話"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "read/star-raw/",
+        "part_key": "read/star/ja/chapter-1-raw/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\" 17 \"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://jmanga.review/json/chapter?mode=vertical&id=17",
+          "body": "{\"success\": true, \"html\": \"<div class=\\\"container-reader-chapter\\\"><div><img data-lazy-src=\\\"  data:image/png;base64,AB\\\" data-src=\\\"/z.jpg\\\" src=\\\"/placeholder.png\\\"></div><div><img data-url=\\\"/a.jpg\\\"></div></div>\"}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "read/star-raw/",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "read/star/ja/chapter-1-raw/",
+              "title": "第1話",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://jmanga.review/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://jmanga.review/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lazy-art",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "read/star-raw/",
+        "part_key": "read/star/ja/chapter-1-raw/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\"17\"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://jmanga.review/json/chapter?mode=vertical&id=17",
+          "body": "{\"success\": true, \"html\": \"<div class=\\\"container-reader-chapter\\\"><div><img data-lazy-src=\\\"  data:image/png;base64,AB\\\" data-src=\\\"/z.jpg\\\" src=\\\"/placeholder.png\\\"></div><div><img data-url=\\\"/a.jpg\\\"></div></div>\"}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "read/star-raw/",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "read/star/ja/chapter-1-raw/",
+              "title": "第1話",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://jmanga.review/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://jmanga.review/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "read/star-raw/",
+        "part_key": "read/star/ja/chapter-1-raw/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\"\"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://jmanga.review/read/star/ja/chapter-1-raw/",
+          "body": "<div data-reading-id=\" 23 \"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://jmanga.review/json/chapter?mode=vertical&id=23",
+          "body": "{\"success\": true, \"html\": \"<div class=\\\"container-reader-chapter\\\"><div><img data-lazy-src=\\\"  data:image/png;base64,AB\\\" data-src=\\\"/z.jpg\\\" src=\\\"/placeholder.png\\\"></div><div><img data-url=\\\"/a.jpg\\\"></div></div>\"}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "read/star-raw/",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "read/star/ja/chapter-1-raw/",
+              "title": "第1話",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://jmanga.review/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://jmanga.review/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "read/star-raw/",
+        "part_key": "read/star/ja/gone/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\"17\"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "read/star-raw/",
+        "part_key": "read/star/ja/chapter-1-raw/"
+      },
+      "responses": [
+        {
+          "url": "https://jmanga.review/read/star-raw/",
+          "body": "<div id=\"ani_detail\"><h1 class=\"manga-name\">星</h1><img data-src=\"/star.jpg\"></div><ul id=\"ja-chaps\"><li class=\"chapter-item\" data-id=\"17&amp;x=2\"><a href=\"/read/star/ja/chapter-1-raw/\"><span class=\"name\">第1話</span></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}
