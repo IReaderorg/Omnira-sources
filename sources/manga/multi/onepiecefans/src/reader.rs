@@ -106,18 +106,31 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let n = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let body = get(&format!("{}&chapter={n}", endpoint(key)?))?;
-        let files: Vec<String> = serde_json::from_str(&body).map_err(|_| INVALID)?;
-        files
-            .into_iter()
-            .map(|v| {
-                if v.starts_with("https://") {
-                    SITE.image(&v)
-                } else {
-                    SITE.image(&format!("/mangafiles/{key}/{n}/{}", component(&v)?))
-                }
-            })
-            .collect()
+        pages(key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = pages(key, &row.key)?;
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn pages(key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let n = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let body = get(&format!("{}&chapter={n}", endpoint(key)?))?;
+    let files: Vec<String> = serde_json::from_str(&body).map_err(|_| INVALID)?;
+    files
+        .into_iter()
+        .map(|v| {
+            if v.starts_with("https://") {
+                SITE.image(&v)
+            } else {
+                SITE.image(&format!("/mangafiles/{key}/{n}/{}", component(&v)?))
+            }
+        })
+        .collect()
 }

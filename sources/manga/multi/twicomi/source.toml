@@ -1,0 +1,12 @@
+id = "org.omnira.multi.twicomi"
+name = "Twicomi"
+lang = "multi"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://api.twicomi.com"]
+cover_origins = ["https://api.twicomi.com", "https://pbs.twimg.com"]
+description = "Public illustrated posts and author collections on Twicomi."

@@ -57,6 +57,9 @@
           "contentType": "text/html"
         }
       ]
-    }
+    },
+    {"name":"selected-en","request":{"op":"resolve","version":1,"work_key":"en","part_key":"en/chapter/strip1"},"responses":[{"url":"https://ccc.vinnieveritas.com/archiveIndex.php","body":"<div class=\"cccLeftInd\"><div class=\"cccArchiveEntry\" onclick='changeToComic(\"strip1\")'>First</div></div>","contentType":"text/html"},{"url":"https://ccc.vinnieveritas.com/strip1.php","body":"<img class=\"cccComic crazylan-es\" src=\"/es.png\"><img class=\"cccComic crazylan-en\" src=\"/en.png\">","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"en","language":"en","parts":[{"key":"en/chapter/strip1","language":"en","segments":[{"key":"page-1","tracks":[{"url":"https://ccc.vinnieveritas.com/en.png","kind":"image"}]}]}]}}},
+    {"name":"selected-es","request":{"op":"resolve","version":1,"work_key":"es","part_key":"es/chapter/strip1"},"responses":[{"url":"https://ccc.vinnieveritas.com/archiveIndex.php","body":"<div class=\"cccLeftInd\"><div class=\"cccArchiveEntry\" onclick='changeToComic(\"strip1\")'>First</div></div>","contentType":"text/html"},{"url":"https://ccc.vinnieveritas.com/strip1.php","body":"<img class=\"cccComic crazylan-es\" src=\"/es.png\"><img class=\"cccComic crazylan-en\" src=\"/en.png\">","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"es","language":"es","parts":[{"key":"es/chapter/strip1","language":"es","segments":[{"key":"page-1","tracks":[{"url":"https://ccc.vinnieveritas.com/es.png","kind":"image"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"en","part_key":"en/chapter/strip1-removed"},"responses":[{"url":"https://ccc.vinnieveritas.com/archiveIndex.php","body":"<div class=\"cccLeftInd\"><div class=\"cccArchiveEntry\" onclick='changeToComic(\"strip1\")'>First</div></div>","contentType":"text/html"}],"expectError":"source.permission"}
   ]
 }

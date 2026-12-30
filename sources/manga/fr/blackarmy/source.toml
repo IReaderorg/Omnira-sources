@@ -1,0 +1,12 @@
+id = "org.omnira.fr.blackarmy"
+name = "Black Army"
+lang = "fr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://blackarmy.fr"]
+cover_origins = ["https://blackarmy.fr"]
+description = "Séries et chapitres publics du catalogue Black Army."

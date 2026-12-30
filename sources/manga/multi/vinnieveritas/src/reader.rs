@@ -89,11 +89,24 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|v| v.key == part) {
             return Err(DENIED.into());
         }
-        let path = format!("{}.php", part.split_once("/chapter/").ok_or(DENIED)?.1);
-        let doc = Node::parse(&get(&format!("{}/{path}", SITE.base()))?)?;
-        doc.select(&format!("img.cccComic.crazylan-{key}"))?
-            .iter()
-            .map(|img| links::absolute(&SITE, &path, &img.attr("src").ok_or(INVALID)?))
-            .collect()
+        pages(key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = pages(key, &row.key)?;
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn pages(key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let path = format!("{}.php", part.split_once("/chapter/").ok_or(DENIED)?.1);
+    let doc = Node::parse(&get(&format!("{}/{path}", SITE.base()))?)?;
+    doc.select(&format!("img.cccComic.crazylan-{key}"))?
+        .iter()
+        .map(|img| links::absolute(&SITE, &path, &img.attr("src").ok_or(INVALID)?))
+        .collect()
 }

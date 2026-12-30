@@ -172,13 +172,51 @@ impl Reader for Provider {
     ) -> ResultOf<BookPage> {
         let mut books = vec![];
         if page == 1 {
-            let mut items = catalog(LANG.selected(fields)?.unwrap_or("es"))?;
+            let lang = LANG.selected(fields)?.unwrap_or("es");
+            let mut query = q;
+            let mut items = if q.contains("://") {
+                let path = q
+                    .strip_prefix("https://www.d9comics.com/")
+                    .or_else(|| q.strip_prefix("https://d9comics.com/"))
+                    .ok_or(DENIED)?;
+                let (path, params) = path
+                    .split_once('?')
+                    .map_or((path, None), |(p, q)| (p, Some(q)));
+                safe_path(path)?;
+                if params.is_some_and(|p| p != format!("lang={lang}")) {
+                    return Err(DENIED.into());
+                }
+                let (section, file) = path.split_once('/').ok_or(DENIED)?;
+                if file.is_empty()
+                    || file.contains('/')
+                    || (section != "series" && section != format!("comics-online-{lang}"))
+                {
+                    return Err(DENIED.into());
+                }
+                let series_key = format!(
+                    "{lang}/series/{}",
+                    file.strip_suffix(".html").unwrap_or(file)
+                );
+                query = "";
+                catalog(lang)?
+                    .into_iter()
+                    .filter(|e| {
+                        if section == "series" {
+                            e.details.key == series_key
+                        } else {
+                            e.chapters.iter().any(|(_, route)| route == path)
+                        }
+                    })
+                    .collect()
+            } else {
+                catalog(lang)?
+            };
             if listing == "latest" {
                 items.sort_by(|a, b| b.date.cmp(&a.date));
             }
             for entry in items {
                 let d = entry.details;
-                if d.title.to_lowercase().contains(&q.to_lowercase()) {
+                if d.title.to_lowercase().contains(&query.to_lowercase()) {
                     books.push(BookItem {
                         key: d.key,
                         title: d.title,
@@ -205,21 +243,37 @@ impl Reader for Provider {
             .into_iter()
             .find(|v| v.0.key == part)
             .ok_or(DENIED)?;
-        let doc = Node::parse(&get(&format!("{}/{route}", SITE.base()))?)?;
-        for script in doc.select("script")? {
-            let html = script.outer_html();
-            let Some((_, raw)) = html.split_once("window.DB={Comic:") else {
-                continue;
-            };
-            let json = raw.split_once("};").ok_or(INVALID)?.0;
-            let comic: Value = serde_json::from_str(json).map_err(|_| INVALID)?;
-            return comic["pages"]
-                .as_array()
-                .ok_or(INVALID)?
-                .iter()
-                .map(|v| links::absolute(&SITE, "", v.as_str().ok_or(INVALID)?))
-                .collect();
-        }
-        Err(DENIED.into())
+        issue_pages(&route)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = {
+            let route = row.key.strip_prefix(&chapter_key(key, "")).ok_or(DENIED)?;
+            issue_pages(route)?
+        };
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn issue_pages(route: &str) -> ResultOf<Vec<String>> {
+    let doc = Node::parse(&get(&format!("{}/{route}", SITE.base()))?)?;
+    for script in doc.select("script")? {
+        let html = script.outer_html();
+        let Some((_, raw)) = html.split_once("window.DB={Comic:") else {
+            continue;
+        };
+        let json = raw.split_once("};").ok_or(INVALID)?.0;
+        let comic: Value = serde_json::from_str(json).map_err(|_| INVALID)?;
+        return comic["pages"]
+            .as_array()
+            .ok_or(INVALID)?
+            .iter()
+            .map(|v| links::absolute(&SITE, "", v.as_str().ok_or(INVALID)?))
+            .collect();
+    }
+    Err(DENIED.into())
 }

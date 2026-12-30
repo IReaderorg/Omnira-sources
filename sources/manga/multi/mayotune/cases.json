@@ -105,6 +105,10 @@
           "contentType": "application/json"
         }
       ]
-    }
+    },
+    {"name":"selected-en","request":{"op":"resolve","version":1,"work_key":"en","part_key":"en/chapter/demo"},"responses":[{"url":"https://mayochuu.xyz/api//chapters","body":"[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]","contentType":"application/json"},{"url":"https://mayochuu.xyz/api//chapters?id=demo&number=1.5","body":"{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}","contentType":"application/json"}],"expect":{"kind":"content","work":{"key":"en","language":"en","parts":[{"key":"en/chapter/demo","language":"en","segments":[{"key":"page-1","tracks":[{"url":"https://mayochuu.xyz/api/manga/demo/1","kind":"image"}]},{"key":"page-2","tracks":[{"url":"https://mayochuu.xyz/api/manga/demo/2","kind":"image"}]}]}]}}},
+    {"name":"selected-ja","request":{"op":"resolve","version":1,"work_key":"ja","part_key":"ja/chapter/demo"},"responses":[{"url":"https://mayochuu.xyz/api/raw/chapters","body":"[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]","contentType":"application/json"},{"url":"https://mayochuu.xyz/api/raw/chapters?id=demo&number=1.5","body":"{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}","contentType":"application/json"}],"expect":{"kind":"content","work":{"key":"ja","language":"ja","parts":[{"key":"ja/chapter/demo","language":"ja","segments":[{"key":"page-1","tracks":[{"url":"https://mayochuu.xyz/api/manga/demo/1","kind":"image"}]},{"key":"page-2","tracks":[{"url":"https://mayochuu.xyz/api/manga/demo/2","kind":"image"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"en","part_key":"en/chapter/demo-removed"},"responses":[{"url":"https://mayochuu.xyz/api//chapters","body":"[{\"id\": \"demo\", \"title\": \"Sample\", \"number\": 1.5, \"pageCount\": 2}]","contentType":"application/json"}],"expectError":"source.permission"},
+    {"name":"japanese-alias","request":{"op":"search","query":"真夜中","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"en","title":"Tune In to the Midnight Heart"},{"key":"ja","title":"真夜中ハートチューン"}],"has_next_page":false}}}
   ]
 }
