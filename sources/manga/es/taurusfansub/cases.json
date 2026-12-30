@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.taurusfansub",
+  "cases": [
+    {
+      "name": "latest-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/wp-admin/admin-ajax.php",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"/manga/sol/#chapters\">Sol</a></div><img data-lazy-src=\"/cover.jpg?v=563\" src=\"/placeholder.png\"></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectortaurus.com/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectortaurus.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "alternate-title-cover",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/wp-admin/admin-ajax.php",
+          "body": "<div></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortaurus.com/wp-admin/admin-ajax.php",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"/manga/sol/#chapters\">Sol</a></div><img data-lazy-src=\"/cover.jpg?v=563\" src=\"/placeholder.png\"></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectortaurus.com/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectortaurus.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-anchors-and-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectortaurus.com/manga/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/ajax/chapters/",
+          "body": "<div class=\"listing-chapters-wrap\"><ul><li class=\"wp-manga-chapter scheduled\"><a href=\"/manga/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter \"><a href=\"#\">Cap 4</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-2/#reader\">Cap 2</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-2\">Cap 2</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-1/\">Cap 1</a></li></ul></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://lectortaurus.com/manga/sol/cap-1/",
+              "title": "Cap 1"
+            },
+            {
+              "key": "https://lectortaurus.com/manga/sol/cap-2/",
+              "title": "Cap 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ignore-unrelated-work",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectortaurus.com/manga/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/ajax/chapters/",
+          "body": "<div class=\"listing-chapters-wrap\"><ul><li class=\"wp-manga-chapter \"><a href=\"/manga/luna/cap-7/\">Cap 7</a></li></ul></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "deny-foreign-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectortaurus.com/manga/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/ajax/chapters/",
+          "body": "<div class=\"listing-chapters-wrap\"><ul><li class=\"wp-manga-chapter \"><a href=\"https://outside.invalid/cap-4/\">Cap 4</a></li></ul></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "deny-chapter-query",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectortaurus.com/manga/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/ajax/chapters/",
+          "body": "<div class=\"listing-chapters-wrap\"><ul><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-2/?private=1\">Cap 2</a></li></ul></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "one-image-per-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectortaurus.com/manga/sol/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/cap-2/",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\"><img src=\"/badge.gif\"></div><ul class=\"blocks-gallery-grid\"><li class=\"blocks-gallery-item\"><figure><img srcset=\"/tiny.jpg 300w, /a.jpg 800w\"></figure><img src=\"/label.png\"></li></ul></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lectortaurus.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lectortaurus.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "locked-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectortaurus.com/manga/sol/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/cap-2/",
+          "body": "<div class=\"login-required\"></div><div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\"><img src=\"/badge.gif\"></div><ul class=\"blocks-gallery-grid\"><li class=\"blocks-gallery-item\"><figure><img srcset=\"/tiny.jpg 300w, /a.jpg 800w\"></figure><img src=\"/label.png\"></li></ul></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "ordered-illustrated-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga/sol/cap-2"
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/",
+          "body": "<h1 class=\"post-title\">Sol</h1><div id=\"manga-chapters-holder\" data-id=\"23\"></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortaurus.com/manga/sol/ajax/chapters/",
+          "body": "<div class=\"listing-chapters-wrap\"><ul><li class=\"wp-manga-chapter scheduled\"><a href=\"/manga/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter \"><a href=\"#\">Cap 4</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-2/#reader\">Cap 2</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-2\">Cap 2</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-1/\">Cap 1</a></li></ul></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortaurus.com/manga/sol/cap-2/",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\"><img src=\"/badge.gif\"></div><ul class=\"blocks-gallery-grid\"><li class=\"blocks-gallery-item\"><figure><img srcset=\"/tiny.jpg 300w, /a.jpg 800w\"></figure><img src=\"/label.png\"></li></ul></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sol",
+          "parts": [
+            {
+              "key": "manga/sol/cap-2",
+              "title": "Cap 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://lectortaurus.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://lectortaurus.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga/sol/cap-3"
+      },
+      "responses": [
+        {
+          "url": "https://lectortaurus.com/manga/sol/",
+          "body": "<h1 class=\"post-title\">Sol</h1><div id=\"manga-chapters-holder\" data-id=\"23\"></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortaurus.com/manga/sol/ajax/chapters/",
+          "body": "<div class=\"listing-chapters-wrap\"><ul><li class=\"wp-manga-chapter scheduled\"><a href=\"/manga/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter \"><a href=\"#\">Cap 4</a></li><li class=\"wp-manga-chapter \"><a href=\"/manga/sol/cap-1/\">Cap 1</a></li></ul></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

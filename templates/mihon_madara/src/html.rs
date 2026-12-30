@@ -362,12 +362,29 @@ impl ChapterRows<'_> {
             if href.is_empty() || href.starts_with('#') || href.starts_with("javascript:") {
                 continue;
             }
+            let href = if site.uses_chapter_slugs() {
+                href.split('#').next().unwrap_or_default()
+            } else {
+                href
+            };
             let key = if site.provider() == "fastestmanga" {
                 site.series_link(book, href)?
             } else {
                 absolute(book, href)?
             };
-            if site.path(&key)? == site.path(book)? || !seen.insert(key.clone()) {
+            let path = site.path(&key)?;
+            let parent = site.path(book)?;
+            let identity = if site.uses_chapter_slugs() {
+                // Upstream MadaraBase.chapterFromElement binds the slug to
+                // mangaPath. Ignore unrelated work links in mixed lists.
+                if path.rsplit_once('/').map(|(work, _)| work) != Some(parent) {
+                    continue;
+                }
+                path
+            } else {
+                &key
+            };
+            if path == parent || !seen.insert(identity.to_owned()) {
                 continue;
             }
             let title = text(&item, self.title)?.unwrap_or_else(|| anchor.text().trim().to_owned());

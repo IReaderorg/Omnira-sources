@@ -491,6 +491,16 @@ pub fn browse(
         return custom(c, s, listing, page, q, f);
     }
     if c.html {
+        // Manhwa-Latino redirects later text searches to page one. A
+        // genre with a query still uses the paginated genre archive.
+        let latino = s.id == "org.omnira.es.manhwalatino";
+        let genre_archive = latino && !field(f, "genre").is_empty();
+        if latino && !q.is_empty() && !genre_archive && page > 1 {
+            return Ok(BookPage {
+                books: vec![],
+                has_next_page: false,
+            });
+        }
         let url = archive_url(c, s, listing, page, q, f)?;
         let doc = match s.get(&url) {
             Err(e)
@@ -541,7 +551,8 @@ pub fn browse(
                 .zip(count)
                 .is_some_and(|(n, size)| size > 0 && page.saturating_mul(size) < n)
         } else {
-            (q.is_empty() || c.search_paging) && doc.select_first(c.next)?.is_some()
+            (q.is_empty() || c.search_paging || genre_archive)
+                && doc.select_first(c.next)?.is_some()
         };
         return Ok(BookPage {
             books,
