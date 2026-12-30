@@ -11,7 +11,7 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
     templates::media::Edition,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn index(value: &str) -> Option<u32> {
     let n = number(value)?;
@@ -87,9 +87,13 @@ fn slot(target: &str) -> Option<(&str, u32, u32)> {
     Some((api::slug(key)?, index(s)?, index(e)?))
 }
 
-// A published season map is authoritative even when every entry is
-// locked. Falling through to generic links can re-advertise a locked item.
-fn seasons(body: &str, id: &str, chapters: &mut BTreeMap<(u32, u32), Episode>) -> Result<bool> {
+// The season map may be partial. Restrictions still apply to the same
+// numeric episode in the DOM or under a padded key in another group.
+fn seasons(
+    body: &str,
+    id: &str,
+    chapters: &mut BTreeMap<(u32, u32), Episode>,
+) -> Result<BTreeSet<(u32, u32)>> {
     let mut declarations = body.match_indices("allSezonlar").filter_map(|(i, token)| {
         let prefix = body[..i].trim_end().strip_suffix("var")?;
         if prefix.ends_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_') {
@@ -98,7 +102,7 @@ fn seasons(body: &str, id: &str, chapters: &mut BTreeMap<(u32, u32), Episode>) -
         body[i + token.len()..].trim_start().strip_prefix('=')
     });
     let Some(script_data) = declarations.next() else {
-        return Ok(false);
+        return Ok(BTreeSet::new());
     };
     if declarations.next().is_some() {
         return Err(Failure::Stale);
@@ -113,6 +117,7 @@ fn seasons(body: &str, id: &str, chapters: &mut BTreeMap<(u32, u32), Episode>) -
         .as_object()
         .filter(|v| v.len() <= 128)
         .ok_or(Failure::InvalidResponse)?;
+    let mut blocked = BTreeSet::new();
     for (season, map) in groups {
         let (Some(s), Some(group)) = (number(season), map.as_object()) else {
             continue;
@@ -123,13 +128,17 @@ fn seasons(body: &str, id: &str, chapters: &mut BTreeMap<(u32, u32), Episode>) -
                 || details["requiresAuth"] == true
                 || details["requiresSubscription"] == true
             {
+                blocked.insert((s, e));
                 continue;
             }
             let href = format!("watch/{id}/season/{s}/episode/{e}");
             insert(chapters, s, e, &href, None)?;
         }
     }
-    Ok(true)
+    for key in &blocked {
+        chapters.remove(key);
+    }
+    Ok(blocked)
 }
 
 struct Registration;
@@ -227,15 +236,14 @@ impl Web for Registration {
             }
         }
         let mut entries = BTreeMap::new();
-        if seasons(html, id, &mut entries)? {
-            return Ok(entries.into_values().collect());
-        }
+        let blocked = seasons(html, id, &mut entries)?;
         for row in rows(html, "a[href*='/watch/']", &[("", "href"), ("", "")], 512)? {
             let Some(href) = field(&row, 0).and_then(web::path::<Self>) else {
                 continue;
             };
             if let Some((owner, s, e)) = slot(href)
                 && owner == id
+                && !blocked.contains(&(s, e))
             {
                 insert(
                     &mut entries,
@@ -269,14 +277,13 @@ mod tests {
     #[test]
     fn authoritative_seasons_exclude_locked_slots() {
         let mut map = BTreeMap::new();
-        assert!(
-            seasons(
-                r#"var   allSezonlar = {"02":{"3":{},"4":{"locked":true}}};"#,
-                "nehir",
-                &mut map
-            )
-            .expect("literal map")
-        );
+        let blocked = seasons(
+            r#"var   allSezonlar = {"02":{"3":{},"4":{"locked":true}},"2":{"4":{}}};"#,
+            "nehir",
+            &mut map,
+        )
+        .expect("literal map");
+        assert!(blocked.contains(&(2, 4)));
         assert_eq!(map.len(), 1);
         assert_eq!(map[&(2, 3)].target, "watch/nehir/season/2/episode/3");
         assert!(slot("watch/nehir/season/02/episode/3").is_none());

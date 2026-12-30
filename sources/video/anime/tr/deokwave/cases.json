@@ -401,6 +401,74 @@
           "version": 5
         }
       }
+    },
+    {
+      "name": "anchors-supplement-sparse-season-maps",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script>var animeIdJs = 'nehir'; var allSezonlar = {\"2\":{\"3\":{}, \"5\":{\"locked\":true}}};</script><a href='/watch/nehir/season/1/episode/2'>2. Bölüm</a><a href='/watch/nehir/season/2/episode/5'>5. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "anime/nehir/",
+          "parts": [
+            {
+              "key": "p.watch.nehir.season.1.episode.2",
+              "number": "2",
+              "collection_key": "s1"
+            },
+            {
+              "key": "p.watch.nehir.season.2.episode.3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anchors-supplement-empty-season-map",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><a href=\"/watch/diger/season/2/episode/3\">Bölüm 3</a><a href=\"/watch/nehir/season/2/episode/3\">Bölüm 3</a><script>var allSezonlar = {};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "number": "3",
+              "key": "p.watch.nehir.season.2.episode.3"
+            }
+          ]
+        }
+      }
     }
   ]
 }
