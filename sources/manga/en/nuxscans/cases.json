@@ -1,19 +1,175 @@
 {
-  "version":1,"source":"org.omnira.en.nuxscans","cases":[
+  "version": 1,
+  "source": "org.omnira.en.nuxscans",
+  "cases": [
     {
-      "name":"bound-blog-chapter",
-      "request":{"op":"chapter_content","chapter_key":"https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"},
-      "responses":[
-        {"method":"GET","url":"https://nuxscans-comics.blogspot.com/entry.html","contentType":"text/html","body":"<div class='row-chapters'><div class='list-item'><a href='https://nuxscans.blogspot.com/strip.html'>2</a></div></div>"},
-        {"method":"GET","url":"https://nuxscans.blogspot.com/strip.html","contentType":"text/html","body":"<div class='post-body'><img src='https://nuxscans-comics.blogspot.com/b.png'><img src='/logo.png'><img class='watermark' src='/mark.png'><img src='https://nuxscans-comics.blogspot.com/a.png'></div>"}
+      "name": "bound-blog-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://nuxscans-comics.blogspot.com/entry.html",
+          "contentType": "text/html",
+          "body": "<div class='row-chapters'><div class='list-item'><a href='https://nuxscans.blogspot.com/strip.html'>2</a></div></div>"
+        },
+        {
+          "method": "GET",
+          "url": "https://nuxscans.blogspot.com/strip.html",
+          "contentType": "text/html",
+          "body": "<div class='post-body'><img src='https://nuxscans-comics.blogspot.com/b.png'><img src='/logo.png'><img class='watermark' src='/mark.png'><img src='https://nuxscans-comics.blogspot.com/a.png'></div>"
+        }
       ],
-      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://nuxscans-comics.blogspot.com/b.png"},{"kind":"image_url","url":"https://nuxscans-comics.blogspot.com/a.png"}]}
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nuxscans-comics.blogspot.com/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nuxscans-comics.blogspot.com/a.png"
+          }
+        ]
+      }
     },
     {
-      "name":"wrong-blog-is-not-a-member",
-      "request":{"op":"chapter_content","chapter_key":"https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"},
-      "responses":[{"method":"GET","url":"https://nuxscans-comics.blogspot.com/entry.html","contentType":"text/html","body":"<div class='row-chapters'><div class='list-item'><a href='https://other.invalid/strip.html'>2</a></div></div>"}],
-      "expectError":"source.permission"
+      "name": "wrong-blog-is-not-a-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://nuxscans-comics.blogspot.com/entry.html",
+          "contentType": "text/html",
+          "body": "<div class='row-chapters'><div class='list-item'><a href='https://other.invalid/strip.html'>2</a></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "placeholder-falls-back-to-public-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://nuxscans-comics.blogspot.com/",
+          "contentType": "text/html",
+          "body": "<div class='index-post'><div class='post-title'><a href='/series/example'>Example</a></div><img class='post-thumb' data-src='data:image/png;base64,AA==' src='/fallback.webp'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nuxscans-comics.blogspot.com/series/example",
+              "title": "Example",
+              "cover_url": "https://nuxscans-comics.blogspot.com/fallback.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "signed-lazy-value-falls-back-to-public-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://nuxscans-comics.blogspot.com/",
+          "contentType": "text/html",
+          "body": "<div class='index-post'><div class='post-title'><a href='/series/example'>Example</a></div><img class='post-thumb' data-src='/private.webp?token=placeholder' src='/public.jpg?v=2'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nuxscans-comics.blogspot.com/series/example",
+              "title": "Example",
+              "cover_url": "https://nuxscans-comics.blogspot.com/public.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "valid-lazy-cover-has-priority",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://nuxscans-comics.blogspot.com/",
+          "contentType": "text/html",
+          "body": "<div class='index-post'><div class='post-title'><a href='/series/example'>Example</a></div><img class='post-thumb' data-src='/thumb.webp' src='/low.jpg'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nuxscans-comics.blogspot.com/series/example",
+              "title": "Example",
+              "cover_url": "https://nuxscans-comics.blogspot.com/thumb.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reject-both-unusable-covers",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://nuxscans-comics.blogspot.com/",
+          "contentType": "text/html",
+          "body": "<div class='index-post'><div class='post-title'><a href='/series/example'>Example</a></div><img class='post-thumb' data-src='javascript:void(0)' src='/image?session=placeholder'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://nuxscans-comics.blogspot.com/series/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

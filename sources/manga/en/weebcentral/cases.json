@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.weebcentral",
+  "cases": [
+    {
+      "name": "reader-preserves-strip-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://weebcentral.com/chapters/example"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/chapters/example/images?is_prev=False&reading_style=long_strip",
+          "contentType": "text/html",
+          "body": "<img src='/outside.png'><section x-data='scroll'><img src='/two.png'><img src='/one.png'></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://weebcentral.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://weebcentral.com/one.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "choose-responsive-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/search/data?text=&sort=Popularity&order=Descending&official=Any&anime=Any&adult=Any&limit=32&offset=0&display_mode=Full%20Display",
+          "contentType": "text/html",
+          "body": "<article><section><a href='/series/example'><picture><source srcset='/covers/small/art.webp 1x, /covers/normal/art.webp 2x'><img src='/fallback.jpg'></picture><div>Example</div></a></section></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://weebcentral.com/series/example",
+              "title": "Example",
+              "cover_url": "https://weebcentral.com/covers/normal/art.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "preserve-title-containing-small",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/search/data?text=&sort=Popularity&order=Descending&official=Any&anime=Any&adult=Any&limit=32&offset=0&display_mode=Full%20Display",
+          "contentType": "text/html",
+          "body": "<article><section><a href='/series/example'><picture><source srcset='/covers/small/small-town.jpg'><img src='/fallback.jpg'></picture><div>Example</div></a></section></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://weebcentral.com/series/example",
+              "title": "Example",
+              "cover_url": "https://weebcentral.com/covers/normal/small-town.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "skip-unsafe-srcset-candidates",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/search/data?text=&sort=Popularity&order=Descending&official=Any&anime=Any&adult=Any&limit=32&offset=0&display_mode=Full%20Display",
+          "contentType": "text/html",
+          "body": "<article><section><a href='/series/example'><picture><source srcset='data:image/webp;base64,AAA 1x, /covers/full.webp 720w'><img src='/fallback.jpg'></picture><div>Example</div></a></section></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://weebcentral.com/series/example",
+              "title": "Example",
+              "cover_url": "https://weebcentral.com/covers/full.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unusable-set-falls-back-to-image",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/search/data?text=&sort=Popularity&order=Descending&official=Any&anime=Any&adult=Any&limit=32&offset=0&display_mode=Full%20Display",
+          "contentType": "text/html",
+          "body": "<article><section><a href='/series/example'><picture><source srcset='/private.webp?token=placeholder 1x, javascript:void(0) 2x'><img src='/fallback.jpg'></picture><div>Example</div></a></section></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://weebcentral.com/series/example",
+              "title": "Example",
+              "cover_url": "https://weebcentral.com/fallback.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keep-public-cover-size",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/search/data?text=&sort=Popularity&order=Descending&official=Any&anime=Any&adult=Any&limit=32&offset=0&display_mode=Full%20Display",
+          "contentType": "text/html",
+          "body": "<article><section><a href='/series/example'><picture><source srcset='/provided.webp 320w, /second.webp 960w'><img src='/fallback.jpg'></picture><div>Example</div></a></section></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://weebcentral.com/series/example",
+              "title": "Example",
+              "cover_url": "https://weebcentral.com/provided.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-use-same-responsive-art",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://weebcentral.com/series/example"
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://weebcentral.com/series/example",
+          "contentType": "text/html",
+          "body": "<section x-data='series'><section><picture><source srcset='/covers/small/art.webp 1x, /covers/normal/art.webp 2x'><img src='/fallback.jpg'></picture></section><section><h1>Example</h1></section></section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://weebcentral.com/series/example",
+          "title": "Example",
+          "cover_url": "https://weebcentral.com/covers/normal/art.webp"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.bbato",
+  "cases": [
+    {
+      "name": "skip-placeholder-use-original-src",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://bato1.co.uk/home",
+          "contentType": "text/html",
+          "body": "<div id='most-viewed'><a class='mt-rank-item' href='/series/example'><span class='mt-rank-title'>Example</span><img data-src='data:image/png;base64,AA==' src='/cover.webp'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bato1.co.uk/series/example",
+              "title": "Example",
+              "cover_url": "https://bato1.co.uk/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keep-first-permitted-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://bato1.co.uk/home",
+          "contentType": "text/html",
+          "body": "<div id='most-viewed'><a class='mt-rank-item' href='/series/example'><span class='mt-rank-title'>Example</span><img data-src='/primary.webp?v=8' src='/fallback.webp'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bato1.co.uk/series/example",
+              "title": "Example",
+              "cover_url": "https://bato1.co.uk/primary.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "omit-unusable-cover-keep-title",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://bato1.co.uk/home",
+          "contentType": "text/html",
+          "body": "<div id='most-viewed'><a class='mt-rank-item' href='/series/example'><span class='mt-rank-title'>Example</span><img data-src='/private.jpg?token=placeholder' src='javascript:void(0)'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bato1.co.uk/series/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

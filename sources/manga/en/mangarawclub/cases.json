@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mangarawclub",
+  "cases": [
+    {
+      "name": "skip-placeholder-use-original-src",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://www.mgeko.cc/browse-comics/data/?page=1&sort=popular_all_time&safe_mode=1",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"num_pages\":1,\"results_html\":\"<div class='comic-card'><div class='comic-card__cover'><img data-src='data:image/png;base64,AA==' src='/cover.webp'></div><div class='comic-card__title'><a href='/series/example'>Example</a></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mgeko.cc/series/example",
+              "title": "Example",
+              "cover_url": "https://www.mgeko.cc/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keep-first-permitted-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://www.mgeko.cc/browse-comics/data/?page=1&sort=popular_all_time&safe_mode=1",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"num_pages\":1,\"results_html\":\"<div class='comic-card'><div class='comic-card__cover'><img data-src='/primary.webp?v=8' src='/fallback.webp'></div><div class='comic-card__title'><a href='/series/example'>Example</a></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mgeko.cc/series/example",
+              "title": "Example",
+              "cover_url": "https://www.mgeko.cc/primary.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "omit-unusable-cover-keep-title",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://www.mgeko.cc/browse-comics/data/?page=1&sort=popular_all_time&safe_mode=1",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"num_pages\":1,\"results_html\":\"<div class='comic-card'><div class='comic-card__cover'><img data-src='/private.jpg?token=placeholder' src='javascript:void(0)'></div><div class='comic-card__title'><a href='/series/example'>Example</a></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mgeko.cc/series/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

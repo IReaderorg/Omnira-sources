@@ -10,12 +10,69 @@ fn image_style(row:&Node,selector:&str)->Reply<Option<String>>{
     Ok((!value.is_empty()).then(||value.to_owned()))
 }
 
+// A srcset candidate URL can contain a comma (e.g. a data placeholder).
+// Bound scanning, and only pass whole URLs to the same cover policy as img.
+fn weeb_poster(base: &str, set: &str) -> Option<String> {
+    let mut rest = set;
+    let mut first = None;
+    for _ in 0..16 {
+        rest = rest.trim_start_matches(|c: char| c == ',' || c.is_ascii_whitespace());
+        if rest.is_empty() {
+            break;
+        }
+        let end = rest.find(|c: char| c.is_ascii_whitespace()).unwrap_or(rest.len());
+        let (token, tail) = rest.split_at(end);
+        let url = token.trim_end_matches(',');
+        rest = if url.len() != token.len() {
+            tail
+        } else {
+            tail.split_once(',').map_or("", |(_, next)| next)
+        };
+        if url.len() > 4096 {
+            continue;
+        }
+        let Some(candidate) = cover(base, Some(url.to_owned())) else {
+            continue;
+        };
+        let path = &candidate[origin(&candidate).ok()?.len()..];
+        if path.contains("/normal/") {
+            return Some(candidate);
+        }
+        first.get_or_insert(candidate);
+    }
+    let mut chosen = first?;
+    // The single-thumbnail form uses a size path segment, never a hostname
+    // or title substitution. Keep explicitly supplied responsive sizes.
+    if !set.contains(',') {
+        let start = origin(&chosen).ok()?.len();
+        if let Some(offset) = chosen[start..].find("/small/") {
+            let index = start + offset;
+            chosen.replace_range(index..index + "/small/".len(), "/normal/");
+            return cover(base, Some(chosen));
+        }
+    }
+    Some(chosen)
+}
+
 fn card_cover(base:&str,row:&Node,selector:&str,detail:bool)->Reply<Option<String>>{
+    if let Some((element, attrs)) = selector.split_once('@')
+        && attrs.contains('|')
+    {
+        // Lazy fields can contain inline placeholders or temporary URLs.
+        // Use the declared priority order, selecting the element only once.
+        let Some(image) = node(row, element)? else { return Ok(None) };
+        return Ok(attrs.split('|').find_map(|key| cover(base, image.attr(key))));
+    }
     let raw=text(row,selector)?;
+    if SLUG == "weebcentral" {
+        if let Some(poster) = raw.as_deref().and_then(|set| weeb_poster(base, set)) {
+            return Ok(Some(poster));
+        }
+        return Ok(cover(base, text(row, "img@src")?));
+    }
     let image=match SLUG {
         "manhwa18" if raw.is_none()=>image_style(row,if detail{".series-cover .img-in-ratio@style"}else{".img-in-ratio@style"})?,
         "manhwa210"=>image_style(row,if detail{".cover-frame .cover@style"}else{".cover@style"})?,
-        "weebcentral"=>raw.map(|s|s.replace("small","normal")).or(text(row,"img@src")?),
         _=>raw
     };
     let mut url=cover(base,image.clone());

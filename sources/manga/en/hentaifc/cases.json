@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.hentaifc",
+  "cases": [
+    {
+      "name": "skip-placeholder-use-original-src",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaifc.com/",
+          "contentType": "text/html",
+          "body": "<div id='book_list'><div class='wrap_item'><div class='wrap_img'><img data-src='data:image/png;base64,AA==' src='/cover.webp'></div><h3 class='title'><a href='/series/example'>Example</a></h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaifc.com/series/example",
+              "title": "Example",
+              "cover_url": "https://hentaifc.com/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keep-first-permitted-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaifc.com/",
+          "contentType": "text/html",
+          "body": "<div id='book_list'><div class='wrap_item'><div class='wrap_img'><img data-src='/primary.webp?v=8' src='/fallback.webp'></div><h3 class='title'><a href='/series/example'>Example</a></h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaifc.com/series/example",
+              "title": "Example",
+              "cover_url": "https://hentaifc.com/primary.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "omit-unusable-cover-keep-title",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "method": "GET",
+          "url": "https://hentaifc.com/",
+          "contentType": "text/html",
+          "body": "<div id='book_list'><div class='wrap_item'><div class='wrap_img'><img data-src='/private.jpg?token=placeholder' src='javascript:void(0)'></div><h3 class='title'><a href='/series/example'>Example</a></h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaifc.com/series/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
