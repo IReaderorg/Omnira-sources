@@ -204,6 +204,316 @@
       },
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "first-linked-continuation-and-middle-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "diziler/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/diziler/nehir",
+          "contentType": "text/html",
+          "body": "<div class=\"dizi-boxpost-cat\"><a href=\"/izle/nehir-3-bolum\">3. Bölüm</a></div><div class=\"dizi-boxpost-cat\"><a href=\"/izle/nehirler-3-bolum\">3. Bölüm</a></div><ul class=\"pagination\"><a href=\"/diziler/nehirler/sayfa-2\">Other</a><a href=\"/diziler/nehir/sayfa-1\">1</a><a href=\"/diziler/nehir/sayfa-1\">1</a></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/diziler/nehir/sayfa-1",
+          "contentType": "text/html",
+          "body": "<div class=\"dizi-boxpost-cat\"><a href=\"/izle/nehir-1-bolum\">1. Bölüm</a><a href=\"/izle/nehir-2-bolum\">2. Bölüm</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "p.izle.nehir-1-bolum",
+              "number": "1"
+            },
+            {
+              "key": "p.izle.nehir-2-bolum",
+              "number": "2"
+            },
+            {
+              "key": "p.izle.nehir-3-bolum",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-episode-sub-and-dub-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"parts\"><ul><li><a>Türkçe Altyazı</a></li><li><a href=\"/izle/nehir-4-bolum\">Sonraki Bölüm</a></li><li><a href=\"/izle/nehir-3-bolum/2\">Türkçe Dublaj</a></li></ul></div><div class=\"video-g\"><iframe src=\"https://vidoza.net/embed-SubExample.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum/2",
+          "contentType": "text/html",
+          "body": "<div class=\"video-g\"><iframe src=\"https://vidoza.net/embed-DubExample.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.SubExample",
+                      "label": "Vidoza Türkçe Altyazı"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.DubExample",
+                      "label": "Vidoza Türkçe Dublaj",
+                      "language": "tr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "dub-fallback-when-current-player-is-empty",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"parts\"><ul><li><a>Türkçe Altyazı</a></li><li><a href=\"/izle/nehir-4-bolum\">Sonraki Bölüm</a></li><li><a href=\"/izle/nehir-3-bolum/2\">Türkçe Dublaj</a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum/2",
+          "contentType": "text/html",
+          "body": "<div class=\"video-g\"><iframe src=\"https://vidoza.net/embed-DubExample.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.DubExample",
+                      "label": "Vidoza Türkçe Dublaj",
+                      "language": "tr"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "never-follow-navigation-or-other-episode-as-variant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"parts\"><ul><li><a href=\"/izle/nehir-3-bolumler/2\">Türkçe Dublaj</a></li><li><a href=\"/izle/nehir-3-bolum/3\">Önceki Bölüm</a></li><li><a href=\"https://other.example.test/izle/nehir-3-bolum/2\">Türkçe Altyazı</a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "refuse-denied-variant-without-retry",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"parts\"><ul><li><a>Türkçe Altyazı</a></li><li><a href=\"/izle/nehir-4-bolum\">Sonraki Bölüm</a></li><li><a href=\"/izle/nehir-3-bolum/2\">Türkçe Dublaj</a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum/2",
+          "status": 403,
+          "body": "Denied"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "accent-insensitive-catalog-search",
+      "request": {
+        "op": "search",
+        "query": "cagri",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_\"><li><a href=\"/diziler/nehir\">Çağrı</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/eski.diziler",
+          "contentType": "text/html",
+          "body": "<div class=\"dizi-boxpost\"><a href=\"/diziler/nehir\">Nehir</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.ddizi.tel/diziler/nehir",
+              "title": "Çağrı"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "refuse-wrong-episode-in-otherwise-matching-variant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ddizi.series.p.izle.nehir-3-bolum"
+      },
+      "playbackProvider": "ddizi",
+      "grants": [
+        "https://www.ddizi.tel"
+      ],
+      "responses": [
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum",
+          "contentType": "text/html",
+          "body": "<div class=\"parts\"><ul><li><a>Türkçe Altyazı</a></li><li><a href=\"/izle/nehir-4-bolum\">Sonraki Bölüm</a></li><li><a href=\"/izle/nehir-3-bolum/2\">Türkçe Dublaj</a></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.ddizi.tel/izle/nehir-3-bolum/2",
+          "contentType": "text/html",
+          "body": "<h1>Nehir S1E4</h1><div class=\"video-g\"><iframe src=\"https://vidoza.net/embed-DubExample.html\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.ddizi",
+          "lang": "tr",
+          "version": 5,
+          "base_urls": [
+            "https://www.ddizi.tel"
+          ]
+        }
+      }
     }
   ]
 }
