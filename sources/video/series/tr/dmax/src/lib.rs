@@ -6,6 +6,8 @@ pub mod catalog;
 pub mod direct;
 #[path = "../../showtv/src/html.rs"]
 mod html;
+#[path = "../../minikacocuk/src/turkish.rs"]
+mod turkish;
 use omnira_cloud_video::renditions;
 omnira_source_sdk::export_extended_source!(catalog::Video<3>);
 
@@ -56,17 +58,31 @@ fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
     let found = html::card_rows(
         body,
         "a[href]:not([onclick*='HEADER_ELEMENTS'])",
-        &[("", "href"), ("img", "alt"), ("", "title")],
+        &[
+            ("", "href"),
+            ("img", "alt"),
+            ("", "title"),
+            ("img", "src"),
+            ("img", "data-src"),
+            ("img", "data-original"),
+            ("img", "data-lazy-src"),
+        ],
     )?;
     Ok(found
         .iter()
         .filter_map(|(row, image)| {
-            let image = image.clone()?;
-            card(
-                path(row.first()?.as_deref()?)?,
-                value(row, &[1, 2])?,
-                Some(image),
-            )
+            // A published poster is evidence of a programme card. It
+            // need not be authorized for display to keep the programme.
+            if image.is_none()
+                && !row[3..]
+                    .iter()
+                    .flatten()
+                    .any(|url| url.trim().starts_with("https://"))
+            {
+                return None;
+            }
+            let route = path(row.first()?.as_deref()?.split('?').next()?)?;
+            card(route, value(row, &[1, 2])?, image.clone())
         })
         .collect())
 }
@@ -79,7 +95,13 @@ fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Fail
         None if section == "shows" => "/".to_owned(),
         None => format!("/kesfet/{section}"),
     };
-    html::listing(vec![url], search, false)
+    let mut page = html::listing(vec![url], search, false)?;
+    if let Some(q) = search {
+        let needle = turkish::fold(q);
+        page.books
+            .retain(|item| turkish::fold(&item.title).contains(&needle));
+    }
+    Ok(page)
 }
 
 fn coordinates(route: &str) -> Option<(&str, u32, u32)> {

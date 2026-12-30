@@ -6,6 +6,8 @@ pub mod catalog;
 mod direct;
 #[path = "../../../../series/tr/showtv/src/html.rs"]
 mod html;
+#[path = "../../../../series/tr/minikacocuk/src/turkish.rs"]
+mod turkish;
 use omnira_cloud_video::renditions;
 omnira_source_sdk::export_extended_source!(catalog::Video<3>);
 
@@ -72,19 +74,40 @@ fn cards(doc: &str) -> Result<Vec<BookItem>, Failure> {
 }
 
 fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Failure> {
-    let routes = match (search, section, page) {
-        (Some(q), _, 1) => vec![
-            "/diziler".into(),
-            "/filmler".into(),
-            format!("/arama?q={}", encode_query_component(q)),
-        ],
-        (None, "series", 1) => vec!["/diziler".into()],
-        (None, "movies", 1) => vec!["/filmler".into()],
-        (None, "movies", 2) => vec!["/filmler?page=2".into()],
+    if let Some(q) = search {
+        if page != 1 {
+            return Err(Failure::Unsupported);
+        }
+        let needle = turkish::fold(q);
+        let mut result = html::listing(vec!["/diziler".into(), "/filmler".into()], Some(q), false)?;
+        result
+            .books
+            .retain(|item| turkish::fold(&item.title).contains(&needle));
+        // Site hits can match a name other than the display title. Keep
+        // only canonical film and series cards and merge by their keys.
+        let site = html::listing(
+            vec![format!("/arama?q={}", encode_query_component(q.trim()))],
+            Some(q),
+            false,
+        )?;
+        for card in site.books {
+            if !result.books.iter().any(|item| item.key == card.key) {
+                result.books.push(card);
+                if result.books.len() > 256 {
+                    return Err(Failure::InvalidResponse);
+                }
+            }
+        }
+        return Ok(result);
+    }
+    let route = match (section, page) {
+        ("series", 1) => "/diziler",
+        ("movies", 1) => "/filmler",
+        ("movies", 2) => "/filmler?page=2",
         _ => return Err(Failure::Unsupported),
     };
-    let mut result = html::listing(routes, search, true)?;
-    result.has_next_page = search.is_none() && section == "movies" && page == 1;
+    let mut result = html::listing(vec![route.into()], None, false)?;
+    result.has_next_page = section == "movies" && page == 1;
     Ok(result)
 }
 
@@ -126,15 +149,9 @@ fn entry(id: &str, route: &str, title: String) -> Option<direct::Item> {
         .split_once("-bolum")
         .and_then(|(p, _)| number(p.rsplit('-').next()?))
         .or_else(|| {
-            number(
-                title
-                    .to_lowercase()
-                    .split_once("bölüm")?
-                    .0
-                    .trim_end_matches([' ', '.'])
-                    .split_whitespace()
-                    .last()?,
-            )
+            let lower = title.to_lowercase();
+            let before = lower.split_once("bölüm")?.0.trim_end_matches([' ', '.']);
+            number(before.rsplit(|ch: char| !ch.is_ascii_digit()).next()?)
         })?;
     Some(direct::Item {
         key: format!("episode-{n}"),
@@ -185,14 +202,10 @@ fn episodes(doc: &str, id: &str, req: &Request) -> Result<Page, Failure> {
             last = rows(&part, "ul.pagination-numbers a[href]", &[("", "href")])?
                 .iter()
                 .filter_map(|row| {
-                    row[0]
-                        .as_ref()?
-                        .split_once("page=")?
-                        .1
+                    let query = row.first()?.as_deref()?.split_once('?')?.1;
+                    query
                         .split('&')
-                        .next()?
-                        .parse::<u32>()
-                        .ok()
+                        .find_map(|param| param.strip_prefix("page=")?.parse::<u32>().ok())
                 })
                 .max()
                 .unwrap_or(1);
@@ -327,6 +340,12 @@ mod tests {
         assert_eq!(
             entry("example", route, "3. Bölüm".into()).unwrap().number,
             3
+        );
+        assert_eq!(
+            entry("example", route, "Örnek-53.Bölüm".into())
+                .unwrap()
+                .number,
+            53
         );
         assert!(entry("other", route, "3. Bölüm".into()).is_none());
         assert!(entry("example", route, "4. Bölüm Fragmanı".into()).is_none());

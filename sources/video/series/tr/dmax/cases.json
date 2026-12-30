@@ -392,6 +392,118 @@
       ],
       "playbackProvider": "dmax",
       "expectError": "source.permission"
+    },
+    {
+      "name": "filtered-turkish-search-keeps-programmes-with-external-art",
+      "request": {
+        "op": "search",
+        "query": "cagri",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dmax.com.tr/arama?sorgu=cagri",
+          "contentType": "text/html",
+          "body": "<a href='/other'><img alt='Diğer' src='/cover.jpg'></a><a href='/example?campaign=featured'><img alt='Çağrı' src='https://art.example.test/poster.jpg'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.dmax.com.tr/example",
+              "title": "Çağrı"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "catalog-does-not-require-external-image-grant",
+      "request": {
+        "op": "book_list",
+        "listing_id": "shows",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dmax.com.tr/",
+          "contentType": "text/html",
+          "body": "<a href='/example'><img alt='Example' src='https://art.example.test/poster.jpg'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.dmax.com.tr/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "order-mixed-season-episodes-from-programme",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "example"
+      },
+      "grants": [
+        "https://www.dmax.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.dmax.com.tr/example",
+          "contentType": "text/html",
+          "body": "<a href='/example/2-sezon-4-bolum'>Example</a><a href='/example/1-sezon-5-bolum'>5. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.dmax": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.dmax.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1-e5"
+            },
+            {
+              "key": "s2-e4",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "dmax",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.dmax.example.2-sezon-4-bolum"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

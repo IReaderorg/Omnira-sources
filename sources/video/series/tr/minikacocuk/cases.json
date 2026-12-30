@@ -341,6 +341,172 @@
           ]
         }
       }
+    },
+    {
+      "name": "ascii-search-finds-a-turkish-title",
+      "request": {
+        "op": "search",
+        "query": "cagri",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/webtv",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/programlar/example' class='showcase-content' title='Çağrı'></a></div>"
+        },
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/programlar/example' class='showcase-content' title='Çağrı'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikacocuk.com.tr/programlar/example",
+              "title": "Çağrı"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "programme-with-a-direct-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "programlar/example"
+      },
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"contentUrl\":\"https://video.example.test/episode.mp4\"}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "programlar/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.minikacocuk": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.minikacocuk.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e0-34dc3b739df4bdd7",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.minikacocuk.s1e0-34dc3b739df4bdd7.programlar.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-direct-programme-rechecks-source-once",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikacocuk.s1e0-34dc3b739df4bdd7.programlar.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<script type=\"application/ld+json\">{\"contentUrl\":\"https://video.example.test/episode.mp4\"}</script>"
+        }
+      ],
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "playbackProvider": "minikacocuk",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://video.example.test/episode.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "compact-season-labels-stay-ordered",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "programlar/example"
+      },
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/webtv/bolum/third' class='showcase-content'></a><div class='showcase-txt-title'>Example | 3.Sezon12.Bölüm</div></div><div class='showcase'><a href='/webtv/bolum/example' class='showcase-content'></a><div class='showcase-txt-title'>Example | 1. Sezon 1. Bölüm</div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "programlar/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.minikacocuk": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.minikacocuk.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-87f5bcf2fc0aa252"
+            },
+            {
+              "key": "s3e12-c90707ca9cba78dd"
+            }
+          ]
+        }
+      }
     }
   ]
 }
