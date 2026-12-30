@@ -37,7 +37,7 @@ impl Web for Registration {
     ];
     fn list(section: &str, n: u32) -> Result<BookPage> {
         if n != 1 {
-            return Err(Failure::Unsupported);
+            return Ok(web::empty());
         }
         let path = match section {
             "latest" => {
@@ -53,39 +53,27 @@ impl Web for Registration {
             _ => return Err(Failure::Unsupported),
         };
         let html = web::fetch::<Self>(&format!("{}{path}", Self::BASE))?;
-        let mut page = web::empty();
-        let mut keys = BTreeSet::new();
-        for row in watch_rows(&html)? {
-            let (Some(link), Some(title)) = (web::field(&row, 0), title(&row)) else {
-                continue;
-            };
-            if let Some(item) = web::item::<Self>(link, &title, web::field(&row, 3))
-                && keys.insert(item.key.clone())
-            {
-                page.books.push(item);
-            }
-        }
-        Ok(page)
+        Ok(cards(watch_rows(&html)?))
     }
 
     fn search(q: &str, n: u32) -> Result<BookPage> {
         if n != 1 {
-            return Err(Failure::Unsupported);
+            return Ok(web::empty());
         }
         let html = web::fetch::<Self>(&web::query(&format!("{}/", Self::BASE), "s", q)?)?;
-        web::catalog::<Self>(
+        Ok(cards(web::rows(
             &html,
             "article, .anime-card, .search-result",
             &[
                 ("a[href]", "href"),
                 ("h2,h3,.entry-title,.title", ""),
-                ("img", "src"),
                 ("a", "title"),
                 ("img", "data-src"),
+                ("img", "src"),
                 ("a", ""),
             ],
-            false,
-        )
+            512,
+        )?))
     }
 
     fn catalog_path(path: &str) -> Result<&str> {
@@ -135,18 +123,30 @@ impl Web for Registration {
             && web::route(path).is_ok()
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(
+        let mut details = web::info::<Self>(
             path,
             html,
             &[
                 ("h1.anime-title,h1.entry-title,h1,.show-title", ""),
                 (".anime-synopsis p,.entry-content p,.description", ""),
-                ("img.anime-poster,.anime-cover img,.wp-post-image", "src"),
+                (POSTER, "data-src"),
                 ("meta[property='og:title']", "content"),
-                ("meta[property='og:image']", "content"),
+                (POSTER, "src"),
             ],
             None,
-        )
+        )?;
+        if details.cover_url.is_none() {
+            let covers = web::rows(
+                html,
+                "html",
+                &[(POSTER, "src"), ("meta[property='og:image']", "content")],
+                1,
+            )?;
+            if let Some(row) = covers.first() {
+                details.cover_url = artwork(path, &details.title, row, [0, 1]);
+            }
+        }
+        Ok(details)
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         if Self::playable(path) {
@@ -174,10 +174,21 @@ impl Web for Registration {
                 &[("", "href")],
                 4,
             )?;
-            let Some(next) = rows.first().and_then(|row| web::field(row, 0)) else {
-                break;
+            let next = match rows.first().and_then(|row| web::field(row, 0)) {
+                Some(href) => href.to_owned(),
+                None => {
+                    let anchors = web::rows(&page, "a[href]", &[("", "href"), ("", "")], 1024)?;
+                    let Some(href) = anchors
+                        .iter()
+                        .find(|row| web::field(row, 1) == Some("التالي"))
+                        .and_then(|row| web::field(row, 0))
+                    else {
+                        break;
+                    };
+                    href.to_owned()
+                }
             };
-            let target = next.strip_prefix(Self::BASE).unwrap_or(next);
+            let target = next.strip_prefix(Self::BASE).unwrap_or(&next);
             if target != format!("/{}/page/{}/", path.trim_end_matches('/'), n + 1)
                 && target != format!("/{path}?page={}", n + 1)
             {
@@ -200,11 +211,44 @@ impl Web for Registration {
         routing::selected(req, edition, Self::NAME, tracks)
     }
 }
+const POSTER: &str = "img.anime-poster,.anime-cover img,.wp-post-image";
+
+// A missing, inline or off-site lazy placeholder must not hide an
+// approved local image. Apply the same cover checks to each candidate.
+fn artwork(href: &str, title: &str, row: &web::Row, fields: [usize; 2]) -> Option<String> {
+    fields
+        .into_iter()
+        .find_map(|i| web::item::<Registration>(href, title, Some(web::field(row, i)?))?.cover_url)
+}
+
+fn cards(rows: Vec<web::Row>) -> BookPage {
+    let mut page = web::empty();
+    let mut keys = BTreeSet::new();
+    for row in rows {
+        let (Some(link), Some(title)) = (web::field(&row, 0), title(&row)) else {
+            continue;
+        };
+        if let Some(mut item) = web::item::<Registration>(link, &title, None)
+            && keys.insert(item.key.clone())
+        {
+            item.cover_url = artwork(link, &title, &row, [3, 4]);
+            page.books.push(item);
+        }
+    }
+    page
+}
+
 fn watch_rows(html: &str) -> Result<Vec<web::Row>> {
     web::rows(
         html,
         "a[href*='/watch/']",
-        &[("", "href"), ("", ""), ("", "title"), ("img", "src")],
+        &[
+            ("", "href"),
+            ("", ""),
+            ("", "title"),
+            ("img", "data-src"),
+            ("img", "src"),
+        ],
         768,
     )
 }
@@ -213,7 +257,9 @@ fn title(row: &web::Row) -> Option<String> {
         .unwrap_or_default()
         .replace("play_circle_filled", "");
     if name.trim().is_empty() {
-        return web::field(row, 2).map(str::to_owned);
+        return web::field(row, 2)
+            .or_else(|| web::field(row, 5))
+            .map(str::to_owned);
     }
     Some(name.trim().to_owned())
 }
@@ -324,4 +370,4 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);

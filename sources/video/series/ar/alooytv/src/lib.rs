@@ -56,16 +56,22 @@ impl Web for Registration {
         Self::kind(path).is_ok()
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(
+        let mut details = web::info::<Self>(
             path,
             html,
-            &[
-                ("h1", ""),
-                (".tab-content .col-md-9 p", ""),
-                (".tab-content .col-md-3 img", "src"),
-            ],
+            &[("h1", ""), (".tab-content .col-md-9 p", "")],
             None,
-        )
+        )?;
+        let images = web::rows(
+            html,
+            ".tab-content .col-md-3 img",
+            &[("", "data-src"), ("", "src")],
+            1,
+        )?;
+        if let Some(row) = images.first() {
+            details.cover_url = artwork(&format!("{}/{path}", Self::BASE), row);
+        }
+        Ok(details)
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         let mut episodes = vec![];
@@ -75,20 +81,26 @@ impl Web for Registration {
             &[("", "href"), ("", "")],
             512,
         )?;
-        if buttons.is_empty()
-            && !web::rows(html, "video source[src]", &[("", "src")], 64)?.is_empty()
-        {
+        if buttons.is_empty() {
+            // Index only a player the selected resolver can actually use.
+            let url = format!("{}/{path}", Self::BASE);
+            let tracks = web::html5_tracks(&url, html, Self::NAME, Self::PLAYER)?;
+            if !tracks.iter().any(|track| track.kind == "video") {
+                return Err(Failure::Unavailable);
+            }
             return web::film::<Self>(path, &Self::details(path, html)?.title);
         }
         for row in buttons {
             let (Some(url), Some(label)) = (web::field(&row, 0), web::field(&row, 1)) else {
                 continue;
             };
-            let number = label
-                .split(|c: char| !c.is_ascii_digit())
-                .rev()
-                .find(|v| !v.is_empty())
-                .and_then(|v| v.parse().ok());
+            let number = web::ordinal(label, &["الحلقة", "حلقة", "episode", "ep"]).or_else(|| {
+                label
+                    .split(|c: char| !c.is_ascii_digit())
+                    .rev()
+                    .find(|v| !v.is_empty())
+                    .and_then(|v| v.parse().ok())
+            });
             if let Some(ep) = web::episode::<Self>(url, label, number) {
                 episodes.push(ep);
             }
@@ -96,20 +108,48 @@ impl Web for Registration {
         Ok(episodes)
     }
 }
+fn artwork(page: &str, row: &[Option<String>]) -> Option<String> {
+    row.iter().flatten().find_map(|raw| {
+        let src = raw.trim();
+        if src.is_empty() || src.contains(['?', '#', '\\']) || src.split('/').any(|s| s == "..") {
+            return None;
+        }
+        let url = web::direct_url(page, src)?;
+        url.strip_prefix(Registration::BASE)?.strip_prefix('/')?;
+        Some(url)
+    })
+}
+
 fn cards(url: &str) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
-    web::catalog::<Registration>(
+    let mut page = web::empty();
+    let mut seen = std::collections::BTreeSet::new();
+    for row in web::rows(
         &html,
         ".movie-container > div",
         &[
             (".movie-title h3 a", "href"),
             (".movie-title h3 a", ""),
-            ("img.lazy", "data-src"),
             (".movie-title h3 a", "title"),
-            ("img.lazy", "src"),
+            ("img", "data-src"),
+            ("img", "src"),
         ],
-        false,
-    )
+        512,
+    )? {
+        let Some(href) = web::field(&row, 0) else {
+            continue;
+        };
+        let Some(title) = web::field(&row, 1).or_else(|| web::field(&row, 2)) else {
+            continue;
+        };
+        if let Some(mut item) = web::item::<Registration>(href, title, None)
+            && seen.insert(item.key.clone())
+        {
+            item.cover_url = artwork(url, row.get(3..).unwrap_or_default());
+            page.books.push(item);
+        }
+    }
+    Ok(page)
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
