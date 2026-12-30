@@ -185,6 +185,87 @@
           }
         ]
       }
+    },
+    {
+      "name": "search-matching-series",
+      "request": {
+        "op": "search",
+        "query": "rIvER",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4",
+          "contentType": "text/html",
+          "body": "<div id=\"lineup_recent\"><div><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/lake/\">Lake</a></h3></div></section><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/river/\">River</a></h3></div></section><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/river/\">River</a></h3></div></section></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://sai-zen-sen.jp/comics/twi4/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-stops-after-first-page",
+      "request": {
+        "op": "search",
+        "query": "rIvER",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-direct-work",
+      "request": {
+        "op": "search",
+        "query": "https://sai-zen-sen.jp/comics/twi4/river/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4",
+          "contentType": "text/html",
+          "body": "<div id=\"lineup_recent\"><div><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/lake/\">Lake</a></h3></div></section><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/river/\">River</a></h3></div></section><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/river/\">River</a></h3></div></section></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://sai-zen-sen.jp/comics/twi4/river/",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

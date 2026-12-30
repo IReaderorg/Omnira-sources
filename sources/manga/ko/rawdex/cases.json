@@ -199,6 +199,70 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "rawdex-search-spage-1",
+      "request": {
+        "op": "search",
+        "query": "별",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/?s=%EB%B3%84",
+          "contentType": "text/html",
+          "body": "<article class=\"rdx-library-card\"><div class=\"rdx-library-card__body\"><h2><a href=\"/manga/star/\">별</a></h2></div></article><a class=\"next page-numbers\" href=\"?spage=2\">2</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rawdex.net/manga/star/",
+              "title": "별"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "rawdex-search-spage-2",
+      "request": {
+        "op": "search",
+        "query": "별",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rawdex.net/?s=%EB%B3%84&spage=2",
+          "contentType": "text/html",
+          "body": "<article class=\"rdx-library-card\"><div class=\"rdx-library-card__body\"><h2><a href=\"/manga/star-two/\">별 둘</a></h2></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rawdex.net/manga/star-two/",
+              "title": "별 둘"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

@@ -216,6 +216,82 @@
           ]
         }
       }
+    },
+    {
+      "name": "search-matching-series",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/search?query=River",
+          "contentType": "text/html",
+          "body": "<section class=\"series-contents\"><a href=\"/series/other\"><h2 class=\"series-title\">Other</h2></a></section><div id=\"search-series\"><section class=\"series-contents\"><a href=\"/series/river\"><h2 class=\"series-title\">River</h2></a></section></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rookie.shonenjump.com/series/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-stops-after-first-page",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-empty-series-group",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/search?query=River",
+          "contentType": "text/html",
+          "body": "<section class=\"series-contents\"><a href=\"/series/other\"><h2 class=\"series-title\">Other</h2></a></section><div id=\"search-series\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

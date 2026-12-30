@@ -1,0 +1,320 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.rawlh",
+  "cases": [
+    {
+      "name": "status-completed",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "Completed"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-list.html?name=&page=1&author=&group=&m_status=1&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-ongoing",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "Ongoing"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-list.html?name=&page=1&author=&group=&m_status=2&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-all",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "All"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-list.html?name=&page=1&author=&group=&m_status=&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-1",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-list.html?name=&page=1&author=&group=&m_status=1&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-2",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-list.html?name=&page=1&author=&group=&m_status=2&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reader-preserves-image-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://weloma.net/river/chapter-7.html"
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/river/chapter-7.html",
+          "contentType": "text/html",
+          "body": "<img src=\"/banner.jpg\"><img class=\"chapter-img\" data-img=\"/pages/z.jpg\" src=\"/blank.jpg\"><img class=\"chapter-img\" data-src=\"/pages/a.jpg\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://weloma.net/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://weloma.net/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-rechecks-public-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga-river.html",
+        "part_key": "river/chapter-7.html"
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-river.html",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-info\"><h1>River</h1></div><div id=\"list-chapters\"><p><a href=\"/river/chapter-7.html\">Chapter 7</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://weloma.net/river/chapter-7.html",
+          "contentType": "text/html",
+          "body": "<img src=\"/banner.jpg\"><img class=\"chapter-img\" data-img=\"/pages/z.jpg\" src=\"/blank.jpg\"><img class=\"chapter-img\" data-src=\"/pages/a.jpg\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga-river.html",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "river/chapter-7.html",
+              "title": "Chapter 7",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://weloma.net/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://weloma.net/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unlisted-stops-before-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga-river.html",
+        "part_key": "river/chapter-8.html"
+      },
+      "responses": [
+        {
+          "url": "https://weloma.net/manga-river.html",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-info\"><h1>River</h1></div><div id=\"list-chapters\"><p><a href=\"/river/chapter-7.html\">Chapter 7</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

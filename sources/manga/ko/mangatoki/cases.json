@@ -348,6 +348,70 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "mangatoki-title-search-1",
+      "request": {
+        "op": "search",
+        "query": "하늘",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/search?type=title&q=%ED%95%98%EB%8A%98&page=1&limit=30&sort=created_at",
+          "contentType": "application/json",
+          "body": "{\"total\": 31, \"posts\": [{\"id\": 17, \"title\": \"하늘\", \"images\": [\"/a.jpg\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mg.mangatoki2.com/manga/17",
+              "title": "하늘"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "mangatoki-title-search-2",
+      "request": {
+        "op": "search",
+        "query": "하늘",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mg.mangatoki2.com/api/manga/search?type=title&q=%ED%95%98%EB%8A%98&page=2&limit=30&sort=created_at",
+          "contentType": "application/json",
+          "body": "{\"total\": 31, \"posts\": [{\"id\": 32, \"title\": \"하늘 둘\", \"images\": [\"/a.jpg\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mg.mangatoki2.com/manga/32",
+              "title": "하늘 둘"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

@@ -187,6 +187,87 @@
           ]
         }
       }
+    },
+    {
+      "name": "search-matching-series",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/?post_type=product&s=River",
+          "contentType": "text/html",
+          "body": "<article><a href=\"/product/store_information/\"><h3>Store</h3></a></article><article><a href=\"/product/river/\"><h3>River</h3></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://to-ti.in/product/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-stops-after-first-page",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-direct-work",
+      "request": {
+        "op": "search",
+        "query": "https://to-ti.in/product/river/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/product/river",
+          "contentType": "text/html",
+          "body": "<div class=\"work_detail\"><header><h3>River</h3></header></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://to-ti.in/product/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

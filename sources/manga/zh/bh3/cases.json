@@ -214,6 +214,69 @@
           ]
         }
       }
+    },
+    {
+      "name": "bh3-title-substring-search",
+      "request": {
+        "op": "search",
+        "query": "星",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book",
+          "contentType": "text/html",
+          "body": "<a href=\"/book/1\"><div class=\"container\" id=\"1\"><div class=\"container-title\">森林</div></div></a><a href=\"/book/7\"><div class=\"container\" id=\"7\"><div class=\"container-title\">星河</div></div></a><a href=\"/book/9\"><div class=\"container\" id=\"9\"><div class=\"container-title\">星空</div></div></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.bh3.com/book/7",
+              "title": "星河"
+            },
+            {
+              "key": "https://comic.bh3.com/book/9",
+              "title": "星空"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "bh3-unmatched-title",
+      "request": {
+        "op": "search",
+        "query": "风",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book",
+          "contentType": "text/html",
+          "body": "<a href=\"/book/1\"><div class=\"container\" id=\"1\"><div class=\"container-title\">森林</div></div></a><a href=\"/book/7\"><div class=\"container\" id=\"7\"><div class=\"container-title\">星河</div></div></a><a href=\"/book/9\"><div class=\"container\" id=\"9\"><div class=\"container-title\">星空</div></div></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

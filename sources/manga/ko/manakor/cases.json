@@ -210,6 +210,88 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "manakor-results-1",
+      "request": {
+        "op": "search",
+        "query": "바람",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://012.manakor.com/search?q=%EB%B0%94%EB%9E%8C",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"results\": {\"currentPage\": 1, \"lastPage\": 2, \"data\": [{\"slug\": \"wind\", \"title\": \"바람\", \"genres\": [], \"isCompleted\": false}]}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://012.manakor.com/wind",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "manakor-results-2",
+      "request": {
+        "op": "search",
+        "query": "바람",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://012.manakor.com/",
+          "contentType": "text/html",
+          "body": "<div id=\"app\" data-page='{\"version\":\"v1\"}'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://012.manakor.com/search?q=%EB%B0%94%EB%9E%8C&page=2",
+          "contentType": "application/json",
+          "body": "{\"props\": {\"results\": {\"currentPage\": 2, \"lastPage\": 2, \"data\": [{\"slug\": \"wind-2\", \"title\": \"바람 둘\", \"genres\": [], \"isCompleted\": false}]}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://012.manakor.com/wind-2",
+              "title": "바람 둘"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

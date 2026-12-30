@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.welovemangaone",
+  "cases": [
+    {
+      "name": "status-completed",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "Completed"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/manga-list.html?name=&page=1&author=&group=&m_status=1&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-ongoing",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "Ongoing"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/manga-list.html?name=&page=1&author=&group=&m_status=2&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-all",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "All"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/manga-list.html?name=&page=1&author=&group=&m_status=&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-1",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/manga-list.html?name=&page=1&author=&group=&m_status=1&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "status-2",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "2"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/manga-list.html?name=&page=1&author=&group=&m_status=2&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "love4u-ascending-chapter-membership",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga-27/river"
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/app/manga/controllers/cont.Listchapter.php?mid=27",
+          "contentType": "text/html",
+          "body": "<div id=\"list-chapters\"><p><a href=\"/reader/river-2\">第2話</a></p><p><a href=\"/reader/river-1\">第1話</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga-27/river",
+          "parts": [
+            {
+              "key": "reader/river-1"
+            },
+            {
+              "key": "reader/river-2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "love4u-selected-chapter-lazy-image-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga-27/river",
+        "part_key": "reader/river-2"
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/app/manga/controllers/cont.Listchapter.php?mid=27",
+          "contentType": "text/html",
+          "body": "<div id=\"list-chapters\"><p><a href=\"/reader/river-2\">第2話</a></p><p><a href=\"/reader/river-1\">第1話</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://love4u.net/reader/river-2",
+          "contentType": "text/html",
+          "body": "<input type=\"hidden\" id=\"chapter\" value=\"272\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://love4u.net/app/manga/controllers/cont.listImg.php?cid=272",
+          "contentType": "text/html",
+          "body": "<img class=\"chapter-img\" data-original=\"/pages/second.jpg\" src=\"/loading.png\"><img src=\"/ads.png\"><img class=\"chapter-img\" data-src=\"/pages/first.jpg\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga-27/river",
+          "parts": [
+            {
+              "key": "reader/river-2",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://love4u.net/pages/second.jpg"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://love4u.net/pages/first.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "love4u-unlisted-selection-no-page-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga-27/river",
+        "part_key": "reader/river-3"
+      },
+      "responses": [
+        {
+          "url": "https://love4u.net/app/manga/controllers/cont.Listchapter.php?mid=27",
+          "contentType": "text/html",
+          "body": "<div id=\"list-chapters\"><p><a href=\"/reader/river-2\">第2話</a></p><p><a href=\"/reader/river-1\">第1話</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
