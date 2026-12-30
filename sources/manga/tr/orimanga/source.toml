@@ -1,0 +1,12 @@
+id = "org.omnira.tr.orimanga"
+name = "Ori Manga"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://orimanga.net"]
+cover_origins = ["https://orimanga.net"]
+description = "Ori Manga · Türkçe · Herkese açık görsel bölümler"

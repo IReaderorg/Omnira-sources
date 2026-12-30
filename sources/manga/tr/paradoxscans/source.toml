@@ -1,0 +1,12 @@
+id = "org.omnira.tr.paradoxscans"
+name = "Paradox Scans"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://paradoxscans.com"]
+cover_origins = ["https://paradoxscans.com"]
+description = "Paradox Scans · Türkçe · Herkese açık görsel bölümler"

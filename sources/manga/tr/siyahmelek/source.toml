@@ -1,0 +1,12 @@
+id = "org.omnira.tr.siyahmelek"
+name = "Siyah Melek"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://siyahmelek.help"]
+cover_origins = ["https://siyahmelek.help"]
+description = "Siyah Melek · Türkçe · Herkese açık görsel bölümler"
