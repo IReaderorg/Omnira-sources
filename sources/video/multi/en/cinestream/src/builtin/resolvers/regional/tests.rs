@@ -294,3 +294,81 @@ fn download_links_stop_at_the_next_section_and_ids_must_be_canonical() {
         Err(Failure::Stale)
     );
 }
+
+#[test]
+fn caption_editions_follow_the_selected_audio_even_with_shared_episode_sidecars() {
+    let rows = [
+        link(
+            "https://media.example.org/main.mp4",
+            "Episode 03 720p Hindi Dubbed",
+            None,
+        ),
+        link(
+            "https://media.example.org/alternate.mp4",
+            "Episode 03 1080p Dual Audio",
+            None,
+        ),
+        link(
+            "https://cc.example.org/common.vtt",
+            "Episode 03 English SDH",
+            Some("en"),
+        ),
+        link(
+            "https://cc.example.org/dub.vtt",
+            "Episode 03 Dubbed",
+            Some("fr"),
+        ),
+        link(
+            "https://cc.example.org/wrong.vtt",
+            "Episode 03 Multi Audio",
+            Some("it"),
+        ),
+    ];
+    for scope in [Scope::Season(2, 3), Scope::Episode(2, 3)] {
+        let mut links = Links::default();
+        emit(ROG, scope, &rows, &mut links).unwrap();
+        let tracks = links
+            .segment(Edition::series(), "selection")
+            .unwrap()
+            .tracks;
+        let captions: Vec<_> = tracks.iter().filter(|t| t.kind == "subtitle").collect();
+        assert_eq!(
+            captions.len(),
+            if matches!(scope, Scope::Season(..)) {
+                2
+            } else {
+                1
+            }
+        );
+        assert!(captions.iter().all(|t| t.language.as_deref() != Some("it")));
+        let dub = captions
+            .iter()
+            .find(|t| t.language.as_deref() == Some("fr"))
+            .unwrap();
+        assert_eq!(dub.edition.as_deref(), Some("Dubbed"));
+    }
+}
+
+#[test]
+fn an_unrelated_cut_cannot_supply_a_single_edition_caption() {
+    let rows = [
+        link(
+            "https://media.example.org/main.mp4",
+            "Episode 03 720p",
+            None,
+        ),
+        link(
+            "https://cc.example.org/wrong.vtt",
+            "Episode 03 English Dubbed",
+            Some("en"),
+        ),
+    ];
+    let mut links = Links::default();
+    emit(ROG, Scope::Episode(2, 3), &rows, &mut links).unwrap();
+    let tracks = links
+        .segment(Edition::series(), "selection")
+        .unwrap()
+        .tracks;
+    assert_eq!(tracks.len(), 1);
+    assert_eq!(tracks[0].kind, "video");
+}

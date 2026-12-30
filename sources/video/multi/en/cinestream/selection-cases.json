@@ -1,0 +1,538 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "vega-exact-id-precedes-unidentified-posts",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
+      "grants": ["https://vegamovies.mq"],
+      "playbackProvider": "vegamovies",
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"document\": {\"permalink\": \"/first/\"}}, {\"document\": {\"permalink\": \"/other/\"}}, {\"document\": {\"permalink\": \"/selected/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/last/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><a href=\"/buttons/fhd/\"><button class=\"dwd-button\">1080p</button></a><a href=\"/buttons/hd/\"><button class=\"dwd-button\">720p</button></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/buttons/fhd/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://first.example.org/movie.mp4\">1080p</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/buttons/hd/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://second.example.org/movie.m3u8\">720p Hindi Audio</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.vegamovies.steps.movie.tt9100101","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","server": "VegaMovies","label": "1080p"},{"kind": "video","format": "hls","server": "VegaMovies","label": "720p","language": "hi"}]}]}]}}
+    },
+    {
+      "name": "vega-same-id-different-articles",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
+      "grants": ["https://vegamovies.mq"],
+      "playbackProvider": "vegamovies",
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"document\": {\"permalink\": \"/one/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/two/\", \"imdb_id\": \"tt9100101\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "vega-no-fallback-to-foreign-exact-post",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
+      "grants": ["https://vegamovies.mq"],
+      "playbackProvider": "vegamovies",
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"document\": {\"permalink\": \"/selected/\"}}, {\"document\": {\"permalink\": \"https://other.test/foreign/\", \"imdb_id\": \"tt9100101\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rog-exact-id-precedes-unidentified-posts",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"document\": {\"permalink\": \"/last/\"}}, {\"document\": {\"permalink\": \"/selected/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/other/\"}}, {\"document\": {\"permalink\": \"/first/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/season-2/",
+          "contentType": "text/html",
+          "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "webm","server": "RogMovies","label": "720p"}]}]}]}}
+    },
+    {
+      "name": "rog-same-id-different-articles",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"document\": {\"permalink\": \"/one/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/two/\", \"imdb_id\": \"tt9100101\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "rog-no-fallback-to-foreign-exact-post",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\": [{\"document\": {\"permalink\": \"/selected/\"}}, {\"document\": {\"permalink\": \"https://other.test/foreign/\", \"imdb_id\": \"tt9100101\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rog-vcloud-season-button",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">VCloud</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/season-2/",
+          "contentType": "text/html",
+          "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "webm","server": "RogMovies","label": "720p"}]}]}]}}
+    },
+    {
+      "name": "vega-no-season-directory-for-movie",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
+      "grants": ["https://vegamovies.mq"],
+      "playbackProvider": "vegamovies",
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><a href=\"/season-2/\"><button class=\"dwd-button\">Watch</button></a><a href=\"/buttons/fhd/\"><button class=\"dwd-button\">1080p</button></a><a href=\"/buttons/hd/\"><button class=\"dwd-button\">720p</button></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/buttons/fhd/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://first.example.org/movie.mp4\">1080p</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/buttons/hd/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://second.example.org/movie.m3u8\">720p Hindi Audio</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.vegamovies.steps.movie.tt9100101","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","server": "VegaMovies","label": "1080p"},{"kind": "video","format": "hls","server": "VegaMovies","label": "720p","language": "hi"}]}]}]}}
+    },
+    {
+      "name": "vega-skip-protected-directory-keep-public-mirror",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
+      "grants": ["https://vegamovies.mq"],
+      "playbackProvider": "vegamovies",
+      "responses": [
+        {
+          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><a href=\"/private/\"><button class=\"dwd-button\">Watch</button></a><a href=\"/buttons/fhd/\"><button class=\"dwd-button\">1080p</button></a><a href=\"/buttons/hd/\"><button class=\"dwd-button\">720p</button></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/buttons/fhd/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://first.example.org/movie.mp4\">1080p</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://vegamovies.mq/buttons/hd/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://second.example.org/movie.m3u8\">720p Hindi Audio</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.vegamovies.steps.movie.tt9100101","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","server": "VegaMovies","label": "1080p"},{"kind": "video","format": "hls","server": "VegaMovies","label": "720p","language": "hi"}]}]}]}}
+    },
+    {
+      "name": "rog-decline-explicit-private-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/season-2/",
+          "contentType": "text/html",
+          "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/private/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-season-later-paragraph",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p>No active button</p><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">Episode - 03</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}}
+    },
+    {
+      "name": "dudefilms-stop-at-intervening-section",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p>Unavailable</p><h3>Specials</h3><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-first-directory-gone-try-next-paragraph",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"/gone/\">Download</a></p><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/gone/",
+          "status": 404,
+          "contentType": "text/html",
+          "body": "<p>Removed</p>",
+          "expectRequest": {"cookie": false,"credential": "none"}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">Episode - 03</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}}
+    },
+    {
+      "name": "bolly-film-file-preserves-language-and-cut",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.bollyflix.movie.tt9100101"},
+      "grants": ["https://new.bollyflix.ng"],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/quiet-river/\">Quiet River</a></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h5><strong>Hindi Dubbed 720p</strong></h5><p><a class=\"dl\" href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Drive</a></p></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.bollyflix.movie.tt9100101","parts": [{"key": "selection","segments": [{"kind": "video","tracks": [{"kind": "video","deferred_key": "extract/host/dl.fastdlserver.site/fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","language": "hi","edition": "Dubbed","label": "FastDLServer 720p HI Dubbed"}]}]}]}}
+    },
+    {
+      "name": "bolly-series-selected-file-after-season",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3"},
+      "grants": ["https://new.bollyflix.ng"],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/title/\">Item</a></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/title/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h4>Season 2 1080p</h4><p><a href=\"/s2/\">Episodes</a></p></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/s2/",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 03 Hindi Dubbed</a></h3><h3><a href=\"https://dl.fastdlserver.site/?id=XyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 30</a></h3></article>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "FastDLServer 1080p HI Dubbed","language": "hi","edition": "Dubbed","deferred_key": "extract/host/dl.fastdlserver.site/fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}]}]}}
+    },
+    {
+      "name": "bolly-anime-selected-file-after-season",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.bollyflix.steps.anime.tt9100101.2.3"},
+      "grants": ["https://new.bollyflix.ng"],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/title/\">Item</a></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/title/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h4>Season 2 1080p</h4><p><a href=\"/s2/\">Episodes</a></p></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/s2/",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 03 Hindi Dubbed</a></h3><h3><a href=\"https://dl.fastdlserver.site/?id=XyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 30</a></h3></article>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.bollyflix.steps.anime.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "FastDLServer 1080p HI Dubbed","language": "hi","edition": "Dubbed","deferred_key": "extract/host/dl.fastdlserver.site/fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]}]}]}}
+    },
+    {
+      "name": "bolly-no-file-from-wrong-episode-or-caption",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3"},
+      "grants": ["https://new.bollyflix.ng"],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/title/\">Item</a></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/title/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h4>Season 2 1080p</h4><p><a href=\"/s2/\">Episodes</a></p></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/s2/",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 03 Subtitles</a></h3><h3><a href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 30</a></h3></article>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bolly-direct-and-extractor-share-delivery",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3"},
+      "grants": ["https://new.bollyflix.ng"],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/title/\">Item</a></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/title/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h4>Season 2 1080p</h4><p><a href=\"/s2/\">Episodes</a></p></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new.bollyflix.ng/s2/",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"https://media.example.org/e03.mp4\">Episode 03 Hindi Dubbed</a></h3><h3><a href=\"https://dl.fastdlserver.site/?id=AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==&type=file\">Episode 03 Hindi Dubbed</a></h3><h3><a href=\"https://media.example.org/many.mp4\">Episode 03-07</a></h3></article>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","server": "Bollyflix","label": "1080p","language": "hi","edition": "Dubbed"},{"kind": "video","language": "hi","edition": "Dubbed","deferred_key": "extract/host/dl.fastdlserver.site/fd1.AbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","label": "FastDLServer 1080p HI Dubbed"}]}]}]}}
+    },
+    {
+      "name": "rog-match-caption-to-named-cut",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/season-2/",
+          "contentType": "text/html",
+          "body": "<h4>Episode 03</h4><p><a href=\"/main.mp4\">720p Hindi Dubbed</a><a href=\"/other.mp4\">1080p Dual Audio</a><a href=\"/english.vtt\" hreflang=\"en\">English Subtitles Dubbed</a><a href=\"/unknown.vtt\" hreflang=\"de\">Deutsch</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","edition": "Dubbed","language": "hi"},{"kind": "video","edition": "Dual audio"},{"kind": "subtitle","language": "en","edition": "Dubbed"}]}]}]}}
+    },
+    {
+      "name": "rog-no-caption-for-absent-cut",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
+      "grants": ["https://rogmovies.vip"],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://rogmovies.vip/season-2/",
+          "contentType": "text/html",
+          "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a><a href=\"/other.vtt\" hreflang=\"en\">English Subtitles Dubbed</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "webm","server": "RogMovies","label": "720p"}]}]}]}}
+    },
+    {
+      "name": "dudefilms-caption-must-match-audio-cut",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p Hindi Audio</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" href=\"/selected.mp4\">Episode 3</a><a class=\"maxbutton\" hreflang=\"en\" href=\"/selected.vtt\">Episode 3 English SDH Dual Audio</a><a class=\"maxbutton\" hreflang=\"en\" href=\"/other.vtt\">Episode 4 English SDH</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","label": "720p","language": "hi"}]}]}]}}
+    }
+  ]
+}
