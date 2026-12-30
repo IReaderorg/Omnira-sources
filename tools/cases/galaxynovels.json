@@ -66,6 +66,34 @@
       "request": {"op":"reader_chapter","chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/","version":1},
       "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div class=\"wor-reader-text-surface\"><p>أبحرنا.</p></div>"}],
       "expect": {"kind":"reader_chapter","text":"أبحرنا.","images":[]}
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://galaxynovels.com/library/?q=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1",
+          "contentType": "text/html",
+          "body": "<article class=\"wor-library-card\"><h2 class=\"wor-library-card__title\"><a href=\"/novel/moon/?sort=popular\">بحر + قمر الشتاء</a></h2></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://galaxynovels.com/novel/moon/",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

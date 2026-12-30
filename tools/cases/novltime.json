@@ -60,6 +60,39 @@
       "request": {"op":"reader_chapter","chapter_key":"https://novltime.com/ar/novel/harbor/chapter/first?chapterId=c8","version":1},
       "responses": [{"url":"https://novltime.com/api/v1/chapters/c8","body":"{\"data\":{\"contentJson\":[{\"text\":\"البحر.\"},{\"text\":\"القارب.\"}]}}"}],
       "expect": {"kind":"reader_chapter","text":"البحر.\n\nالقارب.","images":[]}
+    },
+    {
+      "name": "arabic-keyword-second-cursor",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://novltime.com/api/v1/search?q=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1&limit=30",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"earlier\",\"title\":\"أمس\"}],\"hasMore\":true,\"nextCursor\":\"c:9\"}}"
+        },
+        {
+          "url": "https://novltime.com/api/v1/search?q=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1&limit=30&cursor=c%3A9",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"id\":\"n8\",\"slug\":\"moon\",\"title\":\"بحر + قمر الشتاء\"}],\"hasMore\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://novltime.com/ar/novel/moon?novelId=n8",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

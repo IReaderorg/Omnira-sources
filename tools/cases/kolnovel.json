@@ -72,6 +72,34 @@
       "request": {"op":"reader_chapter","chapter_key":"https://kolnovel.com/shaag001/","version":1},
       "responses": [{"url":"https://kolnovel.com/shaag001/","body":"<div id=\"kol_content\"><p>انطلقنا.</p></div>"}],
       "expect": {"kind":"reader_chapter","text":"انطلقنا.","images":[]}
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://kolnovel.com/?s=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1&paged=2",
+          "contentType": "text/html",
+          "body": "<article class=\"kol-search__item\"><h2 itemprop=\"headline\"><a href=\"/series/moon/\">بحر + قمر الشتاء</a></h2></article><nav class=\"kol-search__pagination\">صفحة 2 من 3</nav>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://kolnovel.com/series/moon/",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }

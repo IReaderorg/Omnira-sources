@@ -78,6 +78,34 @@
       "request": {"op":"reader_chapter","chapter_key":"https://arabnovels.com/read/port/1.0/","version":1},
       "responses": [{"url":"https://arabnovels.com/read/port/1.0/","body":"<div id='chapter-body'><p>مساء ربيعي</p></div>"}],
       "expect": {"kind":"reader_chapter","text":"مساء ربيعي","images":[]}
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://arabnovels.com/novels",
+          "contentType": "text/html",
+          "body": "<article class=\"group\"><a href=\"/novels/sky/\"><h3>السماء</h3></a></article><article class=\"group\"><a href=\"/novels/moon/\"><h3>بحر + قمر الشتاء</h3></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arabnovels.com/novels/moon/",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

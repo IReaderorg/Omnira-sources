@@ -54,6 +54,34 @@
       "request": {"op":"reader_chapter","chapter_key":"https://rewayat.club/novel/harbor/1","version":1},
       "responses": [{"url":"https://api.rewayat.club/api/chapters/harbor/1/","body":"{\"content\":[[\"<p>الريح.</p>\"],\"<p>الموج.</p>\"]}"}],
       "expect": {"kind":"reader_chapter","text":"الريح.\n\nالموج.","images":[]}
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.rewayat.club/api/novels/?type=0&ordering=-num_chapters&page=2&search=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1",
+          "contentType": "application/json",
+          "body": "{\"results\":[{\"slug\":\"moon\",\"arabic\":\"بحر + قمر الشتاء\"}],\"next\":null}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rewayat.club/novel/moon",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

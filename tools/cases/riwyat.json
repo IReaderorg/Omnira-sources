@@ -96,6 +96,12 @@
       "request": {"op":"reader_chapter","chapter_key":"https://cenele.com/cont/harbor/part-1/","version":1},
       "responses": [{"url":"https://cenele.com/cont/harbor/part-1/","body":"<div class=\"reading-content current\"><p>عدنا إلى المرفأ.</p></div>"}],
       "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
+      "name": "search-suggestions-select-work",
+      "request": {"op":"search","query":"المرفأ","page":1},
+      "responses": [{"url":"https://cenele.com/wp-admin/admin-ajax.php?action=nhv_manga_suggest&term=%D8%A7%D9%84%D9%85%D8%B1%D9%81%D8%A3","method":"GET","contentType":"application/json","body":"{\"data\":{\"items\":[{\"url\":\"/cont/harbor/part-1/\",\"title\":\"الفصل\"},{\"title\":\"المرفأ القديم\",\"url\":\"/cont/harbor/\",\"thumb\":\"/harbor.webp\"}]}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://cenele.com/cont/harbor/","title":"المرفأ القديم","cover_url":"https://cenele.com/harbor.webp"}],"has_next_page":false}}
     }
   ]
 }

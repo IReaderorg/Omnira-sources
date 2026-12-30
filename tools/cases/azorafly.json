@@ -72,6 +72,34 @@
       "request": {"op":"reader_chapter","version":1,"chapter_key":"https://azorafly.com/series/harbor/one"},
       "responses": [{"url":"https://azorafly.com/series/harbor/one","body":"<main></main>"},{"url":"https://api.azorafly.com/api/post?postSlug=harbor","body":"{\"post\":{\"id\":18,\"slug\":\"harbor\",\"postTitle\":\"المرفأ\",\"seriesType\":\"NOVEL\"}}"},{"url":"https://api.azorafly.com/api/chapters?postId=18&skip=0&take=500&order=asc&view=archive","body":"{\"post\":{\"chapters\":[{\"slug\":\"one\",\"id\":2,\"number\":1}]},\"totalChapterCount\":1}"},{"url":"https://api.azorafly.com/api/chapter?chapterId=2","body":"{\"chapter\":{\"isAccessible\":false}}"}],
       "expectError": "source.subscription"
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.azorafly.com/api/query?page=2&perPage=18&view=archive&seriesType=NOVEL&orderBy=lastChapterAddedAt&orderDirection=desc&searchTerm=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1",
+          "contentType": "application/json",
+          "body": "{\"totalCount\":37,\"posts\":[{\"id\":2,\"slug\":\"other\",\"seriesType\":\"MANGA\",\"postTitle\":\"السماء\"},{\"id\":18,\"slug\":\"moon\",\"seriesType\":\"NOVEL\",\"postTitle\":\"بحر + قمر الشتاء\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://azorafly.com/series/moon",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }

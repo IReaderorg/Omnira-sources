@@ -78,6 +78,34 @@
       "request": {"op":"reader_chapter","version":1,"chapter_key":"https://linovels.com/harbor-chapter-1/"},
       "responses": [{"url":"https://linovels.com/wp-json/wp/v2/posts?slug=harbor-chapter-1&_fields=slug,title,content","body":"[{\"content\":{\"protected\":true}}]"}],
       "expectError": "source.permission"
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://linovels.com/feeds/posts/default?alt=json&max-results=20&start-index=21&q=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"الفصل الأول\"},\"category\":[{\"term\":\"Chapter\"}],\"link\":[{\"rel\":\"alternate\",\"href\":\"https://linovels.com/moon-chapter-1/\"}]},{\"title\":{\"$t\":\"بحر + قمر الشتاء\"},\"category\":[{\"term\":\"Series\"}],\"link\":[{\"rel\":\"alternate\",\"href\":\"https://linovels.com/moon/\"}]}],\"openSearch$totalResults\":{\"$t\":\"22\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://linovels.com/moon/",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

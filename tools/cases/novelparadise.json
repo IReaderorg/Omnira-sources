@@ -72,6 +72,34 @@
       "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
       "responses": [{"url":"https://www.novelsparadise.site/np-light/series-list/","body":"<title>Just a moment...</title>"}],
       "expectError": "source.verification"
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.novelsparadise.site/np-light/search/?q=%D8%A8%D8%AD%D8%B1+%2B+%D9%82%D9%85%D8%B1&page=1",
+          "contentType": "text/html",
+          "body": "<article><a class=\"series-card-main\" href=\"/np-light/series/moon/\"><h3>بحر + قمر الشتاء</h3></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.novelsparadise.site/np-light/series/moon",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

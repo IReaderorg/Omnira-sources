@@ -60,6 +60,12 @@
       "request": {"op":"reader_chapter","chapter_key":"https://riwayatarab.com/novel/harbor/chapter/one","version":1},
       "responses": [{"url":"https://api.riwayatarab.com/api/chapters/harbor/one","body":"{\"content\":\"<p>المد.</p><p>الجزر.</p>\"}"}],
       "expect": {"kind":"reader_chapter","text":"المد.\n\nالجزر.","images":[]}
+    },
+    {
+      "name": "search-arabic-keyword-next-page",
+      "request": {"op":"search","query":"المرفأ","page":2},
+      "responses": [{"url":"https://api.riwayatarab.com/api/novels?page=2&limit=24&sort=updated_at&search=%D8%A7%D9%84%D9%85%D8%B1%D9%81%D8%A3","method":"GET","contentType":"application/json","body":"{\"novels\":[{\"title\":\"المرفأ القديم\",\"slug\":\"harbor\",\"cover_image\":\"/cover.png\"}],\"pagination\":{\"currentPage\":2,\"totalPages\":3}}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://riwayatarab.com/novel/harbor","title":"المرفأ القديم","cover_url":"https://riwayatarab.com/cover.png"}],"has_next_page":true}}
     }
   ]
 }

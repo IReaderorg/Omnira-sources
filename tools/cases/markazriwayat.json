@@ -84,6 +84,34 @@
       "request": {"op":"reader_chapter","chapter_key":"https://markazriwayat.com/novel/port/1/","version":1},
       "responses": [{"url":"https://markazriwayat.com/novel/port/1/","body":"<main class='reading-content'><p>الميناء القديم</p></main>"}],
       "expect": {"kind":"reader_chapter","text":"الميناء القديم","images":[]}
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://markazriwayat.com/wp-json/theam/v1/novel-search?term=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1&per_page=20",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"title\":\"غريب\",\"link\":\"https://other.invalid/story/\"},{\"title\":\"بحر + قمر الشتاء\",\"link\":\"/novel/moon/\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://markazriwayat.com/novel/moon/",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

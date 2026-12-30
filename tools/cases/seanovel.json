@@ -78,6 +78,12 @@
       "request": {"op":"reader_chapter","chapter_key":"https://seanovel.org/novels/harbor/chapters/1","version":1},
       "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<article class='reader-content'><p>المرسى.</p><p class='hidden'>مكرر</p></article>"}],
       "expect": {"kind":"reader_chapter","text":"المرسى.","images":[]}
+    },
+    {
+      "name": "search-original-title-select-localized-work",
+      "request": {"op":"search","query":"hArBoR","page":1},
+      "responses": [{"url":"https://seanovel.org/api/novels?limit=50&page=1","method":"GET","contentType":"application/json","body":"[{\"slug\":\"island\",\"title_ar\":\"الجزيرة\",\"title_original\":\"Island\"},{\"slug\":\"harbor\",\"title_ar\":\"المرفأ القديم\",\"title_original\":\"The Harbor\",\"cover_version\":\"2\"}]"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://seanovel.org/novels/harbor","title":"المرفأ القديم","cover_url":"https://seanovel.org/api/novel/harbor/cover?v=2"}],"has_next_page":false}}
     }
   ]
 }

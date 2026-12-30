@@ -60,6 +60,34 @@
       "request": {"op":"reader_chapter","chapter_key":"https://procomic.pro/ar/chapter/harbor-1-3","version":1},
       "responses": [{"url":"https://procomic.pro/ar/chapter/harbor-1-3","body":"<section class=\"chapter-content\"><p>أبحرنا.</p></section>"}],
       "expect": {"kind":"reader_chapter","text":"أبحرنا.","images":[]}
+    },
+    {
+      "name": "arabic-keyword-and-literal-plus",
+      "request": {
+        "op": "search",
+        "query": "بحر + قمر",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://procomic.pro/api/public/series/search?status=approved&limit=18&page=2&sort=latest&type=novels&search=%D8%A8%D8%AD%D8%B1%20%2B%20%D9%82%D9%85%D8%B1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":9,\"slug\":\"sample\",\"title\":\"صور\",\"type\":\"manga\"},{\"id\":14,\"slug\":\"moon\",\"title\":\"بحر + قمر الشتاء\",\"type\":\"novels\"}],\"hasMore\":true}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://procomic.pro/ar/moon-14",
+              "title": "بحر + قمر الشتاء"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }
