@@ -32,7 +32,17 @@ The combined [AniKage](sources/video/anime/en/anikage/src/lib.rs) implementation
 
 ### Integration boundary
 
-The ten worktrees dated December 30 are reconciled from `5213fbf6` through `b99395ce`. Of the 487 updated manifests, 266 are illustrated readers, 119 novels, 98 video packages and four extractors. The 28 new illustrated and five new video workspaces are locked, inactive drafts. These counts are package changes, not evidence of live service availability. The older `source/ports29` branches are separate unfinished work. Revisit `csx-anime` (`d72a5069`) only after reconciling the newer selected-server contract, `csx-regional` (`a899978f`) with the independent PixelDrain locks and current grants, and `mihon-madara` (`cb58fdfe`) against the newer filter handlers. Do not replay their conflicting changes over these fixes.
+The ten worktrees dated December 30 are reconciled from `5213fbf6` through `b99395ce`. Of the 487 updated manifests, 266 are illustrated readers, 119 novels, 98 video packages and four extractors. The 28 new illustrated and five new video workspaces are locked, inactive drafts. These counts describe package changes.
+
+Three earlier branches were reconciled separately after this handoff. Their original commits are ancestors of local main. Keep the historical worktrees for provenance.
+
+- `d72a5069` → `f7e9b26b`. The [EgyDead selection path](sources/video/multi/ar/egydead/src/selected.rs) uses the current shared row reader to reject conflicting server URLs, retain episode labels and respect the earliest expiry. All 29 cases per form and 17 native tests passed.
+- `a899978f` → `5bfe7c44`. [Regional players](templates/regional_video/src/players/pixeldrain.rs) bind the advertised file to its approved host. Both existing PixelDrain extractor drafts stay outside the release catalog with separate SDK 0.1.3 locks. The HubCloud, SendNow and KMMovies routes keep the selected file identity. KMCloud retains successful same-origin media cases and rejects unsupported external or private destinations. The six guests passed 155 cases per form, with 119 native tests across the seven packages.
+- `cb58fdfe` → `a396773b`. [Reader filters](templates/mihon_mangathemesia/catalog_filters.rs) preserve the separate include, exclude and checkbox choices offered by the source. All ten initial regressions passed after reconciliation. Seven consumers passed 26 cases per form and 25 native tests.
+
+The [FMReader status filter](templates/mihon_fmreader/family.rs) follows Keiyoushi `79b9d048914d49008d943dbc4aacd8e6dea07af5`, `lib-multisrc/fmreader/src/eu/kanade/tachiyomi/multisrc/fmreader/FMReader.kt`. The status array and request builder send Completed as 1 and Ongoing as 2. Both labels were reversed before `a1f99f49a`. Preserve numeric aliases and the visible order of choices. The four Japanese guests now use v4. The 19 readers sharing the affected genre helpers passed strict native and WASM Clippy, 77 native tests and 70 cases per form.
+
+Across the batch from `5213fbf6` through `a1f99f49a`, 494 existing manifests changed and 35 new drafts have independent locks. All 35 have retained packaged CLI evidence. The catalog contains 1,761 eligible identities across four indexes. The two restored extractors and all other drafts remain excluded. These results are offline. Provider availability, rendered pages and advancing playback remain separate checks. No packages were promoted.
 
 ## Illustrated reader handoff · 20261230
 
