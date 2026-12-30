@@ -1,0 +1,12 @@
+id = "org.omnira.ja.klto9"
+name = "Klto9"
+lang = "ja"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://klto9.com"]
+cover_origins = ["https://klto9.com"]
+description = "Klto9 · ja manga"
