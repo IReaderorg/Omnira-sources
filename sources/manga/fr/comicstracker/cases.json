@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.comicstracker",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"topEngagement\\\":[{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\"}]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "comics/aa",
+              "title": "Essai",
+              "cover_url": "https://comics-tracker.net/api/image-proxy/french-editions/aa?w=800"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/recent",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"editions\\\":[{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\"}]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "comics/aa",
+              "title": "Essai",
+              "cover_url": "https://comics-tracker.net/api/image-proxy/french-editions/aa?w=800"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A & B",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/api/search?q=A%20%26%20B&scope=vf&page=1&limit=60",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":\"aa\",\"french_title\":\"Essai\"}],\"has_more\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "comics/aa",
+              "title": "Essai",
+              "cover_url": "https://comics-tracker.net/api/image-proxy/french-editions/aa?w=800"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "comics/aa"
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/comics/aa",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"edition\\\":{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\",\\\"link\\\":\\\"abc/\\\",\\\"labels\\\":[\\\"Test\\\"],\\\"isbn\\\":null},\\\"breadcrumbs\\\":[[{\\\"label\\\":\\\"Période · 2000\\\"}]]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "comics/aa",
+          "title": "Essai",
+          "cover_url": "https://comics-tracker.net/api/image-proxy/french-editions/aa?w=800",
+          "genres": [
+            "Période"
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition",
+      "request": {
+        "op": "chapters",
+        "book_key": "comics/aa",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/comics/aa",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"edition\\\":{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\",\\\"link\\\":\\\"abc/\\\",\\\"labels\\\":[\\\"Test\\\"],\\\"isbn\\\":null},\\\"breadcrumbs\\\":[[{\\\"label\\\":\\\"Période · 2000\\\"}]]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "comics/aa/chapter/edition",
+              "title": "Édition"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "missing-header-ordered",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comics/aa/chapter/edition"
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/comics/aa",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"edition\\\":{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\",\\\"link\\\":\\\"abc/\\\",\\\"labels\\\":[\\\"Test\\\"],\\\"isbn\\\":null},\\\"breadcrumbs\\\":[[{\\\"label\\\":\\\"Période · 2000\\\"}]]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://comics-tracker.net/api/r2-proxy/list?prefix64=YWJjLw",
+          "contentType": "application/json",
+          "body": "[\"abc/2.jpg\",\"abc/note.txt\",\"abc/1 A.webp\"]",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-header-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/aa",
+        "part_key": "comics/aa/chapter/edition"
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/comics/aa",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"edition\\\":{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\",\\\"link\\\":\\\"abc/\\\",\\\"labels\\\":[\\\"Test\\\"],\\\"isbn\\\":null},\\\"breadcrumbs\\\":[[{\\\"label\\\":\\\"Période · 2000\\\"}]]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://comics-tracker.net/api/r2-proxy/list?prefix64=YWJjLw",
+          "contentType": "application/json",
+          "body": "[\"abc/2.jpg\",\"abc/note.txt\",\"abc/1 A.webp\"]",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-edition",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comics/aa/chapter/edition"
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/comics/aa",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"edition\\\":{\\\"id\\\":\\\"bb\\\",\\\"french_title\\\":\\\"Essai\\\",\\\"link\\\":\\\"abc/\\\",\\\"labels\\\":[\\\"Test\\\"],\\\"isbn\\\":null},\\\"breadcrumbs\\\":[[{\\\"label\\\":\\\"Période · 2000\\\"}]]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comics/aa/chapter/other"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "traversal",
+      "request": {
+        "op": "book_details",
+        "book_key": "comics/../aa"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-folder",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "comics/aa/chapter/edition"
+      },
+      "responses": [
+        {
+          "url": "https://comics-tracker.net/comics/aa",
+          "contentType": "text/html",
+          "body": "<script>self.__next_f.push([1,\"1:{\\\"edition\\\":{\\\"id\\\":\\\"aa\\\",\\\"french_title\\\":\\\"Essai\\\",\\\"link\\\":\\\"../\\\",\\\"labels\\\":[\\\"Test\\\"],\\\"isbn\\\":null},\\\"breadcrumbs\\\":[[{\\\"label\\\":\\\"Période · 2000\\\"}]]}\\n\"])</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

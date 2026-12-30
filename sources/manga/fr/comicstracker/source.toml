@@ -1,0 +1,12 @@
+id = "org.omnira.fr.comicstracker"
+name = "Comics Tracker"
+lang = "fr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://comics-tracker.net", "https://images.comics-tracker.net"]
+cover_origins = ["https://comics-tracker.net"]
+description = "Éditions françaises de comics, classées par popularité et date de sortie."
