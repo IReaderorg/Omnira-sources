@@ -349,6 +349,12 @@ fn card(row: &Value) -> ResultOf<BookItem> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    if n > 1 && !q.is_empty() {
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
+    }
     if q.starts_with(&format!("{SITE}/")) {
         let raw = local_path(q)?;
         let parts = raw.trim_end_matches('/').split('/').collect::<Vec<_>>();

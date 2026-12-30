@@ -215,11 +215,26 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let path = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        load(path)?
-            .select("div.entry-content a img, div.entry-content img.size-full")?
-            .iter()
-            .map(|img| picture(img, path))
-            .collect()
+        pages(part)
     }
+    fn listed_pages(
+        &self,
+        _work: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        // The adapter already checked this exact chapter in the current archive.
+        Ok(pages(&row.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn pages(part: &str) -> ResultOf<Vec<String>> {
+    let path = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    load(path)?
+        .select("div.entry-content a img, div.entry-content img.size-full")?
+        .iter()
+        .map(|img| picture(img, path))
+        .collect()
 }
