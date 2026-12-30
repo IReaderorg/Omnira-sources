@@ -16,8 +16,8 @@ pub mod web;
 use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{
-        CONTENT, Capability, DISCOVERY, Failure, HTML_ROWS, PLAYBACK_INDEX, PLAYBACK_LINKS,
-        PREFERENCES, RESOLVE, UTILITIES,
+        CONTENT, Capability, DISCOVERY, Failure, Feature, HTML_ROWS, PLAYBACK_INDEX,
+        PLAYBACK_LINKS, PREFERENCES, RESOLVE, UTILITIES,
     },
     content::{MetadataValue, Page, Request, Work},
     discovery,
@@ -29,6 +29,8 @@ use omnira_source_sdk::{
     },
 };
 use std::{collections::BTreeMap, marker::PhantomData};
+
+const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 
 pub trait Site {
     const ID: &'static str;
@@ -159,6 +161,7 @@ impl<S: Site, const VERSION: u32> ExtendedSource for Guest<S, VERSION> {
             Capability::required("source.playback_services", 1),
             Capability::required("source.playback_providers", 1),
             DISCOVERY.optional(),
+            COVER_ORIGINS.optional(),
         ];
         if S::EXTRACTOR_ROUTING || S::EXTRACTOR_CHOICES {
             capabilities.push(routing::ROUTING.optional());
@@ -259,6 +262,9 @@ impl<S: Site, const VERSION: u32> ExtendedSource for Guest<S, VERSION> {
                 .ok_or(Failure::Stale)?,
         };
         let result = browse::<S>(&q.section, n)?;
+        // A current host can drop a denied poster without rejecting its title.
+        // Keep discovery usable on older hosts by sending only local artwork.
+        let optional_covers = COVER_ORIGINS.supported();
         let mut items = Vec::new();
         for book in result.books {
             let path = path::<S>(&book.key)?;
@@ -267,6 +273,12 @@ impl<S: Site, const VERSION: u32> ExtendedSource for Guest<S, VERSION> {
                 key: path.trim_end_matches('/').into(),
                 title: book.title,
                 book_url: book.key,
+                cover_url: book.cover_url.filter(|url| {
+                    optional_covers
+                        || url
+                            .strip_prefix(S::BASE)
+                            .is_some_and(|p| p.starts_with('/'))
+                }),
                 ..Default::default()
             });
         }
