@@ -295,7 +295,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.emwbd.movie.d.lake-2024"
+        "work_key": "links.v1.builtin.emwbd.movie.d.film.lake-2024"
       },
       "playbackProvider": "emwbd",
       "grants": [
@@ -316,7 +316,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.emwbd.movie.d.lake-2024",
+          "key": "links.v1.builtin.emwbd.movie.d.film.lake-2024",
           "parts": [
             {
               "key": "selection",

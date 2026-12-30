@@ -24,7 +24,7 @@ impl Source for Streamcash {
             name: SITE.name.into(),
             description: "Review the HLS playlist for a selected public Streamcash item.".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![SITE.origin.into()],
             supports_latest: false,
@@ -36,7 +36,11 @@ fn manifest_track(asset: &str) -> WebResult<Track> {
     let page = SITE.page(asset)?;
     // Preserve the last segment exactly as the registered getUrl does.
     // The public page grammar already excludes arbitrary paths and queries.
-    let id = page.trim_end_matches('/').rsplit('/').next().ok_or(Failure::Permission)?;
+    let id = page
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .ok_or(Failure::Permission)?;
     if !routing::public_id(id.strip_suffix(".html").unwrap_or(id)) {
         return Err(Failure::Permission);
     }
@@ -59,7 +63,12 @@ impl ExtendedSource for Streamcash {
         if cursor.is_some() {
             return Err(Failure::Unsupported);
         }
-        routing::selected(request, Edition::video(), SITE.name, vec![manifest_track(asset)?])
+        routing::selected(
+            request,
+            Edition::video(),
+            SITE.name,
+            vec![manifest_track(asset)?],
+        )
     }
 }
 
@@ -71,13 +80,27 @@ mod tests {
 
     #[test]
     fn a_selected_item_maps_only_to_its_fixed_playlist_without_network_access() {
-        let key = SITE.asset("https://streamcash.to/e/River09/").expect("listed item");
+        let key = SITE
+            .asset("https://streamcash.to/e/River09/")
+            .expect("listed item");
         let track = manifest_track(&key).expect("public playlist");
-        assert_eq!(track.url.as_deref(), Some("https://cdn.streamcash.to/videos/River09/index.m3u8"));
+        assert_eq!(
+            track.url.as_deref(),
+            Some("https://cdn.streamcash.to/videos/River09/index.m3u8")
+        );
         assert_eq!(track.format.as_deref(), Some("hls"));
         assert!(track.adaptive && track.seekable && !track.cast && !track.download);
-        assert!(Streamcash.capabilities().iter().all(|item| !item.id.starts_with("host.http")));
-        for bad in ["player1.e.p.private", "player1.e.p.A/B", "player1.e.p.River09?p=1"] {
+        assert!(
+            Streamcash
+                .capabilities()
+                .iter()
+                .all(|item| !item.id.starts_with("host.http"))
+        );
+        for bad in [
+            "player1.e.p.private",
+            "player1.e.p.A/B",
+            "player1.e.p.River09?p=1",
+        ] {
             assert!(manifest_track(bad).is_err());
         }
     }

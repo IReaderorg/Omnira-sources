@@ -237,11 +237,25 @@
       "expectError": "source.permission"
     },
     {
-      "name": "film-fallback",
+      "name": "movie-requires-film-marker",
       "request": {
         "op": "resolve",
         "version": 1,
         "work_key": "links.v1.builtin.cinedoze.movie.d.quiet-river-2024"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "film-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.movie.d.film.quiet-river-2024"
       },
       "playbackProvider": "cinedoze",
       "grants": [
@@ -262,7 +276,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.cinedoze.movie.d.quiet-river-2024",
+          "key": "links.v1.builtin.cinedoze.movie.d.film.quiet-river-2024",
           "parts": [
             {
               "key": "selection",

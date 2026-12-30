@@ -284,7 +284,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.ninekmoviesorg.movie.d.quiet-river-2025"
+        "work_key": "links.v1.builtin.ninekmoviesorg.movie.d.film.quiet-river-2025"
       },
       "playbackProvider": "ninekmoviesorg",
       "grants": [
@@ -308,7 +308,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.ninekmoviesorg.movie.d.quiet-river-2025"
+        "work_key": "links.v1.builtin.ninekmoviesorg.movie.d.film.quiet-river-2025"
       },
       "playbackProvider": "ninekmoviesorg",
       "grants": [
@@ -329,7 +329,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.ninekmoviesorg.movie.d.quiet-river-2025",
+          "key": "links.v1.builtin.ninekmoviesorg.movie.d.film.quiet-river-2025",
           "parts": [
             {
               "key": "selection",

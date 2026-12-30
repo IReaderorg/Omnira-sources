@@ -293,7 +293,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.southfreak.movie.d.quiet-river-2025"
+        "work_key": "links.v1.builtin.southfreak.movie.d.film.quiet-river-2025"
       },
       "playbackProvider": "southfreak",
       "grants": [
@@ -317,7 +317,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.southfreak.movie.d.quiet-river-2025"
+        "work_key": "links.v1.builtin.southfreak.movie.d.film.quiet-river-2025"
       },
       "playbackProvider": "southfreak",
       "grants": [
@@ -338,7 +338,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.southfreak.movie.d.quiet-river-2025",
+          "key": "links.v1.builtin.southfreak.movie.d.film.quiet-river-2025",
           "parts": [
             {
               "key": "selection",
