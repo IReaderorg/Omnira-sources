@@ -13,6 +13,7 @@ impl Site {
                 | "org.omnira.es.topcomicporno"
                 | "org.omnira.es.topcomicpornonet"
                 | "org.omnira.pt.acervohentai"
+                | "org.omnira.pt.littletyrant"
                 | "org.omnira.pt.mangalivreto"
                 | "org.omnira.pt.minitwoscan"
         )
@@ -51,6 +52,7 @@ impl Site {
                 "org.omnira.es.manhwalatino"
                     | "org.omnira.es.topcomicporno"
                     | "org.omnira.es.topcomicpornonet"
+                    | "org.omnira.pt.littletyrant"
                     | "org.omnira.es.doujinshell"
             ))
             || matches!(

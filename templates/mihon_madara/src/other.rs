@@ -456,6 +456,21 @@ pub fn ukrainian_chapters(
     Ok(rows)
 }
 
+// LittleTyrant's initial list and its load-more responses can overlap.
+// Remember the complete ordered sequence, not just the last chapter. An
+// empty batch can contain only locked rows and is not a terminal marker.
+#[derive(Default)]
+struct TyrantPages(std::collections::BTreeSet<Vec<String>>);
+
+impl TyrantPages {
+    fn repeated<'a>(&mut self, keys: impl Iterator<Item = &'a str>) -> bool {
+        let page: Vec<_> = keys
+            .map(|key| key.trim_end_matches('/').to_owned())
+            .collect();
+        !page.is_empty() && !self.0.insert(page)
+    }
+}
+
 pub fn tyrant(
     s: &Site,
     key: &str,
@@ -465,6 +480,7 @@ pub fn tyrant(
 ) -> ResultOf<Vec<ChapterItem>> {
     let mut rows = layout.parse(s, doc, key)?;
     if let Some(offset) = attr(doc, "#btn-load-more-chapters", "data-offset")? {
+        let mut pages = TyrantPages::default();
         let first = offset.parse::<u32>().map_err(|_| INVALID)?;
         let post_id = id(doc)?;
         let url = format!("{}/wp-admin/admin-ajax.php", s.base);
@@ -474,18 +490,21 @@ pub fn tyrant(
             let response = s.request(post(&url, &body))?;
             let data: serde_json::Value =
                 serde_json::from_str(&response.body).map_err(|_| INVALID)?;
+            if data["success"].as_bool() == Some(false) {
+                return Err(DENIED.into());
+            }
             let html = data["data"]["html"].as_str().ok_or(INVALID)?;
             if html.trim().is_empty() {
                 break;
-            }
-            if data["success"].as_bool() == Some(false) {
-                return Err(DENIED.into());
             }
             let page = document(html)?;
             if page.select_first(layout.row)?.is_none() {
                 return Err(INVALID.into());
             }
             let more = layout.parse_at(s, &page, key, dates::reference(&response).as_deref())?;
+            if pages.repeated(more.iter().map(|row| row.key.as_str())) {
+                break;
+            }
             if i == 31 || rows.len() + more.len() > 10000 {
                 return Err(LIMIT.into());
             }
@@ -517,5 +536,27 @@ mod ukrainian_filter_cases {
         assert_eq!(translator, "11");
         assert_eq!(kind, "22");
         assert!(ukrainian_value(&menus, "genre", "@Sky").is_err());
+    }
+}
+
+#[cfg(test)]
+mod tyrant_page_tests {
+    use super::TyrantPages;
+
+    #[test]
+    fn partial_and_locked_pages_are_not_repeats() {
+        let mut pages = TyrantPages::default();
+        assert!(!pages.repeated(["c", "a"].into_iter()));
+        assert!(!pages.repeated(std::iter::empty()));
+        assert!(!pages.repeated(std::iter::empty()));
+        assert!(!pages.repeated(["b", "a"].into_iter()));
+    }
+
+    #[test]
+    fn repeated_page_can_be_nonconsecutive() {
+        let mut pages = TyrantPages::default();
+        assert!(!pages.repeated(["c/", "b/"].into_iter()));
+        assert!(!pages.repeated(["b", "a"].into_iter()));
+        assert!(pages.repeated(["c", "b"].into_iter()));
     }
 }
