@@ -292,4 +292,4 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<window::Catalogue, 3>);
+omnira_source_sdk::export_extended_source!(Guest<window::Catalogue, 4>);

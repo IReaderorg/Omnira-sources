@@ -141,7 +141,7 @@ fn control(url: &str, labels: [Option<&str>; 3]) -> Option<Row> {
     Some(vec![Some(url), Some(hint)])
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 4>);
 
 #[cfg(test)]
 mod tests {

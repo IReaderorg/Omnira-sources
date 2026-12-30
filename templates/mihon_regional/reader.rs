@@ -538,7 +538,7 @@ impl<P: Profile> Source for Reader<P> {
             id: ID.into(),
             name: NAME.into(),
             lang: LANGUAGE.into(),
-            version: 3,
+            version: SOURCE_VERSION,
             nsfw: MATURE,
             base_urls: ORIGINS.iter().map(|s| s.to_string()).collect(),
             supports_latest: LATEST,
@@ -1174,6 +1174,8 @@ pub fn upload_dates(items: &mut [ChapterItem], texts: &[String]) {
         }
     }
 }
+
+include!("../source_version.rs");
 
 #[cfg(test)]
 mod index_selection {

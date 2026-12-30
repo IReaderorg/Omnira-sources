@@ -219,4 +219,4 @@ fn episodes(body: &str, season: Option<u32>, groups: &mut arabic::Episodes) -> R
     Ok(())
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);

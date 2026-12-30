@@ -10,7 +10,7 @@
         "manifest": {
           "id": "org.omnira.en.internetarchive.movies",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "supports_latest": true
         }

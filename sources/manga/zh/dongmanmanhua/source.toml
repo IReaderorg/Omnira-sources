@@ -1,7 +1,7 @@
 id = "org.omnira.zh.dongmanmanhua"
 name = "Dongman Manhua"
 lang = "zh-Hans"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manhua"]

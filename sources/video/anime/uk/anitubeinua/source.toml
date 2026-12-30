@@ -1,11 +1,11 @@
 id = "org.omnira.uk.anitubeinua"
 name = "AniTube UA"
 lang = "uk"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["anime"]
-requirements = [{ id = "org.omnira.uk.csst", min_version = 1, max_version = 3 }]
+requirements = [{ id = "org.omnira.uk.csst", min_version = 1, max_version = 4 }]
 nsfw = false
 origins = ["https://anitube.in.ua"]
 cover_origins = []

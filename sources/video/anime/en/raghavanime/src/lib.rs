@@ -120,4 +120,4 @@ fn identity(row: &Value) -> Option<(u32, &str)> {
     Some((id, name))
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 3>);
+omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 4>);

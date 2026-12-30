@@ -32,7 +32,7 @@
     {
       "name": "registration",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"lang":"en","name":"Death Toll Scans","id":"org.omnira.en.deathtollscans","nsfw":false,"supports_latest":true,"version":2}}
+      "expect": {"kind":"manifest","manifest":{"lang":"en","name":"Death Toll Scans","id":"org.omnira.en.deathtollscans","nsfw":false,"supports_latest":true,"version":4}}
     },
     {
       "name": "catalog-path",

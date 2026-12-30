@@ -327,7 +327,7 @@ impl Site for Seasons {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Seasons, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Seasons, 4>);
 
 #[cfg(test)]
 mod tests {

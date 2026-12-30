@@ -12,7 +12,7 @@
         "manifest": {
           "id": "org.omnira.en.manhwa18cc",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "name": "Manhwa18.cc",
           "nsfw": true,
           "base_urls": [

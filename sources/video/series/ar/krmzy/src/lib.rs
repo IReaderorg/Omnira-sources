@@ -156,4 +156,4 @@ fn cards(url: &str, selector: &str, n: u32) -> Result<BookPage> {
     )
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);

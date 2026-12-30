@@ -1,7 +1,7 @@
 id = "org.omnira.tr.dizikorea3"
 name = "Dizikorea3"
 lang = "tr"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["movie", "series"]

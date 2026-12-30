@@ -383,6 +383,7 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
 }
 
 impl Service for Welt {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.de.welt";
     const NAME: &'static str = "WELT Mediathek";
     const LANGUAGE: &'static str = "de";

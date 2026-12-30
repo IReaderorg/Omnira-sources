@@ -1,7 +1,7 @@
 id = "org.omnira.multi.seinagiadulto"
 name = "Seinagi Adulto"
 lang = "es"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

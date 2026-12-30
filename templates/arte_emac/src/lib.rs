@@ -535,6 +535,7 @@ fn display_title(meta: &Value) -> Result<String> {
 }
 
 impl<L: Language> Service for Arte<L> {
+    const VERSION: u32 = 4;
     const ID: &'static str = L::ID;
     const NAME: &'static str = "ARTE";
     const LANGUAGE: &'static str = L::CODE;

@@ -1,7 +1,7 @@
 id = "org.omnira.ko.mangatoki"
 name = "망가토끼"
 lang = "ko"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

@@ -5,7 +5,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.mangadex","version":5,"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.mangadex","version":6,"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "popular",

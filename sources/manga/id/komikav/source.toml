@@ -1,7 +1,7 @@
 id = "org.omnira.id.komikav"
 name = "Komik AV"
 lang = "id"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

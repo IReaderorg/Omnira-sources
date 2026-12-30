@@ -19,7 +19,7 @@ use std::hash::{DefaultHasher, Hasher};
 const SITE: &str = "https://coani.net";
 const API: &str = "https://coani.net/api/public/film";
 struct Coani;
-type CoaniGuest = Guest<Coani, 3>;
+type CoaniGuest = Guest<Coani, 4>;
 omnira_source_sdk::export_extended_source!(CoaniGuest);
 
 fn slug(s: &str) -> bool {

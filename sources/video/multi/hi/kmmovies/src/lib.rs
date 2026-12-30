@@ -20,7 +20,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 struct Catalog;
-omnira_source_sdk::export_extended_source!(Guest<Catalog, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Catalog, 4>);
 
 const EPISODES: &str = "https://episodes.magiclinks.lol";
 

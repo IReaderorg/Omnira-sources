@@ -1,7 +1,7 @@
 id = "org.omnira.it.hentaizone"
 name = "Hentai Zone"
 lang = "it"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

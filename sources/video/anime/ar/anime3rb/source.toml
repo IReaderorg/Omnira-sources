@@ -1,7 +1,7 @@
 id = "org.omnira.ar.anime3rb"
 name = "Anime3rb"
 lang = "ar"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["anime","movie"]

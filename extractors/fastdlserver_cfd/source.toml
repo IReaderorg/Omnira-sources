@@ -1,7 +1,7 @@
 id = "org.omnira.en.fastdlservercfd"
 name = "FastDLServer CFD"
 lang = "en"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["anime", "movie", "series"]

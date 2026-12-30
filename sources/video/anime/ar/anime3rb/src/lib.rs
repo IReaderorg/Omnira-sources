@@ -307,7 +307,7 @@ const FIELDS: &[web::Field] = &[
     ("", ""),
 ];
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Anime3rb>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Anime3rb>, 4>);
 
 #[cfg(test)]
 mod tests {

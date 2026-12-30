@@ -200,4 +200,4 @@ impl Web for FullMatchShows {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<FullMatchShows>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<FullMatchShows>, 4>);

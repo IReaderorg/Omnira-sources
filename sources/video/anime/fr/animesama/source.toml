@@ -1,7 +1,7 @@
 id = "org.omnira.fr.animesama"
 name = "Anime-Sama"
 lang = "fr"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["anime"]

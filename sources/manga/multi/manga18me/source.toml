@@ -1,7 +1,7 @@
 id = "org.omnira.multi.manga18me"
 name = "Manga18.me"
 lang = "multi"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]
@@ -14,7 +14,7 @@ description = "Illustrated series from Manga18.me."
 id = "org.omnira.en.manga18me"
 name = "Manga18.me"
 lang = "en"
-version = 3
+version = 4
 abi = 1
 supported_types = ["manga"]
 nsfw = true

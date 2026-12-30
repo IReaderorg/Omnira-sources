@@ -223,4 +223,4 @@ impl Site for Catalog {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Catalog, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Catalog, 4>);

@@ -1,7 +1,7 @@
 id = "org.omnira.en.manhwatoon"
 name = "Manhwa Toon"
 lang = "en"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

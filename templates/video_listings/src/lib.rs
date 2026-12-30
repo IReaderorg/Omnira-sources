@@ -47,6 +47,7 @@ pub struct ListingDetails {
 }
 
 pub trait Catalog {
+    const VERSION: u32 = 3;
     const ID: &'static str;
     const NAME: &'static str;
     const LANGUAGE: &'static str;
@@ -108,7 +109,7 @@ impl<T: Catalog> Source for Listings<T> {
             id: T::ID.into(),
             name: T::NAME.into(),
             lang: T::LANGUAGE.into(),
-            version: 3,
+            version: T::VERSION,
             nsfw: false,
             base_urls: T::ORIGINS.iter().copied().map(String::from).collect(),
             supports_latest: T::SECTIONS.iter().any(|(id, _, _)| *id == "latest"),

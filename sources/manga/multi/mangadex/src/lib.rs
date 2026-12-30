@@ -150,7 +150,7 @@ impl Source for MangaDex {
             id: "org.omnira.local.mangadex".into(),
             name: "MangaDex".into(),
             lang: "multi".into(),
-            version: 5,
+            version: 6,
             nsfw: false,
             base_urls: vec![SITE.into(), API.into(), UPLOADS.into()],
             supports_latest: true,

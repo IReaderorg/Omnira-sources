@@ -140,4 +140,4 @@ impl Web for PlayerPage {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<PlayerPage>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<PlayerPage>, 4>);

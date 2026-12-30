@@ -147,7 +147,7 @@ impl Source for Catalog {
             id: "org.omnira.uk.anitubeinua".into(),
             name: NAME.into(),
             lang: "uk".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![SITE.into()],
             supports_latest: true,
@@ -236,7 +236,7 @@ impl ExtendedSource for Catalog {
         Ok(vec![Requirement {
             id: EXTRACTOR.into(),
             min_version: 1,
-            max_version: Some(3),
+            max_version: Some(4),
             sha256: None,
         }])
     }

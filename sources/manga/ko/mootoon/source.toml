@@ -1,7 +1,7 @@
 id = "org.omnira.ko.mootoon"
 name = "MooToon"
 lang = "ko"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manhwa"]

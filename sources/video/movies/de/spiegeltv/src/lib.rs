@@ -332,6 +332,7 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
 }
 
 impl Service for Spiegel {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.de.spiegeltv";
     const NAME: &'static str = "SPIEGEL TV";
     const LANGUAGE: &'static str = "de";

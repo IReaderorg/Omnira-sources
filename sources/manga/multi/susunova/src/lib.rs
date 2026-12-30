@@ -23,5 +23,5 @@ impl mihon_episodes::Config for Provider {
     const MODE: mihon_episodes::Mode = mihon_episodes::Mode::Susu;
 }
 
-type Extension = Guest<mihon_episodes::Family<Provider>, 3>;
+type Extension = Guest<mihon_episodes::Family<Provider>, 4>;
 omnira_source_sdk::export_extended_source!(Extension);

@@ -33,7 +33,7 @@ impl mihon_episodes::Config for Provider {
 
 // QtoonUnoriginal.kt getListing advances over full site pages without a
 // translated comic. Keep this provider's pagination policy out of other readers.
-type Reader = Guest<mihon_episodes::Family<Provider>, 3>;
+type Reader = Guest<mihon_episodes::Family<Provider>, 4>;
 #[derive(Default)]
 struct Extension(Reader);
 

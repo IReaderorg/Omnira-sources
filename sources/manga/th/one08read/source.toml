@@ -1,7 +1,7 @@
 id = "org.omnira.th.one08read"
 name = "108Read"
 lang = "th"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

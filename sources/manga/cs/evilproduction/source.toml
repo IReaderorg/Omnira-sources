@@ -1,7 +1,7 @@
 id = "org.omnira.cs.evilproduction"
 name = "Evil production"
 lang = "cs"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

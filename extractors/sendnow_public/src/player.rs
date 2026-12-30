@@ -53,7 +53,7 @@ impl Source for PublicService {
             id: SITE.source().into(),
             name: SITE.label().into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![SITE.origin().into()],
             supports_latest: false,

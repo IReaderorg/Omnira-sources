@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use storm_players::{Episode, Player, local};
 
 struct Cine;
-omnira_source_sdk::export_extended_source!(Guest<Cine, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Cine, 4>);
 
 const PLAYER: Player = Player {
     id: "org.omnira.es.goodstream",

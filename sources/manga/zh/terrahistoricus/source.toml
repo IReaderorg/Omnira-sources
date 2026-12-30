@@ -1,7 +1,7 @@
 id = "org.omnira.zh.terrahistoricus"
 name = "泰拉记事社"
 lang = "zh"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manhua"]

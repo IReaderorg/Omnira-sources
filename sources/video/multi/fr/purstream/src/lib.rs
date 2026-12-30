@@ -327,7 +327,7 @@ impl Site for Purstream {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Purstream, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Purstream, 4>);
 
 #[cfg(test)]
 mod tests {

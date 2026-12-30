@@ -60,7 +60,7 @@ impl Site for IndStream {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<IndStream, 3>);
+omnira_source_sdk::export_extended_source!(Guest<IndStream, 4>);
 
 fn fetch(origin: &'static str, path: &str) -> Result<String> {
     if !path.starts_with('/') || path.starts_with("//") || path.contains(['#','\\'])

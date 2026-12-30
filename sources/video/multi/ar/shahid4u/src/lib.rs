@@ -245,7 +245,7 @@ impl Web for Shahid4u {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Shahid4u>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Shahid4u>, 4>);
 
 #[cfg(test)]
 mod tests {

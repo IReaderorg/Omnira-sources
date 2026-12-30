@@ -24,7 +24,7 @@ impl Source for Streamcash {
             name: SITE.name.into(),
             description: "Review the HLS playlist for a selected public Streamcash item.".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![SITE.origin.into()],
             supports_latest: false,

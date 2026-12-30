@@ -12,7 +12,7 @@
         "manifest": {
           "id": "org.omnira.en.mangadna",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "name": "MangaDNA",
           "nsfw": true,
           "base_urls": [

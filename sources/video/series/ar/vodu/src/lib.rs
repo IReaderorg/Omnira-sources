@@ -353,4 +353,4 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<movie::Catalogue, 3>);
+omnira_source_sdk::export_extended_source!(Guest<movie::Catalogue, 4>);

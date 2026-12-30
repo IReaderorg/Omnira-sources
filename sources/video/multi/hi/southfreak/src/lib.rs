@@ -42,4 +42,4 @@ impl Portal for SouthFreak {
     const PLAYERS: &'static [&'static str] = &["HubCloud"];
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<SouthFreak>>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<SouthFreak>>, 4>);

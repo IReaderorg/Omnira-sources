@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Site;
-type AniTube = Guest<Hosted<Site>, 3>;
+type AniTube = Guest<Hosted<Site>, 4>;
 #[path = "../../../../../../templates/regional_genres/reader.rs"]
 mod genres;
 

@@ -1,7 +1,7 @@
 id = "org.omnira.hi.katdrama"
 name = "KatDrama"
 lang = "hi"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["series", "movie"]

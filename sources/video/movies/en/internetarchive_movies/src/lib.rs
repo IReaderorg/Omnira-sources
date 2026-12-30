@@ -639,7 +639,7 @@ impl Source for InternetArchiveMovies {
             id: "org.omnira.en.internetarchive.movies".into(),
             name: "Internet Archive Movies".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![SITE.into()],
             supports_latest: true,

@@ -806,6 +806,7 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
 }
 
 impl Service for Ard {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.de.ard";
     const NAME: &'static str = "ARD Mediathek";
     const LANGUAGE: &'static str = "de";

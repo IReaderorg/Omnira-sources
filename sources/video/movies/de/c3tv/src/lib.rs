@@ -237,6 +237,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
 }
 
 impl Service for C3 {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.de.c3tv";
     const NAME: &'static str = "C3TV";
     const LANGUAGE: &'static str = "de";

@@ -1,7 +1,7 @@
 id = "org.omnira.pt.superecchi"
 name = "Super Ecchi"
 lang = "pt-BR"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

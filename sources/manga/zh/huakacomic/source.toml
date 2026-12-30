@@ -1,7 +1,7 @@
 id = "org.omnira.zh.huakacomic"
 name = "花咔漫畫"
 lang = "zh"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manhua"]

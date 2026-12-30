@@ -193,6 +193,7 @@ fn public_file(value: &Value) -> Result<(&str, &'static str)> {
 }
 
 impl Service for StreamFlix {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.pt.streamflix";
     const NAME: &'static str = "StreamFlix";
     const LANGUAGE: &'static str = "pt";

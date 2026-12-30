@@ -151,7 +151,7 @@ impl Web for Topcima {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Topcima>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Topcima>, 4>);
 
 #[cfg(test)]
 mod tests {

@@ -18,7 +18,7 @@ use std::{
 };
 
 struct Site;
-type MendigoFlix = Guest<Hosted<Site>, 3>;
+type MendigoFlix = Guest<Hosted<Site>, 4>;
 omnira_source_sdk::export_extended_source!(MendigoFlix);
 
 fn listing(section: &str, n: u32) -> String {

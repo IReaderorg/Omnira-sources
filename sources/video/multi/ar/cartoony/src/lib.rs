@@ -225,7 +225,7 @@ impl Web for Cartoony {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Feed<Cartoony>, 3>);
+omnira_source_sdk::export_extended_source!(Guest<Feed<Cartoony>, 4>);
 
 #[cfg(test)]
 mod tests {

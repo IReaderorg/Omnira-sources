@@ -1,7 +1,7 @@
 id = "org.omnira.pt.ler999"
 name = "Ler 999"
 lang = "pt"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

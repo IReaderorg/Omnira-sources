@@ -33,6 +33,7 @@ macro_rules! operator {
         struct $ty;
 
         impl Catalog for $ty {
+            const VERSION: u32 = 4;
             const ID: &'static str = concat!("org.omnira.de.", $key);
             const NAME: &'static str = $name;
             const LANGUAGE: &'static str = "de";

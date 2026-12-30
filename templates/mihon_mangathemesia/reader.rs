@@ -169,7 +169,7 @@ omnira_source_sdk::export_extended_source!(Reader);
 impl Source for Reader {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: ID.into(), name: NAME.into(), lang: LANG.into(), version: 3,
+            id: ID.into(), name: NAME.into(), lang: LANG.into(), version: SOURCE_VERSION,
             base_urls: ORIGINS.iter().map(|s|s.to_string()).collect(), nsfw: MATURE, supports_latest: LATEST,
             description: DESCRIPTION.into(),
         }
@@ -436,3 +436,5 @@ fn selected_images(req:&Request, edition:&Edition<'_>, row:&ChapterRow, urls:Vec
     }
     Ok(result)
 }
+
+include!("../source_version.rs");

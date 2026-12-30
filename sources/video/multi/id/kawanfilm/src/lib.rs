@@ -41,5 +41,5 @@ const PATHS: &[&str] = &[
     "country/thailand/page/%d/",
 ];
 
-type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 3>;
+type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 4>;
 omnira_source_sdk::export_extended_source!(Guest);

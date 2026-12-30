@@ -17,6 +17,7 @@ use video_listings::{Catalog, ListingDetails, Listings};
 pub type Guest<S> = Listings<Articles<S>>;
 
 impl<S: Site> Catalog for Articles<S> {
+    const VERSION: u32 = 4;
     const ID: &'static str = S::ID;
     const NAME: &'static str = S::NAME;
     const LANGUAGE: &'static str = S::LANG;

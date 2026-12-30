@@ -5,7 +5,7 @@
     {
       "name": "registration",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"lang":"it","name":"NIFTeam","id":"org.omnira.it.nifteam","nsfw":false,"supports_latest":true,"version":2}}
+      "expect": {"kind":"manifest","manifest":{"lang":"it","name":"NIFTeam","id":"org.omnira.it.nifteam","nsfw":false,"supports_latest":true,"version":4}}
     },
     {
       "name": "catalog-path",

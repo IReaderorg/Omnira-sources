@@ -1,7 +1,7 @@
 id = "org.omnira.bg.utsukushii"
 name = "Utsukushii"
 lang = "bg"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manga"]

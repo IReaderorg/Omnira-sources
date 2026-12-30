@@ -5,7 +5,7 @@
     {
       "name": "registration",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"lang":"es","name":"Menudo-Fansub","id":"org.omnira.es.menudofansub","nsfw":false,"supports_latest":true,"version":2}}
+      "expect": {"kind":"manifest","manifest":{"lang":"es","name":"Menudo-Fansub","id":"org.omnira.es.menudofansub","nsfw":false,"supports_latest":true,"version":4}}
     },
     {
       "name": "catalog-path",

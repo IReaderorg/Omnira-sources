@@ -16,7 +16,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 struct Union;
-type AnimeUnion = Guest<Hosted<Union>, 3>;
+type AnimeUnion = Guest<Hosted<Union>, 4>;
 omnira_source_sdk::export_extended_source!(AnimeUnion);
 
 fn slug(path: &str) -> Option<&str> {

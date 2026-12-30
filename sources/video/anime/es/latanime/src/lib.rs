@@ -396,5 +396,5 @@ mod tests {
 #[path = "../../../../../../templates/regional_genres/reader.rs"]
 mod genres;
 
-type Catalog = Guest<Hosted<Registration>, 3>;
+type Catalog = Guest<Hosted<Registration>, 4>;
 omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 4>);

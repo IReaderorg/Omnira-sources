@@ -1,7 +1,7 @@
 id = "org.omnira.bn.dflixseries"
 name = "Dflix Series"
 lang = "bn"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["series"]

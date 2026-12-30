@@ -16,7 +16,7 @@ const API: &str = "https://mhub.mx";
 const PLAYER: &str = "https://huhu.to";
 
 struct Huhu;
-type HuhuGuest = Guest<Huhu, 3>;
+type HuhuGuest = Guest<Huhu, 4>;
 omnira_source_sdk::export_extended_source!(HuhuGuest);
 
 fn decimal(v: &str) -> bool {

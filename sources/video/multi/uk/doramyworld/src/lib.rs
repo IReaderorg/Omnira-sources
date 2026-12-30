@@ -15,7 +15,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeMap;
 
 struct Doramy;
-type DoramyWorld = Guest<Hosted<Doramy>, 3>;
+type DoramyWorld = Guest<Hosted<Doramy>, 4>;
 omnira_source_sdk::export_extended_source!(DoramyWorld);
 
 fn catalog(html: &str, page: Option<u32>) -> Result<BookPage> {

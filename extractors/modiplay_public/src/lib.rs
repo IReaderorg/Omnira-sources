@@ -28,7 +28,7 @@ impl Source for Modiplay {
             id: SITE.id.into(),
             name: SITE.name.into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![SITE.origin.into()],
             supports_latest: false,
