@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.klikmanga",
+  "cases": [
+    {
+      "name": "keyword-page-two",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/wp-admin/admin-ajax.php",
+          "body": "<div></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://klikmanga.org/wp-admin/admin-ajax.php",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"/daftar-komik/sol/#chapters\">Sol</a></div><img data-src=\"/cover.jpg?v=37\"></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://klikmanga.org/daftar-komik/sol/",
+              "title": "Sol",
+              "cover_url": "https://klikmanga.org/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "author-archive",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "author",
+            "value": "Ayu"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/wp-admin/admin-ajax.php",
+          "body": "<div class=\"page-item-detail manga\"><div class=\"post-title\"><a href=\"/daftar-komik/sol/#chapters\">Sol</a></div><img data-src=\"/cover.jpg?v=37\"></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://klikmanga.org/daftar-komik/sol/",
+              "title": "Sol",
+              "cover_url": "https://klikmanga.org/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "protected-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://klikmanga.org/daftar-komik/sol/bab-2/"
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/bab-2/",
+          "body": "<div id=\"chapter-protector-data\"></div><div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loading.gif\"><img src=\"/badge.gif\"></div><div class=\"text-left\"><img data-lazy-src=\"/a.png\"><img src=\"/notice.gif\"></div></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-index-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://klikmanga.org/daftar-komik/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/ajax/chapters/",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/daftar-komik/sol/bab-3/\">Bab 3</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/other/bab-9/\">Bab 9</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-2/#read\">Bab 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-1/#read\">Bab 1</a></li>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://klikmanga.org/daftar-komik/sol/bab-1/",
+              "title": "Bab 1"
+            },
+            {
+              "key": "https://klikmanga.org/daftar-komik/sol/bab-2/",
+              "title": "Bab 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://klikmanga.org/daftar-komik/sol/bab-2/"
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/bab-2/",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loading.gif\"><img src=\"/badge.gif\"></div><div class=\"text-left\"><img data-lazy-src=\"/a.png\"><img src=\"/notice.gif\"></div></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://klikmanga.org/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://klikmanga.org/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "daftar-komik/sol",
+        "part_key": "daftar-komik/sol/bab-2"
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/ajax/chapters/",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/daftar-komik/sol/bab-3/\">Bab 3</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/other/bab-9/\">Bab 9</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-2/#read\">Bab 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-1/#read\">Bab 1</a></li>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/bab-2/",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loading.gif\"><img src=\"/badge.gif\"></div><div class=\"text-left\"><img data-lazy-src=\"/a.png\"><img src=\"/notice.gif\"></div></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "daftar-komik/sol",
+          "parts": [
+            {
+              "key": "daftar-komik/sol/bab-2",
+              "title": "Bab 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://klikmanga.org/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://klikmanga.org/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "daftar-komik/sol",
+        "part_key": "daftar-komik/sol/bab-3"
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/ajax/chapters/",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/daftar-komik/sol/bab-3/\">Bab 3</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/other/bab-9/\">Bab 9</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-2/#read\">Bab 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-1/#read\">Bab 1</a></li>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "daftar-komik/sol",
+        "part_key": "daftar-komik/sol/bab-7"
+      },
+      "responses": [
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://klikmanga.org/daftar-komik/sol/ajax/chapters/",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/daftar-komik/sol/bab-3/\">Bab 3</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/other/bab-9/\">Bab 9</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-2/#read\">Bab 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/daftar-komik/sol/bab-1/#read\">Bab 1</a></li>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

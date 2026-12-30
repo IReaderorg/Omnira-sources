@@ -2,11 +2,23 @@
 use super::*;
 
 impl Site {
+    pub(crate) fn indonesian_zmanga(&self) -> bool {
+        matches!(
+            self.id,
+            "org.omnira.id.crotpedia"
+                | "org.omnira.id.maidmanga"
+                | "org.omnira.id.mangapoi"
+                | "org.omnira.id.shirodoujin"
+        )
+    }
+
     // These indexes use a single chapter slug under the current work.
     pub(crate) fn uses_chapter_slugs(&self) -> bool {
         matches!(
             self.id,
             "org.omnira.es.doujinshell"
+                | "org.omnira.id.klikmanga"
+                | "org.omnira.id.otascans"
                 | "org.omnira.es.manhwalatino"
                 | "org.omnira.es.richtoscan"
                 | "org.omnira.es.taurusfansub"
@@ -75,7 +87,8 @@ impl Site {
     }
 
     pub(crate) fn review_covers(&self) -> bool {
-        self.uses_chapter_slugs()
+        self.indonesian_zmanga()
+            || self.uses_chapter_slugs()
             || self.uses_page_containers()
             || matches!(
                 self.id,
