@@ -425,6 +425,9 @@ fn poster(work: Title<'_>, supplied: &Value, supported: bool) -> Option<String> 
     // Never retain a signed query, derive a file from a foreign URL, or
     // substitute an IMDb mapping for the selected Kitsu identity.
     let raw = supplied.as_str().filter(|url| url.len() <= 256)?;
+    // CSX getPosterUrl may wrap a Kitsu URL. Only return the validated
+    // inner file to the host, never the proxy or any proxy parameters.
+    let raw = raw.strip_prefix("https://wsrv.nl/?url=").unwrap_or(raw);
     let url = match raw.split_once('?') {
         None => raw,
         Some((path, stamp)) if stamp.len() == 10 && stamp.bytes().all(|b| b.is_ascii_digit()) => {
@@ -432,14 +435,26 @@ fn poster(work: Title<'_>, supplied: &Value, supported: bool) -> Option<String> 
         }
         _ => return None,
     };
-    let (id, file) = url
-        .strip_prefix("https://media.kitsu.app/anime/poster_images/")?
-        .split_once('/')?;
-    let (size, extension) = file.split_once('.')?;
-    (id == work.id
-        && matches!(size, "tiny" | "small" | "medium" | "large" | "original")
-        && matches!(extension, "jpg" | "jpeg" | "png" | "webp"))
-    .then(|| url.to_owned())
+    let path = url.strip_prefix("https://media.kitsu.app/anime/")?;
+    let size = |s: &str| matches!(s, "tiny" | "small" | "medium" | "large" | "original");
+    let (stem, extension) = path.rsplit_once('.')?;
+    if !matches!(extension, "jpg" | "jpeg" | "png" | "webp") {
+        return None;
+    }
+    if let Some(legacy) = stem.strip_prefix("poster_images/") {
+        let (id, file) = legacy.split_once('/')?;
+        return (id == work.id && size(file)).then(|| url.to_owned());
+    }
+    // Current Kitsu originals have a 32-digit hex filename. Renditions
+    // prepend the size. In both layouts the numeric path owns the image.
+    let (id, file) = stem.split_once("/poster_image/")?;
+    let fingerprint = match file.split_once('-') {
+        Some((prefix, hash)) if size(prefix) => hash,
+        Some(_) => return None,
+        None => file,
+    };
+    (id == work.id && fingerprint.len() == 32 && fingerprint.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| url.to_owned())
 }
 
 pub fn details(url: &str) -> Result<BookDetails, Failure> {
@@ -720,6 +735,57 @@ mod tests {
                 assert_eq!(head["subtitles"], work["subtitles"]);
                 assert_eq!(row["subtitles"], episode["subtitles"]);
             }
+        }
+    }
+
+    #[test]
+    fn kitsu_fingerprinted_posters_keep_the_selected_anime() {
+        let work = Title {
+            kind: "anime",
+            id: "900003",
+        };
+        let base = "https://media.kitsu.app/anime/900003/poster_image/";
+        let hash = "0123456789abcdef0123456789abcdef";
+        for file in [
+            format!("{hash}.jpg"),
+            format!("medium-{hash}.jpeg"),
+            format!("large-{hash}.png"),
+        ] {
+            let url = format!("{base}{file}");
+            let card =
+                json!({"type":"series", "id":"kitsu:900003", "name":"Example", "poster":url});
+            let body = json!({"metas":[card]}).to_string();
+            let (rows, _, _) = parse_feed(&body, "anime", true).unwrap();
+            assert_eq!(rows[0].cover_url.as_deref(), Some(url.as_str()));
+            assert!(poster(work, &json!(url), false).is_none());
+            assert_eq!(
+                poster(
+                    work,
+                    &json!(format!("https://wsrv.nl/?url={url}?1700000000")),
+                    true
+                )
+                .as_deref(),
+                Some(url.as_str())
+            );
+        }
+        let url = format!("{base}small-{hash}.webp");
+        for invalid in [
+            url.replace("900003", "900004"),
+            url.replace("/anime/", "/manga/"),
+            url.replace("poster_image", "cover_image"),
+            url.replace(hash, "private"),
+            url.replace(hash, &"z".repeat(32)),
+            url.replace("small-", "small-../"),
+            url.replace("small-", "private-"),
+            url.replace(".webp", ".svg"),
+            format!("{url}?token=fixture"),
+            format!("https://wsrv.nl/?url={url}&key=fixture"),
+            format!(
+                "https://wsrv.nl/?url={}",
+                url.replace("media.kitsu.app", "localhost")
+            ),
+        ] {
+            assert!(poster(work, &json!(invalid), true).is_none());
         }
     }
 
