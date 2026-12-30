@@ -86,6 +86,89 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "latest-deduplicated-eligible-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://gafeland.com/manga/",
+          "contentType": "text/html",
+          "body": "<article class=\"ymk-card-view\"><a href=\"/manga/rain\" class=\"ymk-card-title-link\">Rain</a><img class=\"ymk-card-poster-img\" data-srcset=\"/thumb.jpg 160w, https://other.invalid/full.jpg 800w\" src=\"/cover.jpg\"></article><article class=\"ymk-card-view\"><a href=\"/manga/rain\" class=\"ymk-card-title-link\">Rain</a><img class=\"ymk-card-poster-img\" data-srcset=\"/thumb.jpg 160w, https://other.invalid/full.jpg 800w\" src=\"/cover.jpg\"></article><a class=\"next page-numbers\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://gafeland.com/manga/rain",
+              "title": "Rain",
+              "cover_url": "https://gafeland.com/thumb.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "detail-fallback-when-final-candidate-unavailable",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://gafeland.com/manga/rain"
+      },
+      "responses": [
+        {
+          "url": "https://gafeland.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<div class=\"ymk-series-hero-card\"><h1>Rain</h1><img class=\"ymk-card-poster-img\" data-srcset=\"https://other.invalid/full.jpg 900w\" data-src=\"/cover.jpg\" src=\"data:image/jpeg,fixture\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://gafeland.com/manga/rain",
+          "title": "Rain",
+          "cover_url": "https://gafeland.com/cover.jpg"
+        }
+      }
+    },
+    {
+      "name": "one-index-page-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://gafeland.com/manga/rain",
+        "page": 2
+      },
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "terminal-index-denial",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://gafeland.com/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://gafeland.com/manga/rain",
+          "contentType": "text/html",
+          "body": "",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

@@ -134,6 +134,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     }
     let mut books = vec![];
     let mut has_next_page = false;
+    let mut seen = std::collections::BTreeSet::new();
     for catalog in ["mangalar", "browse-webtoons"] {
         if !selected.is_empty() && catalog != selected {
             continue;
@@ -143,11 +144,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             let link = card.select_first("h3 a")?.ok_or(BAD)?;
             let path = href(&link)?;
             validate(&path)?;
-            books.push(book(
-                &path,
-                &link.text(),
-                attr(&card, "img", "src")?.as_deref(),
-            )?);
+            if seen.insert(path.clone()) {
+                let art = card.select_first("img")?.and_then(|img| {
+                    ["src", "data-src"]
+                        .into_iter()
+                        .find_map(|key| cover(img.attr(key).as_deref().map(str::trim)))
+                });
+                books.push(book(&path, &link.text(), art.as_deref())?);
+            }
         }
         has_next_page |= doc
             .select_first(".bw-pagination .fa-chevron-right, .pagination .fa-chevron-right")?
@@ -187,8 +191,31 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    crate::cards::index(path, n, "#chaptersList a.chapter-item-minimal", |a| {
-        field(a, "h4")?.ok_or_else(|| BAD.into())
+    let mut chapters = vec![];
+    if n == 1 {
+        let doc = document(&format!("{SITE}/{path}"))?;
+        let mut dates = vec![];
+        // The site shows the first chapter first. Reverse complete rows so
+        // keys, titles and dates stay together. Panel order is unchanged.
+        for link in doc
+            .select("#chaptersList a.chapter-item-minimal")?
+            .into_iter()
+            .rev()
+        {
+            let title = field(&link, "h4")?.ok_or(BAD)?;
+            chapters.push(chapter(path, &href(&link)?, &title, None)?);
+            dates.push(
+                field(&link, ".chapter-meta-minimal span:has(.fa-calendar)")?
+                    .as_deref()
+                    .and_then(day_first)
+                    .unwrap_or_default(),
+            );
+        }
+        upload_dates(&mut chapters, &dates);
+    }
+    Ok(ChapterPage {
+        chapters,
+        has_next_page: false,
     })
 }
 
