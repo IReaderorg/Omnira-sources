@@ -90,6 +90,180 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "search-encoded-keyword",
+      "request": {
+        "op": "search",
+        "query": "Sky & Sea",
+        "filters": [],
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://bato1.co.uk/filter?keyword=Sky%20%26%20Sea&page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"mt-updates-grid\"><div class=\"mt-card\"><a class=\"mt-card-cover\" href=\"/series/sky\"><img src=\"/cover.webp\"></a><b class=\"mt-card-title\">Sky</b></div></div><div class=\"pagination\"><a rel=\"next\" href=\"/filter?page=3\">Next</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://bato1.co.uk/series/sky",
+              "title": "Sky",
+              "cover_url": "https://bato1.co.uk/cover.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-result-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://bato1.co.uk/series/sky"
+      },
+      "responses": [
+        {
+          "url": "https://bato1.co.uk/series/sky",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Sky</h1><div class=\"mt-comic-poster\"><img src=\"/cover.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://bato1.co.uk/series/sky",
+          "title": "Sky",
+          "cover_url": "https://bato1.co.uk/cover.webp"
+        }
+      }
+    },
+    {
+      "name": "archive",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://bato1.co.uk/series/sky",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://bato1.co.uk/get-chapter-list?slug=sky",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"chapter_slug\":\"two\",\"chapter_name\":\"Chapter 2\"},{\"chapter_slug\":\"one\",\"chapter_name\":\"Chapter 1\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://bato1.co.uk/read/sky/one",
+              "title": "Chapter 1"
+            },
+            {
+              "key": "https://bato1.co.uk/read/sky/two",
+              "title": "Chapter 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://bato1.co.uk/read/sky/one"
+      },
+      "responses": [
+        {
+          "url": "https://bato1.co.uk/read/sky/one",
+          "contentType": "text/html",
+          "body": "<div class=\"pages\"><div class=\"page\"><img data-src=\"/a.webp\" src=\"/preview.webp\"></div><div class=\"page notice-page\"><img src=\"/notice.webp\"></div><div class=\"page\"><img src=\"/b.webp\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bato1.co.uk/a.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bato1.co.uk/b.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fresh-illustrated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sky",
+        "part_key": "read/sky/one"
+      },
+      "responses": [
+        {
+          "url": "https://bato1.co.uk/get-chapter-list?slug=sky",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"chapter_slug\":\"two\",\"chapter_name\":\"Chapter 2\"},{\"chapter_slug\":\"one\",\"chapter_name\":\"Chapter 1\"}]}"
+        },
+        {
+          "url": "https://bato1.co.uk/read/sky/one",
+          "contentType": "text/html",
+          "body": "<div class=\"pages\"><div class=\"page\"><img data-src=\"/a.webp\" src=\"/preview.webp\"></div><div class=\"page notice-page\"><img src=\"/notice.webp\"></div><div class=\"page\"><img src=\"/b.webp\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/sky",
+          "parts": [
+            {
+              "key": "read/sky/one",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://bato1.co.uk/a.webp"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://bato1.co.uk/b.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-reject-unlisted-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sky",
+        "part_key": "read/sky/missing"
+      },
+      "responses": [
+        {
+          "url": "https://bato1.co.uk/get-chapter-list?slug=sky",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"chapter_slug\":\"two\",\"chapter_name\":\"Chapter 2\"},{\"chapter_slug\":\"one\",\"chapter_name\":\"Chapter 1\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

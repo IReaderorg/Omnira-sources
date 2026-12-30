@@ -90,6 +90,175 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "search-encoded-keyword",
+      "request": {
+        "op": "search",
+        "query": "Sky & Sea",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hentaifc.com/?search=Sky%20%26%20Sea&search_by=title",
+          "contentType": "text/html",
+          "body": "<div id=\"book_list\"><div class=\"wrap_item\"><div class=\"wrap_img\"><img src=\"/cover.webp\"></div><h3 class=\"title\"><a href=\"/e/sky\">Sky</a></h3></div></div><a class=\"next page-numbers\">Next</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hentaifc.com/e/sky",
+              "title": "Sky",
+              "cover_url": "https://hentaifc.com/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-result-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hentaifc.com/e/sky"
+      },
+      "responses": [
+        {
+          "url": "https://hentaifc.com/e/sky",
+          "contentType": "text/html",
+          "body": "<h1 class=\"heading\">Sky</h1><div class=\"thumbs\"><div class=\"wrap_item\"><a href=\"/e/sky/c2\"><img data-src=\"/cover.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1?p=1\"><img data-src=\"/a.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/other/c1\"><img data-src=\"/wrong.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1#2\"><img data-src=\"/b.webp\" src=\"/thumb.webp\"></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://hentaifc.com/e/sky",
+          "title": "Sky",
+          "cover_url": "https://hentaifc.com/cover.webp"
+        }
+      }
+    },
+    {
+      "name": "archive",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hentaifc.com/e/sky",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hentaifc.com/e/sky",
+          "contentType": "text/html",
+          "body": "<h1 class=\"heading\">Sky</h1><div class=\"thumbs\"><div class=\"wrap_item\"><a href=\"/e/sky/c2\"><img data-src=\"/cover.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1?p=1\"><img data-src=\"/a.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/other/c1\"><img data-src=\"/wrong.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1#2\"><img data-src=\"/b.webp\" src=\"/thumb.webp\"></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hentaifc.com/e/sky/c1",
+              "title": "Chapter 1"
+            },
+            {
+              "key": "https://hentaifc.com/e/sky/c2",
+              "title": "Chapter 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hentaifc.com/e/sky/c1"
+      },
+      "responses": [
+        {
+          "url": "https://hentaifc.com/e/sky",
+          "contentType": "text/html",
+          "body": "<h1 class=\"heading\">Sky</h1><div class=\"thumbs\"><div class=\"wrap_item\"><a href=\"/e/sky/c2\"><img data-src=\"/cover.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1?p=1\"><img data-src=\"/a.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/other/c1\"><img data-src=\"/wrong.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1#2\"><img data-src=\"/b.webp\" src=\"/thumb.webp\"></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hentaifc.com/a.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hentaifc.com/b.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fresh-illustrated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e/sky",
+        "part_key": "e/sky/c1"
+      },
+      "responses": [
+        {
+          "url": "https://hentaifc.com/e/sky",
+          "contentType": "text/html",
+          "body": "<h1 class=\"heading\">Sky</h1><div class=\"thumbs\"><div class=\"wrap_item\"><a href=\"/e/sky/c2\"><img data-src=\"/cover.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1?p=1\"><img data-src=\"/a.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/other/c1\"><img data-src=\"/wrong.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1#2\"><img data-src=\"/b.webp\" src=\"/thumb.webp\"></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "e/sky",
+          "parts": [
+            {
+              "key": "e/sky/c1",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://hentaifc.com/a.webp"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://hentaifc.com/b.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-reject-unlisted-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "e/sky",
+        "part_key": "e/sky/c9"
+      },
+      "responses": [
+        {
+          "url": "https://hentaifc.com/e/sky",
+          "contentType": "text/html",
+          "body": "<h1 class=\"heading\">Sky</h1><div class=\"thumbs\"><div class=\"wrap_item\"><a href=\"/e/sky/c2\"><img data-src=\"/cover.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1?p=1\"><img data-src=\"/a.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/other/c1\"><img data-src=\"/wrong.webp\" src=\"/thumb.webp\"></a></div><div class=\"wrap_item\"><a href=\"/e/sky/c1#2\"><img data-src=\"/b.webp\" src=\"/thumb.webp\"></a></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

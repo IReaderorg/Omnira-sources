@@ -28,6 +28,58 @@
           }
         ]
       }
+    },
+    {
+      "name": "search-encoded-keyword",
+      "request": {
+        "op": "search",
+        "query": "Sky & Sea",
+        "filters": [],
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://api.comizy.io/titles/search?page=2&limit=24&q=Sky%20%26%20Sea",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"sky\",\"name\":\"Sky\",\"cover\":\"https://comizy.io/main.jpg\"}],\"pagination\":{\"has_next\":true}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comizy.io/sky",
+              "title": "Sky",
+              "cover_url": "https://comizy.io/main.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-terminal-empty",
+      "request": {
+        "op": "search",
+        "query": "Sky & Sea",
+        "filters": [],
+        "page": 3
+      },
+      "responses": [
+        {
+          "url": "https://api.comizy.io/titles/search?page=3&limit=24&q=Sky%20%26%20Sea",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[],\"pagination\":{\"has_next\":false}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
