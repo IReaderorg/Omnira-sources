@@ -3,6 +3,64 @@
   "source": "org.omnira.fr.animesama",
   "cases": [
     {
+      "name": "local-edition-sitemap-cdata",
+      "request": {"op":"search","query":"river","page":1,"filters":[]},
+      "responses": [{"url":"https://animes-sama.fr/sitemap.xml","body":"<urlset><url><loc><![CDATA[https://animes-sama.fr/catalogue/river/saison1/vostfr/]]></loc></url></urlset>","contentType":"application/xml"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://animes-sama.fr/catalogue/river","title":"river"}],"has_next_page":false}}
+    },
+    {
+      "name": "local-keyword-gaps",
+      "request": {"op":"search","query":"rive été","page":1,"filters":[]},
+      "responses": [{"url":"https://animes-sama.fr/sitemap.xml","body":"<urlset><url><loc>https://animes-sama.fr/catalogue/rive-de-lete/</loc></url></urlset>","contentType":"application/xml"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://animes-sama.fr/catalogue/rive-de-lete","title":"rive de lete"}],"has_next_page":false}}
+    },
+    {
+      "name": "catalogue-page-number-exact",
+      "request": {"op":"book_list","listing_id":"catalogue","page":1,"filters":[]},
+      "responses": [{"url":"https://animes-sama.fr/catalogue/","body":"<a href=\"/catalogue/river/\">River</a><a href=\"/catalogue/?page=20\">20</a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://animes-sama.fr/catalogue/river","title":"River"}],"has_next_page":false}}
+    },
+    {
+      "name": "empty-recent-section-has-no-recommendations",
+      "request": {"op":"book_list","listing_id":"recent","page":1,"filters":[]},
+      "responses": [{"url":"https://animes-sama.fr/","body":"<h2>À la une</h2><a href='/catalogue/other'>Other</a><h2>Derniers épisodes</h2><h2>Suggestions</h2><a href='/catalogue/else'>Else</a>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "disabled-edition-does-not-confirm-membership",
+      "request": {"op":"search","query":"https://animes-sama.fr/catalogue/river/saison1/vf","page":1,"filters":[]},
+      "responses": [{"url":"https://animes-sama.fr/catalogue/river","body":"<html><h1 id='titreOeuvre'>River</h1><a aria-disabled=\"true\" href='/catalogue/river/saison1/vf'>VF</a></html>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "comma-and-terminal-slash-in-panel",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"catalogue/river"},
+      "responses": [{"url":"https://animes-sama.fr/catalogue/river","body":"<h1 id='titreOeuvre'>River</h1><script>panneauAnime('River, Saison 1','saison1/vf/');panneauAnime('Scans','scan/vf');</script><a href='/catalogue/other/saison1/vf'>Outside</a>"},{"url":"https://animes-sama.fr/catalogue/river/saison1/vf","body":"<script>var __EPISODE_NUMBERS = [11,12,13]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];</script>"}],
+      "expect": {"kind":"content","work":{"key":"catalogue/river","kind":"anime","metadata":{"omnira.playback.provider.animesama":{"values":{"origin":"https://animes-sama.fr"}}},"parts":[{"key":"p.catalogue.river.saison1.vf.slot.2.13","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"animesama","server":"Anime-Sama","deferred_key":"links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"}]}],"number":"13"}]}}
+    },
+    {
+      "name": "catalogue-redirect-is-stale",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"catalogue/river"},
+      "responses": [{"url":"https://animes-sama.fr/catalogue/river","body":"<link rel=\"canonical\" href=\"/catalogue/else/\"><h1 id='titreOeuvre'>River</h1><script>panneauAnime('Saison 1','saison1/vf');panneauAnime('Scans','scan/vf');</script><a href='/catalogue/other/saison1/vf'>Outside</a>"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "different-language-canonical",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"},
+      "playbackProvider": "animesama",
+      "grants": ["https://animes-sama.fr"],
+      "responses": [{"url":"https://animes-sama.fr/catalogue/river/saison1/vf","body":"<link rel=\"canonical\" href=\"/catalogue/river/saison1/vostfr/\"><script>var __EPISODE_NUMBERS = [11,12,13]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-player-no-companion-script",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animesama.anime.p.catalogue.river.saison1.vf.slot.2.13"},
+      "playbackProvider": "animesama",
+      "grants": ["https://animes-sama.fr"],
+      "responses": [{"url":"https://animes-sama.fr/catalogue/river/saison1/vf","body":"<div data-locked=\"true\"></div><script src=\"episodes.js\"></script><script>var __EPISODE_NUMBERS = [11,12,13]; var eps1=['',1,'https://media.example.org/river.720p.mp4']; var eps2=['lien:12','','https://media.example.org/river.1080p.m3u8'];</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
       "name": "selected-public-search",
       "request": {
         "op": "search",
@@ -715,7 +773,7 @@
                     },
                     {
                       "kind": "video",
-                      "label": "Videzz · Lecteur 3 · VF",
+                      "label": "Videzz - Lecteur 3 - VF",
                       "language": "fr",
                       "server": "Videzz",
                       "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River004",
@@ -724,7 +782,7 @@
                     },
                     {
                       "kind": "video",
-                      "label": "Desu Odchan · Lecteur 4 · VF",
+                      "label": "Desu Odchan - Lecteur 4 - VF",
                       "language": "fr",
                       "server": "Desu Odchan",
                       "deferred_key": "extract/org.omnira.en.desustreamme/player1.odchan.p.River005",
