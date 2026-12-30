@@ -47,6 +47,17 @@ fn card(item: &Value) -> Option<BookItem> {
     })
 }
 
+fn count(value: &Value) -> Option<u64> {
+    value.as_u64().or_else(|| {
+        let digits = value.as_str()?.trim();
+        digits
+            .bytes()
+            .all(|c| c.is_ascii_digit())
+            .then(|| digits.parse().ok())
+            .flatten()
+    })
+}
+
 fn catalog(query: &str, page: u32, offset: Option<u32>) -> Result<BookPage> {
     let payload = parse(&get(&format!("{}/api/seasons?{query}", Seasons::BASE))?)?;
     let rows = payload["data"]
@@ -63,12 +74,9 @@ fn catalog(query: &str, page: u32, offset: Option<u32>) -> Result<BookPage> {
         .collect();
     let pages = &payload["meta"]["pagination"];
     let more = match offset {
-        Some(start) => pages["total"]
-            .as_u64()
+        Some(start) => count(&pages["total"])
             .is_some_and(|total| u64::from(start) + (rows.len() as u64) < total),
-        None => pages["pageCount"]
-            .as_u64()
-            .is_some_and(|count| u64::from(page) < count),
+        None => count(&pages["pageCount"]).is_some_and(|count| u64::from(page) < count),
     };
     Ok(BookPage {
         books,
@@ -110,10 +118,17 @@ fn episodes(series: &Value) -> Result<BTreeMap<u32, (&str, &str)>> {
         let (Some(n), Some(id), Some(title)) = (
             number(item),
             item["slug"].as_str().and_then(slug),
-            item["name"].as_str().and_then(name),
+            match &item["name"] {
+                Value::Null => Some(""),
+                Value::String(s) if s.trim().is_empty() => Some(""),
+                v => v.as_str().and_then(name),
+            },
         ) else {
             continue;
         };
+        if out.get(&n) == Some(&(id, title)) {
+            continue;
+        }
         if !ids.insert(id) || out.insert(n, (id, title)).is_some() {
             return Err(Fail::Stale);
         }
@@ -273,6 +288,13 @@ impl Site for Seasons {
         );
         let mut after = req.cursor.as_deref();
         for (ep, (id, title)) in episodes(&data)? {
+            let fallback;
+            let title = if title.is_empty() {
+                fallback = format!("Bölüm {ep}");
+                &fallback
+            } else {
+                title
+            };
             let tag = format!("e{ep}.{id}");
             if let Some(cursor) = after {
                 if cursor == tag {
@@ -327,7 +349,7 @@ impl Site for Seasons {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Seasons, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Seasons, 5>);
 
 #[cfg(test)]
 mod tests {
@@ -349,5 +371,17 @@ mod tests {
             players(&json!({"slug":"new"}), "old", 1),
             Err(Fail::Stale)
         ));
+    }
+}
+
+#[cfg(test)]
+mod pagination_tests {
+    use super::*;
+    #[test]
+    fn count_fields_accept_only_whole_nonnegative_numbers() {
+        for invalid in ["-1", "1.5", "+4", ""] {
+            assert_eq!(count(&Value::from(invalid)), None);
+        }
+        assert_eq!(count(&Value::from(" 12 ")), Some(12));
     }
 }

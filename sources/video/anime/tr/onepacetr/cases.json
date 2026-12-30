@@ -276,6 +276,203 @@
       },
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "string-page-count",
+      "request": {
+        "op": "book_list",
+        "listing_id": "seasons",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/api/seasons?pagination[page]=2&pagination[pageSize]=100&fields[0]=name&fields[1]=number&fields[2]=slug&populate[image][fields][0]=url",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"name\":\"Nehir\",\"number\":2,\"slug\":\"nehir\"}],\"meta\":{\"pagination\":{\"pageCount\":\"3\"}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/seasons/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-page-string-total",
+      "request": {
+        "op": "search",
+        "query": "Su",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/api/seasons?sort[0]=number:asc&pagination[start]=30&pagination[limit]=30&fields[0]=name&fields[1]=number&fields[2]=slug&populate[image][fields][0]=url&filters[$or][0][name][$containsi]=Su&filters[$or][1][episodes][name][$containsi]=Su",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"name\":\"Nehir\",\"number\":2,\"slug\":\"nehir\"}],\"meta\":{\"pagination\":{\"total\":\"62\"}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/seasons/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "numbered-episode-without-a-name",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "seasons/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/api/seasons?filters[slug][$eq]=nehir&populate=*",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"name\":\"Nehir\",\"number\":2,\"slug\":\"nehir\",\"episodes\":[{\"name\":\"\",\"number\":3,\"slug\":\"su\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "e3.su",
+              "title": "Bölüm 3",
+              "number": "3",
+              "collection_key": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "identical-episode-records-do-not-block-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.onepacetr.anime.nehir.2.3.su"
+      },
+      "playbackProvider": "onepacetr",
+      "grants": [
+        "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com"
+      ],
+      "responses": [
+        {
+          "url": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/api/seasons?filters[slug][$eq]=nehir&populate=*",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"name\":\"Nehir\",\"number\":2,\"slug\":\"nehir\",\"episodes\":[{\"name\":\"Su\",\"number\":3,\"slug\":\"su\"},{\"name\":\"Su\",\"number\":3,\"slug\":\"su\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/api/episodes/su",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"name\":\"Su\",\"number\":3,\"slug\":\"su\",\"players\":[{\"name\":\"Kaynak\",\"url\":\"https://csst.online/embed/River001\"},{\"name\":\"Vidoza 720p\",\"url\":\"https://vidoza.net/embed-Example3.html\"},{\"name\":\"vidguard\",\"url\":\"https://vidoza.net/embed-Invalid1.html\"},{\"name\":\"gettsu\",\"url\":\"https://vidoza.net/embed-Invalid2.html\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.onepacetr.anime.nehir.2.3.su",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River001"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza 720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-episode-records-stop-before-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.onepacetr.anime.nehir.2.3.su"
+      },
+      "playbackProvider": "onepacetr",
+      "grants": [
+        "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com"
+      ],
+      "responses": [
+        {
+          "url": "https://onepacetradmin-v3-4f0db9f5d700.herokuapp.com/api/seasons?filters[slug][$eq]=nehir&populate=*",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"name\":\"Nehir\",\"number\":2,\"slug\":\"nehir\",\"episodes\":[{\"name\":\"Su\",\"number\":3,\"slug\":\"su\"},{\"slug\":\"another\",\"number\":3,\"name\":\"Other\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.onepacetr",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }
