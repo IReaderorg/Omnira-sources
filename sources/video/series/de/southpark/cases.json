@@ -3,6 +3,82 @@
   "source": "org.omnira.de.southpark",
   "cases": [
     {
+      "name": "episode-vs-document-identity",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"documentid\":\"mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000002\"}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "preview-is-not-the-selected-episode",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"isPreview\":true}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"}}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-rendition-set",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\",\"renditioncount\":0}}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "strict-expiry-type",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"expirydate\":true}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "earliest-document-deadline",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"expirydateepoch\":\"4071081600\",\"expirydate\":\"2099-01-02T00:00:00Z\"}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/sample.m3u8","expires_at":4070995200}]}]}]}}
+    },
+    {
+      "name": "expired-text-date-precedes-later-epoch",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"expirydateepoch\":\"4071081600\",\"expirydate\":\"2099-01-01T00:00:00Z\"}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.expired"
+    },
+    {
+      "name": "explicit-epoch-milliseconds",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":[{\"id\":\"00000000-0000-4000-8000-000000000001\"}],\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"expirydateepoch\":\"4070995200999\"}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","adaptive":true,"url":"https://video.example.org/sample.m3u8","expires_at":4070995200}]}]}]}}
+    },
+    {
+      "name": "nested-availability-refusal",
+      "request": {"op":"search","query":"Beispiel","page":1,"filters":[]},
+      "responses": [{"url":"https://www.southpark.de/api/search?q=Beispiel&activeTab=Episode&searchFilter=site&pageNumber=0&rowsPerPage=20","contentType":"application/json","body":"{\"response\":{\"items\":[{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"https://other.example.org/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}}],\"requiresSubscription\":true}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "malformed-content-must-not-fall-through-to-document",
+      "playbackProvider": "southpark",
+      "grants": ["https://topaz.viacomcbs.digital"],
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.southpark.s.00000000-0000-4000-8000-000000000001"},
+      "responses": [{"url":"https://topaz.viacomcbs.digital/topaz/api/mgid:arc:episode:shared.southpark.gsa.en:00000000-0000-4000-8000-000000000001/mica.json","contentType":"application/json","body":"{\"content\":{},\"stitchedstream\":{\"source\":\"https://video.example.org/sample.m3u8\",\"iframe\":false,\"manifesttype\":\"hls\"},\"documentid\":\"00000000-0000-4000-8000-000000000001\"}","expectRequest":{"cookie":false,"credential":"none"},"headers":{"date":"Thu, 01 Jan 2099 00:00:00 GMT"}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "previews-not-in-season-results",
+      "request": {"op":"search","query":"Beispiel","page":1,"filters":[]},
+      "responses": [{"url":"https://www.southpark.de/api/search?q=Beispiel&activeTab=Episode&searchFilter=site&pageNumber=0&rowsPerPage=20","contentType":"application/json","body":"{\"response\":{\"items\":[{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/other/teaser\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"},\"isTrailer\":true}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"https://other.example.org/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}},{\"meta\":{\"header\":{\"title\":{\"text\":\"Beispiel\"}}},\"url\":\"/folgen/abc123/beispiel\",\"media\":{\"image\":{\"url\":\"/images/poster.jpg\"}}}]}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.southpark.de/folgen/abc123/beispiel","title":"Beispiel","cover_url":"https://www.southpark.de/images/poster.jpg"}],"has_next_page":false}}
+    },
+    {
       "name": "season-list",
       "request": {
         "op": "book_list",

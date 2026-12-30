@@ -97,6 +97,12 @@ fn restricted(row: &Value) -> bool {
         "isGeoBlocked",
         "requiresAuth",
         "requiresSubscription",
+        "requiresLogin",
+        "isPreview",
+        "isTrailer",
+        "isLive",
+        "locked",
+        "protected",
         "error",
         "headers",
     ]
@@ -111,6 +117,9 @@ fn listing(raw: &str, search: bool) -> Result<BookPage> {
         return Err(Fail::Permission);
     }
     let section = if search { &doc["response"] } else { &doc };
+    if restricted(section) || section["isEpisodes"] == false {
+        return Err(Fail::Permission);
+    }
     let items = section["items"].as_array().ok_or(Fail::InvalidResponse)?;
     let mut seen = BTreeSet::new();
     let books = items
@@ -118,7 +127,7 @@ fn listing(raw: &str, search: bool) -> Result<BookPage> {
         .take(256)
         .filter_map(|row| {
             let path = local(row["url"].as_str()?)?;
-            if !episode(path) || restricted(row) {
+            if !episode(path) || restricted(row) || restricted(&row["media"]) {
                 return None;
             }
             let meta = &row["meta"];
@@ -200,7 +209,14 @@ fn stream(
         v.as_str()
             .is_some_and(|s| s.strip_prefix(MGID).unwrap_or(s) == id)
     };
-    if let Some(rows) = data["content"].as_array() {
+    if let Some(doc) = data["documentid"].as_str()
+        && (doc.starts_with(MGID) || uuid(doc))
+        && !matches(&data["documentid"])
+    {
+        return Err(Fail::Stale);
+    }
+    if !data["content"].is_null() {
+        let rows = data["content"].as_array().ok_or(Fail::Stale)?;
         if rows.len() != 1 || !matches(&rows[0]["id"]) {
             return Err(Fail::Stale);
         }
@@ -210,6 +226,13 @@ fn stream(
     } else if !matches(&data["documentid"]) {
         return Err(Fail::Stale);
     }
+    if !stitched["renditioncount"].is_null()
+        && !stitched["renditioncount"]
+            .as_u64()
+            .is_some_and(|count| count > 0)
+    {
+        return Err(Fail::Unavailable);
+    }
     let url = stitched["source"]
         .as_str()
         .and_then(https)
@@ -218,16 +241,29 @@ fn stream(
     if media_format(url, manifest) != Some("hls") {
         return Err(Fail::Unsupported);
     }
-    let end = match &data["expirydateepoch"] {
-        Value::Null => clock.window(None, data["expirydate"].as_str())?,
+    // Topaz publishes a UTC timestamp and an epoch. Treat them as
+    // independent upper bounds, without inferring a lifetime from the URL.
+    let date = match &data["expirydate"] {
+        Value::Null => None,
+        Value::String(date) => clock.window(None, Some(date))?,
+        _ => return Err(Fail::InvalidResponse),
+    };
+    let epoch = match &data["expirydateepoch"] {
+        Value::Null => None,
         value => {
-            let deadline = value
+            let n = value
                 .as_u64()
-                .or_else(|| value.as_str()?.parse().ok())
+                .or_else(|| value.as_str()?.parse::<u64>().ok())
                 .ok_or(Fail::InvalidResponse)?;
-            clock.bounds(None, Some(deadline))?
+            let seconds = match n {
+                1_000_000_000_000..=9_999_999_999_999 => n / 1000,
+                1..=9_999_999_999 => n,
+                _ => return Err(Fail::InvalidResponse),
+            };
+            clock.bounds(None, Some(seconds))?
         }
     };
+    let end = date.into_iter().chain(epoch).min();
     let mut files = BroadcastFiles::until(end);
     files.offer(video("hls", "South Park HLS", url, "hls")?, None);
     files.publish(links)
