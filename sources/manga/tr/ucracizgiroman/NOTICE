@@ -1,0 +1,5 @@
+Adapted in Rust from Keiyoushi extensions-source@79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/tr/ucracizgiroman/src/eu/kanade/tachiyomi/extension/tr/ucracizgiroman/{UcraCizgiRoman,Dto}.kt.
+Copyright the respective extension contributors. Apache License 2.0.
+Only the public Blogger catalog, posts and image reader are adapted.
+PDF frames and third-party document downloads are unsupported.
