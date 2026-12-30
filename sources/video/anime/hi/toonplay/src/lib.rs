@@ -6,7 +6,9 @@ mod catalog;
 mod direct;
 use omnira_cloud_video::renditions;
 
-omnira_source_sdk::export_extended_source!(catalog::Video);
+#[path = "../../../../series/bn/dflixseries/src/regional.rs"]
+mod regional;
+omnira_source_sdk::export_extended_source!(regional::Video<5>);
 
 const LINKS: Option<catalog::Links> = Some(resolve);
 const ID: &str = "org.omnira.hi.toonplay";
@@ -66,7 +68,22 @@ fn api(path: &str) -> Result<Value, Failure> {
 fn poster(row: &Value) -> Option<String> {
     ["image", "poster_image", "image_url", "backdrop"]
         .into_iter()
-        .find_map(|k| direct::home_href(field(&row[k])?))
+        .find_map(|k| {
+            let raw = field(&row[k])?;
+            // Preserve already valid primary-site paths, including encoded filenames.
+            direct::home_href(raw).or_else(|| regional::artwork(raw))
+        })
+}
+
+// optString in the publisher's API accepts integer IDs too. Preserve string
+// spelling (including leading zeros) and never coerce floats or booleans.
+fn title_id(value: &Value) -> Option<String> {
+    if let Some(id) = value.as_u64() {
+        return Some(id.to_string());
+    }
+    field(value)
+        .filter(|id| direct::slug(id, 96))
+        .map(str::to_owned)
 }
 
 fn cards(data: &Value, section: Option<&str>) -> Result<BookPage, Failure> {
@@ -88,9 +105,9 @@ fn cards(data: &Value, section: Option<&str>) -> Result<BookPage, Failure> {
     let books: Vec<_> = records
         .iter()
         .filter_map(|row| {
-            let id = field(&row["id"])?;
+            let id = title_id(&row["id"])?;
             let title = field(&row["title"])?;
-            if !direct::public(row) || !direct::slug(id, 96) || !seen.insert(id) {
+            if !direct::public(row) || !seen.insert(id.clone()) {
                 return None;
             }
             Some(BookItem {
@@ -125,7 +142,10 @@ fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Fail
 }
 
 fn check(row: &Value, id: &str) -> Result<(), Failure> {
-    if row.get("id").is_some_and(|v| field(v) != Some(id)) {
+    if row
+        .get("id")
+        .is_some_and(|v| title_id(v).as_deref() != Some(id))
+    {
         return Err(Failure::Stale);
     }
     if !direct::public(row) {

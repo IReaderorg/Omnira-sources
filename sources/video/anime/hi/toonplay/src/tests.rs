@@ -62,3 +62,24 @@ fn only_plain_public_renditions_are_projected() {
         .is_err()
     );
 }
+
+#[test]
+fn numeric_titles_match_only_the_same_catalog_identifier() {
+    let row =
+        json!({"id":1234,"title":"Example","image":"//animesalt.streamindia.co.in/images/one.jpg"});
+    assert_eq!(check(&row, "1234"), Ok(()));
+    assert_eq!(check(&row, "01234"), Err(Failure::Stale));
+    for id in [json!(-1), json!(1.5), json!(true), json!(null)] {
+        assert_eq!(title_id(&id), None);
+    }
+    let page = cards(
+        &json!({"results":[row,{"id":"1234","title":"Duplicate"}]}),
+        None,
+    )
+    .unwrap();
+    assert_eq!(page.books.len(), 1);
+    assert_eq!(
+        page.books[0].cover_url.as_deref(),
+        Some("https://animesalt.streamindia.co.in/images/one.jpg")
+    );
+}
