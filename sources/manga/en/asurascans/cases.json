@@ -59,6 +59,453 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "search-encoded-keyword-filter-page",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Midnight Story\",\"slug\":\"midnight\",\"public_url\":\"/comics/midnight-0123abcd\"},{\"title\":\"Midnight Story\",\"slug\":\"midnight\",\"public_url\":\"/comics/midnight-0123abcd\"}],\"meta\":{\"has_more\":true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asurascans.com/series/midnight",
+              "title": "Midnight Story"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-public-last-page-default",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Midnight Story\",\"slug\":\"midnight\",\"public_url\":\"/comics/midnight-0123abcd\"}],\"meta\":{}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asurascans.com/series/midnight",
+              "title": "Midnight Story"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-no-results",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"data\":null,\"meta\":{\"has_more\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-valid-title-after-malformed-row",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"No path\",\"slug\":\"../foreign\"},{\"title\":\"Midnight Story\",\"slug\":\"midnight\",\"public_url\":\"/comics/midnight-0123abcd\"}],\"meta\":{\"has_more\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asurascans.com/series/midnight",
+              "title": "Midnight Story"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-result-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://asurascans.com/series/midnight"
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://asurascans.com/series/midnight",
+          "title": "Midnight Story",
+          "author": "Studio",
+          "description": "Nightfall"
+        }
+      }
+    },
+    {
+      "name": "public-chapters-skip-locked-keep-fraction",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://asurascans.com/series/midnight",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://asurascans.com/series/midnight/chapter/2?work=series/midnight",
+              "title": "Chapter 2",
+              "number": 2.0
+            },
+            {
+              "key": "https://asurascans.com/series/midnight/chapter/2.5?work=series/midnight",
+              "title": "Chapter 2.5 - Overture",
+              "number": 2.5
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "empty-chapters-on-new-series",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://asurascans.com/series/midnight",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-pages-latest-public-path-in-story-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://asurascans.com/series/midnight/chapter/2.5?work=series/midnight"
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://asurascans.com/comics/midnight-0123abcd/chapter/2.5",
+          "body": "<astro-island props=\"{&quot;pages&quot;:[1,[[0,{&quot;url&quot;:[0,&quot;https://asurascans.com/panels/2.webp?v=123&quot;]}],[0,{&quot;url&quot;:[0,&quot;https://asurascans.com/panels/1.webp?v=123&quot;]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://asurascans.com/panels/2.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://asurascans.com/panels/1.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "search-reject-missing-payload",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"meta\":{}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "search-reject-malformed-last-page",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Midnight Story\",\"slug\":\"midnight\",\"public_url\":\"/comics/midnight-0123abcd\"}],\"meta\":{\"has_more\":\"false\"}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "search-reject-unsafe-results",
+      "request": {
+        "op": "search",
+        "query": "  Moon & Sky + 2  ",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "type",
+            "value": "manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.asurascans.com/api/series?offset=20&limit=20&search=Moon%20%26%20Sky%20%2B%202&status=ongoing&type=manhwa",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Escape\",\"slug\":\"../path\"}],\"meta\":{}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "reject-locked-chapter-before-page-lookup",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://asurascans.com/series/midnight/chapter/3?work=series/midnight"
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-mismatched-chapter-before-page-lookup",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://asurascans.com/series/other/chapter/2.5?work=series/midnight"
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-index-ignore-unrelated-widget",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://asurascans.com/series/midnight",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;description&quot;:[0,&quot;Newest chapters&quot;],&quot;chaptersCount&quot;:[0,20]}\"></astro-island><astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://asurascans.com/series/midnight/chapter/2?work=series/midnight",
+              "title": "Chapter 2",
+              "number": 2.0
+            },
+            {
+              "key": "https://asurascans.com/series/midnight/chapter/2.5?work=series/midnight",
+              "title": "Chapter 2.5 - Overture",
+              "number": 2.5
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-from-rotated-public-address",
+      "request": {
+        "op": "search",
+        "query": "https://asurascans.com/comics/midnight-abcd1234",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight-abcd1234",
+          "body": "Not found",
+          "contentType": "text/html",
+          "status": 404
+        },
+        {
+          "url": "https://asurascans.com/comics/midnight",
+          "body": "<astro-island props=\"{&quot;title&quot;:[0,&quot;Midnight Story&quot;],&quot;description&quot;:[0,&quot;&lt;p&gt;Nightfall&lt;/p&gt;&quot;],&quot;author&quot;:[0,&quot;Studio&quot;]}\"></astro-island><astro-island props=\"{&quot;publicUrl&quot;:[0,&quot;/comics/midnight-0123abcd&quot;],&quot;seriesSlug&quot;:[0,&quot;midnight&quot;]}\"></astro-island><astro-island props=\"{&quot;chapters&quot;:[1,[[0,{&quot;number&quot;:[0,3],&quot;is_premium&quot;:[0,true]}],[0,{&quot;number&quot;:[0,2.5],&quot;title&quot;:[0,&quot;Overture&quot;]}],[0,{&quot;number&quot;:[0,2]}],[0,{&quot;number&quot;:[0,1],&quot;is_locked&quot;:[0,true]}]]]}\"></astro-island>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asurascans.com/series/midnight",
+              "title": "Midnight Story",
+              "author": "Studio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "closed-public-address-respects-rate-limit",
+      "request": {
+        "op": "search",
+        "query": "https://asurascans.com/comics/midnight-abcd1234",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asurascans.com/comics/midnight-abcd1234",
+          "body": "Limited",
+          "contentType": "text/html",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
     }
   ]
 }

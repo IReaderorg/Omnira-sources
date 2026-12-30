@@ -39,7 +39,7 @@ fn refine(url: &mut String, f: &[FilterValue]) -> Reply<()> {
     let genres = field(f, "genres");
     if !genres.is_empty() {
         let doc = document(&format!("{BASE}/browse"))?;
-        let data = props(&doc, "[props*=availableGenres]")?;
+        let data = props(&doc, &["availableGenres"])?;
         let available = array(&data["availableGenres"])?;
         let mut slugs = vec![];
         for name in genres.split(',').map(str::trim).filter(|v| !v.is_empty()) {
@@ -110,11 +110,29 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     }
     let raw = response_from(http::get(&url)?, api)?;
     let json: Value = serde_json::from_str(&raw).map_err(|_| INVALID)?;
+    let meta = json["meta"].as_object().ok_or(INVALID)?;
+    let has_next_page = match meta.get("has_more") {
+        None => false,
+        Some(flag) => flag.as_bool().ok_or(INVALID)?,
+    };
+    // Asura can return null for no results. A missing payload or a broken
+    // page still needs to surface as a provider error, not an empty search.
+    let rows = match json.get("data").ok_or(INVALID)? {
+        Value::Null => &[][..],
+        data => array(data)?,
+    };
     let mut books = Vec::new();
-    for item in array(&json["data"])? {
+    for item in rows {
+        let (Ok(slug), Some(title)) = (id(&item["slug"]), item["title"].as_str().map(str::trim))
+        else {
+            continue;
+        };
+        if title.is_empty() {
+            continue;
+        }
         books.push(BookItem {
-            key: format!("{BASE}/series/{}", id(&item["slug"])?),
-            title: required(&item["title"])?.into(),
+            key: format!("{BASE}/series/{slug}"),
+            title: title.into(),
             author: None,
             cover_url: cover(
                 BASE,
@@ -122,9 +140,12 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
             ),
         });
     }
+    if !rows.is_empty() && books.is_empty() {
+        return Err(INVALID.into());
+    }
     Ok(BookPage {
         books,
-        has_next_page: json["meta"]["has_more"].as_bool().ok_or(INVALID)?,
+        has_next_page,
     })
 }
 
@@ -144,11 +165,36 @@ fn unwrap_astro(v: &mut Value) {
     }
 }
 
-fn props(doc: &Node, selector: &str) -> Reply<Value> {
-    let raw = first(doc, selector)?.attr("props").ok_or(INVALID)?;
-    let mut data = serde_json::from_str(&raw).map_err(|_| INVALID)?;
-    unwrap_astro(&mut data);
-    Ok(data)
+fn props(doc: &Node, keys: &[&str]) -> Reply<Value> {
+    // A widget can mention "chapters" in its prose or in a counter. Only
+    // accept the island with the actual requested properties.
+    let selector = keys
+        .iter()
+        .map(|k| format!("[props*={k}]"))
+        .collect::<String>();
+    for node in doc.select(&selector)?.into_iter().take(16) {
+        let Some(raw) = node.attr("props") else {
+            continue;
+        };
+        let Ok(mut data) = serde_json::from_str::<Value>(&raw) else {
+            continue;
+        };
+        if keys.iter().all(|k| data.get(*k).is_some()) {
+            unwrap_astro(&mut data);
+            return Ok(data);
+        }
+    }
+    Err(INVALID.into())
+}
+
+fn old_public_slug(slug: &str) -> Option<&str> {
+    let (stable, suffix) = slug.rsplit_once('-')?;
+    (suffix.len() == 8
+        && suffix
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()))
+    .then(|| segment(stable).ok())
+    .flatten()
 }
 
 fn book(key: &str) -> Reply<Node> {
@@ -159,13 +205,29 @@ fn book(key: &str) -> Reply<Node> {
     if !matches!(prefix, "series" | "comics") {
         return Err(DENIED.into());
     }
-    document(&format!("{BASE}/comics/{}", segment(slug)?))
+    let url = format!("{BASE}/comics/{}", segment(slug)?);
+    let res = http::get(local(&url)?)?;
+    // Only stale public links may retry once via the canonical slug. Never
+    // reinterpret saved series IDs or retry access and rate-limit failures.
+    if prefix == "comics"
+        && matches!(res.status, 404 | 410)
+        && origin(&res.final_url)? == SITE
+        && let Some(stable) = old_public_slug(slug)
+    {
+        let doc = document(&format!("{BASE}/comics/{stable}"))?;
+        let route = props(&doc, &["publicUrl", "seriesSlug"])?;
+        if id(&route["seriesSlug"])? != stable {
+            return Err(DENIED.into());
+        }
+        return Ok(doc);
+    }
+    Node::parse(&response(res)?)
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
     let doc = book(key)?;
-    let meta = props(&doc, "[props*=title][props*=description]")?;
-    let route = props(&doc, "[props*=publicUrl]")?;
+    let meta = props(&doc, &["title", "description"])?;
+    let route = props(&doc, &["publicUrl"])?;
     let mut genres: Vec<String> = scalar(&meta["type"]).into_iter().collect();
     genres.extend(
         meta["genres"]
@@ -236,8 +298,13 @@ fn related(key: &str) -> Reply<Vec<BookItem>> {
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let doc = book(key)?;
-    let data = props(&doc, "[props*=chapters]")?;
+    let data = props(&doc, &["chapters"])?;
     let mut out = vec![];
+    // Empty Astro arrays and a series awaiting its first chapter both
+    // deserialize to null. Missing properties were rejected in props().
+    if data["chapters"].is_null() {
+        return Ok(out);
+    }
     for c in array(&data["chapters"])? {
         if ["is_premium", "is_locked"]
             .iter()
@@ -275,7 +342,7 @@ fn strip_version_query(url: String) -> String {
 pub fn pages(key: &str) -> Reply<Vec<String>> {
     let (chapter, work) = key.split_once("?work=").ok_or(DENIED)?;
     let n = segment(chapter.rsplit_once("/chapter/").ok_or(INVALID)?.1)?;
-    let route = props(&book(&format!("{BASE}/{work}"))?, "[props*=publicUrl]")?;
+    let route = props(&book(&format!("{BASE}/{work}"))?, &["publicUrl"])?;
     let url = link(BASE, required(&route["publicUrl"])?)?;
     segment(
         path(&url)?
@@ -284,7 +351,7 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
             .ok_or(DENIED)?,
     )?;
     let url = format!("{}/chapter/{n}", url.trim_end_matches('/'));
-    let data = props(&document(&url)?, "[props*=pages]")?;
+    let data = props(&document(&url)?, &["pages"])?;
     array(&data["pages"])?
         .iter()
         .map(|p| {
@@ -298,7 +365,21 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
-    use super::strip_version_query;
+    use super::{old_public_slug, strip_version_query};
+
+    #[test]
+    fn rotates_only_valid_public_suffixes() {
+        assert_eq!(old_public_slug("novel-1234abcd"), Some("novel"));
+        for slug in [
+            "novel",
+            "novel-1234",
+            "novel-ABCD1234",
+            "novel-1234abcd1",
+            "..-1234abcd",
+        ] {
+            assert_eq!(old_public_slug(slug), None);
+        }
+    }
 
     #[test]
     fn asura_keeps_public_covers_separate_from_chapter_origins() {
