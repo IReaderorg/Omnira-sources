@@ -124,6 +124,44 @@ impl Reader for Provider {
     ) -> ResultOf<BookPage> {
         let lang = LANG.selected(fields)?.unwrap_or("es");
         let locale = prefix(lang)?;
+        if listing == "search" && q.contains("://") {
+            if page > 1 {
+                return Ok(BookPage {
+                    books: vec![],
+                    has_next_page: false,
+                });
+            }
+            let path = q
+                .strip_prefix(SITE.base())
+                .and_then(|v| v.strip_prefix('/'))
+                .ok_or(DENIED)?
+                .trim_end_matches('/');
+            safe_path(path)?;
+            if path.contains('?') {
+                return Err(DENIED.into());
+            }
+            let path = path.strip_prefix(&format!("{locale}/")).unwrap_or(path);
+            let pieces = path.split('/').collect::<Vec<_>>();
+            let name = match pieces.as_slice() {
+                ["series", name] => *name,
+                ["read", name, n]
+                    if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit() || b == b'.') =>
+                {
+                    *name
+                }
+                _ => return Err(DENIED.into()),
+            };
+            let details = self.details(&format!("{lang}/{name}"))?;
+            return Ok(BookPage {
+                books: vec![BookItem {
+                    key: details.key,
+                    title: details.title,
+                    cover_url: details.cover_url,
+                    author: details.author,
+                }],
+                has_next_page: false,
+            });
+        }
         if page == 0 {
             return Err(INVALID.into());
         }
@@ -158,6 +196,12 @@ impl Reader for Provider {
         }
         let mut books = vec![];
         let query = q.to_lowercase();
+        if !query.is_empty() && page > 1 {
+            return Ok(BookPage {
+                books,
+                has_next_page: false,
+            });
+        }
         for n in 0..8 {
             let current = if query.is_empty() { page } else { n + 1 };
             let url = format!("{}/{route}&page={current}", SITE.base());
@@ -169,7 +213,13 @@ impl Reader for Provider {
                     continue;
                 }
                 let p = links::path(&SITE, &route, &card.attr("href").ok_or(INVALID)?)?;
-                let key = format!("{lang}/{}", p.rsplit('/').next().ok_or(INVALID)?);
+                let Some(slug) = p
+                    .trim_end_matches('/')
+                    .strip_prefix(&format!("{locale}/series/"))
+                else {
+                    continue;
+                };
+                let key = format!("{lang}/{slug}");
                 identity(&key)?;
                 let cover_url = a.attr("src").and_then(|s| SITE.image(&s).ok());
                 books.push(BookItem {
@@ -180,9 +230,20 @@ impl Reader for Provider {
                 });
             }
             let next = current.checked_add(1).ok_or(LIMIT)?;
+            let wanted = format!("page={next}");
             let has_next_page = doc
-                .select_first(&format!("a[href*='page={next}']"))?
-                .is_some();
+                .select("a[href*='page=']")?
+                .into_iter()
+                .filter_map(|link| link.attr("href"))
+                .any(|href| {
+                    let Some((path, params)) = href.split_once('?') else {
+                        return false;
+                    };
+                    (path.is_empty()
+                        || path == format!("/{locale}/library")
+                        || path == format!("{}/{locale}/library", SITE.base()))
+                        && params.split('&').any(|p| p == wanted)
+                });
             if !has_next_page || query.is_empty() {
                 return Ok(BookPage {
                     books,
@@ -246,16 +307,33 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let (locale, id) = identity(key)?;
-        let n = part.rsplit('/').next().ok_or(DENIED)?;
-        let data = model(&format!("{locale}/read/{id}/{n}"))?
-            .select(|v| v.get("initialChapterData").is_some())?;
-        let lang = if locale == "en" { "ENG" } else { "ESP" };
-        data["initialChapterData"][lang]
-            .as_array()
-            .ok_or(DENIED)?
-            .iter()
-            .map(|v| SITE.image(v.as_str().ok_or(INVALID)?))
-            .collect()
+        pages(key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(pages(key, &chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+// The legacy reader checks membership above. Illustrated resolution already
+// has an exact chapter from the current index, including its access checks.
+fn pages(key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let (locale, id) = identity(key)?;
+    let n = part.rsplit('/').next().ok_or(DENIED)?;
+    let data = model(&format!("{locale}/read/{id}/{n}"))?
+        .select(|v| v.get("initialChapterData").is_some())?;
+    let lang = if locale == "en" { "ENG" } else { "ESP" };
+    data["initialChapterData"][lang]
+        .as_array()
+        .ok_or(DENIED)?
+        .iter()
+        .map(|v| SITE.image(v.as_str().ok_or(INVALID)?))
+        .collect()
 }

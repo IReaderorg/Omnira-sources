@@ -83,6 +83,34 @@ impl Reader for Provider {
     }
     fn browse(&self, listing: &str, q: &str, page: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
         let lang = LANG.selected(f)?.unwrap_or("ar");
+        if listing == "search" && q.contains("://") {
+            if page > 1 {
+                return Ok(BookPage {
+                    books: vec![],
+                    has_next_page: false,
+                });
+            }
+            let path = q
+                .strip_prefix(SITE.base())
+                .and_then(|v| v.strip_prefix('/'))
+                .ok_or(DENIED)?
+                .trim_end_matches('/');
+            safe_path(path)?;
+            if path.contains('?') {
+                return Err(DENIED.into());
+            }
+            let name = path.strip_prefix(&format!("{lang}/comic/")).ok_or(DENIED)?;
+            let details = self.details(&format!("{lang}/{}", slug(name)?))?;
+            return Ok(BookPage {
+                books: vec![BookItem {
+                    key: details.key,
+                    title: details.title,
+                    cover_url: details.cover_url,
+                    author: details.author,
+                }],
+                has_next_page: false,
+            });
+        }
         if listing != "latest" && page != 1 {
             return Ok(BookPage {
                 books: vec![],
@@ -109,7 +137,10 @@ impl Reader for Provider {
             .collect::<ResultOf<_>>()?;
         Ok(BookPage {
             books,
-            has_next_page: listing == "latest" && data["meta"]["link_next"].is_string(),
+            has_next_page: listing == "latest"
+                && data["meta"]["link_next"]
+                    .as_str()
+                    .is_some_and(|link| !link.trim().is_empty()),
         })
     }
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
@@ -157,7 +188,11 @@ impl Reader for Provider {
                     number: rank.parse::<f32>().ok().filter(|n| n.is_finite()),
                 });
             }
-            if data["meta"]["link_next"].is_null() {
+            if data["meta"]["link_next"].is_null()
+                || data["meta"]["link_next"]
+                    .as_str()
+                    .is_some_and(|link| link.trim().is_empty())
+            {
                 chapters.reverse();
                 return Ok(chapters);
             }
@@ -168,12 +203,30 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let id = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let data = api(self.language(key), &format!("chapters/images/{id}"))?;
-        data.as_array()
-            .ok_or(INVALID)?
-            .iter()
-            .map(|v| SITE.image(v.as_str().ok_or(INVALID)?))
-            .collect()
+        pages(key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(pages(key, &chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+// The legacy reader checks membership above. Illustrated resolution already
+// has an exact chapter from the current index, including its access checks.
+fn pages(key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let id = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let (lang, _) = key.split_once('/').ok_or(DENIED)?;
+    let data = api(lang, &format!("chapters/images/{id}"))?;
+    data.as_array()
+        .ok_or(INVALID)?
+        .iter()
+        .map(|v| SITE.image(v.as_str().ok_or(INVALID)?))
+        .collect()
 }
