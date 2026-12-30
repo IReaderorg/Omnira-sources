@@ -7,7 +7,14 @@ use omnira_source_sdk::host::{html::Node, utilities};
 use omnira_template_simple_html::factory::novel::{has_next, named_chapter};
 use std::collections::BTreeSet;
 
-const LOCKED: &str = ".fa-lock, a.locked, a.premium, a.chapter-locked, a.chapter-protected";
+const LOCKED: &str = concat!(
+    ".fa-lock, a.locked, a.premium, .chapter-locked, .chapter-protected, ",
+    ".locked-chapter, .paywall, .chapter-paywall"
+);
+const PUBLIC_ROW: &str = concat!(
+    "li:not(.locked):not(.premium):not(.chapter-locked):not(.chapter-protected)",
+    ":not(.locked-chapter):not(.paywall):not(.chapter-paywall)"
+);
 
 fn form(url: String, data: &str) -> HostHttpRequest {
     let mut request = HostHttpRequest::post(url, data);
@@ -40,22 +47,34 @@ fn challenge(response: &HostHttpResponse) -> Result<(), String> {
     }
 }
 
-/// A verification or subscription page is never an empty archive and must
-/// not trigger a request to another form.
-pub fn index_document(response: &HostHttpResponse) -> Result<Node, String> {
-    challenge(response)?;
-    let doc = Node::parse(&response.body)?;
+pub(super) fn checked_document(body: &str) -> Result<Node, String> {
+    let doc = Node::parse(body)?;
     if doc
         .select_first("#challenge-form, #cf-challenge-running")?
         .is_some()
     {
         return Err(Failure::Verification.into());
     }
-    if doc.select_first(".post-password-form")?.is_some()
+    Ok(doc)
+}
+
+/// A verification or subscription page is never an empty archive and must
+/// not trigger a request to another form.
+pub fn index_document(response: &HostHttpResponse) -> Result<Node, String> {
+    challenge(response)?;
+    let doc = checked_document(&response.body)?;
+    if doc.select_first(concat!(
+        ".post-password-form, .paywall li.wp-manga-chapter, .chapter-paywall li.wp-manga-chapter, ",
+        ".paywall ul[id^=lcp_instance_], .chapter-paywall ul[id^=lcp_instance_]"
+    ))?.is_some()
         || (doc
-            .select_first(".chapter-protected, .chapter-locked")?
+            .select_first(
+                ".chapter-protected, .chapter-locked, .locked-chapter, .paywall, .chapter-paywall",
+            )?
             .is_some()
-            && doc.select_first("li.wp-manga-chapter")?.is_none())
+            && doc
+                .select_first("li.wp-manga-chapter, ul[id^=lcp_instance_] > li > a[href]")?
+                .is_none())
     {
         return Err(Failure::Subscription.into());
     }
@@ -182,16 +201,19 @@ pub fn chapter_rows<P: Profile>(
     }
     let html = &response.body;
     let lcp = P::INDEX == Index::ListCategoryPosts;
+    let doc = index_document(response)?;
     let (selector, link) = if lcp {
-        ("ul[id^=lcp_instance_] > li > a[href]", "")
+        (
+            format!(
+                "ul[id^=lcp_instance_] > {PUBLIC_ROW} > a[href]:not(.locked, .premium, .chapter-locked, .chapter-protected, .locked-chapter, .paywall, .chapter-paywall)"
+            ),
+            "",
+        )
     } else {
         // Even a successful per-book POST may only contain a preview. LCP
         // owns its own explicit continuation, all other indexes must be whole.
-        complete_index(&index_document(response)?)?;
-        (
-            "li.wp-manga-chapter:not(.locked):not(.premium):not(.chapter-locked):not(.chapter-protected)",
-            "a[href]",
-        )
+        complete_index(&doc)?;
+        (format!("{PUBLIC_ROW}.wp-manga-chapter"), "a[href]")
     };
     let mut chapters = Vec::new();
     let mut dates = Vec::new();
@@ -241,7 +263,7 @@ pub fn chapter_rows<P: Profile>(
             (".chapter-release-date, i", ""),
             (LOCKED, ""),
         ];
-        for mut row in utilities::html_rows(html, selector, &fields, 10_000)? {
+        for mut row in utilities::html_rows(html, &selector, &fields, 10_000)? {
             if row.len() != fields.len() {
                 return Err(invalid());
             }
@@ -256,7 +278,7 @@ pub fn chapter_rows<P: Profile>(
             )?;
         }
     } else {
-        for row in Node::parse(html)?.select(selector)? {
+        for row in doc.select(&selector)? {
             let mut date = None;
             let anchor = if lcp {
                 row
@@ -306,7 +328,6 @@ pub fn chapter_rows<P: Profile>(
     }
     let mut has_next_page = false;
     if lcp {
-        let doc = Node::parse(html)?;
         if doc.select_first("a.lcp_nextlink[href]")?.is_some() {
             if !has_next(def, &doc, key, "a.lcp_nextlink[href]", "lcp_page0", page)? {
                 return Err("page.incomplete".into());
@@ -335,6 +356,13 @@ fn chapter_number(title: &str, lcp: bool) -> Option<f32> {
             .split(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | ','))
             .next()?
     } else {
+        // Preserve the factory's chapter/episode marker precedence when
+        // decimal commas would otherwise select an earlier volume number.
+        if title.contains(',')
+            && let Some(number) = named_chapter(String::new(), title.replace(',', ".")).number
+        {
+            return Some(number);
+        }
         title
             .split(|c: char| !c.is_ascii_digit() && !matches!(c, '.' | ','))
             .find(|s| s.as_bytes().first().is_some_and(u8::is_ascii_digit))?
@@ -345,4 +373,22 @@ fn chapter_number(title: &str, lcp: bool) -> Option<f32> {
         .parse::<f32>()
         .ok()
         .filter(|n| n.is_finite())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chapter_number;
+
+    #[test]
+    fn decimal_chapter_after_a_volume() {
+        assert_eq!(chapter_number("Volume 2 Chapter 7,5", false), Some(7.5));
+        assert_eq!(chapter_number("Vol 3 Episode 8, Part I", false), Some(8.0));
+        assert_eq!(chapter_number("7,5 — Return", false), Some(7.5));
+    }
+
+    #[test]
+    fn spanish_index_keeps_its_own_numbering() {
+        assert_eq!(chapter_number("Volumen 2 Capítulo 8,5", true), Some(8.5));
+        assert_eq!(chapter_number("Volumen 2 Apéndice", true), None);
+    }
 }

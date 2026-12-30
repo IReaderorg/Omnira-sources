@@ -9,7 +9,7 @@ struct Origin;
 
 impl Profile for Origin {
     const ID: &'static str = "org.omnira.en.zetrotranslation";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "ZetroTranslation";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = "https://zetrotranslation.com";

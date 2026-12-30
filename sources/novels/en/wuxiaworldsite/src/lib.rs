@@ -40,7 +40,7 @@ impl Site for WuxiaWorld {
             id: "org.omnira.en.wuxiaworldsite".into(),
             name: "WuxiaWorld.site".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,
