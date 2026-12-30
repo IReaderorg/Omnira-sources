@@ -2,6 +2,7 @@ id = "org.omnira.en.saturdaymorningbreakfastcomics"
 name = "Saturday Morning Breakfast Comics"
 lang = "en"
 version = 1
+last_updated = "20261230"
 abi = 1
 draft = true
 supported_types = ["manga"]

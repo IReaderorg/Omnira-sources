@@ -1,6 +1,9 @@
 //! Adapted from Keiyoushi src/en/saturdaymorningbreakfastcomics. See NOTICE.
+#[path = "../../../../../templates/mihon_webcomic/panels.rs"]
+mod panels;
 #[path = "../../../../../templates/mihon_webcomic/reader.rs"]
 pub mod reader;
+use panels::Panels;
 use reader::*;
 
 static SITE: Site = Site {
@@ -96,21 +99,23 @@ impl Strip for Webcomic {
             row.item.number = Some((index + 1) as f32);
             entries.push(row);
         }
-        Ok(Archive {
-            entries,
-            more: false,
-        })
+        Ok(panels::archive(entries, false))
     }
 
     fn pages(path: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let doc = page(path)?;
         let strip = doc.select_first("img#cc-comic")?.ok_or(INVALID)?;
-        let bonus = doc.select_first("#aftercomic > img")?.ok_or(INVALID)?;
-        let mut result = vec![image(path, &strip)?];
+        let mut result = vec![];
+        let mut panels = Panels::new(path, &doc)?;
+        if !panels.append(&strip, &mut result)? {
+            return Err(INVALID.into());
+        }
         if let Some(caption) = strip.attr("title") {
             text(&mut result, &caption)?;
         }
-        result.push(image(path, &bonus)?);
+        for bonus in doc.select("#aftercomic img")? {
+            panels.append(&bonus, &mut result)?;
+        }
         Ok(result)
     }
 }

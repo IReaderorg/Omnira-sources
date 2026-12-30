@@ -1,6 +1,9 @@
 //! Adapted from Keiyoushi src/en/thedrawplay. See NOTICE.
+#[path = "../../../../../templates/mihon_webcomic/panels.rs"]
+mod panels;
 #[path = "../../../../../templates/mihon_webcomic/reader.rs"]
 pub mod reader;
+use panels::Panels;
 use reader::*;
 
 static SITE: Site = Site {
@@ -84,19 +87,18 @@ impl Strip for Webcomic {
             }
             entries.push(chapter(work, path, &node.text(), date.take())?);
         }
-        Ok(Archive {
-            entries,
-            more: false,
-        })
+        Ok(panels::archive(entries, false))
     }
 
     fn pages(path: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let doc = document(path)?;
+        let mut panels = Panels::new(path, &doc)?;
         let post = doc.select_first(".post-title")?.map(|v| v.text());
         let mut out = vec![];
         for img in doc.select("#comic img")? {
-            out.push(image(path, &img)?);
-            if let Some(caption) = img.attr("title").filter(|t| Some(t) != post.as_ref()) {
+            if panels.append(&img, &mut out)?
+                && let Some(caption) = img.attr("title").filter(|t| Some(t) != post.as_ref())
+            {
                 text(&mut out, &caption)?;
             }
         }
@@ -106,7 +108,7 @@ impl Strip for Webcomic {
             // Only the text blocks are optional. Never drop the bonus artwork.
             for block in entry.select(".entry > *")? {
                 for img in block.select("img")? {
-                    out.push(image(path, &img)?);
+                    panels.append(&img, &mut out)?;
                 }
                 if include_notes {
                     text(&mut out, &block.text())?;
