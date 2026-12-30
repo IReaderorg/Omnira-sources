@@ -6,7 +6,7 @@ mod catalog;
 mod direct;
 mod player;
 use omnira_cloud_video::renditions;
-omnira_source_sdk::export_extended_source!(catalog::Video<3>);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const ID: &str = "org.omnira.en.bilibili";
 const PROVIDER: &str = "bilibili";
@@ -101,6 +101,17 @@ fn decode(body: &str) -> Result<Value, Failure> {
 fn api(path: &str) -> Result<Value, Failure> {
     decode(&get(&format!("{}/intl/gateway/web/v2/{path}", ORIGINS[1]))?)
 }
+fn cover(item: &Value, names: &[&str]) -> Option<String> {
+    names.iter().find_map(|name| {
+        let url = field(&item[*name])?;
+        if url.starts_with("//") {
+            direct::home_href(&format!("https:{url}"))
+        } else {
+            direct::home_href(url)
+        }
+    })
+}
+
 fn cards(data: &Value, timeline: bool) -> Result<BookPage, Failure> {
     let (groups, list) = if timeline {
         ("items", "cards")
@@ -132,7 +143,7 @@ fn cards(data: &Value, timeline: bool) -> Result<BookPage, Failure> {
                 key: format!("{}/en/play/{id}", ORIGINS[0]),
                 title: clean,
                 author: None,
-                cover_url: field(&row["cover"]).and_then(direct::home_href),
+                cover_url: cover(row, &["cover", "vertical_cover"]),
             });
             if books.len() > 256 {
                 return Err(Failure::InvalidResponse);
@@ -177,7 +188,7 @@ fn details(key: &str, season: &str) -> Result<BookDetails, Failure> {
         key: key.into(),
         title: title.into(),
         author: None,
-        cover_url: field(&item["vertical_cover"]).and_then(direct::home_href),
+        cover_url: cover(item, &["vertical_cover", "cover"]),
         description: item["description"]
             .as_str()
             .map(|s| s.chars().take(4096).collect()),
@@ -202,7 +213,10 @@ fn entries(data: &Value, season: &str) -> Result<Vec<direct::Item>, Failure> {
     let mut seen = BTreeSet::new();
     let mut out = vec![];
     for section in sections {
-        if !free(section) {
+        if !free(section)
+            || (section.get("season_id").is_some()
+                && id(&section["season_id"]).as_deref() != Some(season))
+        {
             continue;
         }
         for row in section["episodes"].as_array().into_iter().flatten() {
@@ -218,6 +232,8 @@ fn entries(data: &Value, season: &str) -> Result<Vec<direct::Item>, Failure> {
                 continue;
             };
             if !free(row)
+                || (row.get("season_id").is_some()
+                    && id(&row["season_id"]).as_deref() != Some(season))
                 || [short, label].iter().any(|s| {
                     let s = s.trim().to_ascii_lowercase();
                     s.starts_with("pv") || s.contains("trailer") || s.contains("preview")
@@ -277,6 +293,16 @@ fn index(req: &Request, season: &str) -> Result<Page, Failure> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn artwork_retains_only_the_existing_home_origin() {
+        let row = json!({"cover":"//www.bilibili.tv.example.test/a.jpg","vertical_cover":"//www.bilibili.tv/title.jpg"});
+        assert_eq!(
+            cover(&row, &["cover", "vertical_cover"]).as_deref(),
+            Some("https://www.bilibili.tv/title.jpg")
+        );
+        assert!(cover(&row, &["cover"]).is_none());
+    }
+
     #[test]
     fn membership_and_access_denials_are_preserved() {
         let mut doc = json!({"season_id":23,"sections":[{"episodes":[

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use bigbull_public::Players;
 use film_controls::coordinate::excluded;
-use omnira_regional_video::routing;
 use omnira_regional_video::{
     Guest,
     web::{self, Episode, Hosted, Result, Web, field, rows},
 };
+use omnira_regional_video::{episode, routing};
 use omnira_source_sdk::{
     capabilities::Failure,
-    content::{Page, Request},
+    content::{Page, Request, Track},
     protocol::{BookDetails, BookPage},
     templates::media::Edition,
 };
@@ -33,9 +33,9 @@ fn cards(url: &str, n: u32) -> Result<BookPage> {
         &[
             ("div.bsx a", "href"),
             ("div.tt h2", ""),
-            ("div.limit img", "src"),
-            ("div.bsx a", "title"),
             ("div.limit img", "data-src"),
+            ("div.bsx a", "title"),
+            ("div.limit img", "src"),
         ],
         n < 1000,
     )?;
@@ -83,8 +83,14 @@ fn index(path: &str, body: &str) -> Result<Vec<Entry>> {
     let film = types.contains("Movie");
     let cards = rows(
         body,
-        "div.eplister ul li",
-        &[("a[href]", "href"), ("div.epl-num", "")],
+        "div.eplister ul li:not([hidden],[data-locked],[data-premium],.locked)",
+        &[
+            (
+                "a[href]:not([data-locked],[data-premium],[aria-disabled=true],.locked)",
+                "href",
+            ),
+            ("div.epl-num", ""),
+        ],
         512,
     )?;
     let mut found = BTreeMap::new();
@@ -122,10 +128,7 @@ fn index(path: &str, body: &str) -> Result<Vec<Entry>> {
         let n = if film {
             None
         } else {
-            let Some(index) = field(&row, 1)
-                .and_then(|v| v.parse::<u32>().ok())
-                .filter(|n| (1..=999_999).contains(n))
-            else {
+            let Some(index) = field(&row, 1).and_then(episode_number) else {
                 continue;
             };
             Some(index)
@@ -137,6 +140,20 @@ fn index(path: &str, body: &str) -> Result<Vec<Entry>> {
     Ok(found.into_values().collect())
 }
 
+fn episode_number(text: &str) -> Option<u32> {
+    let mut pieces = text.split_whitespace();
+    let first = pieces.next()?;
+    let digits = if first.eq_ignore_ascii_case("episode") || first.eq_ignore_ascii_case("ep") {
+        pieces.next()?
+    } else {
+        first
+    };
+    if pieces.next().is_some() {
+        return None;
+    }
+    episode::number(digits)
+}
+
 fn players(body: &str) -> Result<Players> {
     let mut choices = anime_mirror::choices(body, "div.player-embed")?;
     let selector = format!("div.soraurlx a[href]{PASSIVE}");
@@ -146,6 +163,67 @@ fn players(body: &str) -> Result<Players> {
         }
     }
     Ok(choices)
+}
+
+fn selected(page: &str, body: &str, number: Option<u32>) -> Result<Vec<Track>> {
+    let denied = ".locked,[hidden],[data-private],[data-requires-login],[data-premium],[data-locked],[data-protected],[data-drm],[data-headers]";
+    let gate = format!(
+        ":is({denied}) :is(div.player-embed,div.soraurlx,select.mirror), :is(div.player-embed,div.soraurlx,select.mirror):is({denied})"
+    );
+    if !rows(body, &gate, &[("", "class")], 1)?.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    for row in rows(body, "h1.entry-title", &[("", "")], 4)? {
+        if let Some(title) = field(&row, 0) {
+            if excluded(title) {
+                return Err(Failure::Permission);
+            }
+            if !episode::agrees((None, number), &[title]) {
+                return Err(Failure::Stale);
+            }
+        }
+    }
+    // The same visible player may advertise both combined HTML5 media
+    // and installed mirrors. Missing direct video leaves the mirrors intact.
+    let mut tracks = Vec::new();
+    const PLAYER: &str = "div.player-embed video";
+    let blocked = format!(
+        "div.player-embed :is({denied}) video, div.player-embed :is(video,source,track):is({denied})"
+    );
+    if rows(body, &blocked, &[("", "src")], 1)?.is_empty()
+        && rows(body, PLAYER, &[("", "src")], 2)?.len() == 1
+    {
+        let direct = match number {
+            Some(number) => web::html5_for_episode(
+                page,
+                body,
+                Registration::NAME,
+                PLAYER,
+                number,
+                episode::explicit,
+            )
+            .map(|media| media.tracks),
+            None => web::html5_tracks(page, body, Registration::NAME, PLAYER),
+        };
+        tracks = match direct {
+            Ok(items) => items,
+            Err(Failure::Unavailable) => vec![],
+            Err(e) => return Err(e),
+        };
+        tracks.retain(|track| {
+            track.url.as_deref().is_some_and(|url| {
+                !film_controls::services::public_player_origin(url)
+                    && !url.contains(['?', '#', '%', '@'])
+                    && !excluded(url)
+                    && !url.split('/').any(|v| matches!(v, "." | ".."))
+            })
+        });
+        if !tracks.iter().any(|track| track.kind == "video") {
+            tracks.clear();
+        }
+    }
+    tracks.extend(players(body)?.into_tracks());
+    Ok(tracks)
 }
 
 struct Registration;
@@ -220,6 +298,8 @@ impl Web for Registration {
             &[
                 ("h1.entry-title", ""),
                 ("div.entry-content p", ""),
+                ("div.thumb img", "data-src"),
+                ("meta[property='og:title']", "content"),
                 ("div.thumb img", "src"),
             ],
             Some("div.genxed a"),
@@ -256,16 +336,30 @@ impl Web for Registration {
         } else {
             web::fetch::<Self>(&format!("{}/{}", Self::BASE, entry.url))?
         };
-        routing::selected(req, edition, Self::NAME, players(&episode)?.into_tracks())
+        let page = format!("{}/{}", Self::BASE, entry.url);
+        routing::selected(
+            req,
+            edition,
+            Self::NAME,
+            selected(&page, &episode, entry.episode.number)?,
+        )
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
 
 #[cfg(test)]
 mod tests {
     use super::anime_mirror::frame;
     use base64::{Engine as _, engine::general_purpose::STANDARD};
+
+    #[test]
+    fn exact_numbers_only() {
+        assert_eq!(super::episode_number("Episode 02"), Some(2));
+        for bad in ["2-4", "Episode 05 and 06", "Ep 4.5", "1080p", "0"] {
+            assert_eq!(super::episode_number(bad), None);
+        }
+    }
 
     #[test]
     fn ordinary_literal_mirror_with_no_embedded_code_only() {
