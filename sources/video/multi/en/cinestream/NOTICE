@@ -60,3 +60,10 @@ Delegated choices require separately installed and approved extractors.
 
 The code license does not establish any catalog or stream authorization.
 Only use these services for content you are authorized to access.
+
+Adapted 2026-12-30 from the pinned CSX revision above. CineStreamProvider.kt
+getPosterUrl, CineStreamExtractors.kt invokeDudefilms and invokeZinkmovies,
+CineStreamUtils.kt extractSeasonLinks and ProviderRegistry.kt. Fixed public
+origins from SaurabhKaperwan/Utils urls.json, Git blob
+71176c4e7e91edddcd7191ac99cb58897560bfec. Only literal public controls
+are eligible. No runtime URL list, token generation or worker exchange.

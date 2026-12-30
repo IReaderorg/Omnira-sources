@@ -60,7 +60,7 @@ impl Site for Rainofsnow {
             id: "org.omnira.en.rainofsnow".into(),
             name: "Rainofsnow".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
@@ -233,7 +233,7 @@ impl Rainofsnow {
             && Node::parse(&html)?
                 .select_first("a.next, a[rel=next], .pagination a.nextpostslink")?
                 .is_some();
-        books(list, more)
+        paged_books(list, more)
     }
 }
 

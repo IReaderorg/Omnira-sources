@@ -44,7 +44,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 15,
+            version: 16,
             nsfw: false,
             base_urls: [
                 catalog::META,

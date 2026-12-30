@@ -1,0 +1,512 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "dudefilms-movie-mirrors",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.movie.tt9100201"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><a class=\"maxbutton\" href=\"/selected/\">Download</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/first.mp4\">1080p</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">720p</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.movie.tt9100201","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","label": "1080p"},{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}}
+    },
+    {
+      "name": "dudefilms-selected-season-and-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">Episode - 03</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}}
+    },
+    {
+      "name": "dudefilms-different-work",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100202/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "dudefilms-different-season",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 4 720p</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-foreign-landing",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"https://other.test/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "dudefilms-different-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">Episode - 04</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "zinkmovies-movie-mirrors",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.movie.tt9100201"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"movies\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"movie-button-container\"><a class=\"movie-simple-button\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"movie-simple-button\" href=\"/first.mp4\">1080p</a><a class=\"movie-simple-button\" href=\"https://hubcloud.mov/file/Example01\">720p</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.zinkmovies.steps.movie.tt9100201","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","label": "1080p"},{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}},
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "zinkmovies-selected-season-and-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 2 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton-download-now\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton-download-now\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton-download-now\" href=\"https://hubcloud.mov/file/Example01\">Episode - 03</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}},
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "zinkmovies-different-work",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100202/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 2 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "zinkmovies-different-season",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 4 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "zinkmovies-foreign-landing",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 2 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"https://other.test/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.permission"
+    },
+    {
+      "name": "zinkmovies-different-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 2 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton-download-now\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton-download-now\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton-download-now\" href=\"https://hubcloud.mov/file/Example01\">Episode - 04</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-mapped-anime-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.anime.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">Episode - 03</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.anime.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}}
+    },
+    {
+      "name": "dudefilms-ambiguous-results",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a><a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river-remake/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-private-and-scripted-controls",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton\" href=\"/private/clip.mp4\">Episode - 03</a><a class=\"maxbutton maxbutton-download-now\" onclick=\"return false\" href=\"/file.mp4\">Episode 3</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "zinkmovies-mapped-anime-episode",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.anime.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 2 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton-download-now\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton-download-now\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton-download-now\" href=\"https://hubcloud.mov/file/Example01\">Episode - 03</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.zinkmovies.steps.anime.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "handoff","tracks": [{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}},
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "zinkmovies-ambiguous-results",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div><div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river-remake/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "zinkmovies-private-and-scripted-controls",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2021</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><div class=\"wp-content\"><div class=\"lgtagmessage\">Season 2 720p</div><div class=\"movie-button-container\"><a class=\"movie-simple-button\" href=\"/selected/\">Download</a></div></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://new6.zinkmovies.mobi/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton-download-now\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton-download-now\" href=\"/other.mp4\">Episode - 30</a><a class=\"maxbutton-download-now\" href=\"/private/clip.mp4\">Episode - 03</a><a class=\"maxbutton maxbutton-download-now\" onclick=\"return false\" href=\"/file.mp4\">Episode 3</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-second-mirror-removed",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.movie.tt9100201"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><a class=\"maxbutton\" href=\"/selected/\">Download</a><a class=\"maxbutton\" href=\"/gone/\">Download</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" data-private=\"true\" href=\"/hidden.mp4\">Episode 3 480p</a><a class=\"maxbutton\" href=\"/first.mp4\">1080p</a><a class=\"maxbutton\" href=\"https://hubcloud.mov/file/Example01\">720p</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/gone/",
+          "status": 404,
+          "contentType": "text/html",
+          "body": "<p>Removed</p>",
+          "expectRequest": {"cookie": false,"credential": "none"}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.movie.tt9100201","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","label": "1080p"},{"kind": "video","label": "HubCloud 720p","deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01"}]}]}]}}
+    },
+    {
+      "name": "zinkmovies-wrong-year",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.zinkmovies.steps.series.tt9100201.2.3"},
+      "playbackProvider": "zinkmovies",
+      "grants": ["https://new6.zinkmovies.mobi"],
+      "responses": [
+        {
+          "url": "https://new6.zinkmovies.mobi/?s=Quiet%20River%202021",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><span class=\"tvshows\"></span><div class=\"title\"><a href=\"/quiet-river/\">Quiet River</a></div><span class=\"year\">2020</span></article></div>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "dudefilms-season-audio-and-captions",
+      "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3"},
+      "playbackProvider": "dudefilms",
+      "grants": ["https://dudefilms.eat"],
+      "responses": [
+        {
+          "url": "https://dudefilms.eat/?s=tt9100201",
+          "contentType": "text/html",
+          "body": "<a class=\"simple-grid-grid-post-thumbnail-link\" href=\"/quiet-river/\"></a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/quiet-river/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100201/\">IMDb</a><h4>Season 1</h4><p><a href=\"/earlier/\">Episodes</a></p><h4>Season 02 720p Hindi Audio</h4><p><a href=\"/selected/\">Episodes</a></p><h4>Season 3</h4><p><a href=\"/later/\">Episodes</a></p>",
+          "expectRequest": {"credential": "none","cookie": false}
+        },
+        {
+          "url": "https://dudefilms.eat/selected/",
+          "contentType": "text/html",
+          "body": "<a class=\"maxbutton\" href=\"/selected.mp4\">Episode 3</a><a class=\"maxbutton\" hreflang=\"en\" href=\"/selected.vtt\">Episode 3 English SDH</a><a class=\"maxbutton\" hreflang=\"en\" href=\"/other.vtt\">Episode 4 English SDH</a>",
+          "expectRequest": {"credential": "none","cookie": false}
+        }
+      ],
+      "expect": {"kind": "content","version": 1,"work": {"key": "links.v1.builtin.dudefilms.steps.series.tt9100201.2.3","parts": [{"key": "selection","segments": [{"key": "renditions","tracks": [{"kind": "video","format": "mp4","label": "720p","language": "hi"},{"kind": "subtitle","format": "vtt","language": "en"}]}]}]}}
+    }
+  ]
+}

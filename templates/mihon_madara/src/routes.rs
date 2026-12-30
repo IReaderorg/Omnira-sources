@@ -2,6 +2,36 @@
 use super::*;
 
 impl Site {
+    // Enable the new cover policy only for the packages with reviewed fixtures.
+    pub(crate) fn review_covers(&self) -> bool {
+        matches!(
+            self.id,
+            "org.omnira.es.akaya"
+                | "org.omnira.es.lectortmounoriginal"
+                | "org.omnira.es.apollcomics"
+                | "org.omnira.es.begatranslation"
+                | "org.omnira.es.capibaracomic"
+                | "org.omnira.es.manhwaonline"
+                | "org.omnira.es.dragontranslationorg"
+                | "org.omnira.es.inmortalscan"
+                | "org.omnira.es.mangasnosekai"
+                | "org.omnira.pt.blackparadise"
+                | "org.omnira.pt.hentaitecanet"
+                | "org.omnira.pt.inkapk"
+                | "org.omnira.pt.noindexscan"
+        )
+    }
+
+    pub fn catalog_cover(&self, url: String) -> Option<String> {
+        if !self.review_covers() {
+            return (origin(&url).ok()? == self.origin).then_some(url);
+        }
+        // The contract is fixed per instance. The host checks grants on every reply.
+        static SUPPORTED: std::sync::LazyLock<bool> =
+            std::sync::LazyLock::new(|| COVER_ORIGINS.supported());
+        public_cover(self.origin, url, *SUPPORTED)
+    }
+
     pub(crate) fn provider(&self) -> &str {
         self.id.rsplit('.').next().unwrap_or("")
     }
@@ -55,6 +85,25 @@ impl Site {
     }
 }
 
+pub(super) fn public_cover(site: &str, mut url: String, negotiated: bool) -> Option<String> {
+    let host = origin(&url).ok()?;
+    if host != site && !negotiated {
+        return None;
+    }
+    // Only a numeric cache hint can be removed without persisting a signed query.
+    if let Some((path, query)) = url.split_once('?') {
+        let revision = query.strip_prefix("v=").unwrap_or(query);
+        if revision.is_empty()
+            || revision.len() > 20
+            || !revision.bytes().all(|c| c.is_ascii_digit())
+        {
+            return None;
+        }
+        url.truncate(path.len());
+    }
+    Some(url)
+}
+
 fn original_size(url: &str, letters_only: bool) -> Option<String> {
     let (stem, extension) = url.rsplit_once('.')?;
     if extension.is_empty()
@@ -89,9 +138,7 @@ pub(crate) fn thumbnail(site: &Site, url: String, archive: bool) -> Option<Strin
     {
         thumb = format!("https://{}", path.split('?').next()?);
     }
-    if origin(&thumb).ok()? != site.origin {
-        return None;
-    }
+    thumb = site.catalog_cover(thumb)?;
     if provider == "rankermanga" && thumb.ends_with("/no-image.jpg") {
         return None;
     }

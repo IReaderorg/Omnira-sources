@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.lectortmounoriginal",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "page": 1,
+        "filters": [],
+        "listing_id": "popular"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/",
+          "body": "<script>var MnArchive = {nonce: \"sample\"}</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortmo.vip/wp-admin/admin-ajax.php",
+          "body": "{\"success\": true, \"data\": {\"html\": \"<div class=\\\"manga-card-wrapper\\\"><a class=\\\"block\\\" href=\\\"/manga/sol/\\\"><h3 class=\\\"manga-title\\\">Sol</h3><div class=\\\"manga-cover-wrap\\\"><img src=\\\"/sol.jpg\\\"></div></a></div><div id=\\\"manga-pagination\\\"><a class=\\\"next\\\"></a></div>\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectortmo.vip/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectortmo.vip/sol.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "page": 1,
+        "filters": [],
+        "listing_id": "latest"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/",
+          "body": "<script>var MnArchive = {nonce: \"sample\"}</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortmo.vip/wp-admin/admin-ajax.php",
+          "body": "{\"success\": true, \"data\": {\"html\": \"<div class=\\\"manga-card-wrapper\\\"><a class=\\\"block\\\" href=\\\"/manga/sol/\\\"><h3 class=\\\"manga-title\\\">Sol</h3><div class=\\\"manga-cover-wrap\\\"><img src=\\\"/sol.jpg\\\"></div></a></div><div id=\\\"manga-pagination\\\"><a class=\\\"next\\\"></a></div>\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectortmo.vip/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectortmo.vip/sol.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "filters": [],
+        "query": "Sol"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/",
+          "body": "<script>var MnArchive = {nonce: \"sample\"}</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortmo.vip/wp-admin/admin-ajax.php",
+          "body": "{\"success\": true, \"data\": {\"html\": \"<div class=\\\"manga-card-wrapper\\\"><a class=\\\"block\\\" href=\\\"/manga/sol/\\\"><h3 class=\\\"manga-title\\\">Sol</h3><div class=\\\"manga-cover-wrap\\\"><img src=\\\"/sol.jpg\\\"></div></a></div><div id=\\\"manga-pagination\\\"><a class=\\\"next\\\"></a></div>\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectortmo.vip/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectortmo.vip/sol.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "metadata",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lectortmo.vip/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/sol/",
+          "body": "<main><section><img src=\"/sol.jpg\"><h1>Sol</h1><h2>Sinopsis</h2><div><p>Luz</p></div></section><div id=\"mn-chapters-list\"><a class=\"chapter-card\" href=\"/manga-chapter/sol-1/\"><span class=\"font-bold\">Uno</span></a><a class=\"chapter-card locked\" href=\"/manga-chapter/sol-2/\"><span class=\"font-bold\">Dos</span></a></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://lectortmo.vip/manga/sol/",
+          "title": "Sol",
+          "cover_url": "https://lectortmo.vip/sol.jpg",
+          "description": "Luz"
+        }
+      }
+    },
+    {
+      "name": "public-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectortmo.vip/manga/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/sol/",
+          "body": "<main><section><img src=\"/sol.jpg\"><h1>Sol</h1><h2>Sinopsis</h2><div><p>Luz</p></div></section><div id=\"mn-chapters-list\"><a class=\"chapter-card\" href=\"/manga-chapter/sol-1/\"><span class=\"font-bold\">Uno</span></a><a class=\"chapter-card locked\" href=\"/manga-chapter/sol-2/\"><span class=\"font-bold\">Dos</span></a></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://lectortmo.vip/manga-chapter/sol-1/",
+              "title": "Uno"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "strip-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectortmo.vip/manga-chapter/sol-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga-chapter/sol-1/",
+          "body": "<main id=\"reader-strip\"><img data-src=\"/b.png\" src=\"/placeholder\"><img src=\"/a.png\"></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lectortmo.vip/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lectortmo.vip/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-key",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://other.test/manga-chapter/sol-1/"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lectortmo.vip/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/sol/",
+          "body": "<form id=\"challenge-form\"></form>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectortmo.vip/manga-chapter/sol-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga-chapter/sol-1/",
+          "body": "<div class=\"login-required\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "not-in-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga-chapter/sol-2"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/sol/",
+          "body": "<main><section><img src=\"/sol.jpg\"><h1>Sol</h1><h2>Sinopsis</h2><div><p>Luz</p></div></section><div id=\"mn-chapters-list\"><a class=\"chapter-card\" href=\"/manga-chapter/sol-1/\"><span class=\"font-bold\">Uno</span></a><a class=\"chapter-card locked\" href=\"/manga-chapter/sol-2/\"><span class=\"font-bold\">Dos</span></a></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "illustrated-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga-chapter/sol-1"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/sol/",
+          "body": "<main><section><img src=\"/sol.jpg\"><h1>Sol</h1><h2>Sinopsis</h2><div><p>Luz</p></div></section><div id=\"mn-chapters-list\"><a class=\"chapter-card\" href=\"/manga-chapter/sol-1/\"><span class=\"font-bold\">Uno</span></a><a class=\"chapter-card locked\" href=\"/manga-chapter/sol-2/\"><span class=\"font-bold\">Dos</span></a></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortmo.vip/manga-chapter/sol-1/",
+          "body": "<main id=\"reader-strip\"><img data-src=\"/b.png\" src=\"/placeholder\"><img src=\"/a.png\"></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sol",
+          "parts": [
+            {
+              "key": "manga-chapter/sol-1",
+              "title": "Uno",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://lectortmo.vip/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://lectortmo.vip/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "external-page-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sol",
+        "part_key": "manga-chapter/sol-1"
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/sol/",
+          "body": "<main><section><img src=\"/sol.jpg\"><h1>Sol</h1><h2>Sinopsis</h2><div><p>Luz</p></div></section><div id=\"mn-chapters-list\"><a class=\"chapter-card\" href=\"/manga-chapter/sol-1/\"><span class=\"font-bold\">Uno</span></a><a class=\"chapter-card locked\" href=\"/manga-chapter/sol-2/\"><span class=\"font-bold\">Dos</span></a></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortmo.vip/manga-chapter/sol-1/",
+          "body": "<main id=\"reader-strip\"><img src=\"https://pages.test/b.png\"><img src=\"https://pages.test/a.png\"></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sol",
+          "parts": [
+            {
+              "key": "manga-chapter/sol-1",
+              "title": "Uno",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://pages.test/b.png"
+                    }
+                  ],
+                  "metadata": {
+                    "omnira.illustrated": {
+                      "version": 1,
+                      "values": {
+                        "origin": "review"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://pages.test/a.png"
+                    }
+                  ],
+                  "metadata": {
+                    "omnira.illustrated": {
+                      "version": 1,
+                      "values": {
+                        "origin": "review"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

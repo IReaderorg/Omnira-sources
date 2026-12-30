@@ -18,7 +18,7 @@ impl Site for ChrysanthemumGarden {
             id: "org.omnira.en.chrysanthemumgarden".into(),
             name: "Chrysanthemum Garden".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

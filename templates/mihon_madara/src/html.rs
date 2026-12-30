@@ -171,7 +171,7 @@ pub(crate) fn cover_for(
         && matches!(site.provider(), "nonafansub" | "hentaitecanet" | "kensscan")
         && let Some(meta) = attr(doc, "meta[property='og:image']", "content")?
         && let Ok(url) = absolute(base, &meta)
-        && origin(&url)? == site.origin
+        && let Some(url) = site.catalog_cover(url)
     {
         return Ok(Some(url));
     }

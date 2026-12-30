@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.blackparadise",
+  "cases": [
+    {
+      "name": "public-cover-version",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://blackparadiseyaoi.com/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div><div class=\"summary_image\"><img class=\"wp-post-image\" data-lazy-src=\"/sol-240x320.jpg?v=48\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://blackparadiseyaoi.com/manga/sol/",
+          "title": "Sol",
+          "cover_url": "https://blackparadiseyaoi.com/sol.jpg"
+        }
+      }
+    },
+    {
+      "name": "external-cover-without-grant",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://blackparadiseyaoi.com/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div><div class=\"summary_image\"><img class=\"wp-post-image\" data-lazy-src=\"https://art.test/sol.jpg\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://blackparadiseyaoi.com/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "signed-cover-is-omitted",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://blackparadiseyaoi.com/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://blackparadiseyaoi.com/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div><div class=\"summary_image\"><img class=\"wp-post-image\" data-lazy-src=\"/art.jpg?signature=fixture\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://blackparadiseyaoi.com/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    }
+  ]
+}

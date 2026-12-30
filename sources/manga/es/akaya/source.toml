@@ -1,0 +1,12 @@
+id = "org.omnira.es.akaya"
+name = "AKAYA"
+lang = "es"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://akaya.io"]
+cover_origins = ["https://akaya.io", "https://api.akayamedia.com"]
+description = "Illustrated series from AKAYA."

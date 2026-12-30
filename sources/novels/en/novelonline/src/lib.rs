@@ -57,7 +57,7 @@ impl Site for NovelOnline {
             id: "org.omnira.en.novelonline".into(),
             name: "NovelOnline".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

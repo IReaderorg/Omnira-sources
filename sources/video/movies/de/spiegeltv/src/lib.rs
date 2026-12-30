@@ -23,10 +23,23 @@ struct Spiegel;
 type Guest = Video<Spiegel>;
 omnira_source_sdk::export_extended_source!(Guest);
 
+// Current articles have a slug followed by the search result's UUID.
+// Do not generalize this to arbitrary extensionless service paths.
+fn article_uuid(path: &str) -> Option<&str> {
+    let (slug, id) = path.rsplit('/').next()?.rsplit_once("-a-")?;
+    (!slug.is_empty()
+        && id.len() == 36
+        && id.bytes().enumerate().all(|(i, b)| match i {
+            8 | 13 | 18 | 23 => b == b'-',
+            _ => b.is_ascii_hexdigit(),
+        }))
+    .then_some(id)
+}
+
 fn article_path(path: &str) -> bool {
     path.len() <= 256
         && path.contains('/')
-        && path.ends_with(".html")
+        && (path.ends_with(".html") || article_uuid(path).is_some())
         && path.split('/').all(|p| {
             !p.is_empty()
                 && !p.starts_with('.')
@@ -36,7 +49,8 @@ fn article_path(path: &str) -> bool {
         })
 }
 
-fn card(url: &str, title: &str, seen: &mut BTreeSet<String>) -> Option<BookItem> {
+fn card(item: &Value, seen: &mut BTreeSet<String>) -> Option<BookItem> {
+    let url = item["url"].as_str()?;
     let path = url
         .strip_prefix(WEB)
         .unwrap_or(url)
@@ -46,13 +60,18 @@ fn card(url: &str, title: &str, seen: &mut BTreeSet<String>) -> Option<BookItem>
     if !article_path(path) {
         return None;
     }
-    let title = text(title, 256)?;
+    if let Some(id) = article_uuid(path)
+        && item["id"].as_str() != Some(id)
+    {
+        return None;
+    }
+    let title = text(item["heading"].as_str()?, 256)?;
     let key = format!("{WEB}/{path}");
     seen.insert(key.clone()).then(|| BookItem {
         key,
         title: title.into(),
         author: None,
-        cover_url: None,
+        cover_url: picture(&item["header_image"]),
     })
 }
 
@@ -87,7 +106,7 @@ fn search_page(body: &str, page: u32) -> Result<BookPage> {
             {
                 return None;
             }
-            card(item["url"].as_str()?, item["heading"].as_str()?, &mut seen)
+            card(item, &mut seen)
         })
         .collect();
     Ok(BookPage {
@@ -360,6 +379,8 @@ impl Service for Spiegel {
         "results.access_level",
         "results.is_live",
         "results.url",
+        "results.id",
+        "results.header_image",
         "results.heading",
     ];
     const ORIGINS: &'static [&'static str] = &[WEB];

@@ -5,7 +5,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lnmtl","name":"LnMtl","lang":"en","version":3,"nsfw":false,"base_urls":["https://lnmtl.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lnmtl","name":"LnMtl","lang":"en","version":4,"nsfw":false,"base_urls":["https://lnmtl.com"]}}
     },
     {
       "name": "listing",
@@ -54,6 +54,18 @@
       "request": {"op":"chapters","book_key":"https://lnmtl.com/novel/moon","page":1},
       "responses": [{"url":"https://lnmtl.com/novel/moon","body":"<span class=\"novel-name\">Moon</span><div class=\"description\"><p>A night.</p></div><script>lnmtl.firstResponse = {\"current_page\":1,\"last_page\":2,\"data\":[{\"volume_id\":9,\"title\":\"First\",\"url\":\"https://lnmtl.com/chapter/moon-1\",\"number\":1}]};lnmtl.volumes = [{\"id\":9},{\"id\":16}];lnmtl.route = {};</script>"},{"url":"https://lnmtl.com/chapter?page=2&volumeId=9","contentType":"application/json","body":"{\"current_page\":2,\"last_page\":2,\"data\":[{\"volume_id\":16,\"title\":\"Second\",\"url\":\"https://lnmtl.com/chapter/moon-2\",\"number\":2}]}"}],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "filtered-page-with-next-link",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://lnmtl.com/novel?orderBy=date&order=desc&filter=all&page=1","body":"<div class=\"media\"><h3 class=\"media-title\"><a href=\"https://outside.invalid/novel/moon\">Moon</a></h3></div><ul class=\"pagination\"><li class=\"PagedList-skipToNext\"><a href=\"?page=2\">Next</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "catalog-stop-at-page-cap",
+      "request": {"op":"book_list","listing_id":"latest","page":100},
+      "responses": [{"url":"https://lnmtl.com/novel?orderBy=date&order=desc&filter=all&page=100","body":"<div class=\"media\"><h3 class=\"media-title\"><a href=\"/novel/moon\">Moon</a></h3></div><ul class=\"pagination\"><li class=\"PagedList-skipToNext\"><a href=\"?page=101\">Next</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://lnmtl.com/novel/moon","title":"Moon"}],"has_next_page":false}}
     }
   ]
 }

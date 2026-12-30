@@ -35,7 +35,9 @@
             {"key": "movies4u", "deferred_key": "links.v1.builtin.movies4u.steps.movie.tt9100041"},
             {"key": "uhdmovies", "deferred_key": "links.v1.builtin.uhdmovies.movie.tt9100041"},
             {"key": "moviesmod", "deferred_key": "links.v1.builtin.moviesmod.steps.movie.tt9100041"},
-            {"key": "hdhub4u", "deferred_key": "links.v1.builtin.hdhub4u.steps.movie.tt9100041"}
+            {"key": "hdhub4u", "deferred_key": "links.v1.builtin.hdhub4u.steps.movie.tt9100041"},
+            {"key": "zinkmovies", "deferred_key": "links.v1.builtin.zinkmovies.steps.movie.tt9100041"},
+            {"key": "dudefilms", "deferred_key": "links.v1.builtin.dudefilms.steps.movie.tt9100041"}
           ]}]}]
         }
       }
@@ -69,7 +71,9 @@
             {"key": "moviesdrive"},
             {"key": "movies4u"},
             {"key": "topmovies", "deferred_key": "links.v1.builtin.topmovies.steps.series.tt9100042.2.3"},
-            {"key": "hdhub4u"}
+            {"key": "hdhub4u"},
+            {"key": "zinkmovies", "deferred_key": "links.v1.builtin.zinkmovies.steps.series.tt9100042.2.3"},
+            {"key": "dudefilms", "deferred_key": "links.v1.builtin.dudefilms.steps.series.tt9100042.2.3"}
           ]}]}]
         }
       }

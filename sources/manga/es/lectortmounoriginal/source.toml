@@ -1,0 +1,12 @@
+id = "org.omnira.es.lectortmounoriginal"
+name = "LectorTMO (unoriginal)"
+lang = "es"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lectortmo.vip"]
+cover_origins = ["https://lectortmo.vip"]
+description = "Illustrated series from LectorTMO (unoriginal)."

@@ -1,0 +1,12 @@
+id = "org.omnira.en.omegascans"
+name = "Omega Scans"
+lang = "en"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manhwa", "manga"]
+nsfw = true
+origins = ["https://omegascans.org", "https://api.omegascans.org"]
+cover_origins = ["https://omegascans.org", "https://api.omegascans.org"]
+description = "Public comic catalog and free chapters from Omega Scans."

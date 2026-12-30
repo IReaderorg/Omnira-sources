@@ -227,7 +227,15 @@ pub fn selections<const N: usize>(
     Ok(out)
 }
 
-pub fn books(mut books: Vec<BookItem>, more: bool) -> Result<BookPage, String> {
+pub fn books(books: Vec<BookItem>, more: bool) -> Result<BookPage, String> {
+    let mut page = paged_books(books, more)?;
+    page.has_next_page &= !page.books.is_empty();
+    Ok(page)
+}
+
+/// Use only with an explicit next-page indicator. A page made empty by
+/// rejecting unsafe cards can still lead to readable books.
+pub fn paged_books(mut books: Vec<BookItem>, more: bool) -> Result<BookPage, String> {
     let mut seen = BTreeSet::new();
     books.retain(|row| !row.title.trim().is_empty() && seen.insert(row.key.clone()));
     if books.len() > 1024
@@ -238,7 +246,7 @@ pub fn books(mut books: Vec<BookItem>, more: bool) -> Result<BookPage, String> {
         return Err(LIMIT.into());
     }
     Ok(BookPage {
-        has_next_page: more && !books.is_empty(),
+        has_next_page: more,
         books,
     })
 }

@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.dragontranslationorg",
+  "cases": [
+    {
+      "name": "public-cover-version",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dragontranslation.org/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"type-wp-manga\"><h1>Sol</h1></div><div class=\"series-cover\"><img class=\"wp-post-image\" data-lazy-src=\"/sol.jpg?v=48\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://dragontranslation.org/manga/sol/",
+          "title": "Sol",
+          "cover_url": "https://dragontranslation.org/sol.jpg"
+        }
+      }
+    },
+    {
+      "name": "external-cover-without-grant",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dragontranslation.org/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"type-wp-manga\"><h1>Sol</h1></div><div class=\"series-cover\"><img class=\"wp-post-image\" data-lazy-src=\"https://art.test/sol.jpg\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://dragontranslation.org/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "signed-cover-is-omitted",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dragontranslation.org/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://dragontranslation.org/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"type-wp-manga\"><h1>Sol</h1></div><div class=\"series-cover\"><img class=\"wp-post-image\" data-lazy-src=\"/art.jpg?signature=fixture\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://dragontranslation.org/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    }
+  ]
+}

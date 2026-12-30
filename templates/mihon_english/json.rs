@@ -195,14 +195,14 @@ fn chapter_data(slug:&str)->Reply<Vec<Value>>{
     }
     let mut data=detail(slug)?;
     let mut rows=std::mem::take(data["chapters"].as_array_mut().ok_or(INVALID)?);
-    if SLUG=="manhwah" && rows.is_empty() {
-        if let Some(raw)=data["raw_chapters"].as_array_mut(){
-            for c in raw.iter_mut(){
-                let Some(object)=c.as_object_mut() else{return Err(INVALID.into())};
-                object.insert("source_group_name".into(),Value::String("Raw".into()));
-            }
-            rows.append(raw);
+    if SLUG=="manhwah" && rows.is_empty()
+        && let Some(raw)=data["raw_chapters"].as_array_mut()
+    {
+        for c in raw.iter_mut(){
+            let Some(object)=c.as_object_mut() else{return Err(INVALID.into())};
+            object.insert("source_group_name".into(),Value::String("Raw".into()));
         }
+        rows.append(raw);
     }
     Ok(rows)
 }
@@ -263,10 +263,18 @@ pub fn pages(key:&str)->Reply<Vec<String>>{
             for n in 1..=count {urls.push(format!("{API}/chapter/{cid}/page/{n}"));}
         }
         ("manhwah",["chapter-detail",cid])=>{
-            let mut data=api(&format!("chapters/{cid}"))?;
-            let list=data["data"]["pages"].as_array_mut().ok_or(INVALID)?;
-            list.sort_by_key(|p|p["page_order"].as_u64());
-            for v in list {urls.push(absolute(key,required(&v["image_url"])?)?);}
+            let data=api(&format!("chapters/{cid}"))?;
+            // Numeric strings and numbers denote the same page position. Never
+            // sort an unparseable position ahead of the first page.
+            let mut ordered=Vec::new();
+            for page in array(&data["data"]["pages"])? {
+                let value=&page["page_order"];
+                let position=value.as_u64()
+                    .or_else(||value.as_str()?.parse::<u64>().ok()).ok_or(INVALID)?;
+                ordered.push((position,required(&page["image_url"])?));
+            }
+            ordered.sort_by_key(|(position,_)|*position);
+            for (_,src) in ordered {urls.push(link(key,src)?);}
         }
         ("toongrab",["manga",slug,chapter])=>{
             let number=chapter.strip_prefix("chapter-").ok_or(INVALID)?;

@@ -97,6 +97,59 @@
       "access": [{"origin":"https://novelight.net","cookies":true}],
       "responses": [{"url":"https://novelight.net/chapter/21","body":"<script>const CHAPTER_ID = \"21\";</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novelight.net/chapter/21","contentType":"text/html","setCsrf":true,"body":"<main>Harbor</main>"},{"url":"https://novelight.net/book/ajax/read-chapter/21","contentType":"application/json","expectRequest":{"cookie":true},"body":"{\"content\":\"<div class=\\\"passage\\\">A</div><div class=\\\"passage\\\">B</div>\",\"class\":\"passage\"}"}],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "approved-cover-after-rejected-lazy-origin",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://novelight.net/catalog/?ordering=popularity&page=1","body":"<a class=\"item\" href=\"/book/stars/\"><div class=\"title\">Stars</div><img data-src=\"https://outside.invalid/private.jpg\" data-original=\"/art/stars.jpg\" src=\"/loading.gif\"></a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelight.net/book/stars/","title":"Stars","cover_url":"https://novelight.net/art/stars.jpg"}]}}
+    },
+    {
+      "name": "filtered-card-retains-next-page",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://novelight.net/catalog/?ordering=popularity&page=1","body":"<a class=\"item\" href=\"https://outside.invalid/book/stars/\"><div class=\"title\">Stars</div></a><a rel=\"next\" href=\"/page/2/\">Next</a>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelight","lang":"en","version":4,"nsfw":false,"base_urls":["https://novelight.net"]}}
+    },
+    {
+      "name": "listing",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://novelight.net/catalog/?ordering=popularity&page=1","body":"<a class=\"item\" href=\"/book/stars/\"><div class=\"title\">Stars</div></a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelight.net/book/stars/","title":"Stars"}]}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://novelight.net/catalog/?search=Stars","body":"<a class=\"item\" href=\"/book/stars/\"><div class=\"title\">Stars</div></a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelight.net/book/stars/","title":"Stars"}]}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://novelight.net/book/stars/"},
+      "responses": [{"url":"https://novelight.net/book/stars/","body":"<h1>Stars</h1><div class=\"mini-info\"><div class=\"item\"><div class=\"sub-header\">Status</div><div class=\"info\">Releasing</div></div></div><a href=\"/chapter/stars/1/\"><span class=\"title\">First</span></a><a href=\"/chapter/stars/2/\"><span class=\"title\">Second</span><span class=\"cost\">3</span></a>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://novelight.net/book/stars/","title":"Stars"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://novelight.net/book/stars/","page":1},
+      "responses": [{"url":"https://novelight.net/book/stars/","body":"<h1>Stars</h1><div class=\"mini-info\"><div class=\"item\"><div class=\"sub-header\">Status</div><div class=\"info\">Releasing</div></div></div><a href=\"/chapter/stars/1/\"><span class=\"title\">First</span></a><a href=\"/chapter/stars/2/\"><span class=\"title\">Second</span><span class=\"cost\">3</span></a>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novelight.net/chapter/stars/1/","title":"First"}]}}
+    },
+    {
+      "name": "reading",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/stars/1/"},
+      "responses": [{"url":"https://novelight.net/chapter/stars/1/","body":"<div class=\"chapter-content\"><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "locked",
+      "request": {"op":"chapter_content","chapter_key":"https://novelight.net/chapter/stars/1/"},
+      "responses": [{"url":"https://novelight.net/chapter/stars/1/","body":"<article><div class=\"paywall\">Requires purchase</div></article>"}],
+      "expectError": "source.subscription"
     }
   ]
 }

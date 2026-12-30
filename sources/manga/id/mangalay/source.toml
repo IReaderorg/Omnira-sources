@@ -1,0 +1,12 @@
+id = "org.omnira.id.mangalay"
+name = "Mangalay"
+lang = "id"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangalay.blogspot.com"]
+cover_origins = ["https://mangalay.blogspot.com"]
+description = "Mangalay · id manga"

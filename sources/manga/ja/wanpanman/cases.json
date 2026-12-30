@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.wanpanman",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/one",
+              "title": "ワンパンマン",
+              "cover_url": "https://galaxyheavyblow.web.fc2.com/top.jpg",
+              "author": "ONE"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "ワン",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "series/one",
+              "title": "ワンパンマン",
+              "cover_url": "https://galaxyheavyblow.web.fc2.com/top.jpg",
+              "author": "ONE"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-results",
+      "request": {
+        "op": "search",
+        "query": "nothing",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "series/one"
+      },
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "series/one",
+          "title": "ワンパンマン",
+          "cover_url": "https://galaxyheavyblow.web.fc2.com/top.jpg",
+          "author": "ONE"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "series/one"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"fc2-imageviewer/?iid=42&amp;aid=7\">第１２．５話</a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "series/one/episode/7/42",
+              "title": "第１２．５話"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/one"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"fc2-imageviewer/?iid=42&amp;aid=7\">第１２．５話</a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/one",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "series/one/episode/7/42",
+              "kind": "chapter",
+              "title": "第１２．５話"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/one",
+        "part_key": "series/one/episode/7/42"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"fc2-imageviewer/?iid=42&amp;aid=7\">第１２．５話</a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/metadata.json",
+          "body": "{\"imageItemList\": [{\"fileName\": \"z.jpg\"}, {\"fileName\": \"a.jpg\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/one",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "series/one/episode/7/42",
+              "kind": "chapter",
+              "title": "第１２．５話",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "series/one/episode/7/42"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"fc2-imageviewer/?iid=42&amp;aid=7\">第１２．５話</a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/metadata.json",
+          "body": "{\"imageItemList\": [{\"fileName\": \"z.jpg\"}, {\"fileName\": \"a.jpg\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/one",
+        "part_key": "other/episode/7/42"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/one",
+        "part_key": "series/one/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"fc2-imageviewer/?iid=42&amp;aid=7\">第１２．５話</a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-viewer",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/one"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"https://outside.invalid/fc2-imageviewer/?aid=7&amp;iid=42\">1</a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unsafe-filename",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/one",
+        "part_key": "series/one/episode/7/42"
+      },
+      "responses": [
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/",
+          "body": "<a href=\"fc2-imageviewer/?iid=42&amp;aid=7\">第１２．５話</a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://galaxyheavyblow.web.fc2.com/fc2-imageviewer/7/42/metadata.json",
+          "body": "{\"imageItemList\": [{\"fileName\": \"../bad.jpg\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
