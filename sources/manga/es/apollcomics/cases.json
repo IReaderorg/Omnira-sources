@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.apollcomics",
+  "cases": [
+    {
+      "name": "public-cover-version",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://apollcomics.es/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div><div class=\"summary_image\"><img class=\"wp-post-image\" data-lazy-src=\"/sol.jpg?v=48\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://apollcomics.es/manga/sol/",
+          "title": "Sol",
+          "cover_url": "https://apollcomics.es/sol.jpg"
+        }
+      }
+    },
+    {
+      "name": "external-cover-without-grant",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://apollcomics.es/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div><div class=\"summary_image\"><img class=\"wp-post-image\" data-lazy-src=\"https://art.test/sol.jpg\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://apollcomics.es/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "signed-cover-is-omitted",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://apollcomics.es/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Sol</h1></div><div class=\"summary_image\"><img class=\"wp-post-image\" data-lazy-src=\"/art.jpg?signature=fixture\" src=\"/loading.gif\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://apollcomics.es/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "popular-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/sol/\">Sol</a></div><img data-src=\"/sol.jpg?123\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://apollcomics.es/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://apollcomics.es/sol.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-art",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://apollcomics.es/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/sol/\">Sol</a></div><img data-src=\"/sol.jpg?123\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://apollcomics.es/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/sol/\">Sol</a></div><img data-src=\"/sol.jpg?123\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://apollcomics.es/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://apollcomics.es/sol.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

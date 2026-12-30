@@ -38,6 +38,9 @@ pub const LIMIT: &str = "source.limit";
 pub const UNSUPPORTED: &str = "source.unsupported";
 pub type ResultOf<T> = Result<T, String>;
 
+const COVER_ORIGINS: omnira_source_sdk::capabilities::Feature =
+    omnira_source_sdk::capabilities::Feature::new("host.cover_origins", 1);
+
 pub struct Site {
     pub id: &'static str,
     pub name: &'static str,
@@ -49,6 +52,7 @@ pub struct Site {
 }
 
 pub trait Profile {
+    const VERSION: u32 = 4;
     type Family: Reader;
     const SITE: Site;
     fn reader() -> Self::Family;
@@ -260,7 +264,7 @@ impl<P: Profile> Source for Guest<P> {
             id: s.id.into(),
             name: s.name.into(),
             lang: s.language.into(),
-            version: 4,
+            version: P::VERSION,
             nsfw: s.nsfw,
             base_urls: vec![s.origin.into()],
             supports_latest: s.latest,
@@ -333,6 +337,9 @@ impl<P: Profile> ExtendedSource for Guest<P> {
             RESOLVE.optional(),
             ILLUSTRATED.optional(),
         ];
+        if P::SITE.review_covers() {
+            features.push(COVER_ORIGINS.optional());
+        }
         let reader = P::reader();
         if reader.direct_directory().is_some()
             || reader

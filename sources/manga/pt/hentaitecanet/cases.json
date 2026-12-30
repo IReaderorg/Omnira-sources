@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.hentaitecanet",
+  "cases": [
+    {
+      "name": "public-cover-version",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hentaiteca.net/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://hentaiteca.net/manga/sol/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:image\" content=\"/sol.jpg?v=48\"><div class=\"post-title\"><h1>Sol</h1></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://hentaiteca.net/manga/sol/",
+          "title": "Sol",
+          "cover_url": "https://hentaiteca.net/sol.jpg"
+        }
+      }
+    },
+    {
+      "name": "external-cover-without-grant",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hentaiteca.net/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://hentaiteca.net/manga/sol/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:image\" content=\"https://art.test/sol.jpg\"><div class=\"post-title\"><h1>Sol</h1></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://hentaiteca.net/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "signed-cover-is-omitted",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hentaiteca.net/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://hentaiteca.net/manga/sol/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:image\" content=\"/art.jpg?signature=fixture\"><div class=\"post-title\"><h1>Sol</h1></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://hentaiteca.net/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    }
+  ]
+}

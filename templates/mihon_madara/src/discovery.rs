@@ -161,7 +161,7 @@ pub(super) fn dispatch(
             title: book.title,
             author: book.author,
             book_url: book.key,
-            cover_url: book.cover_url.filter(|u| origin(u).ok() == Some(s.origin)),
+            cover_url: book.cover_url.and_then(|url| s.catalog_cover(url)),
             ..Default::default()
         });
         if items.len() == 128 {

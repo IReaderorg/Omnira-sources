@@ -52,3 +52,29 @@ fn search_encodes_alternatives_separately() {
     assert!(body.contains("_wp_manga_alternative"));
     assert!(!body.contains("vars%5Bs%5D="));
 }
+
+#[test]
+fn optional_cover_review_keeps_the_legacy_boundary() {
+    let site = "https://works.test";
+    let cdn = "https://art.test/cover.jpg";
+    for negotiated in [false, true] {
+        let cover = |url: &str| routes::public_cover(site, url.into(), negotiated);
+        assert_eq!(
+            cover(&format!("{cdn}?v=123")).as_deref(),
+            negotiated.then_some(cdn)
+        );
+        assert_eq!(
+            cover("https://works.test/a?123").as_deref(),
+            Some("https://works.test/a")
+        );
+        for bad in [
+            "http://art.test/a",
+            "https://user@art.test/a",
+            "https://works.test/a?v=",
+            "https://works.test/a?token=fixture",
+            "https://works.test/a?v=1&key=fixture",
+        ] {
+            assert!(cover(bad).is_none());
+        }
+    }
+}

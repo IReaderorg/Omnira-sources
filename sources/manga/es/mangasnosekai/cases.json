@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.mangasnosekai",
+  "cases": [
+    {
+      "name": "public-cover-version",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangasnosekai.com/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://mangasnosekai.com/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"thumble-container\"><p class=\"titleMangaSingle\">Sol</p><img class=\"img-responsive\" data-src=\"/sol.jpg?v=48\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangasnosekai.com/manga/sol/",
+          "title": "Sol",
+          "cover_url": "https://mangasnosekai.com/sol.jpg"
+        }
+      }
+    },
+    {
+      "name": "external-cover-without-grant",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangasnosekai.com/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://mangasnosekai.com/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"thumble-container\"><p class=\"titleMangaSingle\">Sol</p><img class=\"img-responsive\" data-src=\"https://art.test/sol.jpg\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangasnosekai.com/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    },
+    {
+      "name": "signed-cover-is-omitted",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangasnosekai.com/manga/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://mangasnosekai.com/manga/sol/",
+          "contentType": "text/html",
+          "body": "<div class=\"thumble-container\"><p class=\"titleMangaSingle\">Sol</p><img class=\"img-responsive\" data-src=\"/art.jpg?signature=fixture\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangasnosekai.com/manga/sol/",
+          "title": "Sol",
+          "cover_url": null
+        }
+      }
+    }
+  ]
+}
