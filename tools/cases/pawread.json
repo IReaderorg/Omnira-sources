@@ -3,6 +3,12 @@
   "source": "org.omnira.en.pawread",
   "cases": [
     {
+      "name": "approved-cover-after-rejected-lazy-origin",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://m.pawread.com/list_1/","body":"<div class=\"list-comic\"><a class=\"txtA\" href=\"/novel/stars\">Stars<img data-src=\"https://outside.invalid/private.jpg\" data-original=\"/art/stars.jpg\" src=\"/loading.gif\"></a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://m.pawread.com/novel/stars","title":"Stars","cover_url":"https://m.pawread.com/art/stars.jpg"}]}}
+    },
+    {
       "name": "derive-number-from-name-only",
       "request": {"op":"chapters","book_key":"https://m.pawread.com/novel/stars","page":1},
       "responses": [{"url":"https://m.pawread.com/novel/stars","body":"<h1 id=\"comicName\">Stars</h1><div class=\"filtr-item\"><div class=\"item-box\"><span>Chapter 24</span><span onclick=\"read('/novel/stars/1')\"></span></div></div>"}],
@@ -22,138 +28,38 @@
     },
     {
       "name": "manifest",
-      "request": {
-        "op": "manifest"
-      },
-      "expect": {
-        "kind": "manifest",
-        "manifest": {
-          "id": "org.omnira.en.pawread",
-          "lang": "en",
-          "version": 3,
-          "nsfw": false,
-          "base_urls": [
-            "https://m.pawread.com"
-          ]
-        }
-      }
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.pawread","lang":"en","version":4,"nsfw":false,"base_urls":["https://m.pawread.com"]}}
     },
     {
       "name": "listing",
-      "request": {
-        "op": "book_list",
-        "listing_id": "latest",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://m.pawread.com/list_1/",
-          "body": "<div class=\"list-comic\"><a class=\"txtA\" href=\"/novel/stars\">Stars</a></div>"
-        }
-      ],
-      "expect": {
-        "kind": "book_page",
-        "page": {
-          "books": [
-            {
-              "key": "https://m.pawread.com/novel/stars",
-              "title": "Stars"
-            }
-          ]
-        }
-      }
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://m.pawread.com/list_1/","body":"<div class=\"list-comic\"><a class=\"txtA\" href=\"/novel/stars\">Stars</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://m.pawread.com/novel/stars","title":"Stars"}]}}
     },
     {
       "name": "search",
-      "request": {
-        "op": "search",
-        "query": "Stars",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://m.pawread.com/search/?keywords=Stars",
-          "body": "<div class=\"UpdateList\"><div class=\"itemBox\"><a class=\"title\" href=\"/novel/stars\">Stars</a></div></div>"
-        }
-      ],
-      "expect": {
-        "kind": "book_page",
-        "page": {
-          "books": [
-            {
-              "key": "https://m.pawread.com/novel/stars",
-              "title": "Stars"
-            }
-          ]
-        }
-      }
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://m.pawread.com/search/?keywords=Stars","body":"<div class=\"UpdateList\"><div class=\"itemBox\"><a class=\"title\" href=\"/novel/stars\">Stars</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://m.pawread.com/novel/stars","title":"Stars"}]}}
     },
     {
       "name": "details",
-      "request": {
-        "op": "book_details",
-        "book_key": "https://m.pawread.com/novel/stars"
-      },
-      "responses": [
-        {
-          "url": "https://m.pawread.com/novel/stars",
-          "body": "<h1 id=\"comicName\">Stars</h1><div class=\"filtr-item\"><div class=\"item-box\"><span>First</span><span onclick=\"read('/novel/stars/1')\"></span></div></div>"
-        }
-      ],
-      "expect": {
-        "kind": "book_details",
-        "details": {
-          "key": "https://m.pawread.com/novel/stars",
-          "title": "Stars"
-        }
-      }
+      "request": {"op":"book_details","book_key":"https://m.pawread.com/novel/stars"},
+      "responses": [{"url":"https://m.pawread.com/novel/stars","body":"<h1 id=\"comicName\">Stars</h1><div class=\"filtr-item\"><div class=\"item-box\"><span>First</span><span onclick=\"read('/novel/stars/1')\"></span></div></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://m.pawread.com/novel/stars","title":"Stars"}}
     },
     {
       "name": "chapters",
-      "request": {
-        "op": "chapters",
-        "book_key": "https://m.pawread.com/novel/stars",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://m.pawread.com/novel/stars",
-          "body": "<h1 id=\"comicName\">Stars</h1><div class=\"filtr-item\"><div class=\"item-box\"><span>First</span><span onclick=\"read('/novel/stars/1')\"></span></div></div>"
-        }
-      ],
-      "expect": {
-        "kind": "chapter_page",
-        "page": {
-          "chapters": [
-            {
-              "key": "https://m.pawread.com/novel/stars/1",
-              "title": "First"
-            }
-          ]
-        }
-      }
+      "request": {"op":"chapters","book_key":"https://m.pawread.com/novel/stars","page":1},
+      "responses": [{"url":"https://m.pawread.com/novel/stars","body":"<h1 id=\"comicName\">Stars</h1><div class=\"filtr-item\"><div class=\"item-box\"><span>First</span><span onclick=\"read('/novel/stars/1')\"></span></div></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://m.pawread.com/novel/stars/1","title":"First"}]}}
     },
     {
       "name": "reading",
-      "request": {
-        "op": "chapter_content",
-        "chapter_key": "https://m.pawread.com/novel/stars/1"
-      },
-      "responses": [
-        {
-          "url": "https://m.pawread.com/novel/stars/1",
-          "body": "<div class=\"content\"><p>Morning</p></div>"
-        }
-      ],
-      "expect": {
-        "kind": "chapter_content",
-        "pages": [
-          {
-            "kind": "text",
-            "text": "Morning"
-          }
-        ]
-      }
+      "request": {"op":"chapter_content","chapter_key":"https://m.pawread.com/novel/stars/1"},
+      "responses": [{"url":"https://m.pawread.com/novel/stars/1","body":"<div class=\"content\"><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
     }
   ]
 }

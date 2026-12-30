@@ -3,6 +3,18 @@
   "source": "org.omnira.en.novelupdates",
   "cases": [
     {
+      "name": "approved-cover-after-rejected-lazy-origin",
+      "request": {"op":"book_list","listing_id":"trending","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/series-ranking/?rank=week&pg=1","body":"<div class=\"search_main_box_nu\"><img data-src=\"https://outside.invalid/private.jpg\" data-original=\"/art/stars.jpg\" src=\"/loading.gif\"><div class=\"search_title\"><a href=\"/series/stars/\">Stars</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelupdates.com/series/stars/","title":"Stars","cover_url":"https://www.novelupdates.com/art/stars.jpg"}]}}
+    },
+    {
+      "name": "filtered-card-retains-next-page",
+      "request": {"op":"book_list","listing_id":"trending","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/series-ranking/?rank=week&pg=1","body":"<div class=\"search_main_box_nu\"><div class=\"search_title\"><a href=\"https://outside.invalid/series/stars/\">Stars</a></div></div><div class=\"digg_pagination\"><a class=\"next_page\" href=\"?pg=2\">Next</a></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
       "name": "heading-and-prose",
       "request": {"op":"chapter_content","chapter_key":"https://www.novelupdates.com/extnu/1/"},
       "responses": [{"url":"https://www.novelupdates.com/extnu/1/","body":"<article><h3>First</h3><p>Morning</p><p>Afternoon</p></article>"}],
@@ -16,172 +28,49 @@
     },
     {
       "name": "manifest",
-      "request": {
-        "op": "manifest"
-      },
-      "expect": {
-        "kind": "manifest",
-        "manifest": {
-          "id": "org.omnira.en.novelupdates",
-          "lang": "en",
-          "version": 3,
-          "nsfw": false,
-          "base_urls": [
-            "https://www.novelupdates.com"
-          ]
-        }
-      }
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelupdates","lang":"en","version":4,"nsfw":false,"base_urls":["https://www.novelupdates.com"]}}
     },
     {
       "name": "listing",
-      "request": {
-        "op": "book_list",
-        "listing_id": "trending",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/series-ranking/?rank=week&pg=1",
-          "body": "<div class=\"search_main_box_nu\"><div class=\"search_title\"><a href=\"/series/stars/\">Stars</a></div></div>"
-        }
-      ],
-      "expect": {
-        "kind": "book_page",
-        "page": {
-          "books": [
-            {
-              "key": "https://www.novelupdates.com/series/stars/",
-              "title": "Stars"
-            }
-          ]
-        }
-      }
+      "request": {"op":"book_list","listing_id":"trending","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/series-ranking/?rank=week&pg=1","body":"<div class=\"search_main_box_nu\"><div class=\"search_title\"><a href=\"/series/stars/\">Stars</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelupdates.com/series/stars/","title":"Stars"}]}}
     },
     {
       "name": "search",
-      "request": {
-        "op": "search",
-        "query": "Stars",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/page/1/?s=Stars&post_type=seriesplans",
-          "body": "<div class=\"search_main_box_nu\"><div class=\"search_title\"><a href=\"/series/stars/\">Stars</a></div></div>"
-        }
-      ],
-      "expect": {
-        "kind": "book_page",
-        "page": {
-          "books": [
-            {
-              "key": "https://www.novelupdates.com/series/stars/",
-              "title": "Stars"
-            }
-          ]
-        }
-      }
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/page/1/?s=Stars&post_type=seriesplans","body":"<div class=\"search_main_box_nu\"><div class=\"search_title\"><a href=\"/series/stars/\">Stars</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.novelupdates.com/series/stars/","title":"Stars"}]}}
     },
     {
       "name": "details",
-      "request": {
-        "op": "book_details",
-        "book_key": "https://www.novelupdates.com/series/stars/"
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/series/stars/",
-          "body": "<h1 class=\"seriestitlenu\">Stars</h1><input id=\"mypostid\" value=\"4\"><div id=\"editstatus\">Complete</div>"
-        }
-      ],
-      "expect": {
-        "kind": "book_details",
-        "details": {
-          "key": "https://www.novelupdates.com/series/stars/",
-          "title": "Stars"
-        }
-      }
+      "request": {"op":"book_details","book_key":"https://www.novelupdates.com/series/stars/"},
+      "responses": [{"url":"https://www.novelupdates.com/series/stars/","body":"<h1 class=\"seriestitlenu\">Stars</h1><input id=\"mypostid\" value=\"4\"><div id=\"editstatus\">Complete</div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.novelupdates.com/series/stars/","title":"Stars"}}
     },
     {
       "name": "chapters",
-      "request": {
-        "op": "chapters",
-        "book_key": "https://www.novelupdates.com/series/stars/",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/series/stars/",
-          "body": "<h1 class=\"seriestitlenu\">Stars</h1><input id=\"mypostid\" value=\"4\"><div id=\"editstatus\">Complete</div>"
-        },
-        {
-          "url": "https://www.novelupdates.com/wp-admin/admin-ajax.php",
-          "body": "<li class=\"sp_li_chp\"><a href=\"/group/team/\">Team</a><a href=\"/extnu/1/\">First</a></li>",
-          "method": "POST"
-        }
-      ],
-      "expect": {
-        "kind": "chapter_page",
-        "page": {
-          "chapters": [
-            {
-              "key": "https://www.novelupdates.com/extnu/1/",
-              "title": "First"
-            }
-          ]
-        }
-      }
+      "request": {"op":"chapters","book_key":"https://www.novelupdates.com/series/stars/","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/series/stars/","body":"<h1 class=\"seriestitlenu\">Stars</h1><input id=\"mypostid\" value=\"4\"><div id=\"editstatus\">Complete</div>"},{"url":"https://www.novelupdates.com/wp-admin/admin-ajax.php","body":"<li class=\"sp_li_chp\"><a href=\"/group/team/\">Team</a><a href=\"/extnu/1/\">First</a></li>","method":"POST"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.novelupdates.com/extnu/1/","title":"First"}]}}
     },
     {
       "name": "reading",
-      "request": {
-        "op": "chapter_content",
-        "chapter_key": "https://www.novelupdates.com/extnu/1/"
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/extnu/1/",
-          "body": "<article><p>Morning</p></article>"
-        }
-      ],
-      "expect": {
-        "kind": "chapter_content",
-        "pages": [
-          {
-            "kind": "text",
-            "text": "Morning"
-          }
-        ]
-      }
+      "request": {"op":"chapter_content","chapter_key":"https://www.novelupdates.com/extnu/1/"},
+      "responses": [{"url":"https://www.novelupdates.com/extnu/1/","body":"<article><p>Morning</p></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
     },
     {
       "name": "sign_in",
-      "request": {
-        "op": "chapters",
-        "book_key": "https://www.novelupdates.com/series/stars/",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/series/stars/",
-          "body": "<table id=\"myTable\"><tr><td>Sign in</td></tr></table>"
-        }
-      ],
+      "request": {"op":"chapters","book_key":"https://www.novelupdates.com/series/stars/","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/series/stars/","body":"<table id=\"myTable\"><tr><td>Sign in</td></tr></table>"}],
       "expectError": "source.authentication"
     },
     {
       "name": "external",
-      "request": {
-        "op": "chapters",
-        "book_key": "https://www.novelupdates.com/series/stars/",
-        "page": 1
-      },
-      "responses": [
-        {
-          "url": "https://www.novelupdates.com/series/stars/",
-          "body": "<li class=\"sp_li_chp\"><a href=\"https://external.invalid/title\">First</a></li>"
-        }
-      ],
+      "request": {"op":"chapters","book_key":"https://www.novelupdates.com/series/stars/","page":1},
+      "responses": [{"url":"https://www.novelupdates.com/series/stars/","body":"<li class=\"sp_li_chp\"><a href=\"https://external.invalid/title\">First</a></li>"}],
       "expectError": "source.permission"
     }
   ]
