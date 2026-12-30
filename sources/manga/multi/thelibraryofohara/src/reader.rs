@@ -79,6 +79,15 @@ fn headline(doc: &Node) -> ResultOf<String> {
     Ok(doc.select_first("h2.entry-title a")?.ok_or(INVALID)?.text())
 }
 
+fn picture(img: &Node, path: &str) -> ResultOf<String> {
+    let raw = ["data-orig-file", "data-lazy-src", "data-src", "src"]
+        .into_iter()
+        .filter_map(|name| img.attr(name))
+        .find(|s| !s.trim().is_empty() && !s.trim_start().starts_with("data:"))
+        .ok_or(INVALID)?;
+    links::absolute(&SITE, path, &raw)
+}
+
 impl Reader for Provider {
     fn site(&self) -> &'static Site {
         &SITE
@@ -110,7 +119,9 @@ impl Reader for Provider {
                     key,
                     title,
                     author: None,
-                    cover_url: None,
+                    cover_url: item
+                        .select_first("img")?
+                        .and_then(|img| picture(&img, "").ok()),
                 });
             }
         }
@@ -134,7 +145,7 @@ impl Reader for Provider {
             }
             cover_url = article
                 .select_first("img")?
-                .and_then(|n| links::absolute(&SITE, &path, &n.attr("src")?).ok());
+                .and_then(|n| picture(&n, &path).ok());
             if cover_url.is_some() {
                 break;
             }
@@ -162,6 +173,14 @@ impl Reader for Provider {
             let articles = doc.select("article")?;
             if articles.is_empty() {
                 break;
+            }
+            // A bonus post may lack the series name. Use the category heading
+            // before falling back to the first post on older WordPress layouts.
+            if doc
+                .select_first("h1.page-title")?
+                .is_some_and(|n| n.text().contains("Reverie"))
+            {
+                reverie = Some(true);
             }
             for article in articles {
                 let title = headline(&article)?;
@@ -200,7 +219,7 @@ impl Reader for Provider {
         load(path)?
             .select("div.entry-content a img, div.entry-content img.size-full")?
             .iter()
-            .map(|img| links::absolute(&SITE, path, &img.attr("data-orig-file").ok_or(INVALID)?))
+            .map(|img| picture(img, path))
             .collect()
     }
 }

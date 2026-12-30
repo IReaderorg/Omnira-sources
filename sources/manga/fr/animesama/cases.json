@@ -179,6 +179,9 @@
         }
       ],
       "expectError": "source.permission"
-    }
+    },
+    {"name":"deferred-series-cover","request":{"op":"book_details","book_key":"https://anime-sama.tv/catalogue/brume"},"responses":[{"url":"https://anime-sama.tv/catalogue/brume","body":"<h1 id=\"titreOeuvre\">Brume</h1><div class=\"oe-affiche\"><img data-src=\"/poster.png\" src=\"data:image/gif;base64,AA\"></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"book_details","details":{"key":"https://anime-sama.tv/catalogue/brume","cover_url":"https://anime-sama.tv/poster.png"}}},
+    {"name":"social-series-cover","request":{"op":"book_details","book_key":"https://anime-sama.tv/catalogue/brume"},"responses":[{"url":"https://anime-sama.tv/catalogue/brume","body":"<meta property=\"og:image\" content=\"//anime-sama.tv/preview.jpg\"><h1 id=\"titreOeuvre\">Brume</h1>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"book_details","details":{"key":"https://anime-sama.tv/catalogue/brume","cover_url":"https://anime-sama.tv/preview.jpg"}}},
+    {"name":"latest-lazy-cover","request":{"op":"book_list","listing_id":"latest","page":1,"filters":[]},"responses":[{"url":"https://anime-sama.tv/","body":"<div id=\"containerAjoutsScans\"><div><a href=\"/catalogue/brume/scan/vf/\"><img data-src=\"/cover.png\"><span class=\"as-carte-titre\">Brume</span></a></div></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"book_page","page":{"books":[{"title":"Brume","cover_url":"https://anime-sama.tv/cover.png"}]}}}
   ]
 }

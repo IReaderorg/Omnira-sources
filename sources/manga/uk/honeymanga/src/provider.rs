@@ -307,6 +307,31 @@ fn catalog_body(
     )
 }
 
+// Frames are returned as /file or public-resources/file. Posters may be
+// bare IDs. Keep every component inside the existing public storage folder.
+fn resource(raw: &str, poster: bool) -> ResultOf<String> {
+    let tail = raw
+        .strip_prefix("/public-resources/")
+        .or_else(|| raw.strip_prefix("public-resources/"))
+        .or_else(|| raw.strip_prefix('/'))
+        .or_else(|| poster.then_some(raw))
+        .ok_or(DENIED)?;
+    if tail.is_empty()
+        || tail.contains([':', '?', '#'])
+        || ["%2e", "%2f", "%5c", "%25"]
+            .iter()
+            .any(|s| tail.to_ascii_lowercase().contains(s))
+        || tail
+            .split('/')
+            .any(|s| s.is_empty() || s == "." || s == "..")
+    {
+        return Err(DENIED.into());
+    }
+    let url = format!("{STORAGE}/{tail}");
+    origin(&url)?;
+    Ok(url)
+}
+
 fn card(row: &Value) -> ResultOf<BookItem> {
     let path = format!("book/{}", required(&row["id"])?);
     validate(&path)?;
@@ -317,7 +342,9 @@ fn card(row: &Value) -> ResultOf<BookItem> {
     if row["type"] == "Новела" {
         return Err(UNSUPPORTED.into());
     }
-    let src = row["posterId"].as_str().map(|s| format!("{STORAGE}/{s}"));
+    let src = row["posterId"]
+        .as_str()
+        .and_then(|s| resource(s, true).ok());
     book(&path, title, src.as_deref())
 }
 
@@ -461,7 +488,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             label.push(' ');
             label.push_str(name);
         }
-        let number = major as f32 + minor as f32 / 10.0;
+        let number = format!("{major}.{minor}").parse::<f32>().map_err(|_| BAD)?;
         dates.push(row["lastUpdated"].as_str().unwrap_or_default().to_owned());
         chapters.push(chapter(
             path,
@@ -490,12 +517,7 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     for frame in array(&data)? {
         let order = frame["frameIndex"].as_u64().ok_or(BAD)?;
         let raw = required(&frame["dataUrl"])?;
-        let file = raw.strip_prefix("public-resources").unwrap_or(raw);
-        if !file.starts_with('/') || file.starts_with("//") {
-            return Err(DENIED.into());
-        }
-        let url = format!("{STORAGE}{file}");
-        origin(&url)?;
+        let url = resource(raw, false)?;
         if pages.insert(order, url).is_some() {
             return Err(BAD.into());
         }

@@ -22,9 +22,23 @@ pub fn filters() -> Vec<FilterDef> {
 pub fn validate(path: &str) -> ResultOf<()> {
     work_path(path, "catalogue/")
 }
+fn artwork(doc: &Node, selector: &str) -> ResultOf<Option<String>> {
+    let Some(node) = doc.select_first(selector)? else {
+        return Ok(None);
+    };
+    Ok(["data-src", "data-lazy-src", "src"]
+        .into_iter()
+        .filter_map(|attr| node.attr(attr))
+        .find_map(|s| cover(Some(&s))))
+}
+
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     let latest = mode == "latest";
-    let mut url = SITE.to_string();
+    let mut url = if latest {
+        format!("{SITE}/")
+    } else {
+        SITE.to_string()
+    };
     if !latest {
         url.push_str("/catalogue");
         parameter(&mut url, "type[]", "Scans");
@@ -49,7 +63,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         books.push(book(
             key,
             &need(&card, ".as-carte-titre")?,
-            select(&card, "img@src")?.as_deref(),
+            artwork(&card, "img")?.as_deref(),
         )?);
     }
     Ok(BookPage {
@@ -84,7 +98,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         status,
         description: field(&doc, "p#synopsisText")?,
         genres: terms(&doc, ".genre-pill")?,
-        cover_url: cover(select(&doc, ".oe-affiche img@src")?.as_deref()),
+        cover_url: artwork(&doc, ".oe-affiche img")?.or_else(|| {
+            doc.select_first("meta[property='og:image']")
+                .ok()
+                .flatten()
+                .and_then(|m| m.attr("content"))
+                .and_then(|s| cover(Some(&s)))
+        }),
     })
 }
 fn panels(doc: &Node) -> ResultOf<Vec<(String, String)>> {
