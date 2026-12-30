@@ -90,6 +90,334 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "browse-queryless-filters",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/browse-comics/data/?sort=latest&status=&type=&safe_mode=1&page=2&q=",
+          "contentType": "application/json",
+          "body": "{\"page\":2,\"num_pages\":3,\"results_html\":\"<div class='comic-card'><div class='comic-card__title'><a href='/series/midnight/'>Midnight Rain</a></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Midnight Rain",
+              "key": "https://www.mgeko.cc/series/midnight/"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "filter-category-matches-alternate-title",
+      "request": {
+        "op": "search",
+        "query": "Moon & Sky",
+        "page": 2,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "Rating"
+          },
+          {
+            "id": "type",
+            "value": "Manhwa"
+          },
+          {
+            "id": "status",
+            "value": "Ongoing"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/browse-comics/data/?sort=rating&status=Ongoing&type=Manhwa&safe_mode=1&page=2&q=Moon%20%26%20Sky",
+          "contentType": "application/json",
+          "body": "{\"page\":2,\"num_pages\":3,\"results_html\":\"<div class='comic-card'><div class='comic-card__title'><a href='/series/midnight/'>Midnight Rain</a></div></div><div class='comic-card'><div class='comic-card__title'><a href='/series/midnight/'>Midnight Rain</a></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Midnight Rain",
+              "key": "https://www.mgeko.cc/series/midnight/"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "filter-title-range-genres-tags-and-toggles",
+      "request": {
+        "op": "search",
+        "query": "Moon",
+        "page": 3,
+        "filters": [
+          {
+            "id": "min_chapters",
+            "value": "10"
+          },
+          {
+            "id": "max_chapters",
+            "value": "99"
+          },
+          {
+            "id": "min_rating",
+            "value": "4.2"
+          },
+          {
+            "id": "only_translated",
+            "value": "true"
+          },
+          {
+            "id": "include_genres",
+            "value": "Adventure, School life, Adventure"
+          },
+          {
+            "id": "exclude_genres",
+            "value": "Tragedy"
+          },
+          {
+            "id": "tags",
+            "value": "Paris, Space + Time"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/browse-comics/data/?sort=latest&status=&type=&min_chapters=10&max_chapters=99&min_rating=42&only_translated=1&safe_mode=1&page=3&include_genres=Adventure%2CSchool%20life&exclude_genres=Tragedy&tags=Paris%2CSpace%20%2B%20Time&q=Moon",
+          "contentType": "application/json",
+          "body": "{\"page\":3,\"num_pages\":3,\"results_html\":\"<div class='comic-card'><div class='comic-card__title'><a href='/series/midnight/'>Midnight Rain</a></div></div>\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Midnight Rain",
+              "key": "https://www.mgeko.cc/series/midnight/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reject-overlapping-genre-selection",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "include_genres",
+            "value": "Action"
+          },
+          {
+            "id": "exclude_genres",
+            "value": "action"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "reject-reversed-range-before-request",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "min_chapters",
+            "value": "12"
+          },
+          {
+            "id": "max_chapters",
+            "value": "2"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "reject-repeated-first-page",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/browse-comics/data/?sort=latest&status=&type=&safe_mode=1&page=2&q=",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"num_pages\":3,\"results_html\":\"<div class='comic-card'><div class='comic-card__title'><a href='/series/midnight/'>Midnight Rain</a></div></div>\"}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "keyword-autocomplete-second-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Day",
+        "page": 2,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "Updated"
+          },
+          {
+            "id": "type",
+            "value": "Any"
+          },
+          {
+            "id": "status",
+            "value": "Any"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/search/?search=Night%20%26%20Day&results=2",
+          "contentType": "text/html",
+          "body": "<article class='novel-item'><a href='/series/midnight/'><h2 class='novel-title'>Midnight Rain</h2></a></article><nav class='paging'><a>Next</a></nav>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Midnight Rain",
+              "key": "https://www.mgeko.cc/series/midnight/"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-no-results",
+      "request": {
+        "op": "search",
+        "query": "absent",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/search/?search=absent&results=1",
+          "contentType": "text/html",
+          "body": "<section>No matches</section>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-book-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.mgeko.cc/series/midnight/"
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/series/midnight/",
+          "contentType": "text/html",
+          "body": "<div class='novel-header'><h1>Midnight Rain</h1><div class='author'><a title='Example Artist'></a></div></div><div class='description'>Summary is Original plot</div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.mgeko.cc/series/midnight/",
+          "title": "Midnight Rain",
+          "author": "Example Artist",
+          "description": "Original plot"
+        }
+      }
+    },
+    {
+      "name": "relative-chapters-belong-to-selected-series",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.mgeko.cc/series/midnight/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/series/midnight/all-chapters/",
+          "contentType": "text/html",
+          "body": "<ul class='chapter-list'><li><a href='../part/5/'><span class='chapter-title'>5-eng-li</span></a></li><li><a href='../part/4/'><span class='chapter-title'>4-eng-li</span></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.mgeko.cc/series/midnight/part/4/",
+              "title": "Chapter 4"
+            },
+            {
+              "key": "https://www.mgeko.cc/series/midnight/part/5/",
+              "title": "Chapter 5"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-ordered-panels-without-credits",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mgeko.cc/series/midnight/part/5/"
+      },
+      "responses": [
+        {
+          "url": "https://www.mgeko.cc/series/midnight/part/5/",
+          "contentType": "text/html",
+          "body": "<section id='chapter-reader'><img src='a.webp'><img src='/credits-mgeko.png'><img src='b.webp'></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mgeko.cc/series/midnight/part/5/a.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mgeko.cc/series/midnight/part/5/b.webp"
+          }
+        ]
+      }
     }
   ]
 }

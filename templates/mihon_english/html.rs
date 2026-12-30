@@ -21,8 +21,13 @@ pub fn direct() -> Option<LinkHandler> {
 }
 
 include!("html_facets.rs");
+#[path = "mangageko.rs"]
+mod mangageko;
 
 pub fn filters() -> Vec<FilterDef> {
+    if SLUG == "mangarawclub" {
+        return mangageko::filters();
+    }
     if let Some(fields) = search_controls() {
         return fields;
     }
@@ -170,7 +175,14 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         "latest" => 1,
         _ => 2,
     };
-    let layout = if matches!(SLUG, "mangademon" | "mangastash") && index == 2 && q.is_empty() {
+    let directory = if SLUG == "mangarawclub" && index == 2 {
+        mangageko::directory(q, n, f)?
+    } else {
+        None
+    };
+    let layout = if directory.is_some()
+        || (matches!(SLUG, "mangademon" | "mangastash") && index == 2 && q.is_empty())
+    {
         0
     } else {
         index
@@ -191,7 +203,9 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     } else {
         template
     };
-    let url = if index == 2
+    let url = if let Some(url) = directory {
+        url
+    } else if index == 2
         && let Some(custom) = search_route(q, n, f)?
     {
         custom
@@ -235,11 +249,12 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         return kura_catalog(&url, n);
     }
     let mut more = None;
-    let doc = if SLUG == "mangarawclub" && index != 2 {
+    let doc = if SLUG == "mangarawclub" && layout != 2 {
         let data: Value = serde_json::from_str(&get(&url)?).map_err(|_| INVALID)?;
-        more = Some(
-            data["page"].as_u64().ok_or(INVALID)? < data["num_pages"].as_u64().ok_or(INVALID)?,
-        );
+        if data["page"].as_u64() != Some(u64::from(n)) {
+            return Err(INVALID.into());
+        }
+        more = Some(u64::from(n) < data["num_pages"].as_u64().ok_or(INVALID)?);
         Node::parse(data["results_html"].as_str().ok_or(INVALID)?)?
     } else if SLUG == "cutiecomics" && index == 2 {
         if q.trim().chars().count() < 4 {
@@ -255,7 +270,10 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         document(&url)?
     };
     let mut books = vec![];
-    let local_search = index == 2 && !template.contains("{q}") && !template.contains("{slug}");
+    let local_search = index == 2
+        && SLUG != "mangarawclub"
+        && !template.contains("{q}")
+        && !template.contains("{slug}");
     let query = q.to_lowercase();
     let grid = if SLUG == "mangapill" && index == 0 {
         doc.select("div:has(> h4):has(> .grid)")?
@@ -406,7 +424,11 @@ fn details_from(key: &str, doc: Node) -> Reply<BookDetails> {
         status: text(&doc, status)?,
         genres,
     };
-    details_fields(&doc, &mut book)?;
+    if SLUG == "mangarawclub" {
+        mangageko::details(&doc, &mut book)?;
+    } else {
+        details_fields(&doc, &mut book)?;
+    }
     Ok(book)
 }
 
@@ -439,8 +461,10 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     if SLUG == "hentaifc" {
         return gallery_index(key);
     }
-    let mut doc = if SLUG == "mangarawclub" {
-        document(&format!("{}/all-chapters/", key.trim_end_matches('/')))?
+    let chapter_index =
+        (SLUG == "mangarawclub").then(|| format!("{}/all-chapters/", key.trim_end_matches('/')));
+    let mut doc = if let Some(url) = &chapter_index {
+        document(url)?
     } else if SLUG == "weebcentral" {
         let id = path(key)?
             .strip_prefix("series/")
@@ -521,7 +545,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
                     row.attr("data-ch").ok_or(INVALID)?
                 ),
                 "mangademon" => href(&row, anchor, key)?.replace('?', "%3F"),
-                _ => href(&row, anchor, key)?,
+                _ => href(&row, anchor, chapter_index.as_deref().unwrap_or(key))?,
             };
             if SLUG == "ninkocomics" {
                 target.push_str(&format!("?work={}", path(key)?));
