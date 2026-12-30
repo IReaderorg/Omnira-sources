@@ -13,7 +13,7 @@
       "name":"wrong-blog-is-not-a-member",
       "request":{"op":"chapter_content","chapter_key":"https://nuxscans-comics.blogspot.com/@nux/strip.html?work=entry.html"},
       "responses":[{"method":"GET","url":"https://nuxscans-comics.blogspot.com/entry.html","contentType":"text/html","body":"<div class='row-chapters'><div class='list-item'><a href='https://other.invalid/strip.html'>2</a></div></div>"}],
-      "expect":{"kind":"error","message":"source.permission"}
+      "expectError":"source.permission"
     }
   ]
 }
