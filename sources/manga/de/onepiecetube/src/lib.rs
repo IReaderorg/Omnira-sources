@@ -12,5 +12,7 @@ const LATEST: bool = false;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);

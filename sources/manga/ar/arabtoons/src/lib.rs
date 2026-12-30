@@ -1,6 +1,7 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/ar/arabtoons (ArabToons.kt, Dto.kt, Filters.kt).
 #[path = "../../../../../templates/mihon_romance/api.rs"]
+pub mod api;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
@@ -18,7 +19,7 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Illustrated series from Arab Toons.";
 const MODULE: &str = "arabtoons";
 
-const CONFIG: provider::Api = provider::Api {
+const CONFIG: api::Api = api::Api {
     routes: [
         "/api/browse?page={page}&sort=views_count",
         "/api/browse?page={page}",

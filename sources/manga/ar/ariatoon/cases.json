@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.ariatoon",
+  "cases": [
+    {
+      "name": "popular-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/feed/mangas/popular?page=2&limit=20",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"b12\",\"title\":\"Example\",\"coverPath\":\"covers/12.webp\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ariatoon.com/b12",
+              "title": "Example",
+              "cover_url": "https://api.ariatoon.com/uploads/covers/12.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-poster",
+      "request": {
+        "op": "search",
+        "query": "sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/search?page=1&limit=20&search=sky",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"b12\",\"title\":\"Example\",\"coverPath\":\"covers/12.webp\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ariatoon.com/b12",
+              "title": "Example",
+              "cover_url": "https://api.ariatoon.com/uploads/covers/12.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "arabic-labels",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ariatoon.com/b12"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5},{\"id\":\"hidden\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5,\"locked\":true}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://ariatoon.com/b12/episode/ep18",
+              "title": "الفصل 8.5 - سماء",
+              "number": 8.5
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "page-two",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ariatoon.com/b12"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep19\",\"mangaID\":\"b12\",\"number\":9,\"title\":\"قمر\"},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true},{\"locked\":true}]}"
+        },
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://ariatoon.com/b12/episode/ep18",
+              "title": "الفصل 8.5 - سماء",
+              "number": 8.5
+            },
+            {
+              "key": "https://ariatoon.com/b12/episode/ep19",
+              "title": "الفصل 9 - قمر",
+              "number": 9
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "mixed-parent",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ariatoon.com/b12"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"other\",\"title\":\"سماء\",\"number\":8.5}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-or-paid",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ariatoon.com/b12/episode/ep18"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5,\"paid\":true}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ariatoon.com/b12/episode/ep18"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5}]}"
+        },
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes/ep18",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"images\":[\"z.webp\",\"a.webp\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.ariatoon.com/uploads/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.ariatoon.com/uploads/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "undeclared-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ariatoon.com/b12/episode/ep18"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5}]}"
+        },
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes/ep18",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"images\":[\"https://example.invalid/other.png\"]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-illustrated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "b12",
+        "part_key": "b12/episode/ep18"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5}]}"
+        },
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes/ep18",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"images\":[\"z.webp\",\"a.webp\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "b12/episode/ep18",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://api.ariatoon.com/uploads/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://api.ariatoon.com/uploads/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "forged-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "b12",
+        "part_key": "b17/episode/ep18"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unrelated-response",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ariatoon.com/b12/episode/ep18"
+      },
+      "responses": [
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"ep18\",\"mangaID\":\"b12\",\"title\":\"سماء\",\"number\":8.5}]}"
+        },
+        {
+          "url": "https://api.ariatoon.com/v1/mangas/b12/episodes/ep18",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaID\":\"b13\",\"images\":[\"z.webp\"]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

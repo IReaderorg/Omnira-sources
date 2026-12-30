@@ -46,6 +46,159 @@
       }
     },
     {
+      "name": "cover-and-paging",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/page/2/?sort=popular",
+          "contentType": "text/html",
+          "body": "<article class=\"card\"><a class=\"card__cover\" href=\"/manga/sample/\"><img src=\"data:,\" data-src=\"/covers/leaf.webp\"></a><h2 class=\"card__title\">Example</h2></article><a rel=\"next\" href=\"/manga/page/3/?sort=popular\">Next</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arabmanhwa.com/manga/sample/",
+              "title": "Example",
+              "cover_url": "https://arabmanhwa.com/covers/leaf.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "details-relative-cover",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://arabmanhwa.com/manga/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"thead__title\">Example</h1><div class=\"thead__cover\"><img src=\"art/cover.webp\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://arabmanhwa.com/manga/sample/",
+          "title": "Example",
+          "cover_url": "https://arabmanhwa.com/manga/sample/art/cover.webp"
+        }
+      }
+    },
+    {
+      "name": "reader-relative-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabmanhwa.com/manga/sample//episode/manga/sample/part-5/"
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/manga/sample/part-5/\"><span class=\"chapter-row__l\">الفصل 5</span></a>"
+        },
+        {
+          "url": "https://arabmanhwa.com/manga/sample/part-5/",
+          "contentType": "text/html",
+          "body": "<section class=\"reader\"><img data-src=\"panels/z.webp\"><img data-src=\"/media/a.webp\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://arabmanhwa.com/manga/sample/part-5/panels/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://arabmanhwa.com/media/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "scoped-page-access",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabmanhwa.com/manga/sample//episode/manga/sample/part-5/"
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/manga/sample/part-5/\"><span class=\"chapter-row__l\">الفصل 5</span></a>"
+        },
+        {
+          "url": "https://arabmanhwa.com/manga/sample/part-5/",
+          "contentType": "text/html",
+          "body": "<section class=\"reader\"><img data-src=\"https://images.invalid/panel.jpg\"></section>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-chapter-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabmanhwa.com/manga/sample//episode/manga/sample/part-5/"
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/manga/sample/part-8/\"><span class=\"chapter-row__l\">الفصل 8</span></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "disabled-row",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabmanhwa.com/manga/sample//episode/manga/sample/part-5/"
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row locked\" href=\"/manga/sample/part-5/\"><span class=\"chapter-row__l\">الفصل 5</span></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "signed-out-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabmanhwa.com/manga/sample//episode/manga/sample/part-5/"
+      },
+      "responses": [
+        {
+          "url": "https://arabmanhwa.com/manga/sample/",
+          "contentType": "text/html",
+          "body": "<a class=\"chapter-row\" href=\"/manga/sample/part-5/\"><span class=\"chapter-row__l\">الفصل 5</span></a>"
+        },
+        {
+          "url": "https://arabmanhwa.com/manga/sample/part-5/",
+          "contentType": "text/html",
+          "body": "<form class=\"login-required\"></form><section class=\"reader\"><img data-src=\"/preview.jpg\"></section>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
       "name": "foreign-parent",
       "request": {
         "op": "resolve",
