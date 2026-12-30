@@ -86,6 +86,321 @@
           }
         ]
       }
+    },
+    {
+      "name": "title-search",
+      "request": {
+        "op": "search",
+        "query": "Blue Sky",
+        "filters": [],
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/search/?free_word=Blue%20Sky&search=&page_num=2",
+          "body": "<ul class=\"tile\"><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html\">青空</a></strong></li></ul><li class=\"last\"><a>Last</a></li>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://daysneo.com/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+              "title": "青空"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/ranking/new/?page_num=2",
+          "body": "<ul class=\"tile\"><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html\">青空</a></strong></li></ul><li class=\"last\"><a>Last</a></li>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://daysneo.com/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+              "title": "青空"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-tile",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/ranking/all/?page_num=1",
+          "body": "<ul class=\"tile\"><li><strong><a href=\"https://outside.invalid/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html\">青空</a></strong></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "only-current-contents",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>別の作品</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/cccccccccccccccccccccccccccccccc.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li></ul></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "title": "青空",
+          "parts": [
+            {
+              "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "title": "空"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "excluded-recommendation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+        "part_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/cccccccccccccccccccccccccccccccc"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>別の作品</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/cccccccccccccccccccccccccccccccc.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li></ul></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+        "part_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>もくじ</h3><div><ul><li><strong><a href=\"https://outside.invalid/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "long-episode-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+        "part_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbf.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "repeat-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "title": "青空",
+          "parts": [
+            {
+              "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "title": "空"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vertical",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+        "part_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html",
+          "body": "<img class=\"lazy\" src=\"assets/work/p_z.jpg\"><img class=\"lazy\" src=\"assets/work/p_a.jpg\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "title": "青空",
+          "parts": [
+            {
+              "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "title": "空",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/assets/work/p_z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/assets/work/p_a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vertical-legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://daysneo.com/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html",
+          "body": "<img class=\"lazy\" src=\"assets/work/p_z.jpg\"><img class=\"lazy\" src=\"assets/work/p_a.jpg\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/assets/work/p_z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/assets/work/p_a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-slides",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+        "part_key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "responses": [
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "body": "<div class=\"inner top\"><p class=\"f150\">青空</p></div><h3>もくじ</h3><div><ul><li><strong><a href=\"/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html\">空</a></strong><p class=\"date\">更新：2026年04月05日</p></li><li><strong>非公開</strong></li></ul></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://daysneo.com/sp/works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html",
+          "contentType": "text/html",
+          "body": "<script>$(\"#page_' + 2).attr(\"src\", \"/work/p_a\");$(\"#page_' + 1).attr(\"src\", \"/work/p_b\")</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html",
+          "title": "青空",
+          "parts": [
+            {
+              "key": "works/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html/episode/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "title": "空",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://daysneo.com/work/p_b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://daysneo.com/work/p_a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

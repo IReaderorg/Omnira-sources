@@ -2,6 +2,7 @@
 //! Public Comic Grast links only. See NOTICE and the passthrough case in
 //! Keiyoushi src/ja/comicgrast/ImageInterceptor.kt.
 use crate::{SITE, reader::*};
+use omnira_source_sdk::host::utilities::join;
 use omnira_source_sdk::simple::encode_query_component as encode;
 use std::collections::BTreeSet;
 
@@ -17,12 +18,12 @@ pub fn validate(path: &str) -> ResultOf<()> {
     Ok(())
 }
 
-fn route(link: &Node) -> ResultOf<String> {
+fn route(base: &str, link: &Node) -> ResultOf<String> {
     let raw = link.attr("href").ok_or(BAD)?;
     if raw.contains(['?', '#']) {
         return Err(DENIED.into());
     }
-    local_path(&raw)
+    local_path(&join(base, &raw)?)
 }
 
 pub fn catalog(mode: &str, query: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
@@ -35,7 +36,7 @@ pub fn catalog(mode: &str, query: &str, n: u32, _: &[FilterValue]) -> ResultOf<B
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     for row in doc.select("ul.comicList > li")? {
-        let route = route(&row.select_first("a[href]")?.ok_or(BAD)?)?;
+        let route = route(&url, &row.select_first("a[href]")?.ok_or(BAD)?)?;
         let path = route.trim_end_matches('/');
         validate(path)?;
         if seen.insert(path.to_owned()) {
@@ -91,7 +92,8 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     if n != 1 {
         return Ok(page.into());
     }
-    let doc = document(&format!("{SITE}/{path}"))?;
+    let base = format!("{SITE}/{path}");
+    let doc = document(&base)?;
     let mut publication = Publication::titled(&field(&doc, ".comicTit")?.ok_or(BAD)?);
     let mut routes = serde_json::Map::new();
     let mut dates = Vec::new();
@@ -106,11 +108,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
         {
             continue;
         }
-        let url = route(&link)?;
+        let url = route(&base, &link)?;
         let id = episode_id(&url);
-        if routes.insert(id.clone(), Value::String(url)).is_some() {
-            return Err(BAD.into());
+        if routes.contains_key(&id) {
+            continue;
         }
+        routes.insert(id.clone(), Value::String(url));
         let name = field(&link, ".storyTitle")?.ok_or(BAD)?;
         page.chapters.push(chapter(path, &id, &name, None)?);
         dates.push(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The Kiraboshi registration lives in Keiyoushi src/ja/comicmeteor.
 use crate::{SITE, plain, reader::*};
+use omnira_source_sdk::host::utilities::join;
 use omnira_source_sdk::simple::encode_query_component as encode;
 use std::collections::BTreeSet;
 
@@ -158,8 +159,9 @@ fn episode(
     link: &Node,
     title: &str,
     routes: &mut serde_json::Map<String, Value>,
-) -> ResultOf<ChapterItem> {
-    let route = href(link)?;
+) -> ResultOf<Option<ChapterItem>> {
+    let raw = link.attr("href").ok_or(BAD)?;
+    let route = local_path(&join(&format!("{SITE}/{path}"), &raw)?)?;
     let parts = route.trim_end_matches('/').split('/').collect::<Vec<_>>();
     let (label, slug, code) = match parts.as_slice() {
         &[_, label, slug, code] | &[_, label, slug, code, "viewer"] => (label, slug, code),
@@ -172,13 +174,16 @@ fn episode(
         return Err(DENIED.into());
     }
     let viewer = format!("{SITE}/pt/{label}/{slug}/{code}/viewer");
-    if routes
-        .insert(code.to_owned(), Value::String(viewer))
-        .is_some()
-    {
-        return Err(BAD.into());
+    if let Some(previous) = routes.get(code) {
+        // Repeated cards can point to the same public reader. An ambiguous
+        // code mapping to two different readers is still invalid.
+        if previous.as_str() != Some(&viewer) {
+            return Err(BAD.into());
+        }
+        return Ok(None);
     }
-    chapter(path, code, title, None)
+    routes.insert(code.to_owned(), Value::String(viewer));
+    chapter(path, code, title, None).map(Some)
 }
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
@@ -197,19 +202,19 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
         if row.text().contains("未公開話") {
             continue;
         }
-        if let Some(link) = row.select_first("a")? {
+        if let Some(link) = row.select_first("a[href]:not([href='']):not([href^='#'])")? {
             let title = field(row, ".episode-item-left")?.ok_or(BAD)?;
             page.chapters
-                .push(episode(path, &link, &title, &mut routes)?);
+                .extend(episode(path, &link, &title, &mut routes)?);
         }
     }
     if rows.is_empty()
-        && let Some(link) = doc.select_first(".header-side a.episode-read")?
+        && let Some(link) = doc.select_first(".header-side a.episode-read[href]")?
     {
         let title = field(&doc, ".latest-episode-title")?.ok_or(BAD)?;
         if !title.contains("未公開話") {
             page.chapters
-                .push(episode(path, &link, &title, &mut routes)?);
+                .extend(episode(path, &link, &title, &mut routes)?);
             if let Some(s) = field(&doc, ".last-update")? {
                 let when = s
                     .split("更新")

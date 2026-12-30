@@ -5,7 +5,7 @@
     {
       "name": "registration",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.comicgrast","name":"Comic Grast","lang":"ja","nsfw":false,"version":2,"supports_latest":false,"base_urls":["https://novema.jp"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.comicgrast","name":"Comic Grast","lang":"ja","nsfw":false,"version":3,"supports_latest":false,"base_urls":["https://novema.jp"]}}
     },
     {
       "name": "serial-next",
@@ -108,6 +108,30 @@
       "request": {"op":"resolve","version":1,"work_key":"comic/serial/42","part_key":"comic/serial/42/episode/comic_sread_s42_s2"},
       "responses": [{"url":"https://novema.jp/comic/serial/42","body":"<h1 class=\"comicTit\">Paper</h1><div class=\"comicStory\"><p class=\"txtAcd_text_inner\">Fold</p></div><ul class=\"credit\"><li>Writer</li><li>Artist</li></ul><div class=\"topCategoryTag\"><ul><li><a>#Drama</a></li></ul></div><img class=\"serialMainImage\" src=\"/cover.jpg\"><div class=\"comicSerialList\"><article><a href=\"/comic/read/42/2\"><span class=\"storyTitle\">Twice</span></a></article><article><a>Unavailable</a></article><article><a href=\"/comic/read/42/1\"><span class=\"storyTitle\">Once</span></a></article></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novema.jp/comic/read/42/2","body":"<script id=\"comic-data\" type=\"application/json\">{\"serial_comic_id\":42,\"story_number\":2}</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novema.jp/img/serial-comic/42/2/content/index.json","body":"[]","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "relative-serial",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://novema.jp/comic/serial/1","body":"<ul class=\"comicList\"><li><a href=\"42\"><img data-src=\"/cover.jpg\"></a><dl><dt><p class=\"line-clamp n2\">Paper</p></dt></dl></li></ul><ul class=\"pageList\"><li class=\"next\">next</li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novema.jp/comic/serial/42","title":"Paper","cover_url":"https://novema.jp/cover.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "relative-plain-in-manifest-order",
+      "request": {"op":"resolve","version":1,"work_key":"comic/serial/42","part_key":"comic/serial/42/episode/comic_sserial_s42_s2"},
+      "responses": [{"url":"https://novema.jp/comic/serial/42","body":"<h1 class=\"comicTit\">Paper</h1><div class=\"comicStory\"><p class=\"txtAcd_text_inner\">Fold</p></div><ul class=\"credit\"><li>Writer</li><li>Artist</li></ul><div class=\"topCategoryTag\"><ul><li><a>#Drama</a></li></ul></div><img class=\"serialMainImage\" src=\"/cover.jpg\"><div class=\"comicSerialList\"><article><a href=\"42/2\"><span class=\"storyTitle\">Twice</span></a></article><article><a>Unavailable</a></article><article><a href=\"42/1\"><span class=\"storyTitle\">Once</span></a></article></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novema.jp/comic/serial/42/2","body":"<script id=\"comic-data\" type=\"application/json\">{\"serial_comic_id\":42,\"story_number\":2}</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novema.jp/img/serial-comic/42/2/content/index.json","body":"[{\"name\":\"second.jpg\",\"seed\":\"\",\"size\":8},{\"name\":\"first.png\",\"seed\":\"\",\"size\":8}]","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"comic/serial/42","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"comic/serial/42/episode/comic_sserial_s42_s2","title":"Twice","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://novema.jp/img/serial-comic/42/2/content/second.jpg?seed=&size=8"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://novema.jp/img/serial-comic/42/2/content/first.png?seed=&size=8"}]}]}]}}
+    },
+    {
+      "name": "relative-plain-abi1",
+      "request": {"op":"chapter_content","chapter_key":"https://novema.jp/comic/serial/42/episode/comic_sserial_s42_s2"},
+      "responses": [{"url":"https://novema.jp/comic/serial/42","body":"<h1 class=\"comicTit\">Paper</h1><div class=\"comicStory\"><p class=\"txtAcd_text_inner\">Fold</p></div><ul class=\"credit\"><li>Writer</li><li>Artist</li></ul><div class=\"topCategoryTag\"><ul><li><a>#Drama</a></li></ul></div><img class=\"serialMainImage\" src=\"/cover.jpg\"><div class=\"comicSerialList\"><article><a href=\"42/2\"><span class=\"storyTitle\">Twice</span></a></article><article><a>Unavailable</a></article><article><a href=\"42/1\"><span class=\"storyTitle\">Once</span></a></article></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novema.jp/comic/serial/42/2","body":"<script id=\"comic-data\" type=\"application/json\">{\"serial_comic_id\":42,\"story_number\":2}</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://novema.jp/img/serial-comic/42/2/content/index.json","body":"[{\"name\":\"second.jpg\",\"seed\":\"\",\"size\":8},{\"name\":\"first.png\",\"seed\":\"\",\"size\":8}]","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://novema.jp/img/serial-comic/42/2/content/second.jpg?seed=&size=8"},{"kind":"image_url","url":"https://novema.jp/img/serial-comic/42/2/content/first.png?seed=&size=8"}]}
+    },
+    {
+      "name": "repeat-link",
+      "request": {"op":"chapters","book_key":"https://novema.jp/comic/serial/42"},
+      "responses": [{"url":"https://novema.jp/comic/serial/42","body":"<h1 class=\"comicTit\">Paper</h1><div class=\"comicStory\"><p class=\"txtAcd_text_inner\">Fold</p></div><ul class=\"credit\"><li>Writer</li><li>Artist</li></ul><div class=\"topCategoryTag\"><ul><li><a>#Drama</a></li></ul></div><img class=\"serialMainImage\" src=\"/cover.jpg\"><div class=\"comicSerialList\"><article><a href=\"/comic/read/42/2\"><span class=\"storyTitle\">Twice</span></a></article><article><a href=\"/comic/read/42/2\"><span class=\"storyTitle\">Twice</span></a></article><article><a>Unavailable</a></article><article><a href=\"/comic/read/42/1\"><span class=\"storyTitle\">Once</span></a></article></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://novema.jp/comic/serial/42/episode/comic_sread_s42_s1","title":"Once"},{"key":"https://novema.jp/comic/serial/42/episode/comic_sread_s42_s2","title":"Twice"}],"has_next_page":false}}
     }
   ]
 }
