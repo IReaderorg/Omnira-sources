@@ -81,4 +81,36 @@ pub(crate) const GENRES: &[(&str, &str, &str)] = &[
     ("Manhua", "Manhua", "manhua"),
 ];
 
-pub use crate::series::{catalog, chapters, details, images, validate};
+pub use crate::series::{chapters, details, images, validate};
+
+pub fn catalog(mode: &str, q: &str, page: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    let q = q.trim();
+    let Some(link) = q
+        .strip_prefix(crate::SITE)
+        .and_then(|s| s.strip_prefix('/'))
+    else {
+        return crate::series::catalog(mode, q, page, filters);
+    };
+    let mut segments = link.split(['/', '?', '#']);
+    if !matches!(segments.next(), Some("seri" | "series")) {
+        return crate::series::catalog(mode, q, page, filters);
+    }
+    if page > 1 {
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
+    }
+    let key = segments.next().ok_or(BAD)?;
+    work_path(key, "")?;
+    // Numeric links are stable library IDs. Slug aliases resolve to a numeric ID.
+    if key.bytes().all(|b| b.is_ascii_digit()) {
+        return Ok(one_book(details(&format!("seri/{key}"))?));
+    }
+    crate::series::catalog(
+        mode,
+        &format!("{}/series/{key}", crate::SITE),
+        page,
+        filters,
+    )
+}

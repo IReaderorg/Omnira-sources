@@ -86,6 +86,153 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "trim-utf8-next-page",
+      "request": {
+        "op": "search",
+        "query": "  İki & Üç  ",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series?sort=popular&limit=24&page=2&search=%C4%B0ki%20%26%20%C3%9C%C3%A7",
+          "contentType": "application/json",
+          "body": "{\"series\":[{\"id\":8,\"title\":\"Deniz\"},{\"id\":1,\"title\":\"Novel\",\"type\":\"novel\"}],\"hasMore\":true}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aerotoon.vercel.app/seri/8",
+              "title": "Deniz"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "series-id-mismatch",
+      "request": {
+        "op": "search",
+        "query": "https://aerotoon.vercel.app/seri/8",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series/8",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":2,\"title\":\"Deniz\"},\"chapters\":[]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-link-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://aerotoon.vercel.app/seri/8#top",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series/8",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":8,\"title\":\"Deniz\"},\"chapters\":[]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aerotoon.vercel.app/seri/8",
+              "title": "Deniz"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-slug-link",
+      "request": {
+        "op": "search",
+        "query": "https://aerotoon.vercel.app/series/deniz/bolum/3",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series/deniz",
+          "contentType": "application/json",
+          "body": "{\"series\":{\"id\":8,\"title\":\"Deniz\"},\"chapters\":[]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aerotoon.vercel.app/seri/8",
+              "title": "Deniz"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "direct-series-ends",
+      "request": {
+        "op": "search",
+        "query": "https://aerotoon.vercel.app/seri/8",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-index-ends",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://aerotoon.vercel.app/seri/8",
+        "page": 2
+      },
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "external-only-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://aerotoon.vercel.app/seri/8/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://aerotoon.vercel.app/api/series/8",
+          "contentType": "application/json",
+          "body": "{\"series\": {\"id\": 8, \"title\": \"Deniz\"}, \"chapters\": [{\"id\": 3, \"chapter_number\": 1.5}, {\"id\": 9, \"chapter_number\": 1, \"external_url\": \"https://other.invalid/\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
