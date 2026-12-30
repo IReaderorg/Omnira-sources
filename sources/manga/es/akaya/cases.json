@@ -1,0 +1,453 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.akaya",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/collection/6aadb3142d515?page=1",
+          "body": "<div role=\"link\"><a href=\"/serie/sol\"><img src=\"https://api.akayamedia.com/content/sol.jpg\" alt=\"Sol\"></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://akaya.io/serie/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/explorer/all?page=1",
+          "body": "<div role=\"link\"><a href=\"/serie/sol\"><img src=\"https://api.akayamedia.com/content/sol.jpg\" alt=\"Sol\"></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://akaya.io/serie/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/",
+          "body": "<meta name=\"csrf-token\" content=\"sample\"><div wire:name=\"home.input-search\" wire:snapshot=\"public\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div role=\\\"link\\\"><a href=\\\"/serie/sol\\\"><img src=\\\"https://api.akayamedia.com/content/sol.jpg\\\" alt=\\\"Sol\\\"></a></div>\"}, \"snapshot\": \"next\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://akaya.io/serie/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "metadata",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://akaya.io/serie/sol"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<header class=\"masthead\"><div class=\"container\"><div class=\"row\"><h1 class=\"serie-head-title\">Sol</h1></div></div></header><p class=\"text-gray-500 text-sm\">Luz</p><div id=\"chapters-container\"><a href=\"/chapter/1\">Cap 1</a><a href=\"/chapter/9#lock\">Locked</a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://akaya.io/serie/sol",
+          "title": "Sol",
+          "description": "Luz"
+        }
+      }
+    },
+    {
+      "name": "chapters-dedupe-reverse",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://akaya.io/serie/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<meta name=\"csrf-token\" content=\"sample\"><div wire:snapshot=\"serie.index\"><div id=\"chapters-container\"><a href=\"/chapter/1\">Cap 1</a><a href=\"/chapter/9#lock\">Locked</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div id=\\\"chapters-container\\\"><a href=\\\"/chapter/1\\\">Cap 1</a><a href=\\\"/chapter/9#lock\\\">Locked</a></div><div id=\\\"chapters-container\\\"><a href=\\\"/chapter/2\\\">Cap 2</a><a href=\\\"/chapter/9#lock\\\">Locked</a></div>\"}, \"snapshot\": \"next\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div id=\\\"chapters-container\\\"></div>\"}, \"snapshot\": \"next\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://akaya.io/chapter/2",
+              "title": "Cap 2"
+            },
+            {
+              "key": "https://akaya.io/chapter/1",
+              "title": "Cap 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "image-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://akaya.io/chapter/1"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/chapter/1",
+          "body": "<img src=\"/asset/logo.png\"><img src=\"/placeholder\" data-src=\"/chapters/b.png\"><img src=\"/chapters/a.png\"><img data-original=\"/chapters/a.png\">",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://akaya.io/chapters/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://akaya.io/chapters/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "external-page-needs-review",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://akaya.io/chapter/1"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/chapter/1",
+          "body": "<script>var chapterData = {\"images\":[{\"order_sort\":1,\"image\":\"p.jpg\"}]};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-not-listed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/sol",
+        "part_key": "chapter/9"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<header class=\"masthead\"><div class=\"container\"><div class=\"row\"><h1 class=\"serie-head-title\">Sol</h1></div></div></header><p class=\"text-gray-500 text-sm\">Luz</p><div id=\"chapters-container\"><a href=\"/chapter/1\">Cap 1</a><a href=\"/chapter/9#lock\">Locked</a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://akaya.io/serie/sol"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<form id=\"challenge-form\"></form>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-truncated-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://akaya.io/serie/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<meta name=\"csrf-token\" content=\"sample\"><div wire:snapshot=\"serie.index\"><div id=\"chapters-container\"><a href=\"/chapter/1\">Cap 1</a><a href=\"/chapter/9#lock\">Locked</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div id=\\\"chapters-container\\\"><a href=\\\"/chapter/2\\\">Cap 2</a><a href=\\\"/chapter/9#lock\\\">Locked</a></div>\"}, \"snapshot\": null}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "illustrated-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/sol",
+        "part_key": "chapter/1"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<header class=\"masthead\"><div class=\"container\"><div class=\"row\"><h1 class=\"serie-head-title\">Sol</h1></div></div></header><p class=\"text-gray-500 text-sm\">Luz</p><div id=\"chapters-container\"><a href=\"/chapter/1\">Cap 1</a><a href=\"/chapter/9#lock\">Locked</a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/chapter/1",
+          "body": "<img src=\"/asset/logo.png\"><img src=\"/placeholder\" data-src=\"/chapters/b.png\"><img src=\"/chapters/a.png\"><img data-original=\"/chapters/a.png\">",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/sol",
+          "parts": [
+            {
+              "key": "chapter/1",
+              "title": "Cap 1",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://akaya.io/chapters/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://akaya.io/chapters/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "external-page-review",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/sol",
+        "part_key": "chapter/1"
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/serie/sol",
+          "body": "<header class=\"masthead\"><div class=\"container\"><div class=\"row\"><h1 class=\"serie-head-title\">Sol</h1></div></div></header><p class=\"text-gray-500 text-sm\">Luz</p><div id=\"chapters-container\"><a href=\"/chapter/1\">Cap 1</a><a href=\"/chapter/9#lock\">Locked</a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/chapter/1",
+          "body": "<script>var chapterData = {\"images\":[{\"image\":\"b.jpg\",\"order_sort\":2},{\"image\":\"a.jpg\",\"order_sort\":1}]};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/sol",
+          "parts": [
+            {
+              "key": "chapter/1",
+              "title": "Cap 1",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://api.akayamedia.com/chapters/a.jpg"
+                    }
+                  ],
+                  "metadata": {
+                    "omnira.illustrated": {
+                      "version": 1,
+                      "values": {
+                        "origin": "review"
+                      }
+                    }
+                  }
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://api.akayamedia.com/chapters/b.jpg"
+                    }
+                  ],
+                  "metadata": {
+                    "omnira.illustrated": {
+                      "version": 1,
+                      "values": {
+                        "origin": "review"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
