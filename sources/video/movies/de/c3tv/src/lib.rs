@@ -18,6 +18,7 @@ use std::collections::BTreeSet;
 const API: &str = "https://api.media.ccc.de";
 const EVENTS: &str = "public/events/";
 const FRONT: &str = "https://media.ccc.de/v/";
+const CDN: &str = "https://cdn.media.ccc.de/";
 const POSTER: &str = "https://static.media.ccc.de/";
 struct C3;
 type Guest = Video<C3>;
@@ -119,6 +120,8 @@ fn parse_feed(body: &str) -> Result<BookPage> {
 #[derive(Deserialize)]
 struct Event {
     #[serde(flatten)]
+    restrictions: Restrictions,
+    #[serde(flatten)]
     card: Card,
     url: Option<String>,
     description: Option<String>,
@@ -128,7 +131,34 @@ struct Event {
 }
 
 #[derive(Deserialize)]
+struct Restrictions {
+    private: Option<serde_json::Value>,
+    drm: Option<serde_json::Value>,
+    blocked: Option<serde_json::Value>,
+    protected: Option<serde_json::Value>,
+    #[serde(alias = "requiresLogin")]
+    requires_login: Option<serde_json::Value>,
+}
+
+impl Restrictions {
+    fn denied(&self) -> bool {
+        [
+            &self.private,
+            &self.drm,
+            &self.blocked,
+            &self.protected,
+            &self.requires_login,
+        ]
+        .into_iter()
+        .flatten()
+        .any(|v| v != false)
+    }
+}
+
+#[derive(Deserialize)]
 struct Recording {
+    #[serde(flatten)]
+    restrictions: Restrictions,
     mime_type: String,
     filename: Option<String>,
     state: Option<String>,
@@ -143,8 +173,17 @@ struct Recording {
 
 fn event(body: &str, id: &str) -> Result<Event> {
     let item: Event = decode(body)?;
-    if item.card.id() != Some(id) {
+    if item.card.id() != Some(id)
+        || item.url.as_deref().is_some_and(|link| {
+            !link
+                .strip_prefix("https://api.media.ccc.de/public/events/")
+                .is_some_and(identifier)
+        })
+    {
         return Err(Fail::Stale);
+    }
+    if item.restrictions.denied() {
+        return Err(Fail::Permission);
     }
     Ok(item)
 }
@@ -159,13 +198,29 @@ fn load(id: &str) -> Result<Event> {
 
 fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
     let mut files = BroadcastFiles::default();
-    for row in item
+    let rows = item
         .recordings
         .iter()
         .flatten()
         .take(256)
-        .filter_map(Row::valid)
-    {
+        .filter_map(Row::valid);
+    // An unmarked duplicate cannot recover a protected file. The API
+    // record itself is metadata, even when the row has a video MIME type.
+    let mut denied = BTreeSet::new();
+    for row in rows.clone().filter(|r| r.restrictions.denied()) {
+        for link in [row.recording_url.as_deref(), row.url.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            if let Some(path) = link.split('?').next() {
+                denied.insert(path);
+            }
+        }
+    }
+    for row in rows {
+        if row.restrictions.denied() {
+            continue;
+        }
         if row
             .event_url
             .as_ref()
@@ -177,6 +232,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
         let (caption, kind) = match mime.to_ascii_lowercase().as_str() {
             "video/mp4" => (false, "mp4"),
             "video/webm" => (false, "webm"),
+            "application/vnd.apple.mpegurl" | "application/x-mpegurl" => (false, "hls"),
             "text/vtt" => (true, "vtt"),
             "application/x-subrip" | "text/srt" | "text/x-srt" => (true, "srt"),
             _ => continue,
@@ -185,7 +241,17 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             && row
                 .recording_url
                 .as_deref()
-                .is_some_and(|link| link.starts_with("https://cdn.media.ccc.de/"));
+                .is_some_and(|link| link.starts_with(CDN));
+        if kind == "hls"
+            && (!on_event_cdn
+                || row
+                    .recording_url
+                    .as_deref()
+                    .and_then(europe_video::format_from_url)
+                    != Some("hls"))
+        {
+            continue;
+        }
         match row.state.as_deref() {
             None | Some("released") => {}
             Some("new") if on_event_cdn => {}
@@ -203,8 +269,8 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
             _ => continue,
         }
         let lang = row.language.as_deref().and_then(language).unwrap_or("und");
-        // A text record can also publish its actual file in `url`. Never
-        // hand its JSON record, a conflicting format or a pending item to the player.
+        // A released event may publish a CDN file in url. An explicit but
+        // unusable recording_url must never redirect video selection.
         let file = row.recording_url.as_deref().and_then(https);
         let candidate = if caption {
             file.into_iter()
@@ -217,11 +283,30 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
                 })
         } else {
             file.filter(|u| europe_video::format_from_url(u).is_none_or(|fmt| fmt == kind))
+                .or_else(|| {
+                    if row.recording_url.is_some()
+                        || row.event_url.is_none()
+                        || row.state.as_deref() != Some("released")
+                    {
+                        return None;
+                    }
+                    row.url.as_deref().and_then(https).filter(|u| {
+                        u.starts_with(CDN)
+                            && !u.contains('?')
+                            && europe_video::format_from_url(u) == Some(kind)
+                    })
+                })
         };
         let Some(url) = candidate else {
             continue;
         };
-        if europe_video::media_format(url, mime) != Some(kind) {
+        if url.starts_with("https://api.media.ccc.de/")
+            || url
+                .split('?')
+                .next()
+                .is_some_and(|path| denied.contains(path))
+            || europe_video::media_format(url, mime) != Some(kind)
+        {
             continue;
         }
         let record_id = row
@@ -267,7 +352,7 @@ fn add_recordings(item: &Event, links: &mut Links) -> Result<()> {
 }
 
 impl Service for C3 {
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const ID: &'static str = "org.omnira.de.c3tv";
     const NAME: &'static str = "C3TV";
     const LANGUAGE: &'static str = "de";
