@@ -482,13 +482,24 @@ impl Reader for Madara {
         {
             return Err(DENIED.into());
         }
-        if self.route == "indimanga"
-            && text(&doc, ".reading-content")?.is_some_and(|v| v.contains("Chapter Locked"))
-        {
-            return Err("source.subscription".into());
-        }
+        // The list response can be a lock screen even when the first
+        // response is a public pager. Its coin graphic is not a page.
+        let check_access = |doc: &Node| -> ResultOf<()> {
+            if self.route == "indimanga"
+                && text(doc, ".reading-content")?.is_some_and(|v| {
+                    v.split("Chapter")
+                        .skip(1)
+                        .any(|tail| tail.trim_start().starts_with("Locked"))
+                })
+            {
+                return Err("source.subscription".into());
+            }
+            Ok(())
+        };
+        check_access(&doc)?;
         if doc.select_first("#single-pager")?.is_some() {
             doc = s.get(&format!("{key}?style=list"))?;
+            check_access(&doc)?;
         }
         if doc
             .select_first(".reading-content div.displayImage + script")?

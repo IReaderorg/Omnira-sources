@@ -1,5 +1,13 @@
-use crate::{SITE, reader::*};
+use crate::{
+    SITE,
+    access::readable,
+    reader::*,
+    shared::{direct, inputs},
+};
 use omnira_source_sdk::{simple::encode_query_component, templates::catalog::Select};
+use std::collections::BTreeSet;
+
+inputs!(public, page);
 
 #[path = "../../../../../templates/mihon_regional/next_props.rs"]
 mod next;
@@ -49,7 +57,12 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 fn thumbnail(path: &str) -> String {
-    format!("{SITE}/api/vault/stream/cover/{}", &path[6..])
+    format!("{SITE}/api/vault/stream/cover/{}", slug(path))
+}
+
+// Preserve the stored work key, including its original trailing slash.
+fn slug(path: &str) -> &str {
+    path[6..].trim_end_matches('/')
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
@@ -65,7 +78,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         args.push("sort=latest".into());
     } else if mode == "search" {
         if let Some(url) = q.strip_prefix(&format!("{SITE}/manga/")) {
-            let pieces: Vec<_> = url.split('/').collect();
+            let pieces: Vec<_> = url.trim_end_matches('/').split('/').collect();
             if let [slug] | [slug, "chapter", _] = pieces.as_slice() {
                 let path = format!("manga/{slug}");
                 validate(&path)?;
@@ -98,10 +111,21 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         url.push('?');
         url.push_str(&args.join("&"));
     }
-    for card in document(&url)?.select("a[href^='/manga/']")? {
+    let mut seen = BTreeSet::new();
+    for card in page(&url)?.select("a[href^='/manga/']")? {
         if let Some(title) = field(&card, "h3")? {
             let path = href(&card)?;
+            if path
+                .strip_prefix("manga/")
+                .is_some_and(|tail| tail.trim_end_matches('/').contains('/'))
+            {
+                // Latest can also link directly to a chapter of this title.
+                continue;
+            }
             validate(&path)?;
+            if !seen.insert(slug(&path).to_owned()) {
+                continue;
+            }
             books.push(book(&path, &title, Some(&thumbnail(&path)))?);
         }
     }
@@ -123,13 +147,10 @@ fn strings(value: &Value) -> ResultOf<Vec<String>> {
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
-    let props = next::props(&document(&key)?, |obj| {
-        obj["manga"].is_object() && obj.get("firstChapter").is_some()
+    let props = next::props(&page(&key)?, |obj| {
+        obj["manga"]["slug"] == slug(path) && obj.get("firstChapter").is_some()
     })?;
     let data = &props["manga"];
-    if required(&data["slug"])? != &path[6..] {
-        return Err(BAD.into());
-    }
     let mut credits = strings(&data["authors"])?;
     credits.extend(strings(&data["artists"])?);
     let mut names = vec![];
@@ -179,8 +200,16 @@ fn strings_or_empty(v: &Value) -> Vec<String> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let data = xhr_json(&format!("{SITE}/api/vault/{path}"))?;
-        for item in array(&data["data"]["chapters"])?.iter().rev() {
+        let data = xhr_json(&format!("{SITE}/api/vault/{}", path.trim_end_matches('/')))?;
+        let series = &data["data"];
+        if !readable(series) || series.get("slug").is_some_and(|value| value != slug(path)) {
+            return Err(DENIED.into());
+        }
+        let mut dates = vec![];
+        for item in array(&series["chapters"])? {
+            if !readable(item) {
+                continue;
+            }
             let id = required(&item["id"])?;
             work_path(id, "")?;
             chapters.push(chapter(
@@ -189,6 +218,17 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 required(&item["title"])?,
                 item["number"].as_f64().map(|v| v as f32),
             )?);
+            dates.push(item["updatedAt"].as_str().unwrap_or_default().to_owned());
+        }
+        upload_dates(&mut chapters, &dates);
+        // Mihon reverses the feed for a newest-first list. Omnira reads
+        // oldest first. Keep the provider order for unnumbered specials.
+        if chapters.iter().all(|row| row.number.is_some()) {
+            chapters.sort_by(|a, b| {
+                a.number
+                    .partial_cmp(&b.number)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
         }
     }
     Ok(ChapterPage {
@@ -198,8 +238,38 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let doc = document(&format!("{SITE}/{path}/chapter/{id}"))?;
-    let props = next::props(&doc, |obj| obj["initialData"]["pages"].is_array())?;
+    let doc = page(&format!(
+        "{SITE}/{}/chapter/{id}",
+        path.trim_end_matches('/')
+    ))?;
+    // A prefetched neighbour can precede the requested chapter in the
+    // same Flight response. Never use its panels as a fallback.
+    let other = std::cell::Cell::new(false);
+    let props = next::props(&doc, |obj| {
+        let data = &obj["initialData"];
+        if !data["pages"].is_array() {
+            return false;
+        }
+        if data.get("chapterId").is_some_and(|value| value != id)
+            || data
+                .get("mangaSlug")
+                .is_some_and(|value| value != slug(path))
+        {
+            other.set(true);
+            return false;
+        }
+        true
+    })
+    .map_err(|e| {
+        if e == BAD && other.get() {
+            DENIED.into()
+        } else {
+            e
+        }
+    })?;
+    if !readable(&props) || !readable(&props["initialData"]) {
+        return Err(DENIED.into());
+    }
     let mut urls = vec![];
     for page in array(&props["initialData"]["pages"])? {
         let src = required(page)?;
@@ -208,5 +278,5 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         }
         urls.push(image(SITE, src)?);
     }
-    Ok(Images::Direct(urls))
+    direct(urls)
 }
