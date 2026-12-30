@@ -54,6 +54,47 @@ fn chapter_key(base: &str, key: &str) -> bool {
         })
 }
 
+// The displayed count drives generated chapter keys. Never use views,
+// ratings or a conflicting total to construct those keys.
+fn chapter_count(doc: &Node) -> Result<usize, String> {
+    let mut labelled = None;
+    let mut bare = Vec::new();
+    for stat in doc.select(".header-stats span")? {
+        let text = stat.text();
+        let text = text.trim();
+        let lower = text.to_ascii_lowercase();
+        if let Some(raw) = chapter_label(&lower) {
+            let n = positive_count(raw.trim()).ok_or(INVALID)?;
+            if labelled.replace(n).is_some_and(|prev| prev != n) {
+                return Err(INVALID.into());
+            }
+        } else if let Some(n) = positive_count(text)
+            && stat.select_first("strong")?.is_some()
+        {
+            bare.push(n);
+        }
+    }
+    match (labelled, bare.as_slice()) {
+        (Some(count), _) => Ok(count),
+        (None, [count]) => Ok(*count),
+        _ => Err(INVALID.into()),
+    }
+}
+
+fn chapter_label(lower: &str) -> Option<&str> {
+    lower
+        .strip_suffix("chapters")
+        .or_else(|| lower.strip_suffix("chapter"))
+        .or_else(|| lower.strip_prefix("chapters:"))
+}
+
+fn positive_count(raw: &str) -> Option<usize> {
+    if raw.is_empty() || !raw.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    raw.parse().ok().filter(|n| *n > 0)
+}
+
 fn public_get(url: impl Into<String>) -> HostHttpRequest {
     let mut request = HostHttpRequest::get(url);
     request.use_cookies = false;
@@ -173,7 +214,7 @@ impl<F: Flavor> Site for Reader<F> {
         let doc = Node::parse(&response.body)?;
         let url = &response.final_url;
         let cover = match browse {
-            Browse::Listing(_) => ".novel-cover > img",
+            Browse::Listing(_) => ".novel-cover img",
             Browse::Search(_) => "img",
         };
         let mut seen = BTreeSet::new();
@@ -182,14 +223,15 @@ impl<F: Flavor> Site for Reader<F> {
             let Some(title) = novel::text(&row, "h4")? else {
                 continue;
             };
-            let Some(link) = row.select_first("a[href]")? else {
+            // Cards can lead with a genre or badge link.
+            let Some(key) = row.select("a[href]")?.into_iter().find_map(|link| {
+                let href = link.attr("href")?;
+                let key = def.link(url, href.trim(), Use::Page).ok()?;
+                novel_path(F::BASE, &key).is_some().then_some(key)
+            }) else {
                 continue;
             };
-            let href = link.attr("href").ok_or(INVALID)?;
-            let Ok(key) = def.link(url, href.trim(), Use::Page) else {
-                continue;
-            };
-            if novel_path(F::BASE, &key).is_none() || !seen.insert(key.clone()) {
+            if !seen.insert(key.clone()) {
                 continue;
             }
             books.push(BookItem {
@@ -224,7 +266,7 @@ impl<F: Flavor> Site for Reader<F> {
             Some(".summary"),
             None,
         )?;
-        details.cover_url = novel::cover(def, &doc, key, "figure.cover > img")?;
+        details.cover_url = novel::cover(def, &doc, key, "figure.cover img")?;
         details.genres = doc
             .select("div.categories > ul > li")?
             .into_iter()
@@ -247,10 +289,7 @@ impl<F: Flavor> Site for Reader<F> {
     ) -> Result<ChapterPage, String> {
         novel_path(F::BASE, key).ok_or(INVALID)?;
         let doc = Node::parse(&response.body)?;
-        let count = novel::text(&doc, ".header-stats span > strong")?
-            .and_then(|raw| raw.parse::<usize>().ok())
-            .filter(|count| *count > 0)
-            .ok_or(INVALID)?;
+        let count = chapter_count(&doc)?;
         if count > CHAPTER_LIMIT || key.len() > 4096 - 6 {
             return Err(LIMIT.into());
         }
@@ -284,6 +323,15 @@ impl<F: Flavor> Site for Reader<F> {
         response: &HostHttpResponse,
     ) -> Result<Vec<ChapterPageContent>, String> {
         let doc = Node::parse(&response.body)?;
+        if doc
+            .select_first(concat!(
+                ".chapter-locked, .locked-chapter, .chapter-protected, ",
+                ".post-password-form, .paywall, .chapter-paywall"
+            ))?
+            .is_some()
+        {
+            return Err("source.subscription".into());
+        }
         let body = novel::section_html(&doc, &novel::reader_selector(".chapter-content"))?;
         let pages = utilities::chapter(
             &body,
@@ -291,12 +339,45 @@ impl<F: Flavor> Site for Reader<F> {
             "script, style, noscript, button, ins, iframe, .titles, [aria-busy=true]",
             &[F::BASE],
         )?;
-        if pages.is_empty() {
+        if pages.is_empty()
+            || matches!(pages.as_slice(), [ChapterPageContent::Text { text }]
+            if text.trim().trim_end_matches(['.', '…']).eq_ignore_ascii_case("loading"))
+        {
             return Err(INVALID.into());
         }
         novel::with_title(
             pages,
             novel::text(&doc, &novel::reader_selector(".titles h2"))?,
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chapter_labels_do_not_consume_other_stats() {
+        for (stat, expected) in [
+            ("2 chapters", Some(2)),
+            ("1 chapter", Some(1)),
+            ("chapters: 24", Some(24)),
+            ("12 views", None),
+            ("4.5 rating", None),
+            ("12 views 3 chapters", None),
+        ] {
+            assert_eq!(
+                chapter_label(stat).and_then(|s| positive_count(s.trim())),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn totals_require_one_positive_integer() {
+        for invalid in ["", "0", "+3", "-1", "3.5", "2 3", "7k", "1/3"] {
+            assert_eq!(positive_count(invalid), None);
+        }
+        assert_eq!(positive_count("27"), Some(27));
     }
 }

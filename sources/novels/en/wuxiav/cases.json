@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.wuxiav",
+  "cases": [
+    {
+      "name": "identity",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wuxiav","name":"WuxiaV","lang":"en","nsfw":false,"version":4,"base_urls":["https://www.wuxiav.com"],"supports_latest":false}}
+    },
+    {
+      "name": "trending",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://www.wuxiav.com/list/all/all-onclick-1.html","body":"<ul><li class='novel-item'><a href='/novel/test-lantern.html'><div class='novel-cover'><img src='/empty.gif' data-src='/covers/lantern.jpg'></div><h4>Lantern</h4></a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiav.com/novel/test-lantern.html","title":"Lantern","cover_url":"https://www.wuxiav.com/covers/lantern.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "ordered-picture",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://www.wuxiav.com/novel/test-lantern_2.html"},
+      "responses": [{"url":"https://www.wuxiav.com/novel/test-lantern_2.html","body":"<div class='chapter-content'><p>Bird<img alt='Wing' src='/images/bird.png'>Sky</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Bird\n\nSky","images":[{"sequence":1,"textOffset":4,"alt":"Wing"}]}
+    },
+    {
+      "name": "non-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiav.com/novel/test-lantern.html"},
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "chapter-stat-after-views",
+      "request": {"op":"chapters","book_key":"https://www.wuxiav.com/novel/test-lantern.html","page":1},
+      "responses": [{"url":"https://www.wuxiav.com/novel/test-lantern.html","body":"<div class='header-stats'><span><strong>1</strong> Views</span><span><strong>2</strong> Chapters</span></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.wuxiav.com/novel/test-lantern_1.html","title":"Chapter 1","number":1},{"key":"https://www.wuxiav.com/novel/test-lantern_2.html","title":"Chapter 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "conflicting-chapter-totals",
+      "request": {"op":"chapters","book_key":"https://www.wuxiav.com/novel/test-lantern.html","page":1},
+      "responses": [{"url":"https://www.wuxiav.com/novel/test-lantern.html","body":"<div class='header-stats'><span><strong>2</strong> Chapters</span><span><strong>3</strong> Chapters</span></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "title-link-after-label",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://www.wuxiav.com/list/all/all-onclick-1.html","body":"<ul><li class='novel-item'><a href='/tags/fantasy'>Tag</a><a href='/novel/test-lantern.html'><div class='novel-cover'><picture><img src='/empty.gif' data-src='/covers/lantern.jpg'></picture></div><h4>Lantern</h4></a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.wuxiav.com/novel/test-lantern.html","title":"Lantern","cover_url":"https://www.wuxiav.com/covers/lantern.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "loading-placeholder-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiav.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.wuxiav.com/novel/test-lantern_1.html","body":"<div class='titles'><h2>Dawn</h2></div><div class='chapter-content'><p>Loading…</p></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "protected-preview-never-becomes-content",
+      "request": {"op":"chapter_content","chapter_key":"https://www.wuxiav.com/novel/test-lantern_1.html"},
+      "responses": [{"url":"https://www.wuxiav.com/novel/test-lantern_1.html","body":"<section class='chapter-paywall'><div class='titles'><h2>Dawn</h2></div><div class='chapter-content'><p>East</p><p>West</p></div></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "picture-fallback-after-unapproved-host",
+      "request": {"op":"book_details","book_key":"https://www.wuxiav.com/novel/test-lantern.html"},
+      "responses": [{"url":"https://www.wuxiav.com/novel/test-lantern.html","body":"<h1 class='novel-title'>Lantern</h1><figure class='cover'><picture><img data-src='https://outside.invalid/cover.jpg' data-original='/covers/lantern.jpg' src='/blank.gif'></picture></figure><span itemprop='author'>Mira</span><div class='summary'>Lights on a pier.</div><div class='categories'><ul><li>Mystery</li><li>Adventure</li></ul></div><div class='header-stats'><span><strong>2</strong> Chapters</span><span>Ongoing</span></div>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.wuxiav.com/novel/test-lantern.html","title":"Lantern","author":"Mira","description":"Lights on a pier.","genres":["Mystery","Adventure"],"cover_url":"https://www.wuxiav.com/covers/lantern.jpg","status":"Ongoing"}}
+    }
+  ]
+}
