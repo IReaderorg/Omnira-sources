@@ -37,10 +37,14 @@ fn catalog_fields(id: &str, label: &str, count: usize) -> Vec<FilterDef> {
         return vec![input(id,label)];
     }
     let values: Vec<_> = std::iter::once("-").chain(labels.iter().map(String::as_str)).collect();
-    (0..count).map(|i| {
+    let mut fields: Vec<_> = (0..count).map(|i| {
         if i == 0 { choice(id,label,&values) }
         else { choice(&format!("{id}_{i}"), &format!("{label} {}", i+1), &values) }
-    }).collect()
+    }).collect();
+    if count > 1 {
+        fields.push(input(&format!("{id}_extra"), &format!("{label} · additional names separated by commas")));
+    }
+    fields
 }
 
 fn selections(f: &[FilterValue], id: &str) -> Vec<String> {

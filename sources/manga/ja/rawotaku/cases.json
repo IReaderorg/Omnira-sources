@@ -312,6 +312,38 @@
         }
       ],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "repeat-checkboxes",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre[]_1",
+            "value": "56"
+          },
+          {
+            "id": "facet_genre_55",
+            "value": "true"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://rawotaku.com/filter/?genre%5B%5D=55&genre%5B%5D=56&p=1",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

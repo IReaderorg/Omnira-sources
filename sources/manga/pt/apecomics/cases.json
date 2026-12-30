@@ -24,6 +24,58 @@
           }
         ]
       }
+    },
+    {
+      "name": "genre-and-year",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre[]_1",
+            "value": "Fantasia"
+          },
+          {
+            "id": "facet_genre_acao",
+            "value": "true"
+          },
+          {
+            "id": "facet_years_2026",
+            "value": "true"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://capitoons.com/series/?title=&order=title&status=&type=&genre%5B%5D=acao&genre%5B%5D=fantasia&years%5B%5D=2026",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre[]",
+            "value": "zzz"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
     }
   ]
 }

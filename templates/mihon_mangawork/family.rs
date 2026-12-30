@@ -8,7 +8,7 @@ include!("../mihon_mangathemesia/label.rs");
 include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/controls.rs");
-include!("../mihon_mangathemesia/genre_choices.rs");
+include!("../mihon_mangathemesia/multi_genres.rs");
 
 pub const RELATED: Option<Related> = None;
 
@@ -20,7 +20,7 @@ pub fn filters() -> Vec<FilterDef> {
     let mut defs = vec![];
     for &(id, label, options) in OPTIONS {
         if id.ends_with("[]") {
-            genre_fields(&mut defs, options, id, label, 4);
+            multi_fields(&mut defs, options, id, label);
         } else {
             let values: Vec<_> = options.iter().map(|p| p.0).collect();
             defs.push(choice(id, label, &values));
@@ -39,10 +39,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     url.push_str(&format!("?title={}", encode(q)));
     for (id, _, values) in OPTIONS {
         if id.ends_with("[]") {
-            for item in selected_genres(f, values, id)
-                .split(',')
-                .filter(|s| !s.is_empty())
-            {
+            for item in multi_values(f, values, id)? {
                 url.push_str(&format!("&{}={}", encode(id), encode(item)));
             }
             continue;

@@ -84,6 +84,62 @@
         }
       ],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "mixed-states",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genres_1",
+            "value": "Comedy"
+          },
+          {
+            "id": "facet_16",
+            "value": "Include"
+          },
+          {
+            "id": "facet_17",
+            "value": "Exclude"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://nettruyen17s.com/tim-kiem-nang-cao?genres=16%2C6&notGenres=17&sex=All&chapter_count=0&sort=latest-updated",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "contradict",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genres",
+            "value": "Action"
+          },
+          {
+            "id": "facet_16",
+            "value": "Exclude"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
     }
   ]
 }

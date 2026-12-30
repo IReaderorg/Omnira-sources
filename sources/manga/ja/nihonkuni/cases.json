@@ -28,6 +28,82 @@
           }
         ]
       }
+    },
+    {
+      "name": "mixed-states",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_1",
+            "value": "Drama"
+          },
+          {
+            "id": "facet_Action",
+            "value": "Include"
+          },
+          {
+            "id": "facet_Romance",
+            "value": "Exclude"
+          },
+          {
+            "id": "m_status",
+            "value": "1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://nihonkuni.com/manga-list.html?name=&page=1&author=&group=&m_status=1&sort=views&genre=Action%2CDrama&ungenre=Romance",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "invalid-sort",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "missing"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "contradict",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "ungenre",
+            "value": "Fantasy"
+          },
+          {
+            "id": "facet_Fantasy",
+            "value": "Include"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
     }
   ]
 }

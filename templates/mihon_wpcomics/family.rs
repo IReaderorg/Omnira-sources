@@ -6,6 +6,7 @@ include!("../mihon_mangathemesia/dated_html.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/catalog_filters.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
+include!("../mihon_mangathemesia/tri_genres.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -61,8 +62,7 @@ pub fn filters() -> Vec<FilterDef> {
                 ],
             ),
         ];
-        genre_fields(&mut defs, NET, "genres", "Include genre", 4);
-        genre_fields(&mut defs, NET, "notGenres", "Exclude genre", 4);
+        tri_fields(&mut defs, NET);
         return defs;
     }
     let mut defs = if SLUG == "toptruyen" {
@@ -122,7 +122,14 @@ fn categories(doc: &Node) -> Reply<Catalog> {
     Ok(entries)
 }
 
-fn route(listing: &str, q: &str, n: u32, f: &[FilterValue], genre: &str) -> String {
+fn route(
+    listing: &str,
+    q: &str,
+    n: u32,
+    f: &[FilterValue],
+    genre: &str,
+    net: (&str, &str),
+) -> String {
     let suffix = if n > 1 {
         format!("?page={n}")
     } else {
@@ -150,12 +157,10 @@ fn route(listing: &str, q: &str, n: u32, f: &[FilterValue], genre: &str) -> Stri
         ]
         .iter()
         .filter_map(|id| {
-            let picked;
-            let val = if matches!(*id, "genres" | "notGenres") {
-                picked = selected_genres(f, NET, id);
-                picked.as_str()
-            } else {
-                field(f, id)
+            let val = match *id {
+                "genres" => net.0,
+                "notGenres" => net.1,
+                _ => field(f, id),
             };
             let val = match (*id, val) {
                 ("sex", "") => "All",
@@ -241,20 +246,15 @@ fn route(listing: &str, q: &str, n: u32, f: &[FilterValue], genre: &str) -> Stri
 }
 
 pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPage> {
-    if SLUG == "nettruyens" && listing == "search" && q.is_empty() {
+    let net = if SLUG == "nettruyens" && listing == "search" && q.is_empty() {
         let minimum = field(f, "chapter_count");
         if !minimum.is_empty() && !MIN_CHAPTERS.contains(&minimum) {
             return Err(INVALID.into());
         }
-        let included = selected_genres(f, NET, "genres");
-        let excluded = selected_genres(f, NET, "notGenres");
-        if included
-            .split(',')
-            .any(|id| !id.is_empty() && excluded.split(',').any(|x| x == id))
-        {
-            return Err(INVALID.into());
-        }
-    }
+        tri_genres(f, NET, "genres", "notGenres")?
+    } else {
+        (String::new(), String::new())
+    };
     let names = selections(f, "genre");
     let dynamic = !matches!(SLUG, "nettruyens" | "toptruyen");
     let genre = if SLUG == "toptruyen" {
@@ -278,7 +278,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
     } else {
         String::new()
     };
-    let url = route(listing, q, n, f, &genre);
+    let url = route(listing, q, n, f, &genre, (&net.0, &net.1));
     let doc = document(&url)?;
     if dynamic
         && n == 1

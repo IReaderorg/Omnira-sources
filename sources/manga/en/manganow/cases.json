@@ -33,6 +33,42 @@
           }
         ]
       }
+    },
+    {
+      "name": "joined-checkboxes",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genres_1",
+            "value": "Romance"
+          },
+          {
+            "id": "facet_genres_1",
+            "value": "true"
+          },
+          {
+            "id": "genres_3",
+            "value": "1"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manganow.to/filter/?genres=1%2C13&page=1",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

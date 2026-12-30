@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.pizzariascan",
+  "cases": [
+    {
+      "name": "long-genre",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre[]_2",
+            "value": "Action"
+          },
+          {
+            "id": "genre[]_extra",
+            "value": "Adventure,acao"
+          },
+          {
+            "id": "facet_years_2008",
+            "value": "true"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://pizzariacomics.com/todas-as-obras/?title=&order=title&status=&type=&genre%5B%5D=acao&genre%5B%5D=action&genre%5B%5D=adventure&years%5B%5D=2008",
+          "body": "<main></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
