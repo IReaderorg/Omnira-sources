@@ -3,7 +3,7 @@
 #[path = "../../../../anime/en/bingecloud/src/catalog.rs"]
 pub mod catalog;
 
-omnira_source_sdk::export_extended_source!(catalog::Video<4>);
+omnira_source_sdk::export_extended_source!(catalog::Video<5>);
 
 const ID: &str = "org.omnira.bn.ctgfun";
 const LINKS: Option<catalog::Links> = None;
@@ -110,11 +110,16 @@ fn media_file(s: &str) -> Option<&str> {
     if !matches!(ext.to_ascii_lowercase().as_str(), "mp4" | "m4v") {
         return None;
     }
-    if s.split(|c: char| !c.is_ascii_alphanumeric()).any(|t| {
-        ["preview", "sample", "trailer", "teaser"]
+    if display(s)
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|t| {
+            [
+                "preview", "sample", "trailer", "teaser", "private", "locked", "premium",
+            ]
             .iter()
             .any(|name| t.eq_ignore_ascii_case(name))
-    }) {
+        })
+    {
         return None;
     }
     Some(s)
@@ -123,28 +128,26 @@ fn media_file(s: &str) -> Option<&str> {
 struct ListingPage {
     dirs: Vec<String>,
     files: Vec<String>,
+    captions: Vec<String>,
 }
 
 fn directory(path: &str) -> Result<ListingPage, Failure> {
     let body = catalog::get(&format!("{}/{path}", ORIGINS[0]))?;
     // The index supplies both folder and media controls. A file-shaped
     // name on a disabled or protected row does not make it available.
-    const CLEAR: &str = concat!(
-        ":not([hidden]):not([disabled]):not([aria-disabled=true]):not(.locked)",
-        ":not([data-premium]):not([data-protected]):not([data-locked]):not([data-drm])",
-        ":not([data-license]):not([data-encrypted]):not([data-headers]):not([data-cookie])"
+    const DENIED: &str = concat!(
+        "[hidden],[disabled],[aria-disabled=true],.locked,[data-premium],[data-protected],",
+        "[data-locked],[data-drm],[data-license],[data-encrypted],[data-headers],[data-cookie],",
+        "[data-requires-login],[data-requires-auth]"
     );
-    let rows = html_rows(
-        &body,
-        &format!("tr{CLEAR}"),
-        &[(&format!("td a[href]{CLEAR}"), "href"), ("img[alt]", "alt")],
-        2048,
-    )
-    .map_err(|_| Failure::InvalidResponse)?;
+    let link = format!("td a[href]:not({DENIED}):not(:is({DENIED}) *)");
+    let rows = html_rows(&body, "tr", &[(&link, "href"), ("img[alt]", "alt")], 2048)
+        .map_err(|_| Failure::InvalidResponse)?;
     let mut seen = BTreeSet::new();
     let mut list = ListingPage {
         dirs: vec![],
         files: vec![],
+        captions: vec![],
     };
     for row in rows {
         let [Some(href), alt] = row.as_slice() else {
@@ -159,6 +162,8 @@ fn directory(path: &str) -> Result<ListingPage, Failure> {
             }
         } else if let Some(file) = media_file(href) {
             list.files.push(file.to_owned());
+        } else if child(href) && sidecar(href).is_some() {
+            list.captions.push(href.to_owned());
         }
     }
     Ok(list)
@@ -276,13 +281,15 @@ fn details(key: &str, id: &str) -> Result<BookDetails, Failure> {
 }
 
 fn numbers(name: &str) -> Option<(u32, u32)> {
-    let name = name.to_ascii_lowercase();
+    let name = display(name).to_ascii_lowercase();
     for raw in name.split(['.', '_', ' ']) {
         let Some((a, b)) = raw.strip_prefix('s').and_then(|s| s.split_once('e')) else {
             continue;
         };
-        let season = a.parse::<u32>().ok()?;
-        let number = b.parse::<u32>().ok()?;
+        let (Ok(season), Ok(number)) = (a.parse::<u32>(), b.parse::<u32>()) else {
+            // Words such as "Series" also begin with s and contain e.
+            continue;
+        };
         if (1..=9999).contains(&season) && (1..=999_999).contains(&number) {
             return Some((season, number));
         }
@@ -290,43 +297,146 @@ fn numbers(name: &str) -> Option<(u32, u32)> {
     None
 }
 
-fn track(path: &str, file: &str, index: usize) -> Track {
-    let format = file
-        .rsplit_once('.')
-        .map(|(_, ext)| ext.to_ascii_lowercase())
-        .unwrap_or_default();
-    let quality = display(file)
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .find(|s| {
-            s.strip_suffix('p').is_some_and(|v| {
-                (3..=4).contains(&v.len()) && v.bytes().all(|n| n.is_ascii_digit())
-            })
-        })
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("{} {}", format.to_ascii_uppercase(), index + 1));
-    let mut track = Track::file(
-        &format!("file-{index}"),
-        "video",
-        &quality,
-        format!("{}/{path}{file}", ORIGINS[0]),
-    );
-    track.format = Some(format);
-    track.seekable = true;
-    track
+fn quality(raw: &str) -> Option<String> {
+    let label = raw.to_ascii_lowercase();
+    matches!(
+        label.as_str(),
+        "240p" | "360p" | "480p" | "576p" | "720p" | "1080p" | "1440p" | "2160p"
+    )
+    .then_some(label)
 }
 
-fn movie(key: &str, files: &[&str]) -> Result<Page, Failure> {
-    let mut seen = BTreeSet::new();
-    let tracks: Vec<_> = files
-        .iter()
-        .filter(|s| seen.insert(**s))
-        .take(16)
-        .enumerate()
-        .map(|(i, s)| track(key, s, i))
-        .collect();
-    if tracks.is_empty() {
-        return Err(Failure::Unavailable);
+fn sidecar(file: &str) -> Option<(&str, &str, &str)> {
+    let (prefix, fmt) = file.rsplit_once('.')?;
+    let (stem, lang) = prefix.rsplit_once('.')?;
+    (matches!(fmt, "vtt" | "srt")
+        && lang.len() == 2
+        && lang.bytes().all(|c| c.is_ascii_lowercase()))
+    .then_some((stem, lang, fmt))
+}
+
+fn audio(name: &str) -> Option<String> {
+    let mut result = None;
+    for token in name.split(|c: char| !c.is_ascii_alphanumeric()) {
+        let tag = match token.to_ascii_lowercase().as_str() {
+            "multi" | "dual" => return None,
+            "bengali" | "bangla" => "bn",
+            "english" => "en",
+            "hindi" => "hi",
+            "tamil" => "ta",
+            "telugu" => "te",
+            "japanese" => "ja",
+            _ => continue,
+        };
+        if result.replace(tag).is_some_and(|old| old != tag) {
+            return None;
+        }
     }
+    result.map(str::to_owned)
+}
+
+#[derive(Default)]
+struct Choices {
+    videos: Vec<Track>,
+    captions: Vec<Track>,
+}
+
+impl Choices {
+    fn add(&mut self, path: &str, file: &str, cues: &[String]) {
+        let index = self.videos.len();
+        if index >= 16 {
+            return;
+        }
+        let Some((stem, ext)) = file.rsplit_once('.') else {
+            return;
+        };
+        let name = display(stem);
+        let label = name
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .find_map(quality)
+            .or_else(|| quality(&display(path)))
+            .unwrap_or_else(|| format!("{} {}", ext.to_ascii_uppercase(), index + 1));
+        let mut track = Track::file(
+            &format!("file-{index}"),
+            "video",
+            &label,
+            format!("{}/{path}{file}", ORIGINS[0]),
+        );
+        track.format = Some(ext.to_ascii_lowercase());
+        track.language = audio(&name);
+        track.seekable = true;
+        self.videos.push(track);
+        for cue in cues {
+            if self.captions.len() >= 16 {
+                break;
+            }
+            if let Some((base, lang, fmt)) = sidecar(cue)
+                && stem == base
+            {
+                let key = format!("subtitle-{lang}-{fmt}");
+                if !self.captions.iter().any(|t| t.key == key) {
+                    self.captions
+                        .push(omnira_source_sdk::templates::media::subtitle(
+                            &key,
+                            lang,
+                            fmt,
+                            format!("{}/{path}{cue}", ORIGINS[0]),
+                        ));
+                }
+            }
+        }
+    }
+    fn finish(mut self) -> Vec<Track> {
+        self.videos.extend(self.captions);
+        self.videos
+    }
+}
+
+// The directory is authoritative. Only follow an advertised quality child,
+// at most one level below a movie or season, within the per-call GET budget.
+fn choices(
+    path: &str,
+    folder: &ListingPage,
+    film: bool,
+    remaining: &mut usize,
+) -> Result<BTreeMap<(u32, u32), Choices>, Failure> {
+    let mut groups = BTreeMap::new();
+    let mut collect = |dir: &str, list: &ListingPage| -> Result<(), Failure> {
+        for file in &list.files {
+            let pair = if film {
+                (0, 0)
+            } else if let Some(pair) = numbers(file) {
+                pair
+            } else {
+                continue;
+            };
+            groups
+                .entry(pair)
+                .or_insert_with(Choices::default)
+                .add(dir, file, &list.captions);
+            if groups.len() > 256 {
+                return Err(Failure::InvalidResponse);
+            }
+        }
+        Ok(())
+    };
+    collect(path, folder)?;
+    for name in folder.dirs.iter().filter(|s| quality(s).is_some()) {
+        if *remaining == 0 {
+            break;
+        }
+        *remaining -= 1;
+        let child = format!("{path}{name}/");
+        collect(&child, &directory(&child)?)?;
+    }
+    Ok(groups)
+}
+
+fn movie(key: &str, folder: &ListingPage) -> Result<Page, Failure> {
+    let tracks = choices(key, folder, true, &mut 3)?
+        .remove(&(0, 0))
+        .ok_or(Failure::Unavailable)?
+        .finish();
     let e = Edition::movie();
     let part = e.part(
         "film",
@@ -343,18 +453,20 @@ fn index(req: &Request, _: &str) -> Result<Page, Failure> {
         if req.cursor.is_some() {
             return Err(Failure::Stale);
         }
-        return movie(
-            key,
-            &content.files.iter().map(String::as_str).collect::<Vec<_>>(),
-        );
+        return movie(key, &content);
     }
     let edition = if kind(key) == "anime" {
         Edition::anime()
     } else {
         Edition::series()
     };
-    let mut dirs = content.dirs;
-    if !content.files.is_empty() {
+    let mut dirs: Vec<_> = content
+        .dirs
+        .iter()
+        .filter(|s| quality(s).is_none())
+        .cloned()
+        .collect();
+    if !content.files.is_empty() || dirs.len() != content.dirs.len() {
         dirs.push(String::new());
     }
     let mut pos = match req.cursor.as_deref() {
@@ -365,37 +477,19 @@ fn index(req: &Request, _: &str) -> Result<Page, Failure> {
             .filter(|i| *i > 0 && *i < dirs.len())
             .ok_or(Failure::Stale)?,
     };
-    for _ in 0..3 {
+    let mut remaining = 3;
+    while remaining > 0 {
         let name = dirs.get(pos).ok_or(Failure::Unavailable)?;
-        let path = if name.is_empty() {
-            key.to_owned()
+        let by_episode = if name.is_empty() {
+            choices(key, &content, false, &mut remaining)?
         } else {
-            format!("{key}{name}/")
-        };
-        let files = if name.is_empty() {
-            content.files.clone()
-        } else {
-            directory(&path)?.files
+            remaining -= 1;
+            let path = format!("{key}{name}/");
+            choices(&path, &directory(&path)?, false, &mut remaining)?
         };
         pos += 1;
-        if files.is_empty() {
-            continue;
-        }
-        let mut by_episode: BTreeMap<_, Vec<Track>> = BTreeMap::new();
-        for file in &files {
-            let Some(pair) = numbers(file) else {
-                continue;
-            };
-            let tracks = by_episode.entry(pair).or_default();
-            if tracks.len() < 16 {
-                tracks.push(track(&path, file, tracks.len()));
-            }
-        }
         if by_episode.is_empty() {
             continue;
-        }
-        if by_episode.len() > 256 {
-            return Err(Failure::InvalidResponse);
         }
         let mut groups = BTreeMap::new();
         let mut parts = Vec::new();
@@ -408,7 +502,7 @@ fn index(req: &Request, _: &str) -> Result<Page, Failure> {
                 &format!("s{s}-e{n}"),
                 &format!("Episode {n}"),
                 Some(&n.to_string()),
-                vec![edition.segment("main", tracks)],
+                vec![edition.segment("main", tracks.finish())],
             ));
         }
         let mut work = edition.work(key, &catalog::label(key), parts);
