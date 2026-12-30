@@ -242,6 +242,153 @@
         "https://www.trt1.com.tr"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "decimal-page-count-and-fallback-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "current",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler?archive=false",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series\",\"path\":\"/diziler/example\",\"title\":\"Example\",\"images\":{\"verticalImage\":\"https://outside.example.test/v.jpg\",\"horizontalImage\":\"/images/example.webp\"}},{\"type\":\"clip\",\"path\":\"/diziler/clip\",\"title\":\"Clip\"}],\"pagination\":{\"totalPages\":\"2\"}}}]}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.trt1.com.tr/diziler/example",
+              "title": "Example",
+              "cover_url": "https://www.trt1.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "selected-asset-master",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.trt1.example.1.1"
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series-episode\",\"title\":\"Episode One\",\"path\":\"/diziler/example/bolum/1\"}],\"pagination\":{\"totalPages\":\"1\"}}}]}}}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum/1",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"MediaDetailCard\",\"data\":{\"media\":{\"platform\":\"asset\",\"src\":\"https://video.example.test/master.m3u8\"}}}}]}}}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "playbackProvider": "trt1",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "url": "https://video.example.test/master.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "external-player-stays-unsupported",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.trt1.example.1.1"
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series-episode\",\"title\":\"Episode One\",\"path\":\"/diziler/example/bolum/1\"}],\"pagination\":{\"totalPages\":1}}}]}}}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum/1",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"MediaDetailCard\",\"data\":{\"media\":{\"platform\":\"youtube\",\"src\":\"https://video.example.test/master.m3u8\"}}}}]}}}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "playbackProvider": "trt1",
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "locked-media-card",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.trt1.example.1.1"
+      },
+      "responses": [
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"GridGenerator\",\"data\":[{\"type\":\"series-episode\",\"title\":\"Episode One\",\"path\":\"/diziler/example/bolum/1\"}],\"pagination\":{\"totalPages\":1}}}]}}}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.trt1.com.tr/diziler/example/bolum/1",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"pageComponents\":{\"componentData\":[{\"data\":{\"component\":\"MediaDetailCard\",\"data\":{\"media\":{\"platform\":\"asset\",\"src\":\"https://video.example.test/master.m3u8\"}},\"isPremium\":true}}]}}}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.trt1.com.tr"
+      ],
+      "playbackProvider": "trt1",
+      "expectError": "source.permission"
     }
   ]
 }
