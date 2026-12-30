@@ -170,6 +170,7 @@
           "has_next_page": false
         }
       }
-    }
+    },
+    {"name":"encoded-keyword-1","request":{"op":"search","query":"Cloud & Map","page":1,"filters":[]},"responses":[{"method":"GET","url":"https://nuxscans-comics.blogspot.com/search?q=Cloud%20%26%20Map","contentType":"text/html","body":"<article class=\"index-post\"><div class=\"post-title\"><a href=\"/series/cloud-map\">Cloud &amp; Map</a></div><img class=\"post-thumb\" src=\"/cloud.webp\"></article>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://nuxscans-comics.blogspot.com/series/cloud-map","title":"Cloud & Map","cover_url":"https://nuxscans-comics.blogspot.com/cloud.webp"}],"has_next_page":false}}}
   ]
 }

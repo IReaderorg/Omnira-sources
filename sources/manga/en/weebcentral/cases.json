@@ -202,6 +202,7 @@
           "cover_url": "https://weebcentral.com/covers/normal/art.webp"
         }
       }
-    }
+    },
+    {"name":"encoded-keyword-2","request":{"op":"search","query":"Cloud & Map","page":2,"filters":[]},"responses":[{"method":"GET","url":"https://weebcentral.com/search/data?text=Cloud%20%26%20Map&sort=Best%20Match&order=Descending&official=Any&anime=Any&adult=Any&limit=32&offset=32&display_mode=Full%20Display","contentType":"text/html","body":"<article><section><a href=\"/series/cloud-map\"><picture><source srcset=\"/cloud.webp\"></picture><div>Cloud &amp; Map</div></a></section></article><button>More</button>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://weebcentral.com/series/cloud-map","title":"Cloud & Map","cover_url":"https://weebcentral.com/cloud.webp"}],"has_next_page":true}}}
   ]
 }
