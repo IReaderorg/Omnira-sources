@@ -15,8 +15,36 @@ pub fn local(raw: &str) -> ResultOf<String> {
     }
     Ok(path)
 }
+/// An in-document reader section does not change the public chapter.
+/// Keep query rejection and same-site validation on the address itself.
+pub fn chapter_address(raw: &str) -> &str {
+    if matches!(
+        crate::ID,
+        "org.omnira.es.ritto"
+            | "org.omnira.es.ravenmanga"
+            | "org.omnira.pt.mangaonline"
+            | "org.omnira.pt.mangalivreblog"
+    ) {
+        raw.split('#').next().unwrap_or_default()
+    } else {
+        raw
+    }
+}
+
 pub fn chapter_link(work: &str, raw: &str) -> ResultOf<String> {
-    let path = local(raw)?;
+    let address = chapter_address(raw);
+    if address.is_empty() {
+        return Err(DENIED.into());
+    }
+    let path = local(address)?;
+    if crate::ID == "org.omnira.pt.mangalivreblog"
+        && path.starts_with("manga/")
+        && !path
+            .strip_prefix(work.trim_end_matches('/'))
+            .is_some_and(|s| s.starts_with('/') && s.len() > 1)
+    {
+        return Err(DENIED.into());
+    }
     if work.len() + path.len() + "/episode/".len() > 256 || path == work {
         return Err(DENIED.into());
     }
@@ -70,7 +98,16 @@ pub fn visible_pages(doc: &Node, path: &str, selector: &str) -> ResultOf<Images>
     let url = format!("{SITE}/{path}");
     let mut urls = Vec::new();
     for node in doc.select(selector)? {
-        let raw = node.attr("src").ok_or(DENIED)?;
+        let attrs: &[&str] = match crate::ID {
+            "org.omnira.es.ravenmanga"
+            | "org.omnira.pt.mangaonline"
+            | "org.omnira.pt.mangalivreblog" => &["data-src", "data-lazy-src", "src"],
+            _ => &["src"],
+        };
+        let raw = attrs
+            .iter()
+            .find_map(|name| node.attr(name).filter(|s| !s.trim().is_empty()))
+            .ok_or(DENIED)?;
         let value = raw.trim();
         if value.is_empty() || value.contains('#') || value.starts_with("data:") {
             return Err(DENIED.into());

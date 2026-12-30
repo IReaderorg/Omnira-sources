@@ -221,6 +221,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     let data = payload(&doc, &["/filas"])?;
     let mut publication = Publication::titled(&title);
     let mut dates = vec![];
+    let mut seen = std::collections::BTreeSet::new();
     for row in array(&data["filas"])? {
         let mut label = required(&row["etiqueta"])?.to_owned();
         if let Some(t) = row["titulo"].as_str().filter(|v| !v.is_empty()) {
@@ -231,6 +232,11 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
                 continue;
             }
             let id = chapter_link(path, required(&edition["href"])?)?;
+            // Different teams can share a chapter number. Only an identical
+            // edition URL is a duplicate.
+            if !seen.insert(id.clone()) {
+                continue;
+            }
             let item = chapter(path, &id, &label, row["numero"].as_f64().map(|v| v as f32))?;
             let mut teams = vec![required(&edition["scan"])?];
             if let Some(groups) = edition["con"].as_array() {
