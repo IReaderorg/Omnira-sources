@@ -82,6 +82,9 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
-    }
+    },
+    {"name":"social-cover","request":{"op":"book_details","book_key":"https://acomics.ru/~sea/about"},"responses":[{"url":"https://acomics.ru/~sea/about","contentType":"text/html","body":"<meta property=\"og:image\" content=\"//acomics.ru/img/sea.jpg\"><article class=\"common-article\"><div class=\"page-header-with-menu\"><h1>Море</h1></div></article>","expectRequest":{"cookie":false,"credential":"none"}}],"expect":{"kind":"book_details","details":{"key":"https://acomics.ru/~sea/about","cover_url":"https://acomics.ru/img/sea.jpg"}}},
+    {"name":"visible-cover","request":{"op":"search","query":"Море","page":1,"filters":[]},"responses":[{"url":"https://acomics.ru/search?keyword=%D0%9C%D0%BE%D1%80%D0%B5","contentType":"text/html","body":"<section class=\"serial-card\"><h2><a href=\"/~sea\">Море</a></h2><a><img src=\"/img/sea.jpg\"></a></section>","expectRequest":{"cookie":false,"credential":"none"}}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://acomics.ru/~sea/about","cover_url":"https://acomics.ru/img/sea.jpg"}],"has_next_page":false}}},
+    {"name":"document-relative-strip","request":{"op":"chapter_content","chapter_key":"https://acomics.ru/~sea/about/episode/3"},"responses":[{"url":"https://acomics.ru/~sea/about","contentType":"text/html","body":"<p><b>Количество выпусков:</b> 3</p>"},{"url":"https://acomics.ru/~sea/3","contentType":"text/html","body":"<img class=\"issue\" data-src=\"pages/sea.jpg\" src=\"data:image/gif;base64,AA\">"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://acomics.ru/~sea/pages/sea.jpg"}]}}
   ]
 }

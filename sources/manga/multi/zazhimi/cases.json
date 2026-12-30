@@ -1,0 +1,400 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.zazhimi",
+  "cases": [
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/index.php?p=1&s=20",
+          "contentType": "application/json",
+          "body": "{\"status\":\"0\",\"new\":[{\"magId\":\"42\",\"magName\":\"Sample\",\"magDate\":\"sample/\",\"magCover\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "issue/42",
+              "title": "Sample",
+              "cover_url": "https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "end",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/index.php?p=2&s=20",
+          "contentType": "application/json",
+          "body": "{\"status\":\"100\",\"new\":\"\"}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-gbk",
+      "request": {
+        "op": "search",
+        "query": "中文",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/search.php?p=1&s=20&k=%D6%D0%CE%C4",
+          "contentType": "application/json",
+          "body": "{\"magazine\":[{\"magId\":\"42\",\"magName\":\"Sample\",\"magDate\":\"sample/\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "issue/42",
+              "title": "Sample",
+              "cover_url": "https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "category",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "手工制作"
+          },
+          {
+            "id": "brand",
+            "value": "23"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/lists.php?p=1&s=20&c=127&m=23",
+          "contentType": "application/json",
+          "body": "{\"magazine\":[{\"magId\":\"42\",\"magName\":\"Sample\",\"magDate\":\"sample/\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "issue/42",
+              "title": "Sample",
+              "cover_url": "https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "issue",
+      "request": {
+        "op": "book_details",
+        "book_key": "issue/42"
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "issue/42",
+          "title": "Sample",
+          "cover_url": "https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg",
+          "author": "Art"
+        }
+      }
+    },
+    {
+      "name": "chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "issue/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "issue/42/chapter/full",
+              "title": "全本"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "issue/42/chapter/full"
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "issue/42",
+        "part_key": "issue/42/chapter/full"
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "issue/42",
+          "language": "multi",
+          "parts": [
+            {
+              "key": "issue/42/chapter/full",
+              "language": "multi",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://android2026.zazhimi.net",
+        "https://img2020.zazhimi.net"
+      ]
+    },
+    {
+      "name": "foreign-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "issue/42/chapter/full"
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Sample\",\"magPic\":\"https://outside.invalid/2.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "issue/42/chapter/full"
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Other\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "issue/42/chapter/1"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "bad-brand",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "brand",
+            "value": "1&x"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty",
+      "request": {
+        "op": "chapters",
+        "book_key": "issue/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "bad-key",
+      "request": {
+        "op": "book_details",
+        "book_key": "issue/4/2"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-image-approval",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "issue/42",
+        "part_key": "issue/42/chapter/full"
+      },
+      "responses": [
+        {
+          "url": "https://android2026.zazhimi.net/api/show.php?a=42",
+          "contentType": "application/json",
+          "body": "{\"content\":[{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/001.jpg\",\"typeName\":\"Art\"},{\"magName\":\"Sample\",\"magPic\":\"https://img2020.zazhimi.net/aazzmpic-l/sample/002.jpg\",\"typeName\":\"Art\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

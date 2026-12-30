@@ -1,0 +1,12 @@
+id = "org.omnira.multi.gocomics"
+name = "GoComics"
+lang = "multi"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.gocomics.com"]
+cover_origins = ["https://www.gocomics.com", "https://assets.amuniversal.com"]
+description = "English and Spanish comic strips from the public two-week window."
