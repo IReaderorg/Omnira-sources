@@ -12,9 +12,17 @@ class IncrementalTests(unittest.TestCase):
         groups = {}
         for folder, rows in inc.repo.release_packages(inc.repo.author_packages()):
             group = inc.repo.catalog_group(folder, rows)
-            groups.setdefault(group, set()).update(row["id"] for row in rows)
-        for group, ids in groups.items():
-            self.assertLessEqual(len(ids), inc.repo.MAX_RELEASES, group or "main")
+            groups.setdefault(group, {}).update((row["id"], row) for row in rows)
+        for group, entries in groups.items():
+            self.assertLessEqual(len(entries), inc.repo.MAX_RELEASES, group or "main")
+            for sid, row in entries.items():
+                for dependency in row.get("dependencies", []):
+                    self.assertTrue(dependency in entries, f"{sid} needs {dependency} in {group or 'main'}")
+                for requirement in row.get("requirements", []):
+                    version = entries[requirement["id"]]["version"]
+                    self.assertGreaterEqual(version, requirement["min_version"], sid)
+                    if requirement.get("max_version") is not None:
+                        self.assertLessEqual(version, requirement["max_version"], sid)
         self.assertIn("org.omnira.local.archive.screen.media", groups[""])
 
     def test_matrix(self):

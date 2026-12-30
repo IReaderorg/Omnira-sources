@@ -1228,9 +1228,9 @@ PRIMARY_MANGA = {
 
 def catalog_group(folder: Path, rows: list[dict]) -> str:
     if folder.parent == ROOT / "extractors":
-        # Preserve the one extractor already published at the root. New
-        # packages share the reader's three existing language indexes.
-        if rows[0]["id"] == "org.omnira.local.archive.screen.media":
+        # Keep required extractors beside their root clients (Archive Screen
+        # and AniTube UA). Standalone extractors use the language indexes.
+        if rows[0]["id"] in {"org.omnira.local.archive.screen.media", "org.omnira.uk.csst"}:
             return ""
         language = rows[0]["lang"]
     elif folder.is_relative_to(ROOT / "sources" / "manga") and not any(

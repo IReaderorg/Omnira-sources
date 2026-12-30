@@ -5,6 +5,7 @@ version = 2
 abi = 1
 public_preview = true
 supported_types = ["anime"]
+requirements = [{ id = "org.omnira.uk.csst", min_version = 1, max_version = 2 }]
 nsfw = false
 origins = ["https://anitube.in.ua"]
 cover_origins = []
