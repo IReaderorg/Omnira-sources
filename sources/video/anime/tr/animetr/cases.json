@@ -264,6 +264,150 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "sparse-pager-with-last-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animetr.co/seriler?sortOrder=views&page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/nehir-2-sezon\" class=\"anime-card\"><span class=\"seri-title\">Nehir</span><img src=\"/static/logo.jpg\"></a><a class=\"page-link\" href=\"/seriler?sortOrder=views&amp;page=9\">3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animetr.co/nehir-2-sezon"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "external-pagination-is-not-a-continuation",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animetr.co/seriler?sortOrder=views&page=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/nehir-2-sezon\" class=\"anime-card\"><span class=\"seri-title\">Nehir</span><img src=\"/static/logo.jpg\"></a><a class=\"page-link\" href=\"https://other.example.test/seriler?page=3\">3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animetr.co/nehir-2-sezon"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "repeated-episode-control-is-one-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nehir-2-sezon"
+      },
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div><h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "p.p.nehir-2-sezon.bolum-3",
+              "number": "3",
+              "title": "Dağ",
+              "collection_key": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fansub-player-from-a-different-season-is-stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetr.anime.p.p.nehir-2-sezon.bolum-3"
+      },
+      "playbackProvider": "animetr",
+      "grants": [
+        "https://animetr.co"
+      ],
+      "responses": [
+        {
+          "url": "https://animetr.co/nehir-2-sezon",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div data-ep-items><a href=\"/nehir-2-sezon/bolum-3\" class=\"ep-item__link\"><div class=\"ep-item__title\">Dağ</div></a><a href=\"/other/bolum-2\" class=\"ep-item__link\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://animetr.co/nehir-2-sezon/bolum-3",
+          "contentType": "text/html",
+          "body": "<h1>Nehir S3E3</h1><script type=\"application/json\" id=\"epspage-data\">{\"fansubs\":[{\"players\":[{\"embed_url\":\"https://vidoza.net/embed-Example2.html\",\"provider\":\"A 720p\"},{\"original_url\":\"https://csst.online/embed/River001\"},{\"embeddable\":false,\"embed_url\":\"https://vidoza.net/embed-Invalid2.html\"}]}]}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.animetr",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

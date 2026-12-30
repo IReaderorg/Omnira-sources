@@ -340,6 +340,190 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "trim-published-show-slug",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aniarsiv.com/api/animes?q=Nehir",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"slug\":\" nehir \",\"baslik\":\"Nehir\",\"turler\":\"Aile, Spor\",\"bolumler\":[{\"slug\":\"nehir-1\",\"index\":1,\"ad\":\"Doğa\"},{\"slug\":\"nehir-2\",\"index\":2,\"locked\":true}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aniarsiv.com/api/anime/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-episode-order-with-blank-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "api/anime/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://aniarsiv.com/api/anime/nehir",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"nehir\",\"baslik\":\"Nehir\",\"turler\":\"Aile, Spor\",\"bolumler\":[{\"slug\":\"nehir-4\",\"index\":4,\"ad\":\" \"},{\"slug\":\"nehir-1\",\"index\":1,\"ad\":\"Doğa\"},{\"slug\":\"nehir-2\",\"index\":2,\"locked\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "p.nehir.nehir-1",
+              "number": "1",
+              "title": "Doğa"
+            },
+            {
+              "key": "p.nehir.nehir-4",
+              "number": "4",
+              "title": "Bölüm 4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "padded-episode-slug-remains-selectable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aniarsiv.anime.p.nehir.nehir-1"
+      },
+      "playbackProvider": "aniarsiv",
+      "grants": [
+        "https://aniarsiv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://aniarsiv.com/api/anime/nehir",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"nehir\",\"baslik\":\"Nehir\",\"turler\":\"Aile, Spor\",\"bolumler\":[{\"slug\":\" nehir-1 \",\"index\":1,\"ad\":\"Doğa\"},{\"slug\":\"nehir-2\",\"index\":2,\"locked\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://aniarsiv.com/api/bolum/nehir-1",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"nehir-1\",\"index\":1,\"cdn_video\":{\"video_url\":\"https://cdn.example.org/nehir.mp4\"},\"links\":[{\"player\":\"Kaynak 720p\",\"url\":\"https://vidoza.net/embed-Example9.html\"},{\"player\":\"Kaynak 1080p\",\"url\":\"https://csst.online/embed/River001\"},{\"url\":\"https://sendvid.com/embed/River001\"},{\"url\":\"https://cdn.example.org/private.mp4\",\"requiresLogin\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.aniarsiv.anime.p.nehir.nehir-1",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example9",
+                      "seekable": true,
+                      "label": "Vidoza 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "CSST 1080p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River001",
+                      "seekable": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-episode-does-not-cross-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aniarsiv.anime.p.nehir.nehir-1"
+      },
+      "playbackProvider": "aniarsiv",
+      "grants": [
+        "https://aniarsiv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://aniarsiv.com/api/anime/nehir",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"nehir\",\"baslik\":\"Nehir\",\"turler\":\"Aile, Spor\",\"bolumler\":[{\"slug\":\"nehir-1\",\"index\":1,\"ad\":\"Doğa\"},{\"slug\":\"nehir-2\",\"index\":2,\"locked\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://aniarsiv.com/api/bolum/nehir-1",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"nehir-1\",\"index\":1,\"cdn_video\":{\"video_url\":\"https://cdn.example.org/nehir.mp4\"},\"links\":[{\"player\":\"Kaynak 720p\",\"url\":\"https://vidoza.net/embed-Example9.html\"},{\"player\":\"Kaynak 1080p\",\"url\":\"https://csst.online/embed/River001\"},{\"url\":\"https://sendvid.com/embed/River001\"},{\"url\":\"https://cdn.example.org/private.mp4\",\"requiresLogin\":true}],\"anime_slug\":\"other\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.aniarsiv",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

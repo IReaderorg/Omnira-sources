@@ -52,20 +52,30 @@ fn target(raw: &str) -> Option<(&str, String)> {
     Some((path, format!("{show}{suffix}")))
 }
 
+fn later_page(href: &str, current: u32) -> bool {
+    let Some((path, query)) = href.split_once('?') else {
+        return false;
+    };
+    if !matches!(
+        path.strip_prefix(Registration::BASE).unwrap_or(path),
+        "" | "/seriler" | "/seriler/"
+    ) {
+        return false;
+    }
+    query
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("page="))
+        .and_then(number)
+        .is_some_and(|n| n > current)
+}
+
 fn catalog(url: &str, n: Option<u32>) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
-    let more = if let Some(next) = n.map(|n| (n + 1).to_string()) {
+    let more = if let Some(page) = n {
         rows(&html, "a.page-link[href]", &[("", "href")], 64)?
             .iter()
-            .any(|r| {
-                field(r, 0)
-                    .and_then(|s| s.split_once('?'))
-                    .is_some_and(|(_, query)| {
-                        query
-                            .split('&')
-                            .any(|p| p.strip_prefix("page=") == Some(next.as_str()))
-                    })
-            })
+            .filter_map(|r| field(r, 0))
+            .any(|s| later_page(s, page))
     } else {
         false
     };
@@ -204,7 +214,7 @@ impl Web for Registration {
             .and_then(|s| s.rsplit_once('-'))
             .and_then(|v| number(v.1));
         let suffix = if path.ends_with('/') { "d" } else { "p" };
-        let mut out = BTreeMap::new();
+        let mut out = BTreeMap::<u32, Episode>::new();
         let selector = format!("[data-ep-items] a.ep-item__link[href]{PASSIVE}");
         for row in rows(
             body,
@@ -231,9 +241,14 @@ impl Web for Registration {
                 title,
                 season: season.map(|s| (s, format!("{s}. Sezon"))),
             };
-            if out.insert(n, choice).is_some() {
+            if let Some(prior) = out.get(&n) {
+                if prior.target == choice.target && prior.title == choice.title {
+                    continue;
+                }
+
                 return Err(Failure::Stale);
             }
+            out.insert(n, choice);
         }
         Ok(out.into_values().collect())
     }
@@ -255,6 +270,16 @@ impl Web for Registration {
             return Err(Failure::Stale);
         }
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
+        let (series, ep) = part(path).ok_or(Failure::Stale)?;
+        let season = series
+            .strip_suffix("-sezon")
+            .and_then(|p| p.rsplit_once('-'))
+            .and_then(|(_, s)| number(s));
+        omnira_regional_video::episode::merge(
+            (season, Some(ep)),
+            omnira_regional_video::players::page_scope(&body)?,
+        )
+        .ok_or(Failure::Stale)?;
         let records = rows(
             &body,
             "script#epspage-data[type='application/json']",
@@ -272,7 +297,7 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
 
 #[cfg(test)]
 mod tests {
@@ -291,5 +316,11 @@ mod tests {
         assert_eq!(choices.len(), 1);
         assert_eq!(choices[0].label, "CSST");
         assert!(target("p/river/bolum-02").is_none());
+        assert!(later_page("?page=9", 2));
+        assert!(!later_page("/other?page=9", 2));
+        assert!(!later_page(
+            "https://animetr.co.evil.test/seriler?page=9",
+            2
+        ));
     }
 }

@@ -21,7 +21,7 @@ fn card(row: &Value, expected: Option<&str>) -> Option<omnira_source_sdk::protoc
     if !public(row) {
         return None;
     }
-    let id = expected.or_else(|| slug(row["slug"].as_str()?))?;
+    let id = expected.or_else(|| slug(row["slug"].as_str()?.trim()))?;
     let title = ["baslik", "ingilizce"]
         .into_iter()
         .find_map(|k| name(row[k].as_str()?))?;
@@ -61,7 +61,7 @@ fn load(path: &str, raw: &str) -> Result<Value> {
         .and_then(slug)
         .ok_or(Failure::Permission)?;
     let root = parse(raw)?;
-    if !root["slug"].is_null() && root["slug"].as_str() != Some(id) {
+    if !root["slug"].is_null() && root["slug"].as_str().map(str::trim) != Some(id) {
         return Err(Failure::Stale);
     }
     if card(&root, Some(id)).is_none() {
@@ -92,7 +92,7 @@ fn episode_list(authority: &Value, show: &str) -> Result<Vec<Episode>> {
     let mut seen = BTreeMap::new();
     let mut out = Vec::new();
     for row in entries.iter().filter(|item| public(item)) {
-        let Some(part) = row["slug"].as_str().and_then(slug) else {
+        let Some(part) = row["slug"].as_str().map(str::trim).and_then(slug) else {
             continue;
         };
         let index = number(row);
@@ -117,6 +117,8 @@ fn episode_list(authority: &Value, show: &str) -> Result<Vec<Episode>> {
             season: None,
         });
     }
+    // Keep ties and unnumbered extras in publication order.
+    out.sort_by_key(|episode| episode.number.unwrap_or(u32::MAX));
     Ok(out)
 }
 
@@ -128,7 +130,7 @@ fn streams(
     if !public(raw) {
         return Err(Failure::Unavailable);
     }
-    if !raw["slug"].is_null() && raw["slug"].as_str() != Some(part)
+    if !raw["slug"].is_null() && raw["slug"].as_str().map(str::trim) != Some(part)
         || index.is_some() && !raw["index"].is_null() && number(raw) != index
     {
         return Err(Failure::Stale);
@@ -268,16 +270,22 @@ impl Web for Registration {
             .find(|e| e.target == target)
             .ok_or(Failure::Stale)?;
         let raw = web::fetch::<Self>(&format!("{}/api/bolum/{part}", Self::BASE))?;
+        let episode = parse(&raw)?;
+        if !episode["anime_slug"].is_null()
+            && episode["anime_slug"].as_str().map(str::trim) != Some(work)
+        {
+            return Err(Failure::Stale);
+        }
         routing::selected(
             req,
             edition,
             Self::NAME,
-            streams(&parse(&raw)?, part, current.number)?,
+            streams(&episode, part, current.number)?,
         )
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
 
 #[cfg(test)]
 mod tests {
@@ -291,6 +299,9 @@ mod tests {
         assert!(matches!(episode_list(&body, "river"), Err(Failure::Stale)));
         assert!(bound("river/next/other").is_none());
         assert!(bound("river/other?auth").is_none());
+        let episodes=episode_list(&json!({"bolumler":[{"slug":"last","ad":"Ek"},{"slug":"two","index":2},{"slug":" one ","index":1}]}),"river").expect("ordered public episodes");
+        assert_eq!(episodes[0].target, "river/one");
+        assert_eq!(episodes[2].title, "Ek");
     }
 
     #[test]
