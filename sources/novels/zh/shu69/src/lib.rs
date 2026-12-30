@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "zh";
     const ID: &'static str = "org.omnira.zh.shu69";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "69书吧";
     const BASE: &'static str = "https://www.69shu.xyz";
     const DESCRIPTION: &'static str = "69书吧小说排行榜";
@@ -149,7 +149,7 @@ impl Profile for Novel {
         let mut pages = selected::<Self>(
             key,
             &doc,
-            "#chaptercontent p:not(nav p):not(.ads p)",
+            &reader_selector(&visible_section("#chaptercontent p:not(nav p):not(.ads p)")),
             "nav, .ads",
         )?;
         pages.retain(|v| !matches!(v, Part::Text { text } if text.contains("69书吧")));

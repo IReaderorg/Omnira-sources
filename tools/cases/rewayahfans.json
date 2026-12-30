@@ -3,6 +3,48 @@
   "source": "org.omnira.ar.rewayahfans",
   "cases": [
     {
+      "name": "chapter-index-skips-unavailable-links",
+      "request": {"op":"chapters","book_key":"https://rewayahfans.net/port/","page":1},
+      "responses": [{"url":"https://rewayahfans.net/port/","body":"<p class='has-medium-font-size'><a aria-disabled='true' href='/none/'>مغلق</a><span hidden><a href='/old/'>قديم</a></span><a href='/east/'>شرق</a><a href='/west/'>غرب</a></p>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://rewayahfans.net/east/","title":"شرق"},{"key":"https://rewayahfans.net/west/","title":"غرب"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-caption-and-terminal-page",
+      "request": {"op":"search","query":"Port","page":2},
+      "responses": [{"url":"https://rewayahfans.net/page/2/?s=Port","body":"<div class='entry-content'><figure class='wp-block-image'><figcaption class='wp-element-caption'><a href='/port/' title='المرفأ'></a></figcaption></figure></div><nav class='pagination'><span aria-current='page' class='page-numbers current'>2</span><a class='next page-numbers' aria-disabled='true' href='/page/3/?s=Port'>3</a></nav>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://rewayahfans.net/port/","title":"المرفأ"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-continue-after-placeholder",
+      "request": {"op":"search","query":"Port","page":2},
+      "responses": [{"url":"https://rewayahfans.net/page/2/?s=Port","body":"<div class='entry-content'><figure class='wp-block-image'><figcaption class='wp-element-caption'><a href='#'>المزيد</a></figcaption></figure></div><nav class='pagination'><a href='/page/3/?s=Port' class='next page-numbers'>3</a></nav>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "book-from-search",
+      "request": {"op":"book_details","book_key":"https://rewayahfans.net/port/"},
+      "responses": [{"url":"https://rewayahfans.net/port/","body":"<h1>المرفأ</h1>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://rewayahfans.net/port/","title":"المرفأ"}}
+    },
+    {
+      "name": "chapter-includes-grouped-paragraphs",
+      "request": {"op":"reader_chapter","chapter_key":"https://rewayahfans.net/east/","version":1},
+      "responses": [{"url":"https://rewayahfans.net/east/","body":"<div class='entry-content'><div class='wp-block-spacer'></div><p>ضوء</p><div class='wp-block-group'><p>فجر</p><p aria-busy='true'>انتظار</p></div><aside hidden><p>معاينة</p></aside><p>بدر</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"ضوء\n\nفجر\n\nبدر","images":[]}
+    },
+    {
+      "name": "password-form-stops-article",
+      "request": {"op":"chapter_content","chapter_key":"https://rewayahfans.net/east/"},
+      "responses": [{"url":"https://rewayahfans.net/east/","body":"<div class='entry-content'><div class='wp-block-spacer'></div><p>ضوء</p><div class='wp-block-group'><p>فجر</p><p aria-busy='true'>انتظار</p></div><aside hidden><p>معاينة</p></aside><p>بدر</p></div><form class='post-password-form'></form>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "disabled-index-is-unavailable",
+      "request": {"op":"chapters","book_key":"https://rewayahfans.net/port/","page":1},
+      "responses": [{"url":"https://rewayahfans.net/port/","body":"<section aria-disabled='true'><p class='has-medium-font-size'><a aria-disabled='true' href='/none/'>مغلق</a><span hidden><a href='/old/'>قديم</a></span><a href='/east/'>شرق</a><a href='/west/'>غرب</a></p></section>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "archive-search-uses-its-caption",
       "request": {"op":"search","query":"River","page":2},
       "responses": [{"url":"https://rewayahfans.net/page/2/?s=River","body":"<figure class='wp-block-image'><figcaption><a href='/other/'>المزيد</a></figcaption><p class='wp-element-caption'><a href='/river/'>النهر</a></p></figure><figure class='wp-block-image'><a></a><a href='/river-bank/?p=8'>المزيد</a><img data-permalink='/art/'></figure>"}],
@@ -17,7 +59,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayahfans","name":"روايات فانز (نت)","version":3,"lang":"ar","nsfw":false,"base_urls":["https://rewayahfans.net"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayahfans","name":"روايات فانز (نت)","version":4,"lang":"ar","nsfw":false,"base_urls":["https://rewayahfans.net"]}}
     },
     {
       "name": "latest",

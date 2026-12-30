@@ -3,9 +3,51 @@
   "source": "org.omnira.en.storyseedling",
   "cases": [
     {
+      "name": "chapter-index-skips-unavailable-links",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<div class=\"grid w-full grid-cols-1 gap-4\"><a href='/series/moon/2' class='locked-chapter'><span class='truncate'>Hidden</span></a><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://storyseedling.com/series/moon/1","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "inline-control-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://storyseedling.com/series/moon/1"},
+      "responses": [{"url":"https://storyseedling.com/series/moon/1","body":"<div class='justify-center'><div class='mb-4'><p>Moonlight.<button>Reply</button></p></div></div><p>Other</p>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "disabled-index-is-unavailable",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<section aria-disabled='true'><div class=\"grid w-full grid-cols-1 gap-4\"><a href='/series/moon/2' class='locked-chapter'><span class='truncate'>Hidden</span></a><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div></section>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "paywalled-index-is-not-an-inline-list",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<div class='paywall'></div><div class=\"grid w-full grid-cols-1 gap-4\"><a href='/series/moon/2' class='locked-chapter'><span class='truncate'>Hidden</span></a><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "protected-index-is-not-an-inline-list",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<form class='post-password-form'></form><div class=\"grid w-full grid-cols-1 gap-4\"><a href='/series/moon/2' class='locked-chapter'><span class='truncate'>Hidden</span></a><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "challenge-precedes-inline-list",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<div class='cf-turnstile'></div><div class=\"grid w-full grid-cols-1 gap-4\"><a href='/series/moon/2' class='locked-chapter'><span class='truncate'>Hidden</span></a><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "mixed-grid-never-posts-form",
+      "request": {"op":"chapters","book_key":"https://storyseedling.com/series/moon","page":1},
+      "responses": [{"url":"https://storyseedling.com/series/moon","body":"<div class=\"grid w-full grid-cols-1 gap-4\"><a href='/series/moon/2' class='locked-chapter'><span class='truncate'>Hidden</span></a><a href=\"/series/moon/1\"><span class=\"truncate\">First</span></a></div><div class=\"bg-accent\"><div ax-load x-data=\"toc('123', 'entry42')\"></div></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://storyseedling.com/series/moon/1","title":"First"}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.storyseedling","name":"StorySeedling","lang":"en","version":3,"nsfw":false,"base_urls":["https://storyseedling.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.storyseedling","name":"StorySeedling","lang":"en","version":4,"nsfw":false,"base_urls":["https://storyseedling.com"]}}
     },
     {
       "name": "listing",

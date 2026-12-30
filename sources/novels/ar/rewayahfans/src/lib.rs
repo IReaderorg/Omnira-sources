@@ -12,7 +12,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.rewayahfans";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "روايات فانز (نت)";
     const BASE: &'static str = "https://rewayahfans.net";
     const DESCRIPTION: &'static str = "ترجمة روايات الويب";
@@ -53,13 +53,7 @@ impl Profile for Novel {
     }
 
     fn read(key: &str) -> R<Vec<Part>> {
-        let doc = reader_document(&Self::get(key)?.body)?;
-        selected::<Self>(
-            key,
-            &doc,
-            ".entry-content .wp-block-spacer ~ p",
-            "script, style, button, iframe",
-        )
+        fans_chapter::<Self>(key, true)
     }
 }
 

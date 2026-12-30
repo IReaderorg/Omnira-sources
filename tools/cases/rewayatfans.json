@@ -3,6 +3,48 @@
   "source": "org.omnira.ar.rewayatfans",
   "cases": [
     {
+      "name": "chapter-index-skips-unavailable-links",
+      "request": {"op":"chapters","book_key":"https://rewayatfans.com/port/","page":1},
+      "responses": [{"url":"https://rewayatfans.com/port/","body":"<p class='has-huge-font-size'><span class='paywall'><a href='/none/'>مغلق</a></span><a href='/old/' hidden>قديم</a><a href='/east/'>شرق</a><a href='/west/'>غرب</a></p>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://rewayatfans.com/east/","title":"شرق"},{"key":"https://rewayatfans.com/west/","title":"غرب"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-caption-and-terminal-page",
+      "request": {"op":"search","query":"Port","page":2},
+      "responses": [{"url":"https://rewayatfans.com/page/2/?s=Port","body":"<div class='entry-content'><figure class='wp-block-image'><figcaption class=''><a href='/port/' title='المرفأ'></a></figcaption></figure></div><nav class='pagination'><span aria-current='page' class='page-numbers current'>2</span><a class='next page-numbers' aria-disabled='true' href='/page/3/?s=Port'>3</a></nav>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://rewayatfans.com/port/","title":"المرفأ"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-continue-after-placeholder",
+      "request": {"op":"search","query":"Port","page":2},
+      "responses": [{"url":"https://rewayatfans.com/page/2/?s=Port","body":"<div class='entry-content'><figure class='wp-block-image'><figcaption class=''><a href='#'>المزيد</a></figcaption></figure></div><nav class='pagination'><a href='/page/3/?s=Port' class='next page-numbers'>3</a></nav>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "book-from-search",
+      "request": {"op":"book_details","book_key":"https://rewayatfans.com/port/"},
+      "responses": [{"url":"https://rewayatfans.com/port/","body":"<h1>المرفأ</h1>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://rewayatfans.com/port/","title":"المرفأ"}}
+    },
+    {
+      "name": "chapter-includes-grouped-paragraphs",
+      "request": {"op":"reader_chapter","chapter_key":"https://rewayatfans.com/east/","version":1},
+      "responses": [{"url":"https://rewayatfans.com/east/","body":"<div class='entry-content'><div class='wp-block-spacer'></div><p>ضوء</p><div class='wp-block-group'><p>فجر</p><p aria-busy='true'>انتظار</p></div><aside hidden><p>معاينة</p></aside><p>بدر</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"ضوء\n\nفجر\n\nبدر","images":[]}
+    },
+    {
+      "name": "password-form-stops-article",
+      "request": {"op":"chapter_content","chapter_key":"https://rewayatfans.com/east/"},
+      "responses": [{"url":"https://rewayatfans.com/east/","body":"<div class='entry-content'><div class='wp-block-spacer'></div><p>ضوء</p><div class='wp-block-group'><p>فجر</p><p aria-busy='true'>انتظار</p></div><aside hidden><p>معاينة</p></aside><p>بدر</p></div><form class='post-password-form'></form>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "disabled-index-is-unavailable",
+      "request": {"op":"chapters","book_key":"https://rewayatfans.com/port/","page":1},
+      "responses": [{"url":"https://rewayatfans.com/port/","body":"<section aria-disabled='true'><p class='has-huge-font-size'><span class='paywall'><a href='/none/'>مغلق</a></span><a href='/old/' hidden>قديم</a><a href='/east/'>شرق</a><a href='/west/'>غرب</a></p></section>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "direct-child-figures-use-figcaption",
       "request": {"op":"search","query":"River","page":2},
       "responses": [{"url":"https://rewayatfans.com/page/2/?s=River","body":"<div class='entry-content'><div><figure class='wp-block-image'><figcaption><a href='/nested/'>عنوان</a></figcaption></figure></div><figure class='wp-block-image'><div class='wp-element-caption'><a href='/other/'>المزيد</a></div><figcaption><strong><a href='/river/'>النهر</a></strong></figcaption></figure></div>"}],
@@ -17,7 +59,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatfans","name":"روايات فانز","version":3,"lang":"ar","nsfw":false,"base_urls":["https://rewayatfans.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatfans","name":"روايات فانز","version":4,"lang":"ar","nsfw":false,"base_urls":["https://rewayatfans.com"]}}
     },
     {
       "name": "latest",

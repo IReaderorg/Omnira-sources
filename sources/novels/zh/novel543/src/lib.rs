@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "zh";
     const ID: &'static str = "org.omnira.zh.novel543";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Novel543";
     const BASE: &'static str = "https://www.novel543.com";
     const DESCRIPTION: &'static str = "Novel543 中文小說";
@@ -106,7 +106,7 @@ impl Profile for Novel {
         let mut pages = body::<Self>(
             key,
             &Self::get(key)?.body,
-            &["div.content.py-5"],
+            &[&visible_section("div.content.py-5")],
             "",
             READER_SKIP,
         )?;

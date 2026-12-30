@@ -3,6 +3,24 @@
   "source": "org.omnira.ar.riwyat",
   "cases": [
     {
+      "name": "chapter-index-skips-unavailable-links",
+      "request": {"op":"chapters","book_key":"https://cenele.com/cont/harbor/","page":1},
+      "responses": [{"url":"https://cenele.com/cont/harbor/","body":"<div class=\"nhv-novel-recent\"><ul><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-1/\">الفصل 1</a></li></ul></div><ul><li class='wp-manga-chapter locked'><a href='/cont/harbor/part-2/'>الفصل 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-1/\">الفصل 1</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://cenele.com/cont/harbor/part-1/","title":"الفصل 1"}],"has_next_page":false}}
+    },
+    {
+      "name": "visible-article-after-inactive-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://cenele.com/cont/harbor/part-1/","version":1},
+      "responses": [{"url":"https://cenele.com/cont/harbor/part-1/","body":"<div class='reading-content current' aria-hidden='true'><p>قديم</p></div><div class=\"reading-content current\"><p>عدنا إلى المرفأ.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
+      "name": "disabled-index-is-unavailable",
+      "request": {"op":"chapters","book_key":"https://cenele.com/cont/harbor/","page":1},
+      "responses": [{"url":"https://cenele.com/cont/harbor/","body":"<section aria-disabled='true'><div class=\"nhv-novel-recent\"><ul><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-1/\">الفصل 1</a></li></ul></div><ul><li class='wp-manga-chapter locked'><a href='/cont/harbor/part-2/'>الفصل 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-1/\">الفصل 1</a></li></ul></section>"}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "full-index-from-public-post",
       "request": {"op":"chapters","book_key":"https://cenele.com/cont/harbor/","page":1},
       "responses": [{"url":"https://cenele.com/cont/harbor/","body":"<main data-post-id=\"73\"><div class=\"nhv-novel-recent\"><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-2/\">الجديد</a></li></div></main><script>var chapterSettings = {\"chaptersNonce\":\"sample_1\"};</script>"},{"url":"https://cenele.com/wp-admin/admin-ajax.php","contentType":"application/json","body":"{\"html\":\"<ul><li class=\\\"wp-manga-chapter\\\"><a href=\\\"/cont/harbor/part-2/\\\">الفصل 2</a></li><li class=\\\"wp-manga-chapter\\\"><a href=\\\"/cont/harbor/part-1.5/\\\">الفصل 1.5</a></li></ul>\",\"total\":\"2\",\"has_more\":false}","method":"POST","expectRequest":{"body":"action=nhv_manga_single_chapters_page&nonce=sample_1&manga_id=73&volume=-1&page=1&per_page=100&order=desc","cookie":false}}],
@@ -35,7 +53,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.riwyat","name":"Riwyat(cenele)","version":3,"lang":"ar","nsfw":false,"base_urls":["https://cenele.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.riwyat","name":"Riwyat(cenele)","version":4,"lang":"ar","nsfw":false,"base_urls":["https://cenele.com"]}}
     },
     {
       "name": "rating",

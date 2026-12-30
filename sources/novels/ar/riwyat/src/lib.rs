@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.riwyat";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Riwyat(cenele)";
     const BASE: &'static str = "https://cenele.com";
     const DESCRIPTION: &'static str = "روايات عربية";
@@ -127,8 +127,8 @@ impl Profile for Novel {
             key,
             &Self::get(key)?.body,
             &[
-                ".reading-content.current",
-                ".reading-content-wrap.chapter-type-text",
+                &visible_section(".reading-content.current"),
+                &visible_section(".reading-content-wrap.chapter-type-text"),
             ],
             "h3.chapter-name",
             concat!(

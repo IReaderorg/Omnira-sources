@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "zh";
     const ID: &'static str = "org.omnira.zh.aixdzs";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Aixdzs";
     const BASE: &'static str = "https://m.aixdzs.com";
     const DESCRIPTION: &'static str = "爱下电子书移动版";
@@ -97,7 +97,12 @@ impl Profile for Novel {
 
     fn read(key: &str) -> R<Vec<Part>> {
         let doc = reader_document(&Self::get(key)?.body)?;
-        selected::<Self>(key, &doc, "article.page-content", "nav, ins, .ads")
+        selected::<Self>(
+            key,
+            &doc,
+            &reader_selector(&visible_section("article.page-content")),
+            "nav, ins, .ads",
+        )
     }
 }
 

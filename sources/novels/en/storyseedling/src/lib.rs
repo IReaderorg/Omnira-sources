@@ -11,17 +11,25 @@ pub struct StorySeedling;
 
 // Only public page fields can seed a catalog form. Do not run x-data or
 // follow an authentication redirect, and never send the chapter body POST.
-fn public_page(key: &str) -> R<(String, Node)> {
+fn page_html(key: &str) -> R<String> {
     let response = StorySeedling::get(key)?;
     if response.final_url.trim_end_matches('/') != StorySeedling::key(key)?.trim_end_matches('/') {
         return Err(DENIED.into());
     }
-    let doc = public_document(&response.body)?;
-    Ok((response.body, doc))
+    Ok(response.body)
+}
+
+fn public_page(key: &str) -> R<(String, Node)> {
+    let html = page_html(key)?;
+    let doc = public_document(&html)?;
+    Ok((html, doc))
 }
 
 fn public_document(html: &str) -> R<Node> {
-    let doc = reader_document(html)?;
+    check_verification(reader_document(html)?)
+}
+
+fn check_verification(doc: Node) -> R<Node> {
     if doc
         .select_first(".g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]")?
         .is_some()
@@ -63,7 +71,7 @@ fn visible(row: &Value) -> bool {
 
 impl Profile for StorySeedling {
     const ID: &'static str = "org.omnira.en.storyseedling";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "StorySeedling";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://storyseedling.com";
@@ -171,7 +179,26 @@ impl Profile for StorySeedling {
         if page != 1 {
             return Err(INVALID.into());
         }
-        let (html, doc) = public_page(key)?;
+        let html = page_html(key)?;
+        let doc = check_verification(Node::parse(&html)?)?;
+        // A lock on a single public index link applies only to that entry.
+        // Never issue a TOC form request for a page with a lock marker.
+        if doc
+            .select_first(concat!(
+                ".paywall, .chapter-paywall, .post-password-form, .chapter-protected, ",
+                ".chapter-locked:not(div.grid.grid-cols-1.gap-4 a[href]), ",
+                ".locked-chapter:not(div.grid.grid-cols-1.gap-4 a[href])"
+            ))?
+            .is_some()
+        {
+            return Err(LOCKED.into());
+        }
+        if doc
+            .select_first(".chapter-locked, .locked-chapter")?
+            .is_some()
+        {
+            return visible_index(&html);
+        }
         let Some(args) = attr(&doc, ".bg-accent div[ax-load][x-data^='toc(']", "x-data")? else {
             return visible_index(&html);
         };
@@ -228,12 +255,8 @@ impl Profile for StorySeedling {
 }
 
 fn visible_index(html: &str) -> R<ChapterPage> {
-    let links = reader_selector(concat!(
-        "div.grid.grid-cols-1.gap-4 a[href]:not([hidden]):not([hidden] *)",
-        ":not([aria-hidden=true]):not([aria-hidden=true] *):not([aria-disabled=true])",
-        ":not(.locked):not(.locked *):not(.paid):not(.paid *)"
-    ));
-    let chapters = anchors::<StorySeedling>(html, &links, "", ".truncate")?;
+    let links = "div.grid.grid-cols-1.gap-4 a[href]";
+    let chapters = anchors::<StorySeedling>(html, links, "", ".truncate")?;
     chapter_page(chapters, false)
 }
 

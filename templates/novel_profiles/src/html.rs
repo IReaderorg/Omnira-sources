@@ -118,7 +118,35 @@ pub fn details<P: Profile>(key: &str, html: &str, css: Info<'_>) -> R<BookDetail
     })
 }
 
+/// These helpers take one row, link or reader root selector at a time.
+/// Check ancestors before the host detaches a row from its document.
+pub fn visible_section(css: &str) -> String {
+    format!("{css}:not([hidden]):not([hidden] *):not([aria-hidden=true]):not([aria-hidden=true] *)")
+}
+
+fn index_selector(css: &str) -> String {
+    if css.is_empty() {
+        return String::new(); // html_rows reads the row itself for an empty field selector.
+    }
+    let mut selector = visible_section(css);
+    selector.push_str(concat!(
+        ":not([aria-busy=true], [aria-busy=true] *, [aria-disabled=true], [aria-disabled=true] *, ",
+        ".locked, .locked *, .paid, .paid *, .chapter-locked, .chapter-locked *, ",
+        ".locked-chapter, .locked-chapter *, .chapter-protected, .chapter-protected *, ",
+        ".paywall, .paywall *, .chapter-paywall, .chapter-paywall *)"
+    ));
+    selector
+}
+
 pub fn anchors<P: Profile>(html: &str, rows: &str, link: &str, title: &str) -> R<Vec<ChapterItem>> {
+    let rows = index_selector(rows);
+    let public_link = index_selector(link);
+    let title = if title == link {
+        public_link.as_str()
+    } else {
+        title
+    };
+    let link = public_link.as_str();
     let fields = [
         (link, "href"),
         (title, ""),
@@ -127,7 +155,7 @@ pub fn anchors<P: Profile>(html: &str, rows: &str, link: &str, title: &str) -> R
     ];
     let mut chapters = Vec::new();
     let mut times = Vec::new();
-    for row in utilities::html_rows(html, rows, &fields, 10_000)? {
+    for row in utilities::html_rows(html, &rows, &fields, 10_000)? {
         let href = field(&row, 0);
         if href.is_empty() || href.starts_with('#') {
             continue;
