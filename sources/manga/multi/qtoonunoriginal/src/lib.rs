@@ -68,12 +68,11 @@ fn walk(
     saved: Option<u32>,
     mut fetch: impl FnMut(u32) -> Result<BookPage, String>,
 ) -> Result<(BookPage, Option<u32>), String> {
-    let mut site_page = saved.unwrap_or(1);
     let mut skip = if saved.is_some() { 0 } else { page - 1 };
     if skip >= MAX_SCAN {
         return Err(Failure::Stale.into());
     }
-    for _ in 0..MAX_SCAN {
+    for site_page in (saved.unwrap_or(1)..).take(MAX_SCAN as usize) {
         let mut result = fetch(site_page)?;
         if !result.books.is_empty() {
             if skip == 0 {
@@ -86,7 +85,6 @@ fn walk(
             result.books.clear();
             return Ok((result, None));
         }
-        site_page += 1;
     }
     Err(LIMIT.into())
 }

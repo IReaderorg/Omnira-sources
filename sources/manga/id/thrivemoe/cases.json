@@ -157,6 +157,7 @@
     },
     {
       "name": "first-translation",
+      "grants": ["https://cdn.thrive.moe"],
       "request": {
         "op": "resolve",
         "version": 1,
@@ -216,6 +217,7 @@
     },
     {
       "name": "second-translation",
+      "grants": ["https://cdn.thrive.moe"],
       "request": {
         "op": "resolve",
         "version": 1,

@@ -310,25 +310,25 @@ pub fn indexed_rows(
 ) -> ResultOf<Vec<ChapterItem>> {
     let response = s.request(HostHttpRequest::get(key))?;
     let doc = document(&response.body)?;
-    if let Some(info) = info {
-        if let Some(title) = series_title(&doc, manga)? {
-            let mut other = None;
-            for row in doc.select(".main-info-list li, .post-content_item, .info-item")? {
-                if text(&row, ".summary-heading, b, h5, span.sh")?
-                    .is_some_and(|label| label.to_lowercase().starts_with("alternative"))
-                {
-                    other = text(&row, ".summary-content, h4, span:not(.sh), i")?;
-                    break;
-                }
+    if let Some(info) = info
+        && let Some(title) = series_title(&doc, manga)?
+    {
+        let mut other = None;
+        for row in doc.select(".main-info-list li, .post-content_item, .info-item")? {
+            if text(&row, ".summary-heading, b, h5, span.sh")?
+                .is_some_and(|label| label.to_lowercase().starts_with("alternative"))
+            {
+                other = text(&row, ".summary-content, h4, span:not(.sh), i")?;
+                break;
             }
-            if other.is_none() && manga {
-                other = text(&doc, ".main-info-list li > h4, .manga-detail .info h6")?;
-            }
-            info.set_titles(
-                title,
-                other.filter(|v| !matches!(v.as_str(), "Updating" | "N/A")),
-            );
         }
+        if other.is_none() && manga {
+            other = text(&doc, ".main-info-list li > h4, .manga-detail .info h6")?;
+        }
+        info.set_titles(
+            title,
+            other.filter(|v| !matches!(v.as_str(), "Updating" | "N/A")),
+        );
     }
     let schema = if manga {
         ChapterRows {

@@ -168,8 +168,10 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let data = detail(path)?;
-    let mut publication = Publication::default();
-    publication.title = data["title"].as_str().map(str::to_owned);
+    let mut publication = Publication {
+        title: data["title"].as_str().map(str::to_owned),
+        ..Publication::default()
+    };
     let mut chapters = vec![];
     let mut dates = vec![];
     for row in array(&data["chapterlist"])? {

@@ -90,16 +90,15 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             return Err(BAD.into());
         }
         let next = string(&data["pageTokens"]["next"]);
-        if let Some(c) = &next {
-            if c.len() > 256
+        if next.as_ref().is_some_and(|c| {
+            c.len() > 256
                 || !c.starts_with("cx_")
                 || !c
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
                 || !seen.insert(c.clone())
-            {
-                return Err(DENIED.into());
-            }
+        }) {
+            return Err(DENIED.into());
         }
         if page < n {
             cursor = Some(next.ok_or(UNSUPPORTED)?);
