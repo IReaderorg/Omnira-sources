@@ -1,4 +1,5 @@
 use crate::{SITE, reader::*};
+use omnira_source_sdk::host::utilities::join;
 
 const ROOT: &str = "comics/twi4";
 const CARDS: &str =
@@ -68,8 +69,10 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
         ) {
             let img = row
                 .select_first("div.figgroup > figure > a > img")?
-                .and_then(|el| el.attr("src"));
-            let mut item = book(&path, &title, img.as_deref())?;
+                .and_then(|el| el.attr("src"))
+                .filter(|v| !v.trim().is_empty());
+            let art = img.and_then(|v| join(&format!("{SITE}/{ROOT}/"), v.trim()).ok());
+            let mut item = book(&path, &title, art.as_deref())?;
             item.author = row.select_first("div.hgroup > p")?.map(|el| el.text());
             books.push(item);
         }
@@ -86,7 +89,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let title = doc.select_first("title")?.ok_or(BAD)?.text();
     let img = doc
         .select_first("#introduction > header > div > h2 > img")?
-        .and_then(|el| el.attr("src"));
+        .and_then(|el| el.attr("src"))
+        .filter(|v| !v.trim().is_empty());
+    let art = img.and_then(|v| join(&key, v.trim()).ok());
     let mut author = None;
     for staff in doc.select("#introduction > div > section > header > div > h3")? {
         let Some(role) = staff.select_first("small")? else {
@@ -115,7 +120,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         description: doc
             .select_first("#introduction > div > div > p")?
             .map(|el| el.text()),
-        cover_url: cover(img.as_deref()),
+        cover_url: cover(art.as_deref()),
         genres: vec![],
         status,
     })
@@ -129,7 +134,8 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             let Some(a) = row.select_first("a")? else {
                 continue;
             };
-            let url = image(&base, &a.attr("href").ok_or(BAD)?)?;
+            let url = join(&base, a.attr("href").ok_or(BAD)?.trim())?;
+            local_path(&url)?;
             let id = url.strip_prefix(&base).ok_or(DENIED)?;
             let text = a.text();
             let num = text
@@ -154,13 +160,14 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let doc = document(&format!("{SITE}/{path}{id}"))?;
+    let url = format!("{SITE}/{path}{id}");
+    let doc = document(&url)?;
     let src = doc
         .select_first("article.comic div > div > p > img")?
         .and_then(|el| el.attr("src"))
         .ok_or(BAD)?;
-    Ok(Images::Direct(vec![image(
-        &format!("{SITE}/{path}"),
-        &src,
-    )?]))
+    if src.trim().is_empty() {
+        return Err(BAD.into());
+    }
+    Ok(Images::Direct(vec![join(&url, src.trim())?]))
 }

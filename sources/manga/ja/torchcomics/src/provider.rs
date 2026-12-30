@@ -1,4 +1,5 @@
 use crate::{SITE, reader::*};
+use omnira_source_sdk::host::utilities::join;
 use omnira_source_sdk::simple::encode_query_component;
 
 pub fn filters() -> Vec<FilterDef> {
@@ -70,7 +71,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
         };
         let id = link(&raw, "/product/")?;
         if id != "store_information" {
-            let src = card.select_first("img")?.and_then(|img| img.attr("src"));
+            let src = card
+                .select_first("img")?
+                .and_then(|img| img.attr("src"))
+                .filter(|v| !v.trim().is_empty())
+                .and_then(|v| join(&url, v.trim()).ok());
             books.push(book(
                 &format!("product/{id}"),
                 &title(&card)?,
@@ -89,7 +94,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
     let header = doc.select_first(".work_detail header")?.ok_or(BAD)?;
-    let src = header.select_first("img")?.and_then(|img| img.attr("src"));
+    let src = header
+        .select_first("img")?
+        .and_then(|img| img.attr("src"))
+        .filter(|v| !v.trim().is_empty())
+        .and_then(|v| join(&key, v.trim()).ok());
     Ok(BookDetails {
         key,
         title: title(&header)?,
@@ -106,9 +115,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let doc = document(&format!("{SITE}/{path}"))?;
+        let url = format!("{SITE}/{path}");
+        let doc = document(&url)?;
         for row in doc.select(".episode ul li a")?.into_iter().rev() {
-            let id = link(&row.attr("href").ok_or(BAD)?, "/story/")?;
+            let href = join(&url, row.attr("href").ok_or(BAD)?.trim())?;
+            let id = link(&href, "/story/")?;
             let name = row.select_first("span")?.ok_or(BAD)?.text();
             let number = name
                 .split(|c: char| !c.is_ascii_digit())
@@ -121,11 +132,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             && let Some(raw) = header
                 .select_first("p.cover a")?
                 .and_then(|a| a.attr("href"))
-            && raw.contains("/story/")
+            && let Ok(href) = join(&url, raw.trim())
+            && href.starts_with(&format!("{SITE}/story/"))
         {
             chapters.push(chapter(
                 path,
-                &link(&raw, "/story/")?,
+                &link(&href, "/story/")?,
                 &title(&header)?,
                 Some(1.0),
             )?);
@@ -138,11 +150,19 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    let doc = document(&format!("{SITE}/story/{}", slug(id)?))?;
+    let story = format!("{SITE}/story/{}", slug(id)?);
+    let doc = document(&story)?;
     let mut urls = vec![];
     for node in doc.select(".manga_page:not(.info_page) span[img-url]")? {
         let raw = node.attr("img-url").ok_or(BAD)?;
-        let url = image(SITE, &raw.replacen("http://", "https://", 1))?;
+        let raw = raw.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let mut url = join(&story, raw)?;
+        if let Some(rest) = url.strip_prefix("http://") {
+            url = format!("https://{rest}");
+        }
         if !url.rsplit('/').next().is_some_and(|s| s.starts_with("AD")) {
             urls.push(url);
         }
