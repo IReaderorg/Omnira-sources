@@ -43,15 +43,28 @@ fn row_number(season: u32, raw: &str) -> Option<Position> {
 }
 
 fn has_series_marker(body: &str, title: &str) -> Result<bool> {
-    if coordinates(title).0.is_some() || !rows(
-        body, "div.download-category.tv-series,nav.breadcrumb a[href*='/tv-series']",
-        &[("", "class")], 64,
-    )?.is_empty() {
+    if coordinates(title).0.is_some()
+        || !rows(
+            body,
+            "div.download-category.tv-series,nav.breadcrumb a[href*='/tv-series']",
+            &[("", "class")],
+            64,
+        )?
+        .is_empty()
+    {
         return Ok(true);
     }
-    Ok(rows(body, "div.about-highlight-pill", &[
-        ("span.about-highlight-label", ""), ("span.about-highlight-value", ""),
-    ], 24)?.iter().any(|r| {
+    Ok(rows(
+        body,
+        "div.about-highlight-pill",
+        &[
+            ("span.about-highlight-label", ""),
+            ("span.about-highlight-value", ""),
+        ],
+        24,
+    )?
+    .iter()
+    .any(|r| {
         field(r, 0).is_some_and(|v| v.eq_ignore_ascii_case("type"))
             && field(r, 1).is_some_and(|v| v.eq_ignore_ascii_case("series"))
     }))
@@ -68,19 +81,35 @@ fn excluded(body: &str) -> Result<BTreeSet<String>> {
         "a[aria-hidden=true],a[data-premium],a[data-private],a[data-locked],a[data-headers],",
         "a[data-encrypted],a[data-license],a[data-token],a[data-referer]"
     );
-    Ok(rows(body, pattern, &[("", "href")], 512)?.iter()
-        .filter_map(|r| field(r, 0).map(str::to_owned)).collect())
+    Ok(rows(body, pattern, &[("", "href")], 512)?
+        .iter()
+        .filter_map(|r| field(r, 0).map(str::to_owned))
+        .collect())
 }
 
 fn anchors(
-    sheet: &mut Sheet, body: &str, selector: &str, title: &str, series: bool,
+    sheet: &mut Sheet,
+    body: &str,
+    selector: &str,
+    title: &str,
+    series: bool,
     denied: &BTreeSet<String>,
 ) -> Result<()> {
     let mut group = String::new();
-    for row in rows(body, selector, &[
-        ("", "href"), ("span.category-title", ""), ("span.dl-res", ""),
-        ("span.dl-quality", ""), ("", ""), ("", "type"), ("", "hreflang"),
-    ], 512)? {
+    for row in rows(
+        body,
+        selector,
+        &[
+            ("", "href"),
+            ("span.category-title", ""),
+            ("span.dl-res", ""),
+            ("span.dl-quality", ""),
+            ("", ""),
+            ("", "type"),
+            ("", "hreflang"),
+        ],
+        512,
+    )? {
         let Some(href) = field(&row, 0) else {
             group = field(&row, 1).unwrap_or_default().to_owned();
             continue;
@@ -89,11 +118,18 @@ fn anchors(
             continue;
         }
         let text = field(&row, 4).unwrap_or_default();
-        let label = format!("{group} {} {} {text}",
-            field(&row, 2).unwrap_or_default(), field(&row, 3).unwrap_or_default());
-        let Some((s, e)) = episode::explicit(&label) else { continue };
+        let label = format!(
+            "{group} {} {} {text}",
+            field(&row, 2).unwrap_or_default(),
+            field(&row, 3).unwrap_or_default()
+        );
+        let Some((s, e)) = episode::explicit(&label) else {
+            continue;
+        };
         let pos = if series {
-            let (Some(s), Some(e)) = (s.or_else(|| coordinates(title).0), e) else { continue };
+            let (Some(s), Some(e)) = (s.or_else(|| coordinates(title).0), e) else {
+                continue;
+            };
             Position::Episode(s, e)
         } else {
             if s.is_some() || e.is_some() {
@@ -111,24 +147,41 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
     let mut pages = Directories::new();
     let mut denied = excluded(body)?;
     let block = "div.downloads-section div.season-block";
-    let selector = format!(
-        "{block},{block} div.type-content[data-type^=episodes-] a.dl-btn[href]{SAFE}"
-    );
-    let sections = rows(body, &selector, &[
-        ("", "href"), ("span.season-block-title", ""), ("span.dl-res", ""),
-        ("span.dl-quality", ""), ("", "type"), ("", "hreflang"), ("", "title"), ("", ""),
-    ], 512)?;
+    let selector =
+        format!("{block},{block} div.type-content[data-type^=episodes-] a.dl-btn[href]{SAFE}");
+    let sections = rows(
+        body,
+        &selector,
+        &[
+            ("", "href"),
+            ("span.season-block-title", ""),
+            ("span.dl-res", ""),
+            ("span.dl-quality", ""),
+            ("", "type"),
+            ("", "hreflang"),
+            ("", "title"),
+            ("", ""),
+        ],
+        512,
+    )?;
     if !sections.is_empty() {
         let mut current = None;
         for row in sections {
             let Some(href) = field(&row, 0) else {
-                current = field(&row, 1).filter(|v| !protected(v)).and_then(|v| coordinates(v).0);
+                current = field(&row, 1)
+                    .filter(|v| !protected(v))
+                    .and_then(|v| coordinates(v).0);
                 continue;
             };
             let Some(season) = current else { continue };
-            let label = [2, 3, 6, 7].into_iter().filter_map(|i| field(&row, i))
-                .collect::<Vec<_>>().join(" ");
-            if denied.contains(href) || protected(&label) || label.len() > 512
+            let label = [2, 3, 6, 7]
+                .into_iter()
+                .filter_map(|i| field(&row, i))
+                .collect::<Vec<_>>()
+                .join(" ");
+            if denied.contains(href)
+                || protected(&label)
+                || label.len() > 512
                 || !episode::agrees((Some(season), None), &[&label])
             {
                 continue;
@@ -136,7 +189,9 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
             if let Some(pos) = row_number(season, &label) {
                 sheet.add(pos, href, &label, field(&row, 4), field(&row, 5))?;
             } else if let Some(route) = Route::directory(&sheet.route.url(), href) {
-                let (seen, first) = pages.entry(route).or_insert_with(|| (season, label.clone()));
+                let (seen, first) = pages
+                    .entry(route)
+                    .or_insert_with(|| (season, label.clone()));
                 if *seen != season {
                     return Err(Failure::Stale);
                 }
@@ -160,8 +215,11 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
             // separate visible controls, retaining every exclusion from the
             // original category and never attaching an orphan subtitle.
             sheet.tracks.clear();
-            denied.extend(rows(body, &format!("{section} a[href]"), &[("", "href")], 512)?
-                .iter().filter_map(|r| field(r, 0).map(str::to_owned)));
+            denied.extend(
+                rows(body, &format!("{section} a[href]"), &[("", "href")], 512)?
+                    .iter()
+                    .filter_map(|r| field(r, 0).map(str::to_owned)),
+            );
             let selector = format!("div.downloads-section a[href]{SAFE},a.dl-btn[href]{SAFE}");
             anchors(&mut sheet, body, &selector, title, false, &denied)?;
         }
@@ -170,16 +228,35 @@ pub fn post(route: Route, body: &str, title: &str) -> Result<(Sheet, Directories
 }
 
 fn add_row(
-    sheet: &mut Sheet, pos: Position, row: &Row, inherited: &str, denied: &BTreeSet<String>,
+    sheet: &mut Sheet,
+    pos: Position,
+    row: &Row,
+    inherited: &str,
+    denied: &BTreeSet<String>,
 ) -> Result<()> {
-    let Some(href) = field(row, 0).filter(|u| !denied.contains(*u)) else { return Ok(()) };
+    let Some(href) = field(row, 0).filter(|u| !denied.contains(*u)) else {
+        return Ok(());
+    };
     let text = field(row, 2).unwrap_or_default();
-    sheet.add(pos, href, &format!("{inherited} {text}"), field(row, 3), field(row, 4))
+    sheet.add(
+        pos,
+        href,
+        &format!("{inherited} {text}"),
+        field(row, 3),
+        field(row, 4),
+    )
 }
 
 pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<Sheet> {
     let mut sheet = Sheet::new(route);
-    if !rows(body, "form input[type=password],form[data-premium]", &[("", "type")], 1)?.is_empty() {
+    if !rows(
+        body,
+        "form input[type=password],form[data-premium]",
+        &[("", "type")],
+        1,
+    )?
+    .is_empty()
+    {
         return Err(Failure::Permission);
     }
     for row in rows(body, "h1,title", &[("", "")], 4)? {
@@ -194,20 +271,32 @@ pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<S
     }
     let denied = excluded(body)?;
     let cells = &[
-        ("", "href"), ("span.ep-name", ""), ("", ""), ("", "type"), ("", "hreflang"),
+        ("", "href"),
+        ("span.ep-name", ""),
+        ("", ""),
+        ("", "type"),
+        ("", "hreflang"),
     ];
-    let items = rows(body, &format!("div.ep-row,div.ep-row a[href]{SAFE}"), cells, 512)?;
+    let items = rows(
+        body,
+        &format!("div.ep-row,div.ep-row a[href]{SAFE}"),
+        cells,
+        512,
+    )?;
     if items.is_empty() {
         let links = rows(body, &format!("a[href]{SAFE}"), cells, 512)?;
         let mut unlabelled = BTreeMap::new();
         for row in &links {
-            let Some(href) = field(row, 0).filter(|u| !denied.contains(*u)) else { continue };
+            let Some(href) = field(row, 0).filter(|u| !denied.contains(*u)) else {
+                continue;
+            };
             let text = field(row, 2).unwrap_or_default();
             if let Some((_, Some(_))) = episode::explicit(text) {
                 if let Some(pos) = row_number(season, text) {
                     add_row(&mut sheet, pos, row, label, &denied)?;
                 }
-            } else if href.starts_with("https://") && !protected(text)
+            } else if href.starts_with("https://")
+                && !protected(text)
                 && episode::explicit(text) == Some((None, None))
             {
                 unlabelled.entry((href, text)).or_insert(row);
@@ -217,24 +306,41 @@ pub fn directory(route: Route, body: &str, season: u32, label: &str) -> Result<S
             // The alternate layout puts the episode on the anchor's direct
             // parent. A unique visible link and an explicit number must agree.
             // Never substitute the ordinal of a row or a season bundle.
-            for parent in rows(body, "p,li,td,div", &[
-                (":scope > a[href]:only-of-type", "href"), ("", ""),
-                ("div,li,p,table,form,script,template,[hidden],[aria-hidden=true]", ""),
-                (":scope > a[href]:only-of-type", ""),
-            ], 1024)? {
+            for parent in rows(
+                body,
+                "p,li,td,div",
+                &[
+                    (":scope > a[href]:only-of-type", "href"),
+                    ("", ""),
+                    (
+                        "div,li,p,table,form,script,template,[hidden],[aria-hidden=true]",
+                        "",
+                    ),
+                    (":scope > a[href]:only-of-type", ""),
+                ],
+                1024,
+            )? {
                 if parent.get(2).is_some_and(Option::is_some) {
                     continue;
                 }
-                let Some(href) = field(&parent, 0) else { continue };
+                let Some(href) = field(&parent, 0) else {
+                    continue;
+                };
                 let anchor = field(&parent, 3).unwrap_or_default();
-                let Some(row) = unlabelled.get(&(href, anchor)) else { continue };
-                let Some(text) = field(&parent, 1).filter(|s| s.len() <= 512) else { continue };
+                let Some(row) = unlabelled.get(&(href, anchor)) else {
+                    continue;
+                };
+                let Some(text) = field(&parent, 1).filter(|s| s.len() <= 512) else {
+                    continue;
+                };
                 // DOM text projection concatenates adjacent text nodes.
                 // Recover the explicit number from the parent only when
                 // its single anchor really supplies the suffix.
-                let heading = text.strip_suffix(anchor)
+                let heading = text
+                    .strip_suffix(anchor)
                     .filter(|_| !anchor.is_empty() && !anchor.starts_with(char::is_numeric))
-                    .unwrap_or(text).trim();
+                    .unwrap_or(text)
+                    .trim();
                 if let Some((_, Some(_))) = episode::explicit(heading)
                     && let Some(pos) = row_number(season, heading)
                 {
@@ -270,9 +376,12 @@ impl Choices {
                 continue;
             }
             let mut direct = false;
-            let mut files = source.iter().filter(|v| v.kind == "video" && v.url.is_some());
+            let mut files = source
+                .iter()
+                .filter(|v| v.kind == "video" && v.url.is_some());
             let common = files.next().and_then(|first| {
-                files.all(|v| v.language == first.language && v.edition == first.edition)
+                files
+                    .all(|v| v.language == first.language && v.edition == first.edition)
                     .then(|| (first.language.clone(), first.edition.clone()))
             });
             for track in source {
@@ -283,7 +392,8 @@ impl Choices {
                     track
                 } else if !direct {
                     direct = true;
-                    self.providers.insert(sheet.route.provider(), sheet.route.origin);
+                    self.providers
+                        .insert(sheet.route.provider(), sheet.route.origin);
                     let mut choice = sheet.route.server(pos)?;
                     if let Some((lang, edition)) = &common {
                         choice.language.clone_from(lang);
@@ -328,14 +438,20 @@ fn identity(path: &str, directories: &Directories, sheet: &Sheet) -> String {
 }
 
 fn continuation(
-    cursor: Option<&str>, scope: &str, seasons: &BTreeSet<u32>,
+    cursor: Option<&str>,
+    scope: &str,
+    seasons: &BTreeSet<u32>,
 ) -> Result<(u32, Option<String>)> {
     let Some(cursor) = cursor else {
         return Ok((*seasons.first().ok_or(Failure::Unavailable)?, None));
     };
-    let (s, id) = cursor.strip_prefix(&format!("{scope}."))
-        .and_then(|v| v.split_once('.')).ok_or(Failure::Stale)?;
-    let start = number(s).filter(|v| seasons.contains(v)).ok_or(Failure::Stale)?;
+    let (s, id) = cursor
+        .strip_prefix(&format!("{scope}."))
+        .and_then(|v| v.split_once('.'))
+        .ok_or(Failure::Stale)?;
+    let start = number(s)
+        .filter(|v| seasons.contains(v))
+        .ok_or(Failure::Stale)?;
     Ok((start, (id != "start").then(|| id.to_owned())))
 }
 
@@ -343,8 +459,13 @@ pub fn selected(req: &Request, body: &str, title: &str) -> Result<Page> {
     let key = &req.work_key;
     let (sheet, pages) = post(Route::article(key)?, body, title)?;
     let scope = identity(key, &pages, &sheet);
-    let seasons: BTreeSet<_> = sheet.tracks.keys().copied().map(group)
-        .chain(pages.values().map(|r| r.0)).collect();
+    let seasons: BTreeSet<_> = sheet
+        .tracks
+        .keys()
+        .copied()
+        .map(group)
+        .chain(pages.values().map(|r| r.0))
+        .collect();
     let (start, after) = continuation(req.cursor.as_deref(), &scope, &seasons)?;
 
     // Never split the same episode across separate resolution windows. A
@@ -387,7 +508,10 @@ pub fn selected(req: &Request, body: &str, title: &str) -> Result<Page> {
             Err(other) => return Err(other),
         }
     }
-    if mismatched.iter().any(|s| !choices.positions.keys().any(|pos| group(*pos) == *s)) {
+    if mismatched
+        .iter()
+        .any(|s| !choices.positions.keys().any(|pos| group(*pos) == *s))
+    {
         return Err(Failure::Stale);
     }
     if choices.positions.is_empty() {
@@ -403,10 +527,13 @@ pub fn selected(req: &Request, body: &str, title: &str) -> Result<Page> {
         ..Work::default()
     };
     for (provider, origin) in choices.providers {
-        work.metadata.insert(format!("omnira.playback.provider.{provider}"), MetadataValue {
-            version: 1,
-            values: BTreeMap::from([("origin".into(), origin.into())]),
-        });
+        work.metadata.insert(
+            format!("omnira.playback.provider.{provider}"),
+            MetadataValue {
+                version: 1,
+                values: BTreeMap::from([("origin".into(), origin.into())]),
+            },
+        );
     }
     let mut groups = BTreeMap::new();
     let mut next_cursor = next.map(|n| format!("{scope}.{n}.start"));
@@ -428,11 +555,15 @@ pub fn selected(req: &Request, body: &str, title: &str) -> Result<Page> {
         let part = match pos {
             Position::Movie => edition.part(&id, title, segments),
             Position::Episode(s, e) => {
-                let collection = groups.entry(s).or_insert_with(|| {
-                    season(&format!("s{s}"), &format!("सीज़न {s}"), Some(s))
-                });
+                let collection = groups
+                    .entry(s)
+                    .or_insert_with(|| season(&format!("s{s}"), &format!("सीज़न {s}"), Some(s)));
                 edition.part_in(
-                    collection, &id, &format!("एपिसोड {e}"), Some(&e.to_string()), segments,
+                    collection,
+                    &id,
+                    &format!("एपिसोड {e}"),
+                    Some(&e.to_string()),
+                    segments,
                 )
             }
         };
@@ -454,8 +585,18 @@ mod tests {
         assert_eq!(coordinates("Season 2 Episode 05"), (Some(2), Some(5)));
         assert_eq!(row_number(2, "S02E07"), Some(Position::Episode(2, 7)));
         assert_eq!(row_number(2, "Ep. 3"), Some(Position::Episode(2, 3)));
-        for invalid in ["S01E03", "1080p", "Combined 3", "EP4 + EP5", "EP0", "Trailer E03",
-            "S2E4-5", "Episode 04 / 05", "1x03", "S02E07E08"] {
+        for invalid in [
+            "S01E03",
+            "1080p",
+            "Combined 3",
+            "EP4 + EP5",
+            "EP0",
+            "Trailer E03",
+            "S2E4-5",
+            "Episode 04 / 05",
+            "1x03",
+            "S02E07E08",
+        ] {
             assert_eq!(row_number(2, invalid), None);
         }
     }
@@ -465,7 +606,9 @@ mod tests {
         let groups = BTreeSet::from([1, 3]);
         assert!(continuation(Some("scope.2.start"), "scope", &groups).is_err());
         assert!(continuation(Some("other.3.s3e2"), "scope", &groups).is_err());
-        assert_eq!(continuation(Some("scope.3.s3e2"), "scope", &groups).unwrap(),
-            (3, Some("s3e2".into())));
+        assert_eq!(
+            continuation(Some("scope.3.s3e2"), "scope", &groups).unwrap(),
+            (3, Some("s3e2".into()))
+        );
     }
 }

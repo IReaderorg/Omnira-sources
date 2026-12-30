@@ -7,6 +7,7 @@ mod html;
 pub mod lists;
 mod literal;
 pub mod moviehab;
+pub mod pixeldrain;
 mod renditions;
 mod single;
 pub mod uservideo;

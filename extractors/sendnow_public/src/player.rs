@@ -326,6 +326,7 @@ fn load_files(
             continue;
         };
         if file == url
+            || players::pixeldrain::registered(&file).is_some()
             || [2, 3]
                 .into_iter()
                 .filter_map(|n| field(&item, n))
@@ -391,7 +392,10 @@ fn load_files(
     Ok(listing)
 }
 
-fn target(url: &str) -> Option<Track> {
+fn target(url: &str, mime: Option<&str>) -> Option<Track> {
+    if players::pixeldrain::registered(url).is_some() {
+        return players::pixeldrain::multi2(url, mime);
+    }
     match km_route(url) {
         Some(site @ (Service::SendNow | Service::VikingFile)) => site.proposed(url).ok(),
         _ => km_file(url),
@@ -411,6 +415,12 @@ fn gather(page: &str, html: &str, id: &str, listing: &mut Listing) -> WebResult<
             ("", "title"),
             ("", "aria-disabled"),
             ("", "aria-hidden"),
+            ("", "type"),
+            ("", "data-premium"),
+            ("", "data-protected"),
+            ("", "data-token"),
+            ("", "data-private"),
+            ("", "data-locked"),
         ],
         128,
     )?;
@@ -422,9 +432,10 @@ fn gather(page: &str, html: &str, id: &str, listing: &mut Listing) -> WebResult<
     let mut child = None;
     let mut ambiguous = false;
     for row in rows {
-        if [4, 5]
-            .iter()
-            .any(|&i| field(&row, i).is_some_and(|s| s.eq_ignore_ascii_case("true")))
+        if row.iter().skip(7).any(Option::is_some)
+            || [4, 5]
+                .iter()
+                .any(|&i| field(&row, i).is_some_and(|s| s.eq_ignore_ascii_case("true")))
         {
             continue;
         }
@@ -453,7 +464,7 @@ fn gather(page: &str, html: &str, id: &str, listing: &mut Listing) -> WebResult<
             };
             child_scope = stated;
             child = Some(url);
-        } else if let Some(mut track) = target(&url) {
+        } else if let Some(mut track) = target(&url, field(&row, 6)) {
             selected = episode::merge(selected, evidence).ok_or(Failure::Stale)?;
             if !mirrors.iter().any(|v| v.deferred_key == track.deferred_key) {
                 media::describe_choice(&mut track, label, "Multi Audio");

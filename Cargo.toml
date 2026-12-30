@@ -138,6 +138,8 @@ exclude = [
     "extractors/new4_gdflix_cfd",
     "extractors/new4_gdflix_io",
     "extractors/new9_gdflix_io",
+    "extractors/pixeldrain_com",
+    "extractors/pixeldrain_dev",
     "extractors/player_voxzer",
     "extractors/secvideo1_online",
     "extractors/seen_st",

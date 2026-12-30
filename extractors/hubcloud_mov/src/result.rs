@@ -8,7 +8,9 @@ use super::{
     services::{self, Service},
 };
 use omnira_regional_video::{
-    episode, media, routing,
+    episode, media,
+    players::pixeldrain,
+    routing,
     web::{self, Result},
 };
 use omnira_source_sdk::{
@@ -49,6 +51,12 @@ pub fn service(url: &str) -> Option<Track> {
 }
 
 fn listed_service(site: reference::Site, entry: &Entry) -> Option<Track> {
+    if let Some(files) = pixeldrain::registered(&entry.url) {
+        if site.family != reference::Family::Hub || entry.file != Some("PixelDrain") {
+            return None;
+        }
+        return files.proposed(&entry.url, entry.mime.as_deref()?);
+    }
     if site.family == reference::Family::Hub
         && site.origin.starts_with("https://hubcloud.")
         && entry.file.is_none()
@@ -108,7 +116,12 @@ fn local_entry(origin: &str, url: &str, stage: View) -> bool {
 fn rendition(origin: &str, entry: &Entry, names: [&str; 2], label: &str) -> Option<Track> {
     let [name, fallback] = names;
     let url = entry.url.as_str();
-    if url.contains('?') || excluded(name) || excluded(url) || excluded(&entry.text) {
+    if url.contains('?')
+        || excluded(name)
+        || excluded(url)
+        || excluded(&entry.text)
+        || pixeldrain::registered(url).is_some()
+    {
         return None;
     }
     let mime = entry.mime.as_deref();

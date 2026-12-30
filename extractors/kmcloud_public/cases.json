@@ -16,7 +16,7 @@
         {
           "url": "https://one.kmcloud.lol/s/River09",
           "contentType": "text/html",
-          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video>",
+          "body": "<video><source src=\"https://one.kmcloud.lol/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://one.kmcloud.lol/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://one.kmcloud.lol/flow.vtt\"></video>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -382,7 +382,7 @@
         },
         {
           "url": "https://one.kmcloud.lol/d/River09/watch_online",
-          "body": "<video><source src=\"https://files.example.org/river.480p.mp4\"><track kind=\"subtitles\" srclang=\"es\" src=\"/sub/river.srt\"></video>",
+          "body": "<video><source src=\"https://one.kmcloud.lol/river.480p.mp4\"><track kind=\"subtitles\" srclang=\"es\" src=\"/sub/river.srt\"></video>",
           "contentType": "text/html",
           "expectRequest": {
             "credential": "none",
@@ -593,7 +593,7 @@
         {
           "url": "https://one.kmcloud.lol/s/River09",
           "contentType": "text/html",
-          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "body": "<video><source src=\"https://one.kmcloud.lol/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://one.kmcloud.lol/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://one.kmcloud.lol/flow.vtt\"></video><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"/d/River09/watch_online\">Watch online</a>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -1467,7 +1467,7 @@
         {
           "url": "https://one.kmcloud.lol/s/River09",
           "contentType": "text/html",
-          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script><a href=\"https://send.now/River09\">SendNow</a><a href=\"/d/River09/watch_online\">Watch S2E3</a>",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><script>jwplayer(\"watch\").setup({sources:[{file:\"https://one.kmcloud.lol/River.S02E03.720p.mp4\"},{file:\"https://one.kmcloud.lol/River.S02E04.480p.mp4\"},{file:\"https://one.kmcloud.lol/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script><a href=\"https://send.now/River09\">SendNow</a><a href=\"/d/River09/watch_online\">Watch S2E3</a>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -1541,7 +1541,7 @@
         {
           "url": "https://one.kmcloud.lol/d/River09/watch_online",
           "contentType": "text/html",
-          "body": "<script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "body": "<script>var jwplayerOptions = {file:'https://one.kmcloud.lol/quiet.mp4'};</script>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -1587,7 +1587,7 @@
         {
           "url": "https://one.kmcloud.lol/s/River09",
           "contentType": "text/html",
-          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://cdn.example.org/River.S02E03.720p.mp4\"></video><script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://one.kmcloud.lol/River.S02E03.720p.mp4\"></video><script>var jwplayerOptions = {file:'https://one.kmcloud.lol/quiet.mp4'};</script>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -1633,7 +1633,7 @@
         {
           "url": "https://one.kmcloud.lol/s/River09",
           "contentType": "text/html",
-          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://cdn.example.org/River.S02E03.720p.mp4\"></video><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script>",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://one.kmcloud.lol/River.S02E03.720p.mp4\"></video><script>jwplayer(\"watch\").setup({sources:[{file:\"https://one.kmcloud.lol/River.S02E03.720p.mp4\"},{file:\"https://one.kmcloud.lol/River.S02E04.480p.mp4\"},{file:\"https://one.kmcloud.lol/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -2003,6 +2003,331 @@
           ]
         }
       }
+    },
+    {
+      "name": "pixel-file-and-other-service-are-separate-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<a class=\"dl-btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\">Pixel 720p</a><a class=\"dl-btn\" href=\"https://send.now/Normal09\" >File</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "PixelDrain",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.pixeldraincom/pd1.mp4.River09",
+                      "label": "PixelDrain 720p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "SendNow",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.Normal09"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-file-host-does-not-replace-direct-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video src=\"https://one.kmcloud.lol/film.480p.mp4\"></video><a class=\"dl-btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\" data-locked=\"true\">Pixel</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "public1.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "KMCloud",
+                      "seekable": true,
+                      "label": "480p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped-foreign-origin-denied-video-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-watch-page",
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "body": "<a href=\"/d/River09/watch_online\">Watch online</a><a href=\"/d/River10/watch_online\">Wrong episode</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "body": "<video><source src=\"https://files.example.org/river.480p.mp4\"><track kind=\"subtitles\" srclang=\"es\" src=\"/sub/river.srt\"></video>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-mixed-services",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://screen.example.org/flow.m3u8\" type=\"application/vnd.apple.mpegurl\" res=\"1080\"><source src=\"/view.webm\" label=\"720p\" lang=\"hi\"><source src=\"https://screen.example.org/sample.mp4\"><track kind=\"captions\" srclang=\"en\" src=\"https://text.example.org/flow.vtt\"></video><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"https://send.now/River09\">SendNow</a><iframe src=\"https://vikingfile.com/f/River09\"></iframe><a href=\"/d/River09/watch_online\">Watch online</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-jw-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script><a href=\"https://send.now/River09\">SendNow</a><a href=\"/d/River09/watch_online\">Watch S2E3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-jw-child",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><a href=\"/d/River09/watch_online\">Watch S2E3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://one.kmcloud.lol/d/River09/watch_online",
+          "contentType": "text/html",
+          "body": "<script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-conflicting-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://cdn.example.org/River.S02E03.720p.mp4\"></video><script>var jwplayerOptions = {file:'https://cdn.example.org/quiet.mp4'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-duplicate-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<h1 class=\"download-title\">River S2E3 720p</h1><video src=\"https://cdn.example.org/River.S02E03.720p.mp4\"></video><script>jwplayer(\"watch\").setup({sources:[{file:\"https://cdn.example.org/River.S02E03.720p.mp4\"},{file:\"https://cdn.example.org/River.S02E04.480p.mp4\"},{file:\"https://cdn.example.org/River.S02E03.1080p.m3u8\"}],tracks:[{file:\"/cc/River.S2E3.vtt\",kind:\"captions\",label:\"English\"}]});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-foreign-origin-denied-private-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video src=\"https://media.example.org/film.480p.mp4\"></video><a class=\"dl-btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\" data-private=\"true\">Pixel</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scoped-private-markers-deny-the-entire-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "public1.River09"
+      },
+      "grants": [
+        "https://one.kmcloud.lol"
+      ],
+      "responses": [
+        {
+          "url": "https://one.kmcloud.lol/s/River09",
+          "contentType": "text/html",
+          "body": "<video src=\"https://one.kmcloud.lol/film.480p.mp4\"></video><a class=\"dl-btn\" href=\"https://pixeldrain.com/u/River09\" type=\"video/mp4\" data-private=\"true\">Pixel</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.pixeldraincom",
+  "cases": [
+    {
+      "name": "identified-mp4-not-automatic-1080p",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.mp4.River09"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "pd1.mp4.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "PixelDrain",
+                      "seekable": true,
+                      "label": "MP4",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "identified-webm-no-file-probe",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.webm.River09"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "pd1.webm.River09",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "PixelDrain",
+                      "seekable": true,
+                      "label": "WEBM",
+                      "format": "webm"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-untyped-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "River09"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-folder",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.list.River09"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-codec-guess",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.1080p.River09"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-url",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.mp4.Other/River09"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-account",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.mp4.login"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-query",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.mp4.River09?file=1"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "reject-archive",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pd1.mp4.River09.zip"
+      },
+      "grants": [
+        "https://pixeldrain.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

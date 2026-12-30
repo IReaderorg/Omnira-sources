@@ -21,7 +21,12 @@ mod tests {
     fn scoped_watch_navigation_is_optional_and_never_requests_cookies() {
         let capabilities = PublicService.capabilities();
         assert!(capabilities.contains(&Feature::new("host.extractor_context", 1).optional()));
-        assert!(!capabilities.iter().any(|item| item.id == "host.http.cookies"
-            || item.id == "host.http.write" || item.id == "host.playback_context"));
+        assert!(
+            !capabilities
+                .iter()
+                .any(|item| item.id == "host.http.cookies"
+                    || item.id == "host.http.write"
+                    || item.id == "host.playback_context")
+        );
     }
 }
