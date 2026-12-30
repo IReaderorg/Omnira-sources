@@ -19,7 +19,7 @@ impl Site for DivineDaoLibrary {
             id: "org.omnira.en.divinedaolibrary".into(),
             name: "Divine Dao Library".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -87,11 +87,14 @@ impl Site for DivineDaoLibrary {
         }
         let key = canonical(key)?;
         let value = self.entry(&key, "pages")?;
+        if access_flag(&value["content"]["protected"]) == Some(true) {
+            return Err(PAID.into());
+        }
         let content = string(&value["content"]["rendered"]);
         let mut list = Vec::new();
         for row in rows(
             content,
-            "li > span > a[href]",
+            &visible_nodes("li > span > a[href]:not(.locked):not(.paid):not([aria-disabled=true])"),
             &[("", "href"), ("", "")],
             10000,
         )? {
@@ -123,7 +126,7 @@ impl Site for DivineDaoLibrary {
     fn content(&self, key: &str) -> Result<Vec<Part>, String> {
         let key = canonical(key)?;
         let post = self.entry(&key, "posts")?;
-        if post["content"]["protected"].as_bool() == Some(true) {
+        if access_flag(&post["content"]["protected"]) == Some(true) {
             return Err(PAID.into());
         }
         let parts = prose(
@@ -159,10 +162,14 @@ impl DivineDaoLibrary {
         for row in rows(
             &index,
             ".entry-content ul a[href]",
-            &[("", "href"), ("", "")],
+            &[("", "href"), ("", ""), ("", "title")],
             1024,
         )? {
-            let title = cell(&row, 1);
+            let title = if cell(&row, 1).is_empty() {
+                cell(&row, 2)
+            } else {
+                cell(&row, 1)
+            };
             if !title.to_lowercase().contains(&needle) {
                 continue;
             }

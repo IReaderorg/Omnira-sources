@@ -195,6 +195,19 @@ pub fn reader_document(html: &str) -> R<Node> {
     Ok(doc)
 }
 
+pub fn article_gate(doc: &Node) -> R<()> {
+    if doc
+        .select_first("#challenge-form, #cf-challenge-running")?
+        .is_some()
+    {
+        return Err("source.verification".into());
+    }
+    if doc.select_first(".post-password-form")?.is_some() {
+        return Err("source.authentication".into());
+    }
+    Ok(())
+}
+
 // Root lists are in priority order. Filter before select_first so that
 // an inactive copy cannot discard the visible article that follows it.
 fn article_selector(css: &str) -> String {
@@ -213,15 +226,7 @@ pub fn body<P: Profile>(
     skip: &str,
 ) -> R<Vec<Part>> {
     let doc = reader_document(html)?;
-    if doc
-        .select_first("#challenge-form, #cf-challenge-running")?
-        .is_some()
-    {
-        return Err("source.verification".into());
-    }
-    if doc.select_first(".post-password-form")?.is_some() {
-        return Err("source.authentication".into());
-    }
+    article_gate(&doc)?;
     for selector in roots {
         let Some(root) = doc.select_first(&article_selector(selector))? else {
             continue;

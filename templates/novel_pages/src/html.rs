@@ -7,6 +7,29 @@ use super::*;
 pub use omnira_template_simple_html::factory::novel::reader_selector;
 use omnira_template_simple_html::factory::novel::with_title;
 
+/// Filter at document scope before taking detached paragraph fragments.
+/// Inputs are fixed lists of simple selectors from the individual sites.
+pub fn visible_nodes(css: &str) -> String {
+    css.split(',').map(|s| format!(
+        "{}:not([hidden]):not([hidden] *):not([aria-hidden=true]):not([aria-hidden=true] *)",
+        s.trim()
+    )).collect::<Vec<_>>().join(", ")
+}
+
+pub fn reader_gate(doc: &Node) -> Result<(), String> {
+    if doc
+        .select_first("#challenge-form, #cf-challenge-running")?
+        .is_some()
+    {
+        return Err("source.verification".into());
+    }
+    if doc.select_first(".post-password-form")?.is_some() {
+        // Match the established chapter_paragraphs denial for WordPress.
+        return Err(PAID.into());
+    }
+    Ok(())
+}
+
 pub fn texts(doc: &Node, css: &str) -> Result<Vec<String>, String> {
     Ok(doc
         .select(css)?

@@ -18,7 +18,7 @@ impl Site for GenesisStudio {
             id: "org.omnira.en.genesistudio".into(),
             name: "Genesis Studio".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -100,13 +100,14 @@ impl Site for GenesisStudio {
             let id = identifier(&row["id"])?;
             let mut title =
                 clean(string(&row["chapter_title"])).unwrap_or_else(|| "Chapter".into());
-            if json_flag(&row["isUnlocked"]) == Some(false) {
+            if access_flag(&row["isUnlocked"]) == Some(false) {
                 title.insert_str(0, "🔒 ");
             }
             let mut item = chapter(format!("{ORIGIN}/viewer/{id}"), title);
             item.number = number(&row["chapter_number"]);
             list.push(item);
         }
+        reading_order(&mut list);
         chapters(list, false)
     }
 
@@ -118,6 +119,7 @@ impl Site for GenesisStudio {
         // Only the public viewer document is eligible. A shell that requires
         // account state or script execution cannot be saved as a chapter.
         let doc = Node::parse(&get(self, key)?)?;
+        reader_gate(&doc)?;
         if doc
             .select_first(".chapter-locked, .paywall, [data-locked=true]")?
             .is_some()
@@ -125,7 +127,9 @@ impl Site for GenesisStudio {
             return Err(PAID.into());
         }
         let root = doc
-            .select_first("div.chapter-content, article")?
+            .select_first(&reader_selector(&visible_nodes(
+                "div.chapter-content, article",
+            )))?
             .ok_or(UNAVAILABLE)?;
         if root.select_first("p")?.is_none() {
             return Err(UNAVAILABLE.into());
@@ -163,7 +167,9 @@ impl GenesisStudio {
             if string(&row["abbreviation"]).is_empty() || string(&row["novel_title"]).is_empty() {
                 continue;
             }
-            let abbr = slug(string(&row["abbreviation"]))?;
+            let Ok(abbr) = slug(string(&row["abbreviation"])) else {
+                continue;
+            };
             result.push(BookItem {
                 key: format!("{ORIGIN}/novels/{abbr}"),
                 title: string(&row["novel_title"]).into(),

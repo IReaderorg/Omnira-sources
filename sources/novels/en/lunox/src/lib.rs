@@ -20,7 +20,7 @@ impl Site for Lunox {
             id: "org.omnira.en.lunox".into(),
             name: "Lunox".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into(), "https://api.lunoxscans.com".into()],
             supports_latest: true,
@@ -212,18 +212,20 @@ impl Site for Lunox {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
+        reader_gate(&doc)?;
         if doc
             .select_first(".paywall, .chapter-locked, [data-reader-locked]")?
             .is_some()
         {
             return Err(PAID.into());
         }
-        let html = doc
-            .select("div[data-reader-text] p")?
-            .iter()
-            .map(Node::outer_html)
-            .collect::<String>();
-        prose(&html, key, ORIGIN, "")
+        chapter_paragraphs(
+            &doc,
+            key,
+            ORIGIN,
+            &visible_nodes("div[data-reader-text] p"),
+            None,
+        )
     }
 }
 

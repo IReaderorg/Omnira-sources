@@ -18,7 +18,7 @@ impl Site for MyDramaNovel {
             id: "org.omnira.en.mydramanovel".into(),
             name: "MyDramanovel".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -113,13 +113,18 @@ impl Site for MyDramaNovel {
         let mut list = links(
             ORIGIN,
             &response.body,
-            ".td-big-grid-flex .entry-title a[href], .tdb_loop_2 .entry-title a[href]",
+            &visible_nodes(concat!(
+                ".td-big-grid-flex .entry-title a[href]:not([aria-disabled=true]):not(.locked):not(.paid), ",
+                ".tdb_loop_2 .entry-title a[href]:not([aria-disabled=true]):not(.locked):not(.paid)"
+            )),
             false,
         )?;
         list.retain(|ch| ch.key.starts_with(&root) && ch.key != root);
         let next = attr(
             &Node::parse(&response.body)?,
-            ".page-nav a[aria-label=next-page]",
+            &visible_nodes(
+                ".page-nav a[aria-label=next-page]:not(.disabled):not([aria-disabled=true]):not([aria-disabled=true] *)",
+            ),
             "href",
         )?;
         let more = if let Some(href) = next {
@@ -141,11 +146,12 @@ impl Site for MyDramaNovel {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
+        reader_gate(&doc)?;
         chapter_paragraphs(
             &doc,
             key,
             ORIGIN,
-            ".tdb_single_content p, .td-post-content p",
+            &visible_nodes(".tdb_single_content p, .td-post-content p"),
             None,
         )
     }

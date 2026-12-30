@@ -3,6 +3,30 @@
   "source": "org.omnira.en.fictionzone",
   "cases": [
     {
+      "name": "search-full-page-with-filtered-rows",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","body":"{\"data\":{\"novels\":[{\"title\":\"Stars\",\"slug\":\"stars\",\"id\":9},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"}]}}","contentType":"application/json","method":"POST"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://fictionzone.net/novel/stars","title":"Stars"}],"has_next_page":true}}
+    },
+    {
+      "name": "search-only-filtered-rows",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","body":"{\"data\":{\"novels\":[{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"},{\"title\":\"-\"}]}}","contentType":"application/json","method":"POST"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "numeric-lock-denied",
+      "request": {"op":"chapter_content","chapter_key":"https://fictionzone.net/novel/stars/2"},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","body":"{\"data\":{\"title\":\"Stars\",\"slug\":\"stars\",\"id\":9}}","contentType":"application/json","method":"POST"},{"url":"https://fictionzone.net/api/__api_party/fictionzone","body":"{\"data\":{\"locked\":1,\"content\":\"Morning\\nLater\"}}","contentType":"application/json","method":"POST"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "descending-index-restores-reading-order",
+      "request": {"op":"chapters","book_key":"https://fictionzone.net/novel/stars","page":1},
+      "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","body":"{\"data\":{\"title\":\"Stars\",\"slug\":\"stars\",\"id\":9}}","contentType":"application/json","method":"POST"},{"url":"https://fictionzone.net/api/__api_party/fictionzone","body":"{\"data\":{\"chapters\":[{\"title\":\"Second\",\"chapter_id\":3,\"chapter_number\":2},{\"title\":\"First\",\"chapter_id\":2,\"chapter_number\":1}]}}","contentType":"application/json","method":"POST"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://fictionzone.net/novel/stars/2","title":"First"},{"key":"https://fictionzone.net/novel/stars/3","title":"Second","number":2}]}}
+    },
+    {
       "name": "quoted-lock-hides-preview",
       "request": {"op":"chapter_content","chapter_key":"https://fictionzone.net/novel/lantern/7"},
       "responses": [{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/novel-details?slug=lantern\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"title\":\"Lantern\",\"slug\":\"lantern\",\"id\":9}}"},{"url":"https://fictionzone.net/api/__api_party/fictionzone","method":"POST","contentType":"application/json","expectRequest":{"body":"{\"headers\":[[\"content-type\",\"application/json\"]],\"method\":\"GET\",\"path\":\"/platform/chapter-content?novel_id=9&chapter_id=7\"}","cookie":false,"credential":"none"},"body":"{\"data\":{\"content\":\"Preview\",\"locked\":\"true\"}}"}],
@@ -47,7 +71,7 @@
         "manifest": {
           "id": "org.omnira.en.fictionzone",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://fictionzone.net"

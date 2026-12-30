@@ -3,6 +3,24 @@
   "source": "org.omnira.en.pandanovel",
   "cases": [
     {
+      "name": "ignore-aria-hidden-index",
+      "request": {"op":"chapters","book_key":"https://www.panda-novel.com/novel/stars","page":1},
+      "responses": [{"url":"https://www.panda-novel.com/novel/stars/chapters","body":"<div class=\"chapter-list\"><ul><li aria-hidden='true'><a href=\"/novel/stars/1\"><span>First</span></a></li></ul></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "only-visible-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://www.panda-novel.com/novel/stars/1"},
+      "responses": [{"url":"https://www.panda-novel.com/novel/stars/1","body":"<div aria-hidden='true'><article id=\"novelArticle2\"><p>Old copy</p></article></div><article id=\"novelArticle2\"><p>Morning</p></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://www.panda-novel.com/novel/stars/1"},
+      "responses": [{"url":"https://www.panda-novel.com/novel/stars/1","body":"<form id='challenge-form'></form><article id=\"novelArticle2\"><p>Morning</p></article>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "chapter-heading-retains-fraction",
       "request": {"op":"chapters","book_key":"https://www.panda-novel.com/novel/stars","page":1},
       "responses": [{"url":"https://www.panda-novel.com/novel/stars/chapters","body":"<div class='chapter-list'><ul><li><a href='/novel/stars/1'><span>Chapter 0.5</span></a></li></ul></div>"}],
@@ -36,7 +54,7 @@
         "manifest": {
           "id": "org.omnira.en.pandanovel",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://www.panda-novel.com"

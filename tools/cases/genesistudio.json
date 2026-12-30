@@ -3,6 +3,36 @@
   "source": "org.omnira.en.genesistudio",
   "cases": [
     {
+      "name": "numeric-unlock-keeps-lock-label",
+      "request": {"op":"chapters","book_key":"https://genesistudio.com/novels/st","page":1},
+      "responses": [{"url":"https://genesistudio.com/api/directus/novels/by-abbreviation/st","body":"{\"novel_title\":\"Stars\",\"abbreviation\":\"st\",\"id\":12}","contentType":"application/json"},{"url":"https://genesistudio.com/api/novels-chapter/12","body":"{\"data\":{\"chapters\":[{\"id\":7,\"chapter_title\":\"First\",\"chapter_number\":1,\"isUnlocked\":0}]}}","contentType":"application/json"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://genesistudio.com/viewer/7","title":"🔒 First"}]}}
+    },
+    {
+      "name": "one-invalid-abbreviation",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://genesistudio.com/api/novels/search?title=Stars","body":"[{\"novel_title\":\"Invalid\",\"abbreviation\":\"../wrong\"},{\"novel_title\":\"Stars\",\"abbreviation\":\"st\",\"id\":12}]","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://genesistudio.com/novels/st","title":"Stars"}]}}
+    },
+    {
+      "name": "only-visible-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://genesistudio.com/viewer/7"},
+      "responses": [{"url":"https://genesistudio.com/viewer/7","body":"<div aria-hidden='true'><article><p>Old copy</p></article></div><article><p>Morning</p></article>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://genesistudio.com/viewer/7"},
+      "responses": [{"url":"https://genesistudio.com/viewer/7","body":"<form id='challenge-form'></form><article><p>Morning</p></article>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "descending-index-restores-reading-order",
+      "request": {"op":"chapters","book_key":"https://genesistudio.com/novels/st","page":1},
+      "responses": [{"url":"https://genesistudio.com/api/directus/novels/by-abbreviation/st","body":"{\"novel_title\":\"Stars\",\"abbreviation\":\"st\",\"id\":12}","contentType":"application/json"},{"url":"https://genesistudio.com/api/novels-chapter/12","body":"{\"data\":{\"chapters\":[{\"id\":8,\"chapter_title\":\"Second\",\"chapter_number\":2,\"isUnlocked\":true},{\"id\":7,\"chapter_title\":\"First\",\"chapter_number\":1,\"isUnlocked\":true}]}}","contentType":"application/json"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://genesistudio.com/viewer/7","title":"First"},{"key":"https://genesistudio.com/viewer/8","title":"Second","number":2}]}}
+    },
+    {
       "name": "viewer-lock-and-sparse-rows",
       "request": {"op":"chapters","book_key":"https://genesistudio.com/novels/st","page":1},
       "responses": [{"url":"https://genesistudio.com/api/directus/novels/by-abbreviation/st","contentType":"application/json","body":"{\"id\":\"12\"}"},{"url":"https://genesistudio.com/api/novels-chapter/12","contentType":"application/json","body":"{\"data\":{\"chapters\":[{\"chapter_title\":\"Draft\"},{\"id\":\"7\",\"isUnlocked\":\"false\",\"chapter_title\":\"First\",\"chapter_number\":\"1\"},{\"id\":9,\"chapter_title\":\"Second\",\"chapter_number\":2}]}}"}],
@@ -24,7 +54,7 @@
         "manifest": {
           "id": "org.omnira.en.genesistudio",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://genesistudio.com"

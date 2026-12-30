@@ -3,6 +3,30 @@
   "source": "org.omnira.en.mydramanovel",
   "cases": [
     {
+      "name": "disabled-next-is-terminal",
+      "request": {"op":"chapters","book_key":"https://mydramanovel.com/stars/","page":1},
+      "responses": [{"url":"https://mydramanovel.com/stars/","body":"<h1 class=\"tdb-title-text\">Stars</h1><div class=\"tdb_category_description\"><p>Author: Writer</p></div><div class=\"td-big-grid-flex\"><h2 class=\"entry-title\"><a href=\"/stars/1/\">First</a></h2></div><div class=\"page-nav\"><a aria-label=\"next-page\" aria-disabled=\"true\" href=\"/stars/page/2/\">Next</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://mydramanovel.com/stars/1/","title":"First"}],"has_next_page":false}}
+    },
+    {
+      "name": "disabled-index-link",
+      "request": {"op":"chapters","book_key":"https://mydramanovel.com/stars/","page":1},
+      "responses": [{"url":"https://mydramanovel.com/stars/","body":"<h1 class=\"tdb-title-text\">Stars</h1><div class=\"tdb_category_description\"><p>Author: Writer</p></div><div class=\"td-big-grid-flex\"><h2 class=\"entry-title\"><a href=\"/stars/1/\" aria-disabled=\"true\">First</a></h2></div><div class=\"page-nav\"><a aria-label=\"next-page\" href=\"/stars/page/2/\">Next</a></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "only-visible-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://mydramanovel.com/stars/1/"},
+      "responses": [{"url":"https://mydramanovel.com/stars/1/","body":"<div aria-hidden='true'><div class=\"td-post-content\"><p>Old copy</p></div></div><div class=\"td-post-content\"><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"chapter_content","chapter_key":"https://mydramanovel.com/stars/1/"},
+      "responses": [{"url":"https://mydramanovel.com/stars/1/","body":"<form id='challenge-form'></form><div class=\"td-post-content\"><p>Morning</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "next-points-back-to-page-two",
       "request": {"op":"chapters","book_key":"https://mydramanovel.com/stars/","page":2},
       "responses": [{"url":"https://mydramanovel.com/stars/page/2/","body":"<div class='tdb_loop_2'><h2 class='entry-title'><a href='/stars/2/'>Second</a></h2></div><div class='page-nav'><a aria-label='next-page' href='/stars/page/2/'>Next</a></div>"}],
@@ -24,7 +48,7 @@
         "manifest": {
           "id": "org.omnira.en.mydramanovel",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://mydramanovel.com"

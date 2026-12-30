@@ -23,7 +23,7 @@ impl Site for FictionZone {
             id: "org.omnira.en.fictionzone".into(),
             name: "Fiction Zone".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
@@ -137,6 +137,7 @@ impl Site for FictionZone {
             item.number = number(&row["chapter_number"]);
             list.push(item);
         }
+        reading_order(&mut list);
         chapters(list, false)
     }
 
@@ -149,7 +150,7 @@ impl Site for FictionZone {
         let result = self.api(&format!(
             "/platform/chapter-content?novel_id={id}&chapter_id={chapter}"
         ))?;
-        if json_flag(&result["locked"]) == Some(true) {
+        if access_flag(&result["locked"]) == Some(true) {
             return Err(PAID.into());
         }
         paragraphs(string(&result["content"]).lines().filter_map(clean))
@@ -203,8 +204,9 @@ impl FictionZone {
                 cover_url: artwork(&self.definition(), row),
             });
         }
-        let more = page < 100 && list.len() >= 20;
-        books(list, more)
+        // The API window includes rows without a usable slug.
+        let more = page < 100 && entries.len() >= 20;
+        paged_books(list, more)
     }
 }
 

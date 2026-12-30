@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.arabnovels",
   "cases": [
     {
+      "name": "only-visible-chapter",
+      "request": {"op":"reader_chapter","chapter_key":"https://arabnovels.com/read/port/1.0/","version":1},
+      "responses": [{"url":"https://arabnovels.com/read/port/1.0/","body":"<div aria-hidden='true'><div id='chapter-body'><p>قديم</p></div></div><div id='chapter-body'><p>مساء ربيعي</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"مساء ربيعي","images":[]}
+    },
+    {
+      "name": "verification-is-not-prose",
+      "request": {"op":"reader_chapter","chapter_key":"https://arabnovels.com/read/port/1.0/","version":1},
+      "responses": [{"url":"https://arabnovels.com/read/port/1.0/","body":"<form id='challenge-form'></form><div id='chapter-body'><p>مساء ربيعي</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "flight-skip-locked-chapter",
+      "request": {"op":"chapters","book_key":"https://arabnovels.com/novels/port/","page":1},
+      "responses": [{"url":"https://arabnovels.com/read/port/1/","body":"<script>self.__next_f.push([1,\"[{\\\"number\\\":2},{\\\"number\\\":1,\\\"is_locked\\\":true}]\"])</script>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://arabnovels.com/read/port/2.0/","title":"الفصل 2"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-fallback-for-locked-index",
+      "request": {"op":"chapters","book_key":"https://arabnovels.com/novels/port/","page":1},
+      "responses": [{"url":"https://arabnovels.com/read/port/1/","body":"<script>self.__next_f.push([1,\"[{\\\"number\\\":1,\\\"is_locked\\\":true}]\"])</script>"}],
+      "expectError": "source.subscription"
+    },
+    {
       "name": "flight-index-excludes-unrelated-numbers",
       "request": {"op":"chapters","book_key":"https://arabnovels.com/novels/port/","page":1},
       "responses": [{"url":"https://arabnovels.com/read/port/1/","body":"<script>self.__next_f.push([1,\"3:{\\\"number\\\":0.5,\\\"index\\\":[{\\\"number\\\":2.5},{\\\"number\\\":1},\"])</script><script>self.__next_f.push([1,\"{\\\"number\\\":1}],\\\"aside\\\":{\\\"number\\\":4}}\"])</script>"}],
@@ -35,7 +59,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.arabnovels","name":"ArabNovels","version":3,"lang":"ar","nsfw":false,"base_urls":["https://arabnovels.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.arabnovels","name":"ArabNovels","version":4,"lang":"ar","nsfw":false,"base_urls":["https://arabnovels.com"]}}
     },
     {
       "name": "all",

@@ -11,7 +11,7 @@ pub struct CoolNovel;
 
 impl Profile for CoolNovel {
     const ID: &'static str = "org.omnira.en.coolnovel";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Cool Novel";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.novelcool.com";
@@ -36,10 +36,11 @@ impl Profile for CoolNovel {
             (".book-pic", "title"),
             (".book-pic a", "href"),
             (".book-pic img", "src"),
+            (".book-pic a", "title"),
         ];
         let mut books = Vec::new();
         for row in utilities::html_rows(&Self::get(&url)?.body, ".book-item", &fields, 512)? {
-            let Some(title) = optional(field(&row, 0)) else {
+            let Some(title) = optional(field(&row, 0)).or_else(|| optional(field(&row, 3))) else {
                 continue;
             };
             let Ok(key) = Self::key(field(&row, 1)) else {
@@ -71,7 +72,10 @@ impl Profile for CoolNovel {
     fn index_html(_: &str, html: &str) -> R<ChapterPage> {
         let mut items = Vec::new();
         let fields = [("", "href"), ("", "title"), ("", "")];
-        let row = ".chp-item:not(.locked, .paid, [hidden]) a[href]:not(.locked, .paid, [hidden], [aria-disabled=true])";
+        let row = concat!(
+            ".chp-item a[href]:not(.locked, .locked *, .paid, .paid *, [hidden], [hidden] *, ",
+            "[aria-disabled=true], [aria-disabled=true] *, [aria-hidden=true], [aria-hidden=true] *)"
+        );
         for row in utilities::html_rows(html, row, &fields, 10_000)? {
             let href = field(&row, 0);
             if href.is_empty() || href.starts_with('#') {
@@ -96,6 +100,7 @@ impl Profile for CoolNovel {
             return Err(INVALID.into());
         }
         let doc = reader_document(&response.body)?;
+        article_gate(&doc)?;
         // The upstream page selector is simply p. Check its ancestors
         // before extracting the paragraph, while the layout is still known.
         let paragraphs = reader_selector(concat!(
