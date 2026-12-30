@@ -13,4 +13,4 @@ mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
 
-omnira_source_sdk::export_extended_source!(reader::Reader);
+omnira_source_sdk::export_extended_source!(reader::Reader<provider::Series>);
