@@ -222,6 +222,271 @@
         "https://www.showtv.com.tr"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-origin-poster-after-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tanitim/example/34' title='Example'><img alt='Example' data-src='https://outside.example.test/poster.jpg' data-original='/blank.gif' data-lazy-src='/images/example.webp' src='/pixel.gif'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+              "title": "Example",
+              "cover_url": "https://www.showtv.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "mp4-fallback-and-relative-turkish-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.showtv.s1e1-a5d5e9c957be0181.dizi.tanitim.example.34"
+      },
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/example-1-bolum/352'>1. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.showtv.com.tr/dizi/tum_bolumler/example-1-bolum/352",
+          "contentType": "text/html",
+          "body": "<video src=\"https://video.example.test/example/episode.mp4\"><track kind=\"captions\" srclang=\"tr\" label=\"Türkçe\" src=\"tr.vtt\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "playbackProvider": "showtv",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://video.example.test/example/episode.mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "label": "Türkçe",
+                      "url": "https://www.showtv.com.tr/dizi/tum_bolumler/example-1-bolum/tr.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "prefer-player-hls-to-seo-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.showtv.s1e1-a5d5e9c957be0181.dizi.tanitim.example.34"
+      },
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/example-1-bolum/352'>1. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.showtv.com.tr/dizi/tum_bolumler/example-1-bolum/352",
+          "contentType": "text/html",
+          "body": "<script>{\"contentUrl\":\"https://video.example.test/example/episode.mp4\"}</script><video src=\"https://video.example.test/example/master.m3u8\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "playbackProvider": "showtv",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "url": "https://video.example.test/example/master.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deny-locked-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.showtv.s1e1-a5d5e9c957be0181.dizi.tanitim.example.34"
+      },
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/example-1-bolum/352'>1. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.showtv.com.tr/dizi/tum_bolumler/example-1-bolum/352",
+          "contentType": "text/html",
+          "body": "<script>var p={requiresLogin:true,hls:\"https://video.example.test/example/master.m3u8\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "playbackProvider": "showtv",
+      "expectError": "source.permission"
+    },
+    {
+      "name": "full-episodes-stay-with-the-selected-show",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "dizi/tanitim/example/34"
+      },
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/other-1-bolum/552'>Diğer Dizi 1. Bölüm</a><a href='/dizi/tum_bolumler/example-1-bolum/352'>1. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/tanitim/example/34",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.showtv": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.showtv.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-a5d5e9c957be0181",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "showtv",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.showtv.s1e1-a5d5e9c957be0181.dizi.tanitim.example.34"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accept-published-bolum-number-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "dizi/tanitim/example/34"
+      },
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/example-bolum-5/345'>5. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/tanitim/example/34",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.showtv": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.showtv.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e5-855bd021bab276ed"
+            }
+          ]
+        }
+      }
     }
   ]
 }

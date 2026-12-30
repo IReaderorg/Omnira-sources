@@ -49,6 +49,95 @@ pub fn preview(s: &str) -> bool {
     .any(|part| folded.contains(part))
 }
 
+// The lazy attributes used by the broadcasters often coexist with a pixel
+// or a CDN URL outside the current grant. Check candidates independently.
+pub fn poster(raw: &str) -> Option<String> {
+    let url = direct::home_href(raw.trim())?;
+    let (stem, _) = url.rsplit('/').next()?.rsplit_once('.')?;
+    if matches!(
+        stem.to_ascii_lowercase().as_str(),
+        "pixel"
+            | "blank"
+            | "lazy"
+            | "placeholder"
+            | "empty"
+            | "spacer"
+            | "transparent"
+            | "altyazi"
+            | "dublaj"
+            | "tr-flag"
+            | "en-flag"
+    ) {
+        return None;
+    }
+    Some(url)
+}
+
+fn image(fields: &[Option<String>]) -> Option<String> {
+    let (attrs, extra) = fields.split_at(10);
+    attrs
+        .iter()
+        .flatten()
+        .find_map(|s| poster(s))
+        .or_else(|| {
+            extra[..2]
+                .iter()
+                .flatten()
+                .flat_map(|s| s.split(','))
+                .find_map(|entry| poster(entry.split_ascii_whitespace().next()?))
+        })
+        .or_else(|| {
+            let style = extra[2].as_deref()?;
+            let raw = style.split_once("url(")?.1.split_once(')')?.0;
+            poster(raw.trim().trim_matches(['"', '\'']))
+        })
+}
+
+pub fn card_rows(
+    body: &str,
+    selector: &str,
+    fields: &[(&str, &str)],
+) -> Result<Vec<(Row, Option<String>)>, Failure> {
+    // host.html_rows v1 accepts twelve fields. Reuse the same selector and
+    // immutable document so the secondary projection stays in card order.
+    let mut cols = fields.to_vec();
+    cols.extend([
+        ("img", "data-src"),
+        ("img", "data-original"),
+        ("img", "data-lazy-src"),
+    ]);
+    let primary = rows(body, selector, &cols)?;
+    let secondary = rows(
+        body,
+        selector,
+        &[
+            ("img", "data-wpfc-original-src"),
+            ("img", "data-lazy"),
+            ("img", "data-bg"),
+            ("img", "data-background"),
+            ("img", "data-image"),
+            ("img", "data-poster"),
+            ("img", "src"),
+            ("img", "data-srcset"),
+            ("img", "srcset"),
+            ("img", "style"),
+        ],
+    )?;
+    if primary.len() != secondary.len() {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(primary
+        .into_iter()
+        .zip(secondary)
+        .map(|(mut row, extra)| {
+            row.extend(extra);
+            let cover = image(&row[fields.len()..]);
+            row.truncate(fields.len());
+            (row, cover)
+        })
+        .collect())
+}
+
 pub fn card(work: &str, title: String, image: Option<String>) -> Option<BookItem> {
     crate::identify(work).ok()?;
     if preview(&title) {
@@ -57,7 +146,7 @@ pub fn card(work: &str, title: String, image: Option<String>) -> Option<BookItem
     Some(BookItem {
         key: format!("{}/{work}", ORIGINS[0]),
         title,
-        cover_url: image.as_deref().and_then(direct::home_href),
+        cover_url: image,
         author: None,
     })
 }
@@ -122,7 +211,7 @@ pub fn details(key: &str, _: &str) -> Result<BookDetails, Failure> {
         key: key.to_string(),
         title: title.into(),
         author: None,
-        cover_url: value(row, &[2]).as_deref().and_then(direct::home_href),
+        cover_url: value(row, &[2]).as_deref().and_then(poster),
         description: value(row, &[3]),
         genres: vec![],
         status: None,
@@ -132,4 +221,22 @@ pub fn details(key: &str, _: &str) -> Result<BookDetails, Failure> {
 pub fn number(s: &str) -> Option<u32> {
     let n = s.parse().ok()?;
     (1..=999_999).contains(&n).then_some(n)
+}
+
+#[cfg(test)]
+mod poster_tests {
+    use super::*;
+
+    #[test]
+    fn lazy_images_use_only_granted_paths() {
+        let mut fields = vec![None; 13];
+        fields[0] = Some("https://elsewhere.example.test/poster.jpg".into());
+        fields[9] = Some("/pixel.GIF".into());
+        fields[11] = Some("//outside.example.test/1.jpg 1x, /large.webp 2x".into());
+        fields[12] = Some("background-image: url('/art.jpg')".into());
+        assert_eq!(image(&fields), Some(format!("{}/large.webp", ORIGINS[0])));
+        fields[11] = None;
+        assert_eq!(image(&fields), Some(format!("{}/art.jpg", ORIGINS[0])));
+        assert!(poster("/../elsewhere.jpg").is_none());
+    }
 }

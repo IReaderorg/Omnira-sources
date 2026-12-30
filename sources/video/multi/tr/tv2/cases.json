@@ -318,6 +318,111 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-origin-poster-after-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.tv2.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<div class='program-card'><a href='/diziler/arsiv/example'><img alt='Example' data-src='https://outside.example.test/poster.jpg' data-original='/blank.gif' data-lazy-src='/images/example.webp' src='/pixel.gif'></a><h3 class='detail-title'>Example</h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.tv2.com.tr/diziler/arsiv/example",
+              "title": "Example",
+              "cover_url": "https://www.tv2.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-service-and-relative-master",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tv2.episode.diziler.guncel.example.bolumler.example-3-bolum"
+      },
+      "responses": [
+        {
+          "url": "https://www.tv2.com.tr/diziler/guncel/example/bolumler/example-3-bolum",
+          "contentType": "text/html",
+          "body": "<video id=\"video-element\" data-id=\"a42\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.tv2.com.tr/action/media/a42",
+          "contentType": "application/json",
+          "body": "{\"Media\":{\"Link\":{\"ServiceUrl\":\" https://video.example.test/ \",\"SecurePath\":\"skip /example/master.m3u8\"}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.tv2.com.tr"
+      ],
+      "playbackProvider": "tv2",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "url": "https://video.example.test/example/master.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "premium-stops-before-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tv2.episode.diziler.guncel.example.bolumler.example-3-bolum"
+      },
+      "responses": [
+        {
+          "url": "https://www.tv2.com.tr/diziler/guncel/example/bolumler/example-3-bolum",
+          "contentType": "text/html",
+          "body": "<video id=\"video-element\" data-id=\"a42\" data-premium=\"true\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.tv2.com.tr"
+      ],
+      "playbackProvider": "tv2",
+      "expectError": "source.permission"
     }
   ]
 }

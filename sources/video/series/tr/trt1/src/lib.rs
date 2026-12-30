@@ -79,8 +79,16 @@ fn grid(doc: &Value) -> Result<(&[Value], u32), Failure> {
         Value::Null => 1,
         n => n
             .as_u64()
+            .or_else(|| {
+                let digits = n.as_str()?.trim();
+                if !digits.bytes().all(|c| c.is_ascii_digit()) {
+                    return None;
+                }
+                digits.parse().ok()
+            })
             .filter(|n| *n <= 500)
-            .ok_or(Failure::InvalidResponse)? as u32,
+            .ok_or(Failure::InvalidResponse)?
+            .max(1) as u32,
     };
     Ok((items, count))
 }
@@ -264,7 +272,7 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
 fn media(doc: &Value) -> Result<Value, Failure> {
     let detail = component(doc, "MediaDetailCard").ok_or(Failure::Unavailable)?;
     let media = &detail["data"]["media"];
-    if !direct::public(&detail["data"]) || !direct::public(media) {
+    if !direct::public(detail) || !direct::public(&detail["data"]) || !direct::public(media) {
         return Err(Failure::Permission);
     }
     if media["platform"] != "asset" {
@@ -328,6 +336,27 @@ mod tests {
         assert_eq!(media(&doc("asset", true)).err(), Some(Failure::Permission));
         assert!(data(r#"<script src="https://example.test/player"></script>"#).is_err());
     }
+    #[test]
+    fn grid_accepts_only_bounded_page_counts() {
+        let doc = |total: Value| {
+            json!({"props":{"pageProps":{"pageComponents":{"componentData":[{"data":{
+        "component":"GridGenerator","data":[],"pagination":{"totalPages":total}}}]}}}})
+        };
+        for value in [json!("2"), json!(2)] {
+            assert_eq!(grid(&doc(value)).unwrap().1, 2);
+        }
+        assert_eq!(grid(&doc(json!("0"))).unwrap().1, 1);
+        for value in [
+            json!("501"),
+            json!("+2"),
+            json!(false),
+            json!("1.5"),
+            json!(""),
+        ] {
+            assert!(grid(&doc(value)).is_err());
+        }
+    }
+
     #[test]
     fn exact_published_episode_only() {
         let mut row = json!({"type":"series-episode","path":"/diziler/example/bolum/12-yeni"});

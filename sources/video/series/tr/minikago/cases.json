@@ -196,6 +196,109 @@
         "https://www.minikago.com.tr"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-origin-poster-after-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "webtv",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/webtv",
+          "contentType": "text/html",
+          "body": "<div class='showcase-item'><div class='showcase-image'><a href='/webtv/bolum/example/'><img alt='Example' data-src='https://outside.example.test/poster.jpg' data-original='/blank.gif' data-lazy-src='/images/example.webp' src='/pixel.gif'></a></div><a class='showcase-text'><span>Example</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikago.com.tr/webtv/bolum/example",
+              "title": "Example",
+              "cover_url": "https://www.minikago.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "one-episode-two-mp4-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikago.s1e0-11328de246121a67.webtv.bolum.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/webtv/bolum/example/",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://video.example.test/example/episode-480p.mp4\"><source src=\"https://video.example.test/example/episode-720p.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.minikago.com.tr"
+      ],
+      "playbackProvider": "minikago",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://video.example.test/example/episode-480p.mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://video.example.test/example/episode-720p.mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-mp4s-are-not-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikago.s1e0-11328de246121a67.webtv.bolum.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/webtv/bolum/example/",
+          "contentType": "text/html",
+          "body": "<video src=\"https://video.example.test/example/episode.mp4\"></video><video src=\"https://video.example.test/other.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.minikago.com.tr"
+      ],
+      "playbackProvider": "minikago",
+      "expectError": "source.unavailable"
     }
   ]
 }

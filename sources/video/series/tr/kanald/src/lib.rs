@@ -37,7 +37,8 @@ const SECTIONS: &[(&str, &str)] = &[
     ("archive", "Arşiv Diziler"),
     ("shows", "Programlar"),
 ];
-const SELECT: &str = "a[href]";
+const REQUIRE_IMAGE: bool = true;
+const SELECT: &str = "a[href]:not(header a):not(nav a):not(.sm-new-container a)";
 const TITLE: &[usize] = &[2, 3, 1];
 const EP: &str = "a[href*='/bolumler/']";
 const SUFFIX: &str = "";
@@ -83,11 +84,15 @@ fn episode_no(work: &str, p: &str) -> Option<u32> {
     if series != work || slug.contains('/') {
         return None;
     }
-    archive::number(slug.split_once("-bolum")?.0.rsplit('-').next()?)
+    let (head, tail) = slug.split_once("-bolum")?;
+    if !tail.is_empty() && !tail.starts_with('-') {
+        return None;
+    }
+    archive::number(head.rsplit('-').next()?)
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    if let Some((_, setting)) = html.split_once("MediaCdnDomainUrl") {
+    for setting in media::literals(html).split("MediaCdnDomainUrl").skip(1) {
         let supplied = setting
             .trim_start_matches(['"', '\'', ' ', ':', '\n', '\t'])
             .split(['"', '\'', ' ', '\n'])
@@ -98,7 +103,15 @@ fn streams(html: &str) -> Result<Vec<Value>, Failure> {
             return Err(Failure::Permission);
         }
     }
-    media::public_video(html, Some(CDN), &[])
+    media::public_video(
+        html,
+        media::Player {
+            base: Some(CDN),
+            extension: Some(".m3u8"),
+            prefer_hls: true,
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]
@@ -115,6 +128,7 @@ mod tests {
             None
         );
         assert!(identify("programlar").is_err());
+        assert!(episode_no("example", "example/bolumler/12-bolumler").is_none());
         let html = r#"MediaCdnDomainUrl: "https://kanaldvod.duhnet.tv/", "contentUrl":"S11/HLS_VOD/example/index.m3u8""#;
         assert_eq!(
             streams(html).unwrap()[0]["url"],

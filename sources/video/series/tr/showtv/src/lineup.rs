@@ -5,7 +5,7 @@ use crate::{
 };
 
 pub fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
-    let entries = rows(
+    let entries = crate::archive::card_rows(
         body,
         SELECT,
         &[
@@ -13,20 +13,23 @@ pub fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
             ("", "title"),
             ("span.text-base, h2, h3, h4, figcaption p", ""),
             ("img", "alt"),
-            ("img", "data-src"),
             ("img", "src"),
+            ("img", "data-src"),
             ("img", "data-original"),
         ],
     )?;
     Ok(entries
         .iter()
-        .filter_map(|row| {
-            let p = path(row.first()?.as_deref()?)?;
-            if SELECT == "a[href]" && row.get(3..)?.iter().all(Option::is_none) {
+        .filter_map(|(row, image)| {
+            let raw = row.first()?.as_deref()?;
+            // Only a canonical same-origin catalogue key survives. Never
+            // include any campaign query string in the subsequent request.
+            let p = path(raw.split('?').next()?)?;
+            if crate::REQUIRE_IMAGE && row[3..].iter().all(Option::is_none) && image.is_none() {
                 return None;
             }
             let label = value(row, TITLE)?;
-            card(p, label, value(row, &[4, 6, 5]))
+            card(p, label, image.clone())
         })
         .collect())
 }

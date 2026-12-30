@@ -4,123 +4,167 @@ use crate::{archive::preview, direct};
 use omnira_source_sdk::capabilities::Failure;
 use serde_json::Value;
 
-pub fn public_video(html: &str, base: Option<&str>, hosts: &[&str]) -> Result<Vec<Value>, Failure> {
-    let body = html
-        .replace("\\u002F", "/")
+#[derive(Default)]
+pub struct Player<'a> {
+    pub base: Option<&'a str>,
+    pub hosts: &'a [&'a str],
+    pub extension: Option<&'a str>,
+    pub content_only: bool,
+    pub prefer_hls: bool,
+}
+
+pub fn literals(html: &str) -> String {
+    html.replace("\\u002F", "/")
+        .replace("\\u002f", "/")
         .replace("\\/", "/")
         .replace("&quot;", "\"")
-        .replace("&amp;", "&");
-    let mut compact = body.clone();
-    compact.retain(|c| !c.is_ascii_whitespace());
-    if [
-        "\"isAccessibleForFree\":false",
-        "\"isPaid\":true",
-        "\"requiresLogin\":true",
-        "\"drm\":true",
-        "\"isPremium\":true",
-        "\"isPreview\":true",
-        "\"licenseUrl\":",
-        "\"keySystem\":",
+        .replace("&amp;", "&")
+}
+
+fn restricted(body: &str) -> bool {
+    let compact: String = body
+        .chars()
+        .filter(|c| !c.is_ascii_whitespace() && !matches!(c, '"' | '\''))
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    [
+        "isaccessibleforfree:false",
+        "ispaid:true",
+        "requireslogin:true",
+        "requiresauth:true",
+        "drm:true",
+        "ispremium:true",
+        "ispreview:true",
+        "licenseurl:",
+        "keysystem:",
         "widevine.alpha",
+        "data-drm=true",
+        "data-premium=true",
+        "data-requires-login=true",
     ]
     .iter()
     .any(|s| compact.contains(s))
-    {
+}
+
+// Only a complete property or attribute name may qualify a URL.
+fn field(prefix: &str) -> &str {
+    let prefix = prefix.trim_end();
+    let Some(name) = prefix.strip_suffix([':', '=']) else {
+        return "";
+    };
+    name.trim_end()
+        .trim_end_matches(['"', '\''])
+        .rsplit(|ch: char| !ch.is_ascii_alphanumeric() && !matches!(ch, '_' | '-' | '$'))
+        .next()
+        .unwrap_or_default()
+}
+
+fn asset(track: &Value) -> Option<&str> {
+    let url = track["url"]
+        .as_str()?
+        .split('?')
+        .next()?
+        .strip_suffix(".mp4")?;
+    // MinikaGO publishes both name-720p.mp4 and name_720p_800k.mp4.
+    let (before, last) = url.rsplit_once(['-', '_'])?;
+    let (stem, res) = if let Some(rate) = last.strip_suffix('k') {
+        if rate.parse::<u32>().ok()? == 0 {
+            return None;
+        }
+        before.rsplit_once(['-', '_'])?
+    } else {
+        (before, last)
+    };
+    let height = res.strip_suffix('p')?;
+    ((3..=4).contains(&height.len()) && height.parse::<u32>().ok()? > 0 && !stem.ends_with('/'))
+        .then_some(stem)
+}
+
+pub fn public_video(html: &str, player: Player<'_>) -> Result<Vec<Value>, Failure> {
+    let body = literals(html);
+    if restricted(&body) {
         return Err(Failure::Permission);
     }
-    let mut tracks = vec![];
-    let mut declared = vec![];
+    let mut tracks = Vec::new();
+    let mut best = 0;
     for (pos, _) in body.match_indices(['"', '\'']) {
         let text = &body[pos + 1..];
-        let field = || {
-            body[body.ceil_char_boundary(pos.saturating_sub(48))..pos]
-                .trim_end_matches([' ', '\n', '\t', '\r', ':', '=', '"', '\''])
-        };
-        if !(text.starts_with("https://") || base.is_some() && field().ends_with("contentUrl")) {
+        let key = field(&body[body.ceil_char_boundary(pos.saturating_sub(64))..pos]);
+        let declared = key == "contentUrl";
+        if (player.content_only && !declared)
+            || !(text.starts_with("https://") || player.base.is_some() && declared)
+        {
             continue;
         }
-        let raw = text;
-        let Some(end) = raw[..raw.floor_char_boundary(raw.len().min(4097))]
+        let Some(end) = text[..text.floor_char_boundary(text.len().min(4097))]
             .find(['"', '\'', ' ', '\n', '\r', '\t', '<', '>', '\\'])
             .filter(|n| *n <= 4096)
         else {
             continue;
         };
-        let link = &raw[..end];
+        let link = &text[..end];
         let path = link.split('?').next().unwrap_or_default();
-        if !path.ends_with(".m3u8") && !path.ends_with(".mp4") {
-            continue;
-        }
-        if preview(path) || path.contains("/ads/") || path.contains("/reklam/") {
+        let hls = path.ends_with(".m3u8");
+        if (!hls && !path.ends_with(".mp4"))
+            || player.extension.is_some_and(|ext| !path.ends_with(ext))
+            || preview(path)
+            || path.contains("/ads/")
+            || path.contains("/reklam/")
+        {
             continue;
         }
         let url = if link.starts_with("https://") {
-            link.into()
+            link.to_owned()
         } else {
             if link.starts_with("//") || link.contains(':') {
                 continue;
             }
-            let Some(root) = base else { continue };
+            let Some(root) = player.base else { continue };
             format!("{root}/{}", link.trim_start_matches('/'))
         };
         let Some((host, _)) = url.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
             continue;
         };
-        if !hosts.is_empty() && !hosts.contains(&host) {
+        if !player.hosts.is_empty() && !player.hosts.contains(&host) {
             continue;
         }
         let Some(track) = direct::stream(&url) else {
             continue;
         };
-        let list = if field().ends_with("contentUrl") {
-            &mut declared
+        // A player HLS field outranks SEO metadata. Limit unqualified
+        // fallbacks to a unique asset, never pick a random recommendation.
+        let rank = if player.prefer_hls && hls && key == "hls" {
+            4
+        } else if player.prefer_hls && hls && (declared || key == "src") {
+            3
+        } else if declared {
+            2
+        } else if hls && player.prefer_hls {
+            1
         } else {
-            &mut tracks
+            0
         };
-        if !list.contains(&track) {
-            list.push(track);
+        if rank < best {
+            continue;
         }
-        if list.len() > 32 {
+        if rank > best {
+            tracks.clear();
+            best = rank;
+        }
+        if !tracks.contains(&track) {
+            tracks.push(track);
+        }
+        if tracks.len() > 32 {
             return Err(Failure::InvalidResponse);
         }
     }
-    if !declared.is_empty() {
-        return Ok(declared);
+    if tracks.len() > 1
+        && player.hosts.is_empty()
+        && !asset(&tracks[0]).is_some_and(|stem| tracks.iter().all(|v| asset(v) == Some(stem)))
+    {
+        return Err(Failure::Unavailable);
     }
-    // A single fallback video is safe to identify. For a page containing
-    // related media, require a declared video or a broadcaster VOD host.
-    if hosts.is_empty() && tracks.len() > 1 {
-        // Some public VOD pages give several *_720p_800k.mp4 variations
-        // of the same video. Reject unrelated pages and recommendations.
-        fn asset(raw: &Value) -> Option<&str> {
-            let url = raw["url"]
-                .as_str()?
-                .split('?')
-                .next()?
-                .strip_suffix(".mp4")?;
-            let (before, rate) = url.rsplit_once('_')?;
-            if rate.strip_suffix('k')?.parse::<u32>().ok()? == 0 {
-                return None;
-            }
-            let (stem, res) = before.rsplit_once('_')?;
-            res.strip_suffix('p')?.parse::<u32>().ok()?;
-            Some(stem)
-        }
-        if let Some(stem) = asset(&tracks[0])
-            && tracks.iter().all(|v| asset(v) == Some(stem))
-        {
-            return Ok(tracks);
-        }
-        let mut masters = tracks.iter().filter(|t| {
-            t["url"]
-                .as_str()
-                .is_some_and(|s| s.split('?').next().is_some_and(|p| p.ends_with(".m3u8")))
-        });
-        if let Some(master) = masters.next()
-            && masters.next().is_none()
-        {
-            return Ok(vec![master.clone()]);
-        }
+    if tracks.is_empty() && player.content_only {
         return Err(Failure::Unavailable);
     }
     Ok(tracks)
@@ -136,8 +180,11 @@ mod tests {
         <source src="https://cdn.example.test.evil.test/other.mp4">"#;
         let found = public_video(
             body,
-            Some("https://cdn.example.test"),
-            &["cdn.example.test"],
+            Player {
+                base: Some("https://cdn.example.test"),
+                hosts: &["cdn.example.test"],
+                ..Default::default()
+            },
         )
         .unwrap();
         assert_eq!(found.len(), 1);
@@ -150,18 +197,50 @@ mod tests {
     fn ignores_insecure_and_unrelated_or_locked_tracks() {
         let html = r#"<video src="http://cdn.example.test/file.mp4" data-path="https://cdn.example.test.evil.test/file.mp4"></video>"#;
         assert!(
-            public_video(html, None, &["cdn.example.test"])
-                .unwrap()
-                .is_empty()
+            public_video(
+                html,
+                Player {
+                    hosts: &["cdn.example.test"],
+                    ..Default::default()
+                }
+            )
+            .unwrap()
+            .is_empty()
         );
         assert!(
             public_video(
                 r#"{"isPremium":true,"file":"https://media.example.test/v.mp4"}"#,
-                None,
-                &[]
+                Player::default(),
             )
             .is_err()
         );
-        assert!(public_video(r#"{"file":"https://media.example.test/a.mp4","other":"https://media.example.test/b.mp4"}"#,None,&[]).is_err());
+        assert!(public_video(r#"{"file":"https://media.example.test/a.mp4","other":"https://media.example.test/b.mp4"}"#,Player::default()).is_err());
+    }
+
+    #[test]
+    fn only_exact_fields_and_unambiguous_renditions() {
+        let declared = Player {
+            content_only: true,
+            ..Default::default()
+        };
+        assert!(
+            public_video(
+                r#"{"othercontentUrl":"https://video.example.test/1.mp4"}"#,
+                declared
+            )
+            .is_err()
+        );
+        for raw in [r#"{"drm":true}"#, "{isPaid : true}", "data-premium='true'"] {
+            assert!(restricted(raw));
+        }
+        let html = r#"<video src="https://video.example.test/a_720p.mp4"></video>
+                    <video src="https://video.example.test/b_1080p.mp4"></video>"#;
+        assert!(public_video(html, Player::default()).is_err());
+        assert_eq!(
+            public_video(&html.replace("/b_", "/a_"), Player::default())
+                .unwrap()
+                .len(),
+            2
+        );
     }
 }

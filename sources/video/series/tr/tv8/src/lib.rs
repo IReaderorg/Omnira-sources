@@ -49,9 +49,9 @@ fn identify(key: &str) -> Result<&str, Failure> {
 }
 
 fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
-    let entries = rows(
+    let entries = archive::card_rows(
         body,
-        "article.now-program-thumb,article.now-thumb,a[data-title][href]",
+        "article.now-program-thumb,article.now-thumb,a[data-title][href],a[data-image][href]",
         &[
             ("a[href]", "href"),
             ("", "href"),
@@ -59,19 +59,27 @@ fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
             ("", "data-title"),
             ("img", "alt"),
             ("a", "aria-label"),
-            ("img", "data-src"),
-            ("img", "src"),
             ("", "data-image"),
+            ("", "title"),
+            ("", ""),
         ],
     )?;
     Ok(entries
         .iter()
-        .filter_map(|row| {
+        .filter_map(|(row, image)| {
             let link = value(row, &[0, 1])?;
             card(
                 path(&link)?,
-                value(row, &[2, 3, 4, 5])?,
-                value(row, &[6, 7, 8]),
+                value(row, &[2, 3, 4, 5, 7, 8])?,
+                value(row, &[6])
+                    .and_then(|s| {
+                        if s.starts_with('/') || s.contains(':') {
+                            archive::poster(&s)
+                        } else {
+                            archive::poster(&format!("/{s}"))
+                        }
+                    })
+                    .or_else(|| image.clone()),
             )
         })
         .collect())
@@ -121,37 +129,50 @@ fn coordinates(key: &str, raw: &str, label: &str) -> Option<(u32, u32)> {
 
 fn episodes(key: &str) -> Result<Vec<Episode>, Failure> {
     let body = catalog::get(&format!("{}/{key}", ORIGINS[0]))?;
-    let entries = rows(
-        &body,
-        "article.now-thumb,a[href*='-video.htm']:not([data-notif-id]):not(.now-notif-item)",
-        &[
-            ("a[href*='-video.htm']", "href"),
-            ("", "href"),
-            (".now-thumb-desc a", ""),
-            ("", "aria-label"),
-            ("img", "alt"),
-            ("", ""),
-        ],
-    )?;
-    Ok(entries
-        .iter()
-        .filter_map(|row| {
-            let href = value(row, &[0, 1])?;
-            let label = value(row, &[2, 3, 4, 5])?;
-            let (season, n) = coordinates(key, &href, &label)?;
-            episode(&href, Some(label), season, n)
-        })
-        .collect())
+    // The card and its nested link describe one episode. The link often
+    // omits the season, so merging the two adds a phantom season-one item.
+    for selector in [
+        "article.now-thumb",
+        "a[href*='-video.htm']:not([data-notif-id]):not(.now-notif-item)",
+    ] {
+        let entries = rows(
+            &body,
+            selector,
+            &[
+                ("a[href*='-video.htm']", "href"),
+                ("", "href"),
+                (".now-thumb-desc a", ""),
+                ("a[href*='-video.htm']", "aria-label"),
+                ("", "aria-label"),
+                ("img", "alt"),
+                ("", ""),
+            ],
+        )?;
+        let items: Vec<_> = entries
+            .iter()
+            .filter_map(|row| {
+                let href = value(row, &[0, 1])?;
+                let label = value(row, &[2, 3, 4, 5, 6])?;
+                let (season, n) = coordinates(key, &href, &label)?;
+                episode(&href, Some(label), season, n)
+            })
+            .collect();
+        if !items.is_empty() {
+            return Ok(items);
+        }
+    }
+    Ok(vec![])
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    let mut links = media::public_video(html, None, &[])?;
-    links.retain(|v| {
-        v["url"]
-            .as_str()
-            .is_some_and(|url| url.split('?').next().is_some_and(|s| s.ends_with(".m3u8")))
-    });
-    Ok(links)
+    media::public_video(
+        html,
+        media::Player {
+            extension: Some(".m3u8"),
+            prefer_hls: true,
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]

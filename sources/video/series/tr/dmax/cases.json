@@ -287,6 +287,111 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-origin-poster-after-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "shows",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.dmax.com.tr/",
+          "contentType": "text/html",
+          "body": "<a href='/example'><img alt='Example' data-src='https://outside.example.test/poster.jpg' data-original='/blank.gif' data-lazy-src='/images/example.webp' src='/pixel.gif'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.dmax.com.tr/example",
+              "title": "Example",
+              "cover_url": "https://www.dmax.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-public-flavor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dmax.example.2-sezon-4-bolum"
+      },
+      "responses": [
+        {
+          "url": "https://www.dmax.com.tr/example/2-sezon-4-bolum",
+          "contentType": "text/html",
+          "body": "<div data-video-code=\"a42\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.dmax.com.tr/player/info?referenceId=a42",
+          "contentType": "application/json",
+          "body": "{\"video\":{\"data\":{\"flavors\":{\"hls\":\" https://video.example.test/example/master.m3u8 \"}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.dmax.com.tr"
+      ],
+      "playbackProvider": "dmax",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "url": "https://video.example.test/example/master.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-player-stops-before-info",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dmax.example.2-sezon-4-bolum"
+      },
+      "responses": [
+        {
+          "url": "https://www.dmax.com.tr/example/2-sezon-4-bolum",
+          "contentType": "text/html",
+          "body": "<div data-video-code=\"a42\" data-drm=\"true\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.dmax.com.tr"
+      ],
+      "playbackProvider": "dmax",
+      "expectError": "source.permission"
     }
   ]
 }

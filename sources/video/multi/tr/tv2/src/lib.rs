@@ -51,7 +51,7 @@ fn identify(key: &str) -> Result<&str, Failure> {
 }
 
 fn cards(doc: &str) -> Result<Vec<BookItem>, Failure> {
-    let found = rows(
+    let found = html::card_rows(
         doc,
         "a.thumbnail[href],div.program-card",
         &[
@@ -60,15 +60,13 @@ fn cards(doc: &str) -> Result<Vec<BookItem>, Failure> {
             (".detail-title", ""),
             ("img", "alt"),
             (".title", ""),
-            ("img", "data-src"),
-            ("img", "src"),
         ],
     )?;
     Ok(found
         .iter()
-        .filter_map(|row| {
+        .filter_map(|(row, image)| {
             let href = value(row, &[0, 1])?;
-            card(path(&href)?, value(row, &[2, 3, 4])?, value(row, &[5, 6]))
+            card(path(&href)?, value(row, &[2, 3, 4])?, image.clone())
         })
         .collect())
 }
@@ -277,6 +275,7 @@ fn media(info: &Value) -> Result<Value, Failure> {
     } else {
         let service = link["ServiceUrl"]
             .as_str()
+            .map(str::trim)
             .filter(|s| s.starts_with("https://") && !s.contains(['?', '#']))
             .ok_or(Failure::Permission)?;
         if path.contains(':') || path.starts_with("//") {
