@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 
 const BASE: &str = "https://animesfhd.net";
 struct Fhd;
-type AnimesFhd = Guest<Fhd, 4>;
+type AnimesFhd = Guest<Fhd, 5>;
 omnira_source_sdk::export_extended_source!(AnimesFhd);
 
 fn number(raw: &str) -> Option<u64> {
@@ -60,11 +60,15 @@ fn clear(row: &Value) -> bool {
 
 fn image(series: &Value) -> Option<String> {
     let value = series["cover_image"].as_str()?;
-    let path = value.strip_prefix(BASE).unwrap_or(value);
-    if !path.starts_with('/') || path.starts_with("//") || path.contains('?') {
+    let path = value
+        .strip_prefix(BASE)
+        .and_then(|v| v.strip_prefix('/'))
+        .or_else(|| value.strip_prefix('/'))
+        .unwrap_or(value);
+    if path.starts_with('/') || path.contains(['?', ':', '%']) || path.contains("..") {
         return None;
     }
-    let url = format!("{BASE}{path}");
+    let url = format!("{BASE}/{path}");
     https(&url).map(str::to_owned)
 }
 

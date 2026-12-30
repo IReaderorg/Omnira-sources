@@ -403,6 +403,168 @@
       "grants": ["https://www.anitube.news"],
       "responses": [{"url":"https://www.anitube.news/video/vento-3/","contentType":"text/html","body":"<h1>Vento - Episodio 3</h1><div class=\"pagEpiAbasItem\" aba-target=\"one\">Dublado HD</div><div class=\"pagEpiAbasItem\" aba-target=\"two\">Legendado HD</div><div id=\"one\"><iframe class=\"metaframe\" src=\"https://media.example.org/shared.m3u8\"></iframe></div><div id=\"two\"><iframe class=\"metaframe\" src=\"https://media.example.org/shared.m3u8\"></iframe></div>","expectRequest":{"credential":"none","cookie":false}}],
       "expectError": "source.stale"
+    },
+    {
+      "name": "lazy-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/",
+          "contentType": "text/html",
+          "body": "<div class=\"epiContainer\"><div class=\"epiItem\"><a href=\"/video/vento-3/\"><div class=\"epiItemImg\"><img src=\"/placeholder.png\" data-src=\"/vento.jpg\"></div><span class=\"epiItemNome\">Vento 3</span></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anitube.news/video/vento-3/",
+              "title": "Vento 3",
+              "cover_url": "https://www.anitube.news/vento.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-cover-and-voice",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.anitube.news/anime/vento/"
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/anime/vento/",
+          "contentType": "text/html",
+          "body": "<h1>Vento</h1><div id=\"capaAnime\"><img data-src=\"/vento.jpg\"></div><div class=\"boxAnimeSobre\"><div class=\"boxAnimeSobreLinha\">Tipo de Epis&#243;dio: Dublado</div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.anitube.news/anime/vento/",
+          "title": "Vento (Dublado)",
+          "cover_url": "https://www.anitube.news/vento.jpg"
+        }
+      }
+    },
+    {
+      "name": "skip-locked-and-repeated-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/vento/"
+      },
+      "responses": [
+        {
+          "url": "https://www.anitube.news/anime/vento/",
+          "contentType": "text/html",
+          "body": "<h1>Vento</h1><div class=\"pagAniListaContainer\"><a data-locked=\"true\" href=\"/video/vento-1/\">1</a><a href=\"/video/vento-3/\">3</a><a href=\"/video/vento-3/\">Episódio 3</a><a href=\"https://other.example.org/video/1\">Episódio 1</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/vento/",
+          "parts": [
+            {
+              "key": "d.video.vento-3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lazy-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anitube.anime.d.video.vento-3"
+      },
+      "playbackProvider": "anitube",
+      "grants": [
+        "https://www.anitube.news"
+      ],
+      "responses": [
+        {
+          "url": "https://www.anitube.news/video/vento-3/",
+          "contentType": "text/html",
+          "body": "<h1>Vento – Episódio 3</h1><div class=\"pagEpiAbasItem\" aba-target=\"tab1\">FHD</div><div id=\"tab1\"><iframe class=\"metaframe\" src=\"about:blank\" data-src=\"https://media.example.org/stream.m3u8\"></iframe></div><div id=\"unrelated\"><iframe class=\"metaframe\" src=\"https://cdn.example.org/else.m3u8\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.anitube.anime.d.video.vento-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "do-not-use-srcdoc",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anitube.anime.d.video.vento-3"
+      },
+      "playbackProvider": "anitube",
+      "grants": [
+        "https://www.anitube.news"
+      ],
+      "responses": [
+        {
+          "url": "https://www.anitube.news/video/vento-3/",
+          "contentType": "text/html",
+          "body": "<h1>Vento – Episódio 3</h1><div class=\"pagEpiAbasItem\" aba-target=\"tab1\">FHD</div><div id=\"tab1\"><iframe class=\"metaframe\" srcdoc=\"x\" src=\"https://media.example.org/stream.m3u8\"></iframe></div><div id=\"unrelated\"><iframe class=\"metaframe\" src=\"https://cdn.example.org/else.m3u8\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }
