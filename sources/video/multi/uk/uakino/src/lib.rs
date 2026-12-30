@@ -16,7 +16,7 @@ use omnira_source_sdk::{
 use std::{collections::BTreeSet, fmt::Write};
 
 struct Portal;
-type Uakino = Guest<Hosted<Portal>, 4>;
+type Uakino = Guest<Hosted<Portal>, 5>;
 omnira_source_sdk::export_extended_source!(Uakino);
 
 fn identity(path: &str) -> Option<(&'static str, &str)> {
@@ -73,6 +73,11 @@ fn selection(target: &str) -> Option<&str> {
 
 fn playlist_id<'a>(path: &'a str, body: &str) -> Result<&'a str> {
     let (_, id) = identity(path).ok_or(Fail::Permission)?;
+    for row in rows(body, "link[rel~=canonical]", &[("", "href")], 4)? {
+        if field(&row, 0).and_then(web::path::<Portal>) != Some(path) {
+            return Err(Fail::Stale);
+        }
+    }
     let metadata = rows(
         body,
         "div.playlists-ajax[data-news_id]",
@@ -91,11 +96,11 @@ fn playlist(id: &str) -> Result<Vec<web::Row>> {
         Portal::BASE
     );
     let response = web::fetch::<Portal>(&url)?;
-    let body = playlist::body(&response)?;
+    let body = playlist::body(&response, id)?;
     rows(
         &body,
         concat!(
-            "div.playlists-videos li[data-file]:not([data-drm]):not([data-license]):not(.trailer)",
+            "div.playlists-videos:not([hidden]):not([data-locked]):not([data-drm]):not([data-premium]):not([data-headers]):not([data-license]) li[data-file]:not([disabled]):not([data-locked]):not([data-drm]):not([data-license]):not(.trailer)",
             ":not([data-headers]):not([data-cookie]):not([data-referer]):not([data-encrypted])",
             ":not([data-premium]):not([data-key]):not([data-preview]):not([hidden])"
         ),
@@ -132,7 +137,16 @@ impl Web for Portal {
             page + 1,
             page + 1
         );
-        let more = !rows(&body, &next, &[("", "href")], 32)?.is_empty();
+        let target = format!("/{dir}/page/{}", page + 1);
+        let more = rows(&body, &next, &[("", "href")], 64)?
+            .iter()
+            .filter_map(|r| field(r, 0))
+            .any(|href| {
+                href.strip_prefix(Self::BASE)
+                    .unwrap_or(href)
+                    .trim_end_matches('/')
+                    == target
+            });
         let mut result = catalog(&body, "div.owl-item, div.movie-item", more)?;
         result.books.retain(|item| {
             let Some(path) = web::path::<Self>(&item.key) else {

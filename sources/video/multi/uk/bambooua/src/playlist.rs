@@ -34,6 +34,9 @@ fn restricted(value: &Value) -> bool {
         "cookie",
         "referer",
         "encrypted",
+        "expired",
+        "locked",
+        "private",
         "restricted",
         "premium",
         "trailer",
@@ -58,9 +61,17 @@ fn playlist(body: &str) -> Result<Value> {
         let Some((script, _)) = script.split_once("</script>") else {
             continue;
         };
-        for candidate in script.split("const playlist = ").skip(1) {
-            let (data, _) = candidate.split_once("];").ok_or(Fail::InvalidResponse)?;
-            if data.len() > 320 * 1024 || raw.replace(&candidate[..=data.len()]).is_some() {
+        for declaration in script.split("const playlist").skip(1) {
+            let Some(candidate) = declaration.trim_start().strip_prefix('=') else {
+                continue;
+            };
+            let (data, _) = candidate.split_once(';').ok_or(Fail::InvalidResponse)?;
+            let data = data.trim();
+            if !data.starts_with('[')
+                || !data.ends_with(']')
+                || data.len() > 320 * 1024
+                || raw.replace(data).is_some()
+            {
                 return Err(Fail::InvalidResponse);
             }
         }

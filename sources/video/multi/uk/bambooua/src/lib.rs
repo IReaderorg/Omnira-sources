@@ -15,7 +15,7 @@ use omnira_source_sdk::{
 use serde_json::Value;
 
 struct Bamboo;
-type BambooUa = Guest<Hosted<Bamboo>, 4>;
+type BambooUa = Guest<Hosted<Bamboo>, 5>;
 omnira_source_sdk::export_extended_source!(BambooUa);
 
 fn article(path: &str) -> Option<&'static str> {
@@ -42,15 +42,18 @@ fn selection(target: &str) -> Option<(&str, u32)> {
     Some((path, n))
 }
 
-fn page(body: &str, n: Option<u32>) -> Result<BookPage> {
-    let more = if let Some(n) = n {
-        !rows(
-            body,
-            &format!("a[href$='/page/{}'], a[href$='/page/{}/']", n + 1, n + 1),
-            &[("", "href")],
-            64,
-        )?
-        .is_empty()
+fn page(body: &str, page: Option<(&str, u32)>) -> Result<BookPage> {
+    let more = if let Some((section, n)) = page {
+        let target = format!("/{section}/page/{}", n + 1);
+        rows(body, "a[href*='/page/']", &[("", "href")], 128)?
+            .iter()
+            .filter_map(|r| web::field(r, 0))
+            .any(|href| {
+                href.strip_prefix(Bamboo::BASE)
+                    .unwrap_or(href)
+                    .trim_end_matches('/')
+                    == target
+            })
     } else {
         false
     };
@@ -78,6 +81,27 @@ fn summary(html: &str) -> Result<&str> {
         .ok_or(Fail::InvalidResponse)
 }
 
+fn verify(path: &str, html: &str) -> Result<()> {
+    // A standalone public playlist can have no metadata tags at all.
+    if !html
+        .as_bytes()
+        .windows(5)
+        .any(|v| v.eq_ignore_ascii_case(b"<link"))
+    {
+        return Ok(());
+    }
+    for row in rows(html, "link[rel~=canonical]", &[("", "href")], 4)? {
+        if web::field(&row, 0)
+            .and_then(web::path::<Bamboo>)
+            .map(|v| v.trim_end_matches('/'))
+            != Some(path.trim_end_matches('/'))
+        {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(())
+}
+
 impl Web for Bamboo {
     const ID: &'static str = "org.omnira.uk.bambooua";
     const KEY: &'static str = "bambooua";
@@ -101,7 +125,7 @@ impl Web for Bamboo {
     fn list(section: &str, n: u32) -> Result<BookPage> {
         let part = if section == "bl" { "zhanr/bl" } else { section };
         let body = web::fetch::<Self>(&format!("{}/{part}/page/{n}", Self::BASE))?;
-        page(&body, Some(n))
+        page(&body, Some((part, n)))
     }
 
     fn search(term: &str, n: u32) -> Result<BookPage> {
@@ -121,6 +145,7 @@ impl Web for Bamboo {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        verify(path, body)?;
         let json: Value = decode(summary(body)?)?;
         let data = &json["@graph"][0];
         let name = data["name"]
@@ -164,6 +189,7 @@ impl Web for Bamboo {
     }
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
+        verify(path, body)?;
         let movie = Self::kind(path)? == "movie";
         let mut entries = Vec::new();
         for (n, group) in playlist::read(body, movie, None)? {
@@ -188,6 +214,7 @@ impl Web for Bamboo {
     fn load(target: &str, links: &mut Links) -> Result<()> {
         let (path, number) = selection(target).ok_or(Fail::Permission)?;
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
+        verify(path, &body)?;
         let mut groups = playlist::read(&body, number == 0, Some(number))?;
         let selected = groups.remove(&number).ok_or(Fail::Stale)?;
         for track in selected.videos.into_values() {

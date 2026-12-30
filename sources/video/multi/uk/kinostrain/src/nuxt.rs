@@ -66,6 +66,10 @@ impl Table {
                 "licenseUrl",
                 "headers",
                 "trailerOnly",
+                "locked",
+                "expired",
+                "private",
+                "restricted",
             ]
             .iter()
             .any(|key| {
@@ -251,6 +255,13 @@ pub fn parts(html: &str, work: Work<'_>, selected: Option<u32>) -> Result<Parts>
                     else {
                         continue;
                     };
+                    if selected.is_some_and(|number| number != n) {
+                        continue;
+                    }
+                    let sources = table.sources(data)?;
+                    if sources.is_empty() {
+                        continue;
+                    }
                     let title = table
                         .field(ep, "name")
                         .and_then(Value::as_str)
@@ -261,7 +272,7 @@ pub fn parts(html: &str, work: Work<'_>, selected: Option<u32>) -> Result<Parts>
                         return Err(Fail::InvalidResponse);
                     }
                     if selected == Some(n) {
-                        result.selected = table.sources(data)?;
+                        result.selected = sources;
                     }
                 }
             }

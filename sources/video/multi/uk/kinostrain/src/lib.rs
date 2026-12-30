@@ -25,7 +25,7 @@ const API: &str = "https://api.kinostrain.com";
 const KEY: &str = "kinostrain";
 
 struct Kino;
-type Kinostrain = Guest<Kino, 4>;
+type Kinostrain = Guest<Kino, 5>;
 omnira_source_sdk::export_extended_source!(Kinostrain);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -223,7 +223,20 @@ impl Site for Kino {
                 insert(&mut found, work, name, field(&row, 5));
             }
         }
-        found.has_next_page = !trending && found.books.len() >= 10;
+        if !trending {
+            let next = format!("?page={}", page + 1);
+            let root = url.split('?').next().ok_or(Fail::InvalidResponse)?;
+            let path = root.strip_prefix(BASE).ok_or(Fail::InvalidResponse)?;
+            let links = rows(&body, "a[href*='?page=']", &[("", "href")], 128)?;
+            found.has_next_page = if links.is_empty() {
+                found.books.len() >= 10
+            } else {
+                links.iter().filter_map(|r| field(r, 0)).any(|href| {
+                    let local = href.strip_prefix(BASE).unwrap_or(href);
+                    local == next || local.strip_prefix(path) == Some(next.as_str())
+                })
+            };
+        }
         Ok(found)
     }
 
@@ -236,12 +249,37 @@ impl Site for Kino {
             encode_query_component(query)
         ))?)?;
         let mut found = web::empty();
+        let public = |v: &Value| {
+            v.is_object()
+                && [
+                    "locked",
+                    "adult",
+                    "premium",
+                    "isAdult",
+                    "isPremium",
+                    "requiresLogin",
+                    "subscription",
+                    "restricted",
+                    "expired",
+                    "private",
+                ]
+                .iter()
+                .all(|&k| v[k].is_null() || v[k] == false || v[k] == 0)
+        };
+        if !public(&json) {
+            return Err(Fail::Permission);
+        }
         for data in json["data"]
             .as_array()
             .ok_or(Fail::InvalidResponse)?
             .iter()
             .take(10)
         {
+            if !public(data)
+                || (!data["firstReadySeason"].is_null() && !public(&data["firstReadySeason"]))
+            {
+                continue;
+            }
             let Some(slug) = data["slug"].as_str().filter(|s| slug(s)) else {
                 continue;
             };
@@ -424,12 +462,14 @@ mod tests {
         let ambiguous = DATA.replace("\"content-abc\":1", "\"content-abc\":1,\"content-def\":1");
         assert!(nuxt::parts(&ambiguous, Work::Series("rain", 2), Some(3)).is_err());
         let protected = DATA.replace("\"link\":14", "\"link\":14,\"drm\":true");
-        assert!(
-            nuxt::parts(&protected, Work::Series("rain", 2), Some(3))
-                .expect("read the Nuxt table while excluding the protected link")
-                .selected
-                .is_empty()
-        );
+        assert!(matches!(
+            nuxt::parts(&protected, Work::Series("rain", 2), Some(3)),
+            Err(Fail::Stale)
+        ));
+        assert!(matches!(
+            nuxt::parts(&protected, Work::Series("rain", 2), None),
+            Err(Fail::Unavailable)
+        ));
         let cyclic = DATA.replace("\"seasons\":3", "\"seasons\":2");
         assert!(nuxt::parts(&cyclic, Work::Series("rain", 2), None).is_err());
     }

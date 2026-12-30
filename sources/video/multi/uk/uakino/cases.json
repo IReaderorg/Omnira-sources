@@ -3,6 +3,42 @@
   "source": "org.omnira.uk.uakino",
   "cases": [
     {
+      "name": "different-section-next",
+      "request": {"op":"book_list","listing_id":"filmy","page":1,"filters":[]},
+      "responses": [{"url":"https://uakino.best/filmy/page/1","contentType":"text/html","body":"<div class=\"movie-item short-item\"><a class=\"movie-title\" href=\"/filmy/37-ice.html\">Ice</a></div><a href=\"/unrelated/page/2/\">next</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://uakino.best/filmy/37-ice.html","title":"Ice"}],"has_next_page":false}}
+    },
+    {
+      "name": "section-page-two",
+      "request": {"op":"book_list","listing_id":"filmy","page":2,"filters":[]},
+      "responses": [{"url":"https://uakino.best/filmy/page/2","contentType":"text/html","body":"<div class=\"movie-item short-item\"><a class=\"movie-title\" href=\"/filmy/37-ice.html\">Ice</a></div><a href=\"https://uakino.best/filmy/page/3\">next</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://uakino.best/filmy/37-ice.html","title":"Ice"}],"has_next_page":true}}
+    },
+    {
+      "name": "reject-replaced-title-before-selection",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.uakino.series.h.ep-33.seriesss.34-sun"},
+      "playbackProvider": "uakino",
+      "grants": ["https://uakino.best"],
+      "responses": [{"url":"https://uakino.best/seriesss/34-sun.html","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/other/31-replaced.html\"><div class=\"playlists-ajax\" data-news_id=\"34\"></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "disabled-playlist-container",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.uakino.series.h.ep-33.seriesss.34-sun"},
+      "playbackProvider": "uakino",
+      "grants": ["https://uakino.best"],
+      "responses": [{"url":"https://uakino.best/seriesss/34-sun.html","contentType":"text/html","body":"<div class=\"playlists-ajax\" data-news_id=\"34\"></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://uakino.best/engine/ajax/playlists.php?news_id=34&xfield=playlist","contentType":"application/json","body":"{\"success\":true,\"response\":\"<div data-locked=\\\"true\\\" class=\\\"playlists-videos\\\"><li data-file=\\\"https://edge.example.org/ep3.m3u8\\\" data-voice=\\\"UA\\\">3</li></div>\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "foreign-playlist-news-id",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.uakino.series.h.ep-33.seriesss.34-sun"},
+      "playbackProvider": "uakino",
+      "grants": ["https://uakino.best"],
+      "responses": [{"url":"https://uakino.best/seriesss/34-sun.html","contentType":"text/html","body":"<div class=\"playlists-ajax\" data-news_id=\"34\"></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://uakino.best/engine/ajax/playlists.php?news_id=34&xfield=playlist","contentType":"application/json","body":"{\"news_id\":73,\"success\":true,\"response\":\"<div class=\\\"playlists-videos\\\"><li data-file=\\\"https://edge.example.org/ep3.m3u8\\\" data-voice=\\\"UA\\\">3</li></div>\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "browse",
       "request": {
         "op": "book_list",
