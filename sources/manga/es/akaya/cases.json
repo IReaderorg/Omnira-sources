@@ -448,6 +448,147 @@
           ]
         }
       }
+    },
+    {
+      "name": "search-uses-text-before-placeholder",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/",
+          "body": "<meta name=\"csrf-token\" content=\"sample\"><div wire:name=\"home.input-search\" wire:snapshot=\"public\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div role=\\\"link\\\"><a href=\\\"/serie/sol\\\"><img alt=\\\"Card Image\\\" src=\\\"/cover.jpg?42\\\"><div data-flux-text>Sol</div></a></div><nav aria-label=\\\"Pagination Navigation\\\"><button wire:click=\\\"nextPage\\\"></button></nav>\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://akaya.io/serie/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-ignores-genre-when-query-present",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre_9",
+            "value": "true"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/",
+          "body": "<meta name=\"csrf-token\" content=\"sample\"><div wire:name=\"home.input-search\" wire:snapshot=\"public\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div role=\\\"link\\\"><a href=\\\"/serie/sol\\\"><img src=\\\"https://api.akayamedia.com/content/sol.jpg\\\" alt=\\\"Sol\\\"></a></div>\"}, \"snapshot\": \"next\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://akaya.io/serie/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-genre-search",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre_9",
+            "value": "true"
+          },
+          {
+            "id": "genre_35",
+            "value": "true"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://akaya.io/explorer/all?page=2",
+          "body": "<meta name=\"csrf-token\" content=\"sample\"><div wire:snapshot=\"public\">Acción <button wire:click=\"toggleGenres(9)\">Acción</button></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://akaya.io/livewire-c4e82cae/update",
+          "body": "{\"components\": [{\"effects\": {\"html\": \"<div role=\\\"link\\\"><a href=\\\"/serie/sol\\\"><img alt=\\\"Card Image\\\" src=\\\"/cover.jpg?42\\\"><div data-flux-text>Sol</div></a></div><nav aria-label=\\\"Pagination Navigation\\\"><button wire:click=\\\"nextPage\\\"></button></nav>\"}}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://akaya.io/serie/sol",
+              "title": "Sol",
+              "cover_url": "https://akaya.io/cover.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }
