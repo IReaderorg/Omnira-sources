@@ -575,6 +575,114 @@
           "cover_url": "https://www.lacartoons.com/serie/images/sea.jpg"
         }
       }
+    },
+    {
+      "name": "category-pager-page-first",
+      "request": {
+        "op": "book_list",
+        "listing_id": "otros",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/?Categoria_id=8&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"categorias\"><div class=\"conjuntos-series\"><a href=\"/serie/muestra\"><p class=\"nombre-serie\">Ejemplo</p></a></div></div><a href=\"/?page=2&amp;Categoria_id=8\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.lacartoons.com/serie/muestra",
+              "title": "Ejemplo"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "article-marked-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo #03 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<div class=\"serie-video-informacion\"><iframe src=\"https://unlisted.example.org/embed/alt\"></iframe><iframe src=\"https://sendvid.com/embed/Example_3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "lacartoons",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Example_3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-canonical-changed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/muestra"
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/serie/otro\"><ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }
