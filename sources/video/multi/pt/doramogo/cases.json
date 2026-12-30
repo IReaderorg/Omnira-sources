@@ -151,6 +151,497 @@
           ]
         }
       }
+    },
+    {
+      "name": "unicode-search-second-page",
+      "request": {
+        "op": "search",
+        "query": "Ação & Mar",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/search/A%C3%A7%C3%A3o+%26+Mar/pagina/2",
+          "contentType": "text/html",
+          "body": "<div class=\"doramogo-search-result-card\"><h3><a href=\"/series/vento\">Vento</a></h3></div><a href=\"/search/A%C3%A7%C3%A3o+%26+Mar/pagina/30\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/series/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "different-search-page",
+      "request": {
+        "op": "search",
+        "query": "vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/search/?q=vento",
+          "contentType": "text/html",
+          "body": "<div class=\"doramogo-search-result-card\"><h3><a href=\"/series/vento\">Vento</a></h3></div><a href=\"/search/outro/pagina/2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/series/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "other-origin-next",
+      "request": {
+        "op": "search",
+        "query": "vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/search/?q=vento",
+          "contentType": "text/html",
+          "body": "<div class=\"doramogo-search-result-card\"><h3><a href=\"/series/vento\">Vento</a></h3></div><a href=\"https://other.example.org/search/vento/pagina/2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/series/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "next-search-page",
+      "request": {
+        "op": "search",
+        "query": "vento",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/search/?q=vento",
+          "contentType": "text/html",
+          "body": "<div class=\"doramogo-search-result-card\"><h3><a href=\"/series/vento\">Vento</a></h3></div><a href=\"/search/vento/pagina/2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/series/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "genre-page-two",
+      "request": {
+        "op": "book_list",
+        "listing_id": "acao",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/genero/dorama-acao/pagina/2",
+          "contentType": "text/html",
+          "body": "<div class=\"episode-card\"><a href=\"/series/vento\"><h3>Vento</h3></a></div><a href=\"/genero/dorama-acao/pagina/3\">3</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/series/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "films-page-1",
+      "request": {
+        "op": "book_list",
+        "listing_id": "films",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/filmes",
+          "contentType": "text/html",
+          "body": "<div class=\"episode-card\"><a href=\"/filmes/vento\"><h3>Vento</h3></a></div><a href=\"/filmes?pagina=2\">2</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/filmes/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "films-page-2",
+      "request": {
+        "op": "book_list",
+        "listing_id": "films",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/filmes?pagina=2",
+          "contentType": "text/html",
+          "body": "<div class=\"episode-card\"><a href=\"/filmes/vento\"><h3>Vento</h3></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.doramogo.net/filmes/vento",
+              "title": "Vento"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "skip-unavailable-and-foreign-episodes",
+      "request": {
+        "op": "resolve",
+        "work_key": "series/vento",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento",
+          "contentType": "text/html",
+          "body": "<h1>Vento</h1><a class=\"dorama-one-episode-item\" href=\"/series/outro/temporada-2/episodio-1\"><span class=\"episode-title\">Outra</span></a><a class=\"dorama-one-episode-item\" data-locked href=\"/series/vento/temporada-2/episodio-2\"><span class=\"episode-title\">Pago</span></a><a class=\"dorama-one-episode-item\" href=\"/series/vento/temporada-2/episodio-3\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "p.series.vento.temporada-2.episodio-3",
+              "number": "3",
+              "title": "Episódio 3",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "deferred_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "public-relative-playlist",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<script>file:\"/V/vento/02-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "url": "https://www.doramogo.net/V/vento/02-temporada/03/stream.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "disallow-media-on-wrong-canonical",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<link rel=\"canonical\" href=\"/series/vento/temporada-2/episodio-8\"><script>file:\"https://cdn.example.org/V/vento/02-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "listed-number-mismatch",
+      "request": {
+        "op": "resolve",
+        "work_key": "series/vento",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento",
+          "contentType": "text/html",
+          "body": "<h1>Vento</h1><a class=\"dorama-one-episode-item\" href=\"/series/vento/temporada-2/episodio-1\"><span class=\"dorama-one-episode-number\">7</span><span class=\"episode-title\">Outra</span></a><a class=\"dorama-one-episode-item\" href=\"/series/vento/temporada-2/episodio-3\"><span class=\"dorama-one-episode-number\">03</span><span class=\"episode-title\">Ponte</span></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "p.series.vento.temporada-2.episodio-3",
+              "number": "3",
+              "title": "Ponte",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "deferred_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "dubbed-playlist-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<h1>Vento - Epis&#243;dio 3 (Dublado)</h1><script>file:\"https://cdn.example.org/V/vento/02-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "edition": "Dublado",
+                      "language": "pt-BR"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-labels-not-a-dub-claim",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<h1>Vento - Dublado e Legendado</h1><script>file:\"https://cdn.example.org/V/vento/02-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-page-ordinal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramogo.series.p.series.vento.temporada-2.episodio-3"
+      },
+      "playbackProvider": "doramogo",
+      "grants": [
+        "https://www.doramogo.net"
+      ],
+      "responses": [
+        {
+          "url": "https://www.doramogo.net/series/vento/temporada-2/episodio-3",
+          "contentType": "text/html",
+          "body": "<h1>Vento - Epis&#243;dio 9</h1><script>file:\"https://cdn.example.org/V/vento/02-temporada/03/stream.m3u8\"</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }
