@@ -1,7 +1,8 @@
 id = "org.omnira.multi.jagodibuja"
 name = "Jago Dibuja"
 lang = "multi"
-version = 3
+version = 4
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["manga"]

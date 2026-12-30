@@ -80,6 +80,11 @@
           "contentType": "application/json"
         }
       ]
-    }
+    },
+    {"name":"selected-translated-tiles","request":{"op":"resolve","version":1,"work_key":"es/demo","part_key":"es/demo/chapter/intro"},"responses":[{"url":"https://kaktustoon.com/api/public/series/demo?lang=es","body":"{\"slug\": \"demo\", \"name\": \"Demo\", \"chapters\": [{\"number\": \"1\", \"slug\": \"intro\"}]}","contentType":"application/json"},{"url":"https://kaktustoon.com/api/public/series/demo/chapters/intro?lang=es","body":"{\"id\": \"a\", \"pages\": [{\"index\": 1, \"media\": {\"src\": {\"ver\": \"3\"}, \"tr\": {\"ver\": \"2\", \"tiles\": {\"count\": 2}}}}, {\"index\": 2, \"media\": {\"src\": {\"ver\": \"3\"}}}]}","contentType":"application/json"}],"expect":{"kind":"content","work":{"key":"es/demo","language":"es","parts":[{"key":"es/demo/chapter/intro","language":"es","segments":[{"key":"page-1","tracks":[{"url":"https://kaktustoon.com/media/chapters/a/tile/tr/1/0?v=2&b=w","kind":"image"}]},{"key":"page-2","tracks":[{"url":"https://kaktustoon.com/media/chapters/a/tile/tr/1/1?v=2&b=w","kind":"image"}]},{"key":"page-3","tracks":[{"url":"https://kaktustoon.com/media/chapters/a/src/2?v=3","kind":"image"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"es/demo","part_key":"es/demo/chapter/intro-removed"},"responses":[{"url":"https://kaktustoon.com/api/public/series/demo?lang=es","body":"{\"slug\": \"demo\", \"name\": \"Demo\", \"chapters\": [{\"number\": \"1\", \"slug\": \"intro\"}]}","contentType":"application/json"}],"expectError":"source.permission"},
+    {"name":"translated-chapter-link","request":{"op":"search","query":"https://kaktustoon.com/es/anime/demo/intro","page":1,"filters":[]},"responses":[{"url":"https://kaktustoon.com/api/public/series/demo?lang=es","body":"{\"slug\": \"demo\", \"name\": \"Demo\", \"chapters\": [{\"number\": \"1\", \"slug\": \"intro\"}]}","contentType":"application/json"}],"expect":{"kind":"book_page","page":{"books":[{"key":"es/demo","title":"Demo"}],"has_next_page":false}}},
+    {"name":"other-edition","request":{"op":"search","query":"https://kaktustoon.com/pt/anime/demo","page":1,"filters":[]},"expectError":"source.permission"},
+    {"name":"terminal-search","request":{"op":"search","query":"Demo","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}}
   ]
 }

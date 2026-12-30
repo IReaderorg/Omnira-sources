@@ -241,43 +241,56 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|v| v.key == part) {
             return Err(DENIED.into());
         }
-        let id = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let rows = posts(&format!("slug={}", enc(id)), true)?;
-        let row = rows.first().ok_or(INVALID)?;
-        if slug(row)? != id {
-            return Err(DENIED.into());
-        }
-        let doc = Node::parse(row["content"]["rendered"].as_str().ok_or(INVALID)?)?;
-        let mut linked = std::collections::HashMap::new();
-        for a in doc.select("a[href]")? {
-            let Some(img) = a.select_first("img[src]")? else {
-                continue;
-            };
-            let href = a.attr("href").ok_or(INVALID)?;
-            let ext = href.rsplit('.').next().unwrap_or("").to_lowercase();
-            if matches!(ext.as_str(), "jpg" | "jpeg" | "webp" | "png") {
-                linked.insert(img.attr("src").ok_or(INVALID)?, href);
-            }
-        }
-        let mut out = vec![];
-        for img in doc.select("img")? {
-            let src = img.attr("src").ok_or(INVALID)?;
-            let set = img.attr("srcset").unwrap_or_default();
-            let best = set
-                .split(',')
-                .filter_map(|s| {
-                    let (file, width) = s.trim().split_once(' ')?;
-                    Some((width.strip_suffix('w')?.parse::<u32>().ok()?, file))
-                })
-                .max_by_key(|v| v.0);
-            let url = linked
-                .get(&src)
-                .filter(|u| !set.contains(u.rsplit('/').next().unwrap_or("")))
-                .map(String::as_str)
-                .or_else(|| best.map(|v| v.1))
-                .unwrap_or(&src);
-            out.push(links::absolute(&SITE, "", url)?);
-        }
-        Ok(out)
+        panels(part)
     }
+
+    fn listed_pages(
+        &self,
+        _key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = panels(&row.key)?;
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn panels(part: &str) -> ResultOf<Vec<String>> {
+    let id = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let rows = posts(&format!("slug={}", enc(id)), true)?;
+    let row = rows.first().ok_or(INVALID)?;
+    if slug(row)? != id {
+        return Err(DENIED.into());
+    }
+    let doc = Node::parse(row["content"]["rendered"].as_str().ok_or(INVALID)?)?;
+    let mut linked = std::collections::HashMap::new();
+    for a in doc.select("a[href]")? {
+        let Some(img) = a.select_first("img[src]")? else {
+            continue;
+        };
+        let href = a.attr("href").ok_or(INVALID)?;
+        let ext = href.rsplit('.').next().unwrap_or("").to_lowercase();
+        if matches!(ext.as_str(), "jpg" | "jpeg" | "webp" | "png") {
+            linked.insert(img.attr("src").ok_or(INVALID)?, href);
+        }
+    }
+    let mut out = vec![];
+    for img in doc.select("img")? {
+        let src = img.attr("src").ok_or(INVALID)?;
+        let set = img.attr("srcset").unwrap_or_default();
+        let best = set
+            .split(',')
+            .filter_map(|s| {
+                let (file, width) = s.trim().split_once(' ')?;
+                Some((width.strip_suffix('w')?.parse::<u32>().ok()?, file))
+            })
+            .max_by_key(|v| v.0);
+        let url = linked
+            .get(&src)
+            .filter(|u| !set.contains(u.rsplit('/').next().unwrap_or("")))
+            .map(String::as_str)
+            .or_else(|| best.map(|v| v.1))
+            .unwrap_or(&src);
+        out.push(links::absolute(&SITE, "", url)?);
+    }
+    Ok(out)
 }

@@ -83,11 +83,39 @@ impl Reader for Provider {
         filters: &[FilterValue],
     ) -> ResultOf<BookPage> {
         if page != 1 {
-            return Err(UNSUPPORTED.into());
+            return Ok(BookPage {
+                books: vec![],
+                has_next_page: false,
+            });
         }
         let mut books = vec![];
         let lang = LANG.selected(filters)?.unwrap_or("es");
-        if listing == "popular" {
+        if listing == "search" && query.contains("://") {
+            let prefix = match lang {
+                "tr" => "/anime/",
+                "pt-BR" => "/pt/anime/",
+                _ => "/es/anime/",
+            };
+            let path = query
+                .strip_prefix(SITE.base())
+                .and_then(|url| url.strip_prefix(prefix))
+                .ok_or(DENIED)?;
+            let mut parts = path.trim_end_matches('/').split('/');
+            let id = slug(parts.next().ok_or(DENIED)?)?;
+            if let Some(chapter) = parts.next() {
+                slug(chapter)?;
+            }
+            if parts.next().is_some() {
+                return Err(DENIED.into());
+            }
+            let d = self.details(&format!("{lang}/{id}"))?;
+            books.push(BookItem {
+                key: d.key,
+                title: d.title,
+                cover_url: d.cover_url,
+                author: d.author,
+            });
+        } else if listing == "popular" {
             let path = match lang {
                 "tr" => "/",
                 "pt-BR" => "/pt",
@@ -175,34 +203,47 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|v| v.key == part) {
             return Err(DENIED.into());
         }
-        let (lang, work) = key.split_once('/').ok_or(DENIED)?;
-        let chapter = part.rsplit('/').next().ok_or(INVALID)?;
-        let result = api(lang, &format!("/{work}/chapters/{chapter}"))?;
-        let id = slug(result["id"].as_str().ok_or(INVALID)?)?;
-        let mut urls = vec![];
-        for page in result["pages"].as_array().ok_or(INVALID)? {
-            let n = page["index"].as_u64().ok_or(INVALID)?;
-            let media = &page["media"];
-            let variant = if media["tr"].is_null() { "src" } else { "tr" };
-            let image = &media[variant];
-            let v = enc(image["ver"].as_str().ok_or(INVALID)?);
-            let count = if image["tiles"].is_null() {
-                0
-            } else {
-                image["tiles"]["count"].as_u64().ok_or(INVALID)?
-            };
-            if count.max(1) > 512u64.saturating_sub(urls.len() as u64) {
-                return Err(LIMIT.into());
-            }
-            if count == 0 {
-                urls.push(SITE.image(&format!("/media/chapters/{id}/{variant}/{n}?v={v}"))?);
-            }
-            for i in 0..count {
-                urls.push(SITE.image(&format!(
-                    "/media/chapters/{id}/tile/{variant}/{n}/{i}?v={v}&b=w"
-                ))?);
-            }
-        }
-        Ok(urls)
+        pages(key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = pages(key, &row.key)?;
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn pages(key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let (lang, work) = key.split_once('/').ok_or(DENIED)?;
+    let chapter = part.rsplit('/').next().ok_or(INVALID)?;
+    let result = api(lang, &format!("/{work}/chapters/{chapter}"))?;
+    let id = slug(result["id"].as_str().ok_or(INVALID)?)?;
+    let mut urls = vec![];
+    for page in result["pages"].as_array().ok_or(INVALID)? {
+        let n = page["index"].as_u64().ok_or(INVALID)?;
+        let media = &page["media"];
+        let variant = if media["tr"].is_null() { "src" } else { "tr" };
+        let image = &media[variant];
+        let v = enc(image["ver"].as_str().ok_or(INVALID)?);
+        let count = if image["tiles"].is_null() {
+            0
+        } else {
+            image["tiles"]["count"].as_u64().ok_or(INVALID)?
+        };
+        if count.max(1) > 512u64.saturating_sub(urls.len() as u64) {
+            return Err(LIMIT.into());
+        }
+        if count == 0 {
+            urls.push(SITE.image(&format!("/media/chapters/{id}/{variant}/{n}?v={v}"))?);
+        }
+        for i in 0..count {
+            urls.push(SITE.image(&format!(
+                "/media/chapters/{id}/tile/{variant}/{n}/{i}?v={v}&b=w"
+            ))?);
+        }
+    }
+    Ok(urls)
 }

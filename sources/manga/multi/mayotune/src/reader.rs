@@ -4,7 +4,10 @@ use mihon_illustrated::*;
 use omnira_source_sdk::host::html::Node;
 
 #[derive(Default)]
-pub struct Provider;
+pub struct Provider {
+    // Keep the exact chapter number for this call. The displayed f32 can lose precision.
+    numbers: std::cell::RefCell<std::collections::HashMap<String, String>>,
+}
 
 use serde_json::Value;
 
@@ -79,14 +82,14 @@ impl Reader for Provider {
         let mut books = vec![];
         let q = q.to_lowercase();
         if page == 1 {
-            for lang in ["en", "ja"] {
-                let item = book(lang)?;
-                if item.title.to_lowercase().contains(&q)
-                    || AUTHOR.to_lowercase().contains(&q)
-                    || "mayonaka heart tune".contains(&q)
-                {
-                    books.push(item);
-                }
+            let editions = [book("en")?, book("ja")?];
+            if editions
+                .iter()
+                .any(|row| row.title.to_lowercase().contains(&q))
+                || AUTHOR.to_lowercase().contains(&q)
+                || "mayonaka heart tune".contains(&q)
+            {
+                books.extend(editions);
             }
         }
         Ok(BookPage {
@@ -124,25 +127,50 @@ impl Reader for Provider {
         })
     }
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        Ok(index(key)?.into_iter().map(|v| v.0).collect())
+        let mut map = std::collections::HashMap::new();
+        let mut chapters = vec![];
+        for (chapter, n) in index(key)? {
+            if map.insert(chapter.key.clone(), n).is_some() {
+                return Err(INVALID.into());
+            }
+            chapters.push(chapter);
+        }
+        self.numbers.replace(map);
+        Ok(chapters)
     }
     fn images(&self, key: &str, part: &str) -> ResultOf<Vec<String>> {
         let (_, n) = index(key)?
             .into_iter()
             .find(|v| v.0.key == part)
             .ok_or(DENIED)?;
-        let id = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let data = get(&format!("{}?id={id}&number={n}", api(key)?))?;
-        let row: Value = serde_json::from_str(&data).map_err(|_| INVALID)?;
-        if row["id"] != id || row["number"].as_f64().ok_or(INVALID)?.to_string() != n {
-            return Err(DENIED.into());
-        }
-        let count = row["pageCount"].as_u64().ok_or(INVALID)?;
-        if count > 512 {
-            return Err(LIMIT.into());
-        }
-        Ok((1..=count)
-            .map(|i| format!("{}/api/manga/{id}/{i}", SITE.base()))
-            .collect())
+        pages(key, part, &n)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = {
+            let n = self.numbers.take().remove(&row.key).ok_or(DENIED)?;
+            pages(key, &row.key, &n)?
+        };
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn pages(key: &str, part: &str, n: &str) -> ResultOf<Vec<String>> {
+    let id = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let data = get(&format!("{}?id={id}&number={n}", api(key)?))?;
+    let row: Value = serde_json::from_str(&data).map_err(|_| INVALID)?;
+    if row["id"] != id || row["number"].as_f64().ok_or(INVALID)?.to_string() != n {
+        return Err(DENIED.into());
+    }
+    let count = row["pageCount"].as_u64().ok_or(INVALID)?;
+    if count > 512 {
+        return Err(LIMIT.into());
+    }
+    Ok((1..=count)
+        .map(|i| format!("{}/api/manga/{id}/{i}", SITE.base()))
+        .collect())
 }

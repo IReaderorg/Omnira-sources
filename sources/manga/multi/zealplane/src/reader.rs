@@ -4,7 +4,10 @@ use mihon_illustrated::*;
 use omnira_source_sdk::host::html::Node;
 
 #[derive(Default)]
-pub struct Provider;
+pub struct Provider {
+    // Projects already include their full page lists. Consume only this invocation's index.
+    listed: std::cell::RefCell<Option<Series>>,
+}
 
 use serde_json::Value;
 
@@ -113,6 +116,27 @@ impl Reader for Provider {
                 has_next_page: false,
             });
         }
+        if q.contains("://") {
+            let path = q.strip_prefix(SITE.base()).ok_or(DENIED)?;
+            let raw = path
+                .strip_prefix("/viewer/")
+                .or_else(|| path.strip_prefix("/details/"))
+                .ok_or(DENIED)?;
+            safe_path(raw)?;
+            if raw.contains(['/', '?']) {
+                return Err(DENIED.into());
+            }
+            let id = raw
+                .split('-')
+                .next()
+                .filter(|s| !s.is_empty())
+                .ok_or(DENIED)?;
+            let matches = work(id)?;
+            return Ok(BookPage {
+                books: vec![book(matches.projects.first().ok_or(INVALID)?)?],
+                has_next_page: false,
+            });
+        }
         let mut data = series()?;
         match listing {
             "popular" => data.sort_by_key(|row| std::cmp::Reverse(row.views)),
@@ -213,26 +237,43 @@ impl Reader for Provider {
                 .unwrap_or(f32::NEG_INFINITY)
                 .total_cmp(&b.number.unwrap_or(f32::NEG_INFINITY))
         });
+        self.listed.replace(Some(data));
         Ok(chapters)
     }
     fn images(&self, key: &str, part: &str) -> ResultOf<Vec<String>> {
         let data = work(key)?;
-        let row = data
-            .projects
-            .iter()
-            .find(|v| id(v).is_ok_and(|n| chapter_key(key, n) == part))
-            .ok_or(DENIED)?;
-        let mut urls = vec![];
-        let fields: &[&str] = if row["allImages"].as_array().is_some_and(|v| !v.is_empty()) {
-            &["allImages"]
-        } else {
-            &["thumbnailImages", "comicPages"]
-        };
-        for field in fields {
-            for v in row[*field].as_array().ok_or(INVALID)? {
-                urls.push(SITE.image(v.as_str().ok_or(INVALID)?)?);
-            }
-        }
-        Ok(urls)
+        pages(&data, key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        row: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let images = {
+            let series = self.listed.take().ok_or(DENIED)?;
+            pages(&series, key, &row.key)?
+        };
+        Ok(images.into_iter().map(|url| (url, None)).collect())
+    }
+}
+
+fn pages(data: &Series, key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let row = data
+        .projects
+        .iter()
+        .find(|v| id(v).is_ok_and(|n| chapter_key(key, n) == part))
+        .ok_or(DENIED)?;
+    let mut urls = vec![];
+    let fields: &[&str] = if row["allImages"].as_array().is_some_and(|v| !v.is_empty()) {
+        &["allImages"]
+    } else {
+        &["thumbnailImages", "comicPages"]
+    };
+    for field in fields {
+        for v in row[*field].as_array().ok_or(INVALID)? {
+            urls.push(SITE.image(v.as_str().ok_or(INVALID)?)?);
+        }
+    }
+    Ok(urls)
 }
