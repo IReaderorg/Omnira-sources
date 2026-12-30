@@ -10,7 +10,7 @@ pub mod direct;
 mod media;
 mod minika;
 use omnira_cloud_video::renditions;
-omnira_source_sdk::export_extended_source!(catalog::Video<3>);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const ID: &str = "org.omnira.tr.minikacocuk";
 const PROVIDER: &str = "minikacocuk";

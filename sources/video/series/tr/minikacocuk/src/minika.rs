@@ -45,16 +45,64 @@ pub fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
         .collect())
 }
 
-pub fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Failure> {
+#[path = "turkish.rs"]
+mod turkish;
+use turkish::fold;
+
+fn search(query: &str) -> Result<BookPage, Failure> {
+    let needle = fold(query);
+    let mut books = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    if !needle.is_empty() {
+        let routes = if GO {
+            let term = encode_query_component(query.trim());
+            vec![
+                format!("/arama?query={term}"),
+                format!("/arama?q={term}"),
+                "/webtv".into(),
+            ]
+        } else {
+            vec!["/webtv".into(), "/programlar".into()]
+        };
+        for route in routes {
+            let body = catalog::get(&format!("{}{route}", ORIGINS[0]))?;
+            // A denial is terminal. Try the alternate spelling only for a
+            // successful search document without the expected results.
+            if GO
+                && route.starts_with("/arama?")
+                && rows(&body, "div.search-item", &[("", "class")])?.is_empty()
+            {
+                continue;
+            }
+            for book in cards(&body)? {
+                if (fold(&book.title).contains(&needle) || !GO && fold(&book.key).contains(&needle))
+                    && seen.insert(book.key.clone())
+                {
+                    books.push(book);
+                    if books.len() > 256 {
+                        return Err(Failure::InvalidResponse);
+                    }
+                }
+            }
+            if GO {
+                break;
+            }
+        }
+    }
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
+}
+
+pub fn list(section: &str, query: Option<&str>, page: u32) -> Result<BookPage, Failure> {
     if page != 1 {
         return Err(Failure::Unsupported);
     }
-    let urls = match search {
-        Some(q) if GO => vec![format!("/arama?query={}", encode_query_component(q))],
-        Some(_) => vec!["/webtv".into(), "/programlar".into()],
-        None => vec![format!("/{section}")],
-    };
-    archive::listing(urls, search, !GO)
+    match query {
+        Some(q) => search(q),
+        None => archive::listing(vec![format!("/{section}")], None, false),
+    }
 }
 
 pub fn details(key: &str, id: &str) -> Result<BookDetails, Failure> {
@@ -71,12 +119,11 @@ fn coordinates(label: &str) -> Option<(u32, u32)> {
     let (before, _) = folded.split_once("bölüm")?;
     let parse =
         |s: &str| archive::number(s.trim_end_matches([' ', '.']).split_whitespace().last()?);
-    let episode = parse(before)?;
-    let season = match before.split_once("sezon") {
-        Some((s, _)) => parse(s)?,
-        None => 1,
+    let (season, number) = match before.rsplit_once("sezon") {
+        Some((s, n)) => (parse(s)?, n),
+        None => (1, before),
     };
-    Some((season, episode))
+    Some((season, parse(number)?))
 }
 
 pub fn episodes(key: &str) -> Result<Vec<Episode>, Failure> {
@@ -89,6 +136,21 @@ pub fn episodes(key: &str) -> Result<Vec<Episode>, Failure> {
         );
     }
     let body = catalog::get(&format!("{}/{key}", ORIGINS[0]))?;
+    // A direct programme advertises its own VideoObject instead of a
+    // season directory. Publish just the deferred handle, then check again
+    // on selection, including the page's current access flags.
+    if body.contains("contentUrl") {
+        match streams(&body) {
+            Ok(links) if !links.is_empty() => {
+                let mut item = episode(&format!("/{key}"), Some("Bölüm".into()), 1, 0)
+                    .ok_or(Failure::Unavailable)?;
+                item.programme = Some(body);
+                return Ok(vec![item]);
+            }
+            Ok(_) | Err(Failure::Unavailable) => {}
+            Err(e) => return Err(e),
+        }
+    }
     let entries = rows(
         &body,
         "div.showcase",
@@ -129,6 +191,8 @@ mod tests {
         assert_eq!(coordinates("Örnek | 3. Sezon 12. Bölüm"), Some((3, 12)));
         assert_eq!(coordinates("Örnek 41. Bölüm"), Some((1, 41)));
         assert_eq!(coordinates("Örnek"), None);
+        assert_eq!(coordinates("Örnek | 3.Sezon12.Bölüm"), Some((3, 12)));
+        assert_eq!(fold("ÇİĞ ŞÖLEN"), "cig solen");
     }
     #[test]
     fn only_renditions_of_the_same_video() {

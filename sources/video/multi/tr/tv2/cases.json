@@ -15,7 +15,7 @@
           "base_urls": [
             "https://www.tv2.com.tr"
           ],
-          "version": 3
+          "version": 4
         }
       }
     },
@@ -423,6 +423,164 @@
       ],
       "playbackProvider": "tv2",
       "expectError": "source.permission"
+    },
+    {
+      "name": "fold-local-turkish-titles-and-retain-canonical-site-hits",
+      "request": {
+        "op": "search",
+        "query": "cagri",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.tv2.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<div class='program-card'><a href='/diziler/arsiv/example'></a><h3 class='detail-title'>Çağrı</h3></div>"
+        },
+        {
+          "url": "https://www.tv2.com.tr/filmler",
+          "contentType": "text/html",
+          "body": "<p>No results</p>"
+        },
+        {
+          "url": "https://www.tv2.com.tr/arama?q=cagri",
+          "contentType": "text/html",
+          "body": "<a href='/filmler/arsiv/film' class='thumbnail'><img alt='Özel Gösterim'></a><a href='/diziler/guncel/other/klip/1' class='thumbnail'><img alt='Klip'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.tv2.com.tr/diziler/arsiv/example",
+              "title": "Çağrı"
+            },
+            {
+              "key": "https://www.tv2.com.tr/filmler/arsiv/film",
+              "title": "Özel Gösterim"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-episode-number-in-compact-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "diziler/arsiv/example"
+      },
+      "grants": [
+        "https://www.tv2.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.tv2.com.tr/diziler/arsiv/example",
+          "contentType": "text/html",
+          "body": "<a href='https://www.tv2.com.tr/diziler/guncel/example/bolumler'>Bölümler</a>"
+        },
+        {
+          "url": "https://www.tv2.com.tr/diziler/guncel/example/bolumler",
+          "contentType": "text/html",
+          "body": "<a class='thumbnail' href='/diziler/guncel/example/bolumler/example-son-bolum'><img alt='Örnek-3.Bölüm'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "diziler/arsiv/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.tv2": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.tv2.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "episode-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "tv2",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.tv2.episode.diziler.guncel.example.bolumler.example-son-bolum"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ignore-unrelated-pagination-parameters",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "diziler/arsiv/example"
+      },
+      "grants": [
+        "https://www.tv2.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.tv2.com.tr/diziler/arsiv/example",
+          "contentType": "text/html",
+          "body": "<a href='https://www.tv2.com.tr/diziler/guncel/example/bolumler'>Bölümler</a>"
+        },
+        {
+          "url": "https://www.tv2.com.tr/diziler/guncel/example/bolumler",
+          "contentType": "text/html",
+          "body": "<a class='thumbnail' href='/diziler/guncel/example/bolumler/example-3-bolum'><img alt='3. Bölüm'></a><ul class='pagination-numbers'><li><a href='?homepage=55'>İlk</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "diziler/arsiv/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.tv2": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.tv2.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "episode-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "tv2",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.tv2.episode.diziler.guncel.example.bolumler.example-3-bolum"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

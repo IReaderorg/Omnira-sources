@@ -15,7 +15,7 @@
           "base_urls": [
             "https://www.minikago.com.tr"
           ],
-          "version": 3
+          "version": 4
         }
       }
     },
@@ -299,6 +299,100 @@
       ],
       "playbackProvider": "minikago",
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "alternate-query-parameter-and-filtered-turkish-title",
+      "request": {
+        "op": "search",
+        "query": "cagri",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/arama?query=cagri",
+          "contentType": "text/html",
+          "body": "<div>Arama</div>"
+        },
+        {
+          "url": "https://www.minikago.com.tr/arama?q=cagri",
+          "contentType": "text/html",
+          "body": "<div class=\"search-item\"><a href=\"/webtv/bolum/other/\"></a><h2 class=\"item-content-title\">Diğer</h2></div><div class=\"search-item\"><a href=\"/webtv/bolum/example/\"></a><h2 class=\"item-content-title\">Çağrı</h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikago.com.tr/webtv/bolum/example",
+              "title": "Çağrı"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-falls-back-to-webtv-after-empty-successes",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/arama?query=Example",
+          "contentType": "text/html",
+          "body": "<div>Arama</div>"
+        },
+        {
+          "url": "https://www.minikago.com.tr/arama?q=Example",
+          "contentType": "text/html",
+          "body": "<div>Arama</div>"
+        },
+        {
+          "url": "https://www.minikago.com.tr/webtv",
+          "contentType": "text/html",
+          "body": "<div class='showcase-item'><div class='showcase-image'><a href='/webtv/bolum/example/'></a></div><a class='showcase-text'><span>Example</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikago.com.tr/webtv/bolum/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-ignores-unrelated-results",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikago.com.tr/arama?query=Example",
+          "contentType": "text/html",
+          "body": "<div class='search-item'><h2 class='item-content-title'>Diğer</h2><a href='/webtv/bolum/example/'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
