@@ -27,6 +27,38 @@ use omnira_source_sdk::{
 };
 use serde_json::Value;
 
+// Only for captions the selected episode explicitly shares across its
+// renditions. Unscoped callbacks from unrelated cuts still use collect().
+fn collect_episode(
+    streams: &[Value],
+    captions: &[Value],
+    links: &mut Links,
+) -> Result<(), Failure> {
+    let mixed = streams
+        .windows(2)
+        .any(|p| p[0]["edition"] != p[1]["edition"]);
+    if !mixed || captions.is_empty() {
+        return collect(streams, captions, links);
+    }
+    collect(streams, &[], links)?;
+    let origins: Vec<_> = captions
+        .iter()
+        .take(128)
+        .filter_map(|row| crate::renditions::candidate(row["url"].as_str()?))
+        .collect();
+    // As for all proposals, the host reviews each asset origin separately.
+    match crate::renditions::standalone_captions(captions, &origins) {
+        Ok(tracks) => {
+            for track in tracks {
+                links.add(track)?;
+            }
+        }
+        Err(Failure::Unavailable) => (),
+        Err(error) => return Err(error),
+    }
+    Ok(())
+}
+
 pub(crate) struct Offers<'a> {
     project: Option<projectfreetv::Lookup<'a>>,
     regional_title: Option<String>,
@@ -101,7 +133,19 @@ impl<'a> Offers<'a> {
                     tracks.push(server("tokyoinsider", tokyoinsider::NAME)?);
                 }
                 if kitsu_episode(id).is_some() {
-                    tracks.push(server("anineko", anineko::NAME)?);
+                    // A separate caption-bearing group and extractor menu
+                    // require the negotiated editions handle. Keep the old
+                    // selection readable for saved requests and older hosts.
+                    tracks.push(if crate::STEPS.supported() && crate::EDITIONS.supported() {
+                        Track::playback_server(
+                            "anineko",
+                            "video",
+                            anineko::NAME,
+                            &format!("builtin.anineko.steps.anime.{}", id.replace(':', ".")),
+                        )?
+                    } else {
+                        server("anineko", anineko::NAME)?
+                    });
                     if let Some(year) = self.anime_year.filter(|_| crate::STEPS.supported()) {
                         let target = id.replace(':', ".");
                         for (key, name) in [("anidb", "AniDB"), ("anikoto", "Anikoto")] {
@@ -238,6 +282,7 @@ pub(crate) fn target<'a>(provider: &str, input: &'a str) -> Result<&'a str, Fail
         primesrc::KEY => id.starts_with("many."),
         "just4anime" => kind == "anime" && id.starts_with("many.") && crate::EDITIONS.supported(),
         "anidb" | "anikoto" => kind == "anime" && id.contains(".y"),
+        "anineko" => plain.is_some() && kind == "anime" && crate::EDITIONS.supported(),
         _ => regional::SITES
             .iter()
             .any(|site| site.key == provider && site.stepped(kind)),

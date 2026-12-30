@@ -408,7 +408,13 @@ pub(super) fn routed(
     let direct = if streams.is_empty() {
         false
     } else {
-        match super::super::collect(&streams, &captions, links) {
+        // A season list requires each link to identify the selected
+        // episode. A movie page has no such common-caption guarantee.
+        let collect = match scope {
+            Scope::Season(..) => super::super::collect_episode,
+            _ => super::super::collect,
+        };
+        match collect(&streams, &captions, links) {
             Ok(()) => true,
             Err(Failure::Unavailable) if !choices.tracks.is_empty() => false,
             Err(error) => return Err(error),

@@ -150,7 +150,21 @@ fn destinations(items: &[Row], slot: Option<(u32, u32)>) -> Result<Vec<(String, 
             continue;
         };
         let scope = slot.map_or(Scope::Film, |(s, _)| Scope::Episode(s, u32::MAX));
-        if !plain(text) || !scope.permits(text, href) {
+        // These are season-index navigation controls, never episode
+        // renditions. The selected page must still identify one episode.
+        let index_label = slot.is_some() && text.trim().eq_ignore_ascii_case("episode list");
+        let index_path = slot.is_some()
+            && href
+                .strip_prefix(MOVIES4U.origin)
+                .unwrap_or(href)
+                .trim_end_matches('/')
+                == "/episodes";
+        if !plain(text)
+            || !scope.permits(
+                if index_label { "" } else { text },
+                if index_path { "" } else { href },
+            )
+        {
             continue;
         }
         let hint = steps::quality(text)
@@ -284,14 +298,13 @@ pub(super) fn resolve(
         return drive_choices(&items, target, year);
     }
     let selector = if target.episode.is_some() {
-        ["h2", "h3", "h4", "h5"]
-            .map(|tag| {
-                format!(
-                    "{tag}:not([href]), {tag} + div.downloads-btns-div a.btn{}",
-                    steps::CLEAR
-                )
-            })
-            .join(", ")
+        // Keep one copy of the eligibility guard under the host's 512-byte
+        // selector limit, preserving DOM order across all four heading levels.
+        let heading = ":is(h2,h3,h4,h5)";
+        format!(
+            "{heading}:not([href]), {heading} + div.downloads-btns-div a.btn{}",
+            steps::CLEAR
+        )
     } else {
         format!("div.download-links-div a.btn{}", steps::CLEAR)
     };
@@ -348,6 +361,8 @@ mod tests {
             &[
                 head("Season 02 1080p"),
                 button("/episodes/", "Watch"),
+                button("/episode-8/", "Episode list"),
+                button("/episodes/", "Episodes 3-9"),
                 head("Season 20"),
                 button("/wrong/", "Watch"),
                 head("Season 2 pack"),

@@ -205,7 +205,10 @@ fn sources(
         let Some(id) = anime_direct::media_id(identity) else {
             continue;
         };
-        let stream = json!({"id":id,"url":raw,"name":label,"server":name,"edition":edition});
+        // Only a fully recognized caption-only query is player metadata.
+        // Never send those other origins to the video CDN, and never
+        // rewrite a signed or unknown query to make a URL pass review.
+        let stream = json!({"id":id,"url":identity,"name":label,"server":name,"edition":edition});
         if !renditions::offered(std::slice::from_ref(&stream), &[origin]) {
             continue;
         }
@@ -219,7 +222,7 @@ fn sources(
     for other in sets {
         common.retain(|value| other.contains(value));
     }
-    super::collect(&streams, &common, links)
+    super::collect_episode(&streams, &common, links)
 }
 
 pub(super) fn resolve(title: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
@@ -347,6 +350,14 @@ mod tests {
         files(7, &[first, second], &mut links).unwrap();
         let tracks = links.segment(Edition::anime(), "video").unwrap().tracks;
         assert_eq!(tracks.len(), 3);
+        assert_eq!(
+            tracks[0].url.as_deref(),
+            Some("https://video.example.org/ep7.mp4")
+        );
+        assert_eq!(
+            tracks[1].url.as_deref(),
+            Some("https://backup.example.org/ep7.mp4")
+        );
         assert_eq!(tracks[0].server.as_deref(), Some("Anineko / North"));
         assert_eq!(tracks[1].server.as_deref(), Some("Anineko / West"));
         assert_eq!(tracks[1].edition.as_deref(), Some("dub"));
@@ -355,6 +366,19 @@ mod tests {
             tracks[2].url.as_deref(),
             Some("https://cc.example.org/b.vtt")
         );
+    }
+
+    #[test]
+    fn mixed_queries_never_launder_a_nested_origin_or_strip_a_signature() {
+        let mut links = Links::default();
+        let rows = [
+            button("https://video.example.org/ep7.mp4?sub=https://cc.example.org/de.vtt&token=x"),
+            button("https://video.example.org/ep7.m3u8?expires=700&sig=abc"),
+        ];
+        files(7, &rows, &mut links).unwrap();
+        let tracks = links.segment(Edition::anime(), "video").unwrap().tracks;
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].url.as_deref(), rows[1][0].as_deref());
     }
 
     #[test]

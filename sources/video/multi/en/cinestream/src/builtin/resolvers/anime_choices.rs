@@ -185,7 +185,11 @@ pub(crate) fn resolve(request: &Request, provider: &str) -> Result<Page, Failure
     };
     let edition = Edition::anime();
     let direct = result.and_then(|()| links.segment(edition, "renditions"));
-    let groups = servers.segments(direct, CHOICES.supported(), crate::EDITIONS.supported())?;
+    let groups = servers.segments(
+        direct,
+        CHOICES.supported(),
+        target.starts_with("steps.") && crate::EDITIONS.supported(),
+    )?;
     let part = edition.part("selection", "CineStream", groups);
     Ok(edition.work(key, "CineStream", vec![part]).into())
 }

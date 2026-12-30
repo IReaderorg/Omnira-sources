@@ -2,6 +2,14 @@
 
 Read this before selecting or revisiting a provider. Paths are relative to the named checkout. The upstream projects are read-only references. No app or extension checkout is needed to build a guest. Use the [author guide](AUTHORING.md), the [SDK](https://github.com/IReaderorg/Omnira/blob/d993f3ade94f4b9e38eb5d93d0c4318bceee9d79/engine/source_sdk/src/lib.rs) and a compatible prebuilt CLI. Keep trials out of public indexes.
 
+## CineStream v13 · selected mirrors and subtitles
+
+The Cloudstream and CSX revisions [below](#cinestream-v11-independent-subtitle-lookup) still apply. The provider registry has no additions. CSX routes standard and anime lookups from `CineStreamProvider.kt` through `ProviderRegistry.kt` to `CineStreamExtractors.kt`, including `invokeMovies4u`, `invokeAkwam` and `invokeAnineko`. Cloudstream records links and subtitle callbacks independently in `PlayerGeneratorViewModel.kt`.
+
+In [the CineStream resolvers](sources/video/multi/en/cinestream/src/builtin/resolvers.rs), Anineko separates an entirely recognized caption query from the media path. Only cues shared by the selected direct files may cross those cuts. Extractors use an independent segment on negotiated edition handles. Legacy requests keep their single group. SkyMovies keeps explicit episode sidecars across audio renditions. Movies4u recognizes season-index navigation before validating the episode. Both it and Akwam use selectors under the host's 512-byte limit. No origin, authentication or download rights changed.
+
+Use a CLI with the four-step replay fix in Omnira `182e9018`. All 152 native tests and 199 offline CLI cases passed on each of the raw and optimized modules. All 109 repository tool checks passed, along with strict native and WASM Clippy. The locally optimized typed package is 773,961 bytes. Live availability, permitted playback and caption timing still need separate evidence.
+
 ## SDK 0.1.3 and CineStream v12
 
 [SDK 0.1.3](https://crates.io/crates/omnira_source_sdk/0.1.3) was published from Omnira `86df0ed8` by [run 52608197261](https://github.com/IReaderorg/Omnira/actions/runs/52608197261). The crates.io archive SHA-256 is `145dbd985ea058a8b010712923e5ea36bf8c75a59bdeb130ce9b82327acff746`. All 378 exact pins and 367 locked graphs now use this release. The locked offline WASM workspace check passed. No ABI, source IDs or grants changed.

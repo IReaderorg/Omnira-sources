@@ -94,7 +94,7 @@
           "parts": [{"key": "s1-e2", "segments": [{"key": "main", "tracks": [
             {"key": "anizone"},
             {"key": "tokyoinsider"},
-            {"key": "anineko"},
+            {"key": "anineko", "deferred_key": "links.v1.builtin.anineko.steps.anime.kitsu.42.2"},
             {"key": "anidb", "deferred_key": "links.v1.builtin.anidb.steps.anime.kitsu.42.2.y2022"},
             {"key": "anikoto", "deferred_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2022"}
           ]}]}]

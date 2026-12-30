@@ -229,7 +229,7 @@ fn watch(html: &str, scope: Scope, links: &mut Links) -> Result<(), Failure> {
     }
     let media = rows(
         html,
-        &format!("{player} source[src]{CLEAR}, {player} track[src][srclang]{CLEAR}"),
+        &format!("{player} :is(source[src],track[src][srclang]){CLEAR}"),
         &[
             ("", "src"),
             ("", "size"),

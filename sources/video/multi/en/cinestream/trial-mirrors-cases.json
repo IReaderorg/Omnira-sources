@@ -1954,7 +1954,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.anineko.anime.kitsu.42.2"
+        "work_key": "links.v1.builtin.anineko.steps.anime.kitsu.42.2"
       },
       "playbackProvider": "anineko",
       "grants": [
@@ -1988,7 +1988,7 @@
         "version": 1,
         "work": {
           "kind": "anime",
-          "key": "links.v1.builtin.anineko.anime.kitsu.42.2",
+          "key": "links.v1.builtin.anineko.steps.anime.kitsu.42.2",
           "parts": [
             {
               "key": "selection",
@@ -1999,7 +1999,7 @@
                     {
                       "kind": "video",
                       "server": "Anineko / North",
-                      "url": "https://a.example.org/ep2.mp4?c1_file=https://cc.example.org/de.vtt&c1_label=de&c2_file=https://cc.example.org/es.vtt&c2_label=es",
+                      "url": "https://a.example.org/ep2.mp4",
                       "format": "mp4",
                       "label": "MP4",
                       "edition": "sub",
@@ -2010,7 +2010,7 @@
                     {
                       "kind": "video",
                       "server": "Anineko / West",
-                      "url": "https://b.example.org/ep2.m3u8?c1_file=https://cc.example.org/de.vtt&c1_label=de",
+                      "url": "https://b.example.org/ep2.m3u8",
                       "format": "hls",
                       "label": "HLS",
                       "edition": "dub",
