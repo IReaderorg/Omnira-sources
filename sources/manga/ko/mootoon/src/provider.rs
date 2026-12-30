@@ -44,7 +44,11 @@ const TITLE: &str = ".top_detail .tit";
 
 #[path = "../../../../../templates/mihon_regional/korean_store.rs"]
 mod store;
-pub use store::{catalog, chapters, details, filters, images, validate};
+pub use store::filters;
+const WORK: &str = "comic/code/";
+#[path = "../../qtoon/src/identity.rs"]
+mod identity;
+pub use identity::{Store, catalog, chapters, details, images, validate};
 
 fn list(kind: char, genre: &str, sort: &str, offset: u32) -> ResultOf<(Value, bool)> {
     let route = if kind == 'T' {
@@ -171,7 +175,9 @@ fn chapter_index(doc: &Node, path: &str, id: &str) -> ResultOf<Vec<ChapterItem>>
 fn viewer(doc: &Node) -> ResultOf<Vec<String>> {
     let mut urls = vec![];
     for img in doc.select("img[data-original]")? {
-        urls.push(image(SITE, &img.attr("data-original").ok_or(BAD)?)?);
+        // Resolve document-relative images against /comic/moo_view.mg.
+        let src = img.attr("data-original").ok_or(BAD)?;
+        urls.push(image(&format!("{SITE}/comic"), src.trim())?);
     }
     Ok(urls)
 }
