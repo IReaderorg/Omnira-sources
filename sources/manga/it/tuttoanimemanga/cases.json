@@ -91,6 +91,67 @@
           }
         ]
       }
+    },
+    {
+      "name": "no-duplicate-latest-route",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://tuttoanimemanga.net/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\",\"last_chapter\":{\"published_on\":\"2025-05-08\"}},{\"title\":\"Older\",\"url\":\"/comic/b\",\"last_chapter\":{\"published_on\":\"2025-04-17\"}},{\"title\":\"Bosco\",\"url\":\"/comic/a\",\"last_chapter\":{\"published_on\":\"2025-03-16\"}}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://tuttoanimemanga.net/comic/b",
+              "title": "Carta"
+            },
+            {
+              "key": "https://tuttoanimemanga.net/comic/a",
+              "title": "Bosco"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-with-cover",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "filters": [],
+        "query": "A & B"
+      },
+      "responses": [
+        {
+          "url": "https://tuttoanimemanga.net/api/search/A%20%26%20B",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\",\"thumbnail\":\"./covers/b.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://tuttoanimemanga.net/comic/b",
+              "title": "Carta",
+              "cover_url": "https://tuttoanimemanga.net/covers/b.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

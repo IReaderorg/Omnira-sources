@@ -91,6 +91,154 @@
           }
         ]
       }
+    },
+    {
+      "name": "actual-title-and-structured-translator",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/b"
+      },
+      "responses": [
+        {
+          "url": "https://reader.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://reader.hastateam.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"chapters\":[{\"chapter\":2,\"full_title\":\"Due\",\"url\":\"/read/2\",\"teams\":[null,{\"name\":\"Gruppo A\"},{\"name\":\"Gruppo B\"}]},{\"chapter\":1,\"full_title\":\"Uno\",\"url\":\"/read/1\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/b",
+          "kind": "manga",
+          "language": "it",
+          "title": "Carta",
+          "parts": [
+            {
+              "key": "comic/b/episode/read/2",
+              "kind": "chapter",
+              "title": "Due [Gruppo A, Gruppo B]",
+              "scanlator": "Gruppo A, Gruppo B",
+              "number": "2"
+            },
+            {
+              "key": "comic/b/episode/read/1",
+              "title": "Uno",
+              "number": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unchanged-legacy-label-and-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://reader.hastateam.com/comic/b"
+      },
+      "responses": [
+        {
+          "url": "https://reader.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://reader.hastateam.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"chapters\":[{\"chapter\":2,\"full_title\":\"Due\",\"url\":\"/read/2\",\"teams\":[null,{\"name\":\"Gruppo A\"},{\"name\":\"Gruppo B\"}]},{\"chapter\":1,\"full_title\":\"Uno\",\"url\":\"/read/1\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://reader.hastateam.com/comic/b/episode/read/2",
+              "title": "Due [Gruppo A, Gruppo B]",
+              "number": 2
+            },
+            {
+              "key": "https://reader.hastateam.com/comic/b/episode/read/1",
+              "title": "Uno",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-illustrated-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/b",
+        "part_key": "comic/b/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://reader.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://reader.hastateam.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"chapters\":[{\"chapter\":2,\"full_title\":\"Due\",\"url\":\"/read/2\",\"teams\":[null,{\"name\":\"Gruppo A\"},{\"name\":\"Gruppo B\"}]},{\"chapter\":1,\"full_title\":\"Uno\",\"url\":\"/read/1\"}]}}"
+        },
+        {
+          "url": "https://reader.hastateam.com/api/read/2",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"url\":\"/read/2\",\"pages\":[\"./pages/z.jpg\",\"/pages/a.jpg\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/b",
+          "kind": "manga",
+          "language": "it",
+          "title": "Carta",
+          "parts": [
+            {
+              "key": "comic/b/episode/read/2",
+              "kind": "chapter",
+              "title": "Due [Gruppo A, Gruppo B]",
+              "scanlator": "Gruppo A, Gruppo B",
+              "number": "2",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://reader.hastateam.com/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://reader.hastateam.com/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

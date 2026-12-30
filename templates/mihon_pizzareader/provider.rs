@@ -27,16 +27,24 @@ fn route(row: &Value) -> ResultOf<&str> {
     Ok(path)
 }
 
-fn secure(url: &str) -> String {
+fn asset(url: &str) -> ResultOf<String> {
+    let url = url.trim();
     if FORCE_HTTPS && let Some(rest) = url.strip_prefix("http://") {
-        return format!("https://{rest}");
+        return image(SITE, &format!("https://{rest}"));
     }
-    url.into()
+    if url.starts_with("./") || url.starts_with("../") {
+        let resolved = omnira_source_sdk::host::utilities::join(&format!("{SITE}/"), url)?;
+        if origin(&resolved)? != SITE {
+            return Err(DENIED.into());
+        }
+        return Ok(resolved);
+    }
+    image(SITE, url)
 }
 
-fn card(row: &Value) -> ResultOf<BookItem> {
-    let thumb = row["thumbnail"].as_str().map(secure);
-    book(route(row)?, required(&row["title"])?, thumb.as_deref())
+fn card(path: &str, row: &Value) -> ResultOf<BookItem> {
+    let thumb = row["thumbnail"].as_str().and_then(|s| asset(s).ok());
+    book(path, required(&row["title"])?, thumb.as_deref())
 }
 
 pub fn catalog(mode: &str, q: &str, page: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
@@ -56,10 +64,17 @@ pub fn catalog(mode: &str, q: &str, page: u32, _: &[FilterValue]) -> ResultOf<Bo
                     .as_str()
                     .cmp(&a["last_chapter"]["published_on"].as_str())
             });
-            comics.truncate(10);
         }
+        let mut seen = std::collections::BTreeSet::new();
         for row in comics {
-            books.push(card(row)?);
+            let path = route(row)?;
+            if !seen.insert(path) {
+                continue;
+            }
+            books.push(card(path, row)?);
+            if mode == "latest" && books.len() == 10 {
+                break;
+            }
         }
     }
     Ok(BookPage {
@@ -86,7 +101,7 @@ fn comic(path: &str) -> ResultOf<Value> {
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let row = comic(path)?;
-    let item = card(&row)?;
+    let item = card(path, &row)?;
     let genres = row["genres"]
         .as_array()
         .into_iter()
@@ -110,11 +125,19 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, page: u32) -> ResultOf<Index> {
     let mut chapters = vec![];
     let mut dates = vec![];
+    let mut publication = Publication::default();
     if page == 1 {
         let series = comic(path)?;
+        // The same response supplies the work and its chapter list. Retain
+        // the title and team names on both the index and a selected chapter.
+        publication.title = series["title"]
+            .as_str()
+            .map(str::trim)
+            .filter(|title| !title.is_empty() && title.len() <= 512)
+            .map(str::to_owned);
         for row in array(&series["chapters"])? {
             let num = row["chapter"].as_u64().map(|v| {
                 let sub = row["subchapter"].as_u64().unwrap_or(0);
@@ -124,20 +147,27 @@ pub fn chapters(path: &str, page: u32) -> ResultOf<ChapterPage> {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter_map(|t| t["name"].as_str())
-                .collect::<Vec<_>>();
+                .filter_map(|t| t["name"].as_str().map(str::trim))
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(", ");
             let mut title = required(&row["full_title"])?.to_owned();
             if !teams.is_empty() {
-                title.push_str(&format!(" [{}]", teams.join(", ")));
+                title.push_str(&format!(" [{teams}]"));
             }
             dates.push(row["published_on"].as_str().unwrap_or_default().to_owned());
-            chapters.push(chapter(path, route(row)?, &title, num)?);
+            let item = chapter(path, route(row)?, &title, num)?;
+            publication.credit(&item, Some(&teams));
+            chapters.push(item);
         }
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 
@@ -150,7 +180,10 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     }
     let mut urls = vec![];
     for page in array(&row["pages"])? {
-        urls.push(image(SITE, &secure(required(page)?))?);
+        urls.push(asset(required(page)?)?);
+    }
+    if urls.is_empty() {
+        return Err(BAD.into());
     }
     Ok(Images::Direct(urls))
 }

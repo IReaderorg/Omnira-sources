@@ -91,6 +91,141 @@
           }
         ]
       }
+    },
+    {
+      "name": "relative-art-on-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddt.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\",\"thumbnail\":\"./covers/b.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ddt.hastateam.com/comic/b",
+              "title": "Carta",
+              "cover_url": "https://ddt.hastateam.com/covers/b.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-page-two",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-series-art",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://ddt.hastateam.com/comic/b"
+      },
+      "responses": [
+        {
+          "url": "https://ddt.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://ddt.hastateam.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"thumbnail\":\"./covers/b.jpg\",\"author\":\"Luna\",\"artist\":\"Luna\",\"genres\":[{\"name\":\"Arte\"}],\"status\":\"In corso\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://ddt.hastateam.com/comic/b",
+          "title": "Carta",
+          "author": "Luna",
+          "genres": [
+            "Arte"
+          ],
+          "status": "Ongoing",
+          "cover_url": "https://ddt.hastateam.com/covers/b.jpg"
+        }
+      }
+    },
+    {
+      "name": "unapproved-art-stays-hidden",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddt.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\",\"thumbnail\":\"https://media.invalid/foreign.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ddt.hastateam.com/comic/b",
+              "title": "Carta",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "site-specific-https-rule",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ddt.hastateam.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\",\"thumbnail\":\"http://ddt.hastateam.com/covers/b.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ddt.hastateam.com/comic/b",
+              "title": "Carta",
+              "cover_url": "https://ddt.hastateam.com/covers/b.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
