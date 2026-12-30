@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.arcurafansub",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.arcurafansub"
+        }
+      }
+    },
+    {
+      "name": "utf8-page-two",
+      "request": {
+        "op": "search",
+        "query": "İki & Üç",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/?title=%C4%B0ki%20%26%20%C3%9C%C3%A7&page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"listupd\"><div class=\"bs\"><div class=\"bsx\"><a href=\"/seri/rain/\" title=\"Rain\"><div class=\"tt\">Rain</div></a></div></div></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arcurafansub.com/seri/rain/",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "available-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arcurafansub.com/seri/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://arcurafansub.com/seri/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://arcurafansub.com/seri/rain/two/\"><span class=\"chapternum\">Two</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arcurafansub.com/seri/rain/one/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arcurafansub.com/seri/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://arcurafansub.com/seri/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://arcurafansub.com/seri/rain/two/\"><span class=\"chapternum\">Two</span></a></li><li class=\" \"><a href=\"/seri/snow/one/\"><span class=\"chapternum\">Snow</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arcurafansub.com/seri/rain/one/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index-tail",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arcurafansub.com/seri/rain/",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://arcurafansub.com/seri/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://arcurafansub.com/seri/rain/two/\"><span class=\"chapternum\">Two</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "relative-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arcurafansub.com/seri/rain/one/"
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/one/",
+          "contentType": "text/html",
+          "body": "<div id=\"readerarea\"><img src=\"first.jpg\"><img src=\"/second.jpg\"></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://arcurafansub.com/seri/rain/one/first.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://arcurafansub.com/second.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-document",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://other.invalid/one/"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "flat-permalink-kept",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arcurafansub.com/seri/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"/rain-bolum-1/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://arcurafansub.com/seri/rain/two/\"><span class=\"chapternum\">Two</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arcurafansub.com/rain-bolum-1/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series-cannot-resolve",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "seri/rain/",
+        "part_key": "seri/snow/one/"
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://arcurafansub.com/seri/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://arcurafansub.com/seri/rain/two/\"><span class=\"chapternum\">Two</span></a></li><li class=\" \"><a href=\"/seri/snow/one/\"><span class=\"chapternum\">Snow</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "series-link-is-not-a-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arcurafansub.com/seri/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://arcurafansub.com/seri/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://arcurafansub.com/seri/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://arcurafansub.com/seri/rain/two/\"><span class=\"chapternum\">Two</span></a></li><li class=\" \"><a href=\"/seri/snow/\"><span class=\"chapternum\">Snow</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arcurafansub.com/seri/rain/one/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}
