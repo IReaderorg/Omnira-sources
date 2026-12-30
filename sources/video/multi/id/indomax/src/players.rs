@@ -197,10 +197,19 @@ pub(super) fn alternative(body: &str, target: &str, out: &mut Vec<Track>) -> Res
 pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
     use omnira_source_sdk::host::html::Node;
     let doc = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
+    // Selecting inside a season node loses ancestors above that node.
+    // Check block visibility in the document before entering that scope.
     let blocks = doc
-        .select("div.gmr-season-block")
+        .select(&format!("div.gmr-season-block{}", super::PUBLIC))
         .map_err(|_| Failure::InvalidResponse)?;
     if blocks.is_empty() {
+        if doc
+            .select_first("div.gmr-season-block")
+            .map_err(|_| Failure::InvalidResponse)?
+            .is_some()
+        {
+            return Err(Failure::Unavailable);
+        }
         return Ok(Vec::new());
     }
     if blocks.len() > 64 {
@@ -218,7 +227,7 @@ pub(super) fn season_rows(body: &str) -> Result<Vec<web::Row>> {
             .or_else(|| super::number(title.trim()))
             .ok_or(Failure::InvalidResponse)?;
         let links = block
-            .select("div.gmr-season-episodes a[href]:not([disabled],[hidden],[aria-disabled=true],.locked,[data-locked],[data-paid],[data-requires-login],[data-premium],[data-protected]):not(:is([hidden],.locked,[data-locked],[data-paid],[data-premium],[data-requires-login]) *)")
+            .select(&format!("div.gmr-season-episodes a[href]{}", super::PUBLIC))
             .map_err(|_| Failure::InvalidResponse)?;
         if links.len() > budget {
             return Err(Failure::InvalidResponse);

@@ -54,13 +54,41 @@ fn excluded(text: &str) -> bool {
         })
 }
 
-fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
+// Only report a next page we can reconstruct locally. A sidebar or a
+// different search term never controls the URL of a later request.
+fn same_page(href: &str, expected: &str) -> bool {
+    let Some(path) = href.strip_prefix(BASE).unwrap_or(href).strip_prefix('/') else {
+        return false;
+    };
+    fn split(value: &str) -> (&str, &str) {
+        value.split_once('?').unwrap_or((value, ""))
+    }
+    let (actual_path, actual_query) = split(path);
+    let (next_path, next_query) = split(expected);
+    actual_path.trim_end_matches('/') == next_path.trim_end_matches('/')
+        && actual_query.replace("post_type[]=", "post_type%5B%5D=") == next_query
+}
+
+fn has_next(html: &str, expected: &str) -> Result<bool> {
+    Ok(web::rows(
+        html,
+        &format!(
+            ":is(link[rel~=next],a[rel~=next],a.page-numbers,a[href*='/page/'])[href]{PUBLIC}"
+        ),
+        &[("", "href")],
+        128,
+    )?
+    .iter()
+    .any(|row| web::field(row, 0).is_some_and(|url| same_page(url, expected))))
+}
+
+fn cards(url: &str, selector: &str, next: Option<&str>) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
     let mut seen = BTreeSet::new();
     let mut page = web::empty();
     for row in web::rows(
         &html,
-        selector,
+        &format!("{selector}:not(.type-episode,.type-episodes){PUBLIC}"),
         &[
             ("h2.entry-title a", "href"),
             ("h2.entry-title a", ""),
@@ -74,6 +102,7 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
                 "div.content-thumbnail img, img.wp-post-image",
                 "data-lazy-src",
             ),
+            ("h2.entry-title", ""),
         ],
         256,
     )? {
@@ -88,11 +117,17 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
         }) else {
             continue;
         };
-        let Some(title) = web::field(&row, 1) else {
+        let Some(title) = web::field(&row, 1).or_else(|| web::field(&row, 9)) else {
             continue;
         };
         if let (Some(left), Some(right)) = (title_url, thumbnail)
             && web::path::<Registration>(left) != web::path::<Registration>(right)
+        {
+            continue;
+        }
+        let classes = web::field(&row, 4).unwrap_or_default();
+        if classes.split_ascii_whitespace().any(|c| c == "type-tv")
+            && !web::path::<Registration>(href).is_some_and(|path| path.starts_with("tv/"))
         {
             continue;
         }
@@ -115,18 +150,19 @@ fn cards(url: &str, selector: &str, next: Option<u32>) -> Result<BookPage> {
             page.books.push(item);
         }
     }
-    if let Some(n) = next {
-        page.has_next_page = !page.books.is_empty()
-            && !web::rows(
-                &html,
-                &format!("a[rel=next], a.next.page-numbers, a[href$='/page/{n}/']"),
-                &[("", "href")],
-                16,
-            )?
-            .is_empty();
+    if let Some(expected) = next {
+        page.has_next_page = !page.books.is_empty() && has_next(&html, expected)?;
     }
     Ok(page)
 }
+
+// Keep card and episode filters identical, including ancestor denials.
+pub(super) const PUBLIC: &str = concat!(
+    ":not([disabled],[hidden],[aria-disabled=true],.locked,[data-paid],[data-locked],",
+    "[data-requires-login],[data-premium],[data-protected],[data-private],[data-drm])",
+    ":not(:is([disabled],[hidden],[aria-disabled=true],.locked,[data-paid],[data-locked],",
+    "[data-requires-login],[data-premium],[data-protected],[data-private],[data-drm]) *)"
+);
 
 fn number(raw: &str) -> Option<u32> {
     if !(1..=6).contains(&raw.len()) || !raw.bytes().all(|b| b.is_ascii_digit()) {
@@ -179,7 +215,16 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
             || slug.rsplit_once("-season-").is_some_and(|(base, n)| {
                 base == parent && season.is_some() && self::number(n) == season
             });
+        // Bare numbered buttons are explicit evidence too. They cannot
+        // contradict the permalink, even when a title attribute agrees.
+        let wrong_button = [Some(label), web::field(row, 2)]
+            .into_iter()
+            .flatten()
+            .any(|text| {
+                text.bytes().all(|b| b.is_ascii_digit()) && self::number(text) != Some(number)
+            });
         if !same_series
+            || wrong_button
             || !episode::agrees(
                 (season, Some(number)),
                 &[label, web::field(row, 2).unwrap_or_default()],
@@ -207,7 +252,6 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
 // An unwrapped public file control is an offer, not permission to visit its
 // host. Never unwrap a player, fetch a frame, or treat it as a fallback URL.
 fn offers(body: &str, target: &str) -> Result<(Vec<Track>, Vec<String>)> {
-    evidence::canonical(body, target)?;
     let mut output = Vec::new();
     if players::has_downloads() {
         downloads(body, players::edition(target), &mut output)?;
@@ -388,11 +432,12 @@ impl Web for Registration {
             .ok_or(Failure::Unsupported)?;
         let path = PATHS.get(i).ok_or(Failure::InvalidResponse)?;
         let url = format!("{BASE}/{}", path.replace("%d", &n.to_string()));
-        cards(&url, HOME, Some(n + 1))
+        let next = path.replace("%d", &(n + 1).to_string());
+        cards(&url, HOME, (n < 1000).then_some(next.as_str()))
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
-        if page != 1 || excluded(query) {
+        if !(1..=1000).contains(&page) || excluded(query) {
             return Ok(web::empty());
         }
         let mut url = web::query(&format!("{BASE}/"), "s", query)?;
@@ -400,7 +445,17 @@ impl Web for Registration {
         if KEY != "filmlokal" {
             url.push_str("&post_type%5B%5D=tv");
         }
-        cards(&url, SEARCH, None)
+        let params = url
+            .strip_prefix(BASE)
+            .and_then(|s| s.strip_prefix('/'))
+            .ok_or(Failure::InvalidResponse)?;
+        let current = if page == 1 {
+            url.clone()
+        } else {
+            format!("{BASE}/page/{page}/{params}")
+        };
+        let next = format!("page/{}/{params}", page + 1);
+        cards(&current, SEARCH, (page < 1000).then_some(next.as_str()))
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -422,6 +477,7 @@ impl Web for Registration {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        evidence::canonical(body, path)?;
         let info = web::info::<Self>(
             path,
             body,
@@ -463,7 +519,7 @@ impl Web for Registration {
         }
         let entries = web::rows(
             html,
-            ":is(div.vid-episodes, div.gmr-listseries) a[href]:not([disabled],[hidden],[aria-disabled=true],.locked,[data-paid],[data-locked],[data-requires-login],[data-premium],[data-protected]):not(:is([hidden],.locked,[data-locked],[data-paid],[data-premium],[data-requires-login]) *)",
+            &format!(":is(div.vid-episodes, div.gmr-listseries) a[href]{PUBLIC}"),
             &[("", "href"), ("", "title"), ("", "")],
             512,
         )?;
@@ -537,6 +593,26 @@ mod tests {
                 .expect("series")
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn next_page_must_keep_origin_section_and_query() {
+        let path = "category/action/page/3/";
+        assert!(same_page(&format!("{BASE}/{path}"), path));
+        assert!(same_page("/category/action/page/3", path));
+        for bad in [
+            "https://elsewhere.example/category/action/page/3/",
+            "//elsewhere.example/category/action/page/3/",
+            "/category/action/page/3/?s=other",
+            "/category/drama/page/3/",
+            "/category/action/page/2/",
+        ] {
+            assert!(!same_page(bad, path));
+        }
+        assert!(same_page(
+            "/page/2/?s=River&post_type[]=post",
+            "page/2/?s=River&post_type%5B%5D=post"
+        ));
     }
 
     #[test]
