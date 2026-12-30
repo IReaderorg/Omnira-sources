@@ -149,7 +149,50 @@ jobs:
             --out-dir repo \
             --base-url "https://raw.githubusercontent.com/${{ github.repository }}/repo" \
             --repo-name "Omnira Official Sources"
-          python3 -B tools/incremental.py record ${{ needs.plan.outputs.count }}
+          # Current stable files may be replaced at the same version. Archives are immutable.
+          python3 -B - ${{ needs.plan.outputs.count }} <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          import incremental as inc
+
+          after = inc.repo.catalog_versions(inc.catalog(inc.OUTPUT))
+          previous = inc.PLAN / "previous.json"
+          if previous.exists():
+              before = inc.repo.catalog_versions(json.loads(previous.read_text()))
+              ids = {sid.lower(): sid for sid, _ in before}
+              replaced = 0
+              for (sid, channel), versions in after.items():
+                  if ids.get(sid.lower(), sid) != sid:
+                      raise ValueError(f"Source ID changed case: {sid}")
+                  prior = before.get((sid, channel))
+                  if not prior:
+                      continue
+                  if max(versions) < max(prior):
+                      raise ValueError(f"{sid}: version decreased on {channel}")
+                  for v in versions.keys() & prior.keys():
+                      if versions[v] == prior[v]:
+                          continue
+                      if channel != "stable" or v != max(versions) or v != max(prior):
+                          raise ValueError(f"{sid}: immutable {channel} release changed at v{v}")
+                      replaced += 1
+              print(f"Replacing {replaced} current stable entries at the same version")
+
+          # Record the freshly checked bytes for incremental builds.
+          shards = inc.repo.shard_files(Path("batches"), int(sys.argv[1]))
+          packages = {}
+          for folder, rows in inc.repo.release_packages(inc.repo.author_packages()):
+              sid = rows[0]["id"]
+              path = inc.OUTPUT / inc.repo.catalog_group(folder, rows) / "wasm" / (sid + ".wasm")
+              data = inc.repo.bounded_file(path, inc.repo.MAX_WASM_BYTES)
+              digest = hashlib.sha256(data).hexdigest()
+              for row in rows:
+                  if after[(row["id"], "stable")][row["version"]] != digest:
+                      raise ValueError(f"{sid}: packaged file does not match catalog")
+              packages[sid] = {"sha256": digest, "size": shards[path.name].stat().st_size}
+          manifest = {"format": 1, "revision": os.environ["GITHUB_SHA"], "packages": packages}
+          (inc.OUTPUT / inc.MANIFEST).write_text(json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n")
+          PY
           test -f repo/index.json
           test -f repo/index.min.json
           for group in manga-en manga-asia manga-world; do
