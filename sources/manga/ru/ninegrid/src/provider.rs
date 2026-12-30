@@ -70,6 +70,9 @@ fn poster(id: &str) -> String {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    if let Some(result) = crate::links::linked(q, n, "", false)? {
+        return Ok(result);
+    }
     let mut url = format!("{API}/series?page={}&size=20", n.saturating_sub(1));
     if !matches!(mode, "popular" | "latest") {
         url.push_str(&format!("&q={}", encode(q)));
@@ -100,8 +103,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let v = xhr_json(&url)?;
     let mut books = vec![];
     for item in array(&v["content"])? {
-        let id = item["id"].as_u64().ok_or(BAD)?.to_string();
-        books.push(book(&id, required(&item["name"])?, Some(&poster(&id)))?);
+        let (Some(id), Ok(title)) = (item["id"].as_u64(), required(&item["name"])) else {
+            continue;
+        };
+        let id = id.to_string();
+        books.push(book(&id, title, Some(&poster(&id)))?);
     }
     let page = v["page"].as_u64().ok_or(BAD)?;
     Ok(BookPage {

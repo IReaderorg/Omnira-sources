@@ -93,10 +93,8 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-    if let Some(raw) = q.strip_prefix(&format!("{SITE}/manga/")) {
-        let path = format!("manga/{}", raw.split(['/', '?', '#']).next().ok_or(DENIED)?);
-        validate(&path)?;
-        return Ok(one_book(details(&path)?));
+    if let Some(result) = crate::links::linked(q, n, "manga/", true)? {
+        return Ok(result);
     }
     let sort = if mode == "latest" {
         "updated"
@@ -146,14 +144,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let mut books = vec![];
     let mut seen = std::collections::BTreeSet::new();
     for a in doc.select("#manga-grid > a[href*='/manga/']")? {
-        let path = href(&a)?;
-        validate(&path)?;
-        if !seen.insert(path.clone()) {
+        let Some(path) = href(&a).ok().filter(|p| validate(p).is_ok()) else {
             continue;
-        }
+        };
         let src = attr(&a, "img", "data-src")?.or(attr(&a, "img", "src")?);
         let title = field(&a, "h3, h4, .title")?.unwrap_or_else(|| a.text());
-        books.push(book(&path, &title, src.as_deref())?);
+        if !title.trim().is_empty() && seen.insert(path.clone()) {
+            books.push(book(&path, &title, src.as_deref())?);
+        }
     }
     Ok(BookPage {
         has_next_page: books.len() >= 20,

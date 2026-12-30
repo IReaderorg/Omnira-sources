@@ -134,6 +134,12 @@
         }
       ],
       "expectError": "source.unsupported"
-    }
+    },
+    {"name":"cyrillic-keywords-page-two","request":{"op":"search","query":"Снег & лёд +2","page":2,"filters":[]},"responses":[{"url":"https://im.manga-chan.me/?do=search&subaction=search&story=%D0%A1%D0%BD%D0%B5%D0%B3%20%26%20%D0%BB%D1%91%D0%B4%20%2B2&search_start=2","contentType":"text/html","body":"<div class=content_row></div><div class=content_row><h2><a href=\"/manga/example.html\">Снег и лёд</a></h2></div><a href=\"?search_start=3\">Далее</a>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://im.manga-chan.me/manga/example.html","title":"Снег и лёд"}],"has_next_page":true}}},
+    {"name":"series-link","request":{"op":"search","query":"https://im.manga-chan.me/manga/example.html?ref=search#top","page":1,"filters":[]},"responses":[{"url":"https://im.manga-chan.me/manga/example.html","contentType":"text/html","body":"<title>Снег и лёд » Манга</title>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://im.manga-chan.me/manga/example.html","title":"Снег и лёд"}],"has_next_page":false}}},
+    {"name":"series-link-page-two","request":{"op":"search","query":"https://im.manga-chan.me/manga/example.html?ref=search#top","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"foreign-series-link","request":{"op":"search","query":"https://im.manga-chan.me.invalid/manga/example.html","page":1,"filters":[]},"expectError":"source.permission"},
+    {"name":"selected-ordered-pages","request":{"op":"resolve","version":1,"work_key":"manga/example.html","part_key":"manga/example.html/episode/online/example.html"},"responses":[{"url":"https://im.manga-chan.me/manga/example.html","contentType":"text/html","body":"<table class=\"table_cha\"><tr><td>A</td></tr><tr><td>B</td></tr><tr><td><a href=\"/online/example.html\">Глава 2</a></td></tr></table>"},{"url":"https://im.manga-chan.me/online/example.html","contentType":"text/html","body":"<script>var data={\"fullimg\": [\"/z\", \"/a\",]};</script>"}],"expect":{"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"url":"https://im.manga-chan.me/z"}]},{"tracks":[{"url":"https://im.manga-chan.me/a"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"manga/example.html","part_key":"manga/example.html/episode/removed"},"responses":[{"url":"https://im.manga-chan.me/manga/example.html","contentType":"text/html","body":"<table class=\"table_cha\"><tr><td>A</td></tr><tr><td>B</td></tr><tr><td><a href=\"/online/example.html\">Глава 2</a></td></tr></table>"}],"expectError":"source.permission"}
   ]
 }

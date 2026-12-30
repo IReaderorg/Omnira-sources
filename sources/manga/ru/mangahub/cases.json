@@ -112,6 +112,12 @@
           ]
         }
       }
-    }
+    },
+    {"name":"cyrillic-keywords-page-two","request":{"op":"search","query":"Снег & лёд +2","page":2,"filters":[]},"responses":[{"url":"https://mangahub.ru/search/title?query=%D0%A1%D0%BD%D0%B5%D0%B3%20%26%20%D0%BB%D1%91%D0%B4%20%2B2&page=2","contentType":"text/html","body":"<div class=item-grid><a>…</a></div><div class=item-grid><a href=\"/title/rain\" class=fw-medium>Снег и лёд</a></div><ul class=pagination><li class=page-item><a href=\"?page=3\">3</a></li></ul>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://mangahub.ru/title/rain","title":"Снег и лёд"}],"has_next_page":true}}},
+    {"name":"series-link","request":{"op":"search","query":"https://mangahub.ru/title/rain?ref=search#top","page":1,"filters":[]},"responses":[{"url":"https://mangahub.ru/title/rain","contentType":"text/html","body":"<div class=detail-panel><h1>Снег и лёд</h1></div>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://mangahub.ru/title/rain","title":"Снег и лёд"}],"has_next_page":false}}},
+    {"name":"series-link-page-two","request":{"op":"search","query":"https://mangahub.ru/title/rain?ref=search#top","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"foreign-series-link","request":{"op":"search","query":"https://mangahub.ru.invalid/title/rain","page":1,"filters":[]},"expectError":"source.permission"},
+    {"name":"selected-ordered-pages","request":{"op":"resolve","version":1,"work_key":"title/rain","part_key":"title/rain/episode/read/1"},"responses":[{"url":"https://mangahub.ru/title/rain/chapters","contentType":"text/html","body":"<div class=detail-items><div class=detail-item><div class=align-items-center><a href=\"/read/1\">Глава 1</a></div></div></div>"},{"url":"https://mangahub.ru/read/1","contentType":"text/html","body":"<img class=reader-viewer-img data-src=\"/b\"><img class=reader-viewer-img data-src=\"/a\">"}],"expect":{"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"url":"https://mangahub.ru/b"}]},{"tracks":[{"url":"https://mangahub.ru/a"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"title/rain","part_key":"title/rain/episode/removed"},"responses":[{"url":"https://mangahub.ru/title/rain/chapters","contentType":"text/html","body":"<div class=detail-items><div class=detail-item><div class=align-items-center><a href=\"/read/1\">Глава 1</a></div></div></div>"}],"expectError":"source.permission"}
   ]
 }

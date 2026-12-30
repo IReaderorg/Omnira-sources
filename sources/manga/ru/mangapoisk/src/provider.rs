@@ -107,10 +107,8 @@ pub fn validate(path: &str) -> ResultOf<()> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
-    if let Some(raw) = q.strip_prefix(&format!("{SITE}/manga/")) {
-        let path = format!("manga/{}", raw.split(['/', '?', '#']).next().ok_or(DENIED)?);
-        validate(&path)?;
-        return Ok(one_book(details(&path)?));
+    if let Some(result) = crate::links::linked(q, n, "manga/", false)? {
+        return Ok(result);
     }
     let search = !q.is_empty();
     let url = if search {
@@ -153,14 +151,15 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let Some(link) = row.select_first(if search { "a.card-about" } else { "a" })? else {
             continue;
         };
-        let path = href(&link)?;
-        validate(&path)?;
+        let Some(path) = href(&link).ok().filter(|p| validate(p).is_ok()) else {
+            continue;
+        };
         let title = if search {
             field(&row, "div.post-description p.card-title")?.or(field(&row, "a > h2.entry-title")?)
         } else {
             link.attr("title")
         };
-        let Some(title) = title.filter(|s| !s.is_empty()) else {
+        let Some(title) = title.filter(|s| !s.trim().is_empty()) else {
             continue;
         };
         let src = attr(&row, "a > img", "data-src")?.or(attr(&row, "a > img", "src")?);

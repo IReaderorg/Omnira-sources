@@ -160,6 +160,13 @@
         }
       ],
       "expectError": "source.permission"
-    }
+    },
+    {"name":"cyrillic-keywords-page-two","request":{"op":"search","query":"Снег & лёд +2","page":2,"filters":[]},"responses":[{"url":"https://9grid.cc/api/external/v1/series?page=1&size=20&q=%D0%A1%D0%BD%D0%B5%D0%B3%20%26%20%D0%BB%D1%91%D0%B4%20%2B2&sort=popular","contentType":"application/json","body":"{\"content\":[{},{\"id\":8,\"name\":\"Снег и лёд\"}],\"page\":1,\"totalPages\":3}"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://9grid.cc/8","title":"Снег и лёд"}],"has_next_page":true}}},
+    {"name":"series-link","request":{"op":"search","query":"https://9grid.cc/8?ref=search#top","page":1,"filters":[]},"responses":[{"url":"https://9grid.cc/api/external/v1/series/8","contentType":"application/json","body":"{\"id\":8,\"name\":\"Снег и лёд\"}"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://9grid.cc/8","title":"Снег и лёд"}],"has_next_page":false}}},
+    {"name":"series-link-page-two","request":{"op":"search","query":"https://9grid.cc/8?ref=search#top","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"foreign-series-link","request":{"op":"search","query":"https://9grid.cc.invalid/8","page":1,"filters":[]},"expectError":"source.permission"},
+    {"name":"selected-ordered-pages","request":{"op":"resolve","version":1,"work_key":"8","part_key":"8/episode/group-b"},"responses":[{"url":"https://9grid.cc/api/external/v1/series/8/issues","contentType":"application/json","body":"{\"issues\": [{\"id\": 4, \"number\": \"annual 1\", \"translations\": [{\"id\": \"group-a\", \"teamNames\": [\"A\"]}, {\"id\": \"group-b\", \"teamNames\": [\"B\"]}]}]}"},{"url":"https://9grid.cc/api/external/v1/translations/group-b/pages","contentType":"application/json","body":"{\"pages\":[{\"index\":1,\"url\":\"/a\"},{\"index\":0,\"url\":\"/b\"}]}"}],"expect":{"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"url":"https://9grid.cc/b"}]},{"tracks":[{"url":"https://9grid.cc/a"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"8","part_key":"8/episode/removed"},"responses":[{"url":"https://9grid.cc/api/external/v1/series/8/issues","contentType":"application/json","body":"{\"issues\": [{\"id\": 4, \"number\": \"annual 1\", \"translations\": [{\"id\": \"group-a\", \"teamNames\": [\"A\"]}, {\"id\": \"group-b\", \"teamNames\": [\"B\"]}]}]}"}],"expectError":"source.permission"},
+    {"name":"wrong-series-id","request":{"op":"search","query":"https://9grid.cc/8","page":1,"filters":[]},"responses":[{"url":"https://9grid.cc/api/external/v1/series/8","contentType":"application/json","body":"{\"id\":9,\"name\":\"Дождь\"}"}],"expectError":"source.permission"}
   ]
 }

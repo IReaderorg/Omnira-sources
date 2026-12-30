@@ -86,6 +86,12 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
-    }
+    },
+    {"name":"cyrillic-keywords-page-two","request":{"op":"search","query":"Снег & лёд +2","page":2,"filters":[]},"responses":[{"url":"https://manga-shi.org/catalog/?sort=popular&status=&type=&age_rating=&year=&chapters_min=&chapters_max=&q=%D0%A1%D0%BD%D0%B5%D0%B3%20%26%20%D0%BB%D1%91%D0%B4%20%2B2&page=2","contentType":"text/html","body":"<div id=manga-grid><a href=\"/manga/rain\"></a><a href=\"/manga/rain\"><h3>Снег и лёд</h3></a></div>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://manga-shi.org/manga/rain","title":"Снег и лёд"}],"has_next_page":false}}},
+    {"name":"series-link","request":{"op":"search","query":"https://manga-shi.org/manga/rain/?ref=search#top","page":1,"filters":[]},"responses":[{"url":"https://manga-shi.org/manga/rain/","contentType":"text/html","body":"<h1>Снег и лёд</h1>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://manga-shi.org/manga/rain/","title":"Снег и лёд"}],"has_next_page":false}}},
+    {"name":"series-link-page-two","request":{"op":"search","query":"https://manga-shi.org/manga/rain/?ref=search#top","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"foreign-series-link","request":{"op":"search","query":"https://manga-shi.org.invalid/manga/rain","page":1,"filters":[]},"expectError":"source.permission"},
+    {"name":"selected-ordered-pages","request":{"op":"resolve","version":1,"work_key":"manga/rain","part_key":"manga/rain/episode/manga/rain/glava-1"},"responses":[{"url":"https://manga-shi.org/manga/rain","contentType":"text/html","body":"<div id=chapters-list><a href=\"/manga/rain/glava-1\"><span class=chapter-title><span>Глава 1</span></span></a></div>"},{"url":"https://manga-shi.org/manga/rain/glava-1","contentType":"text/html","body":"<img class=reader-image data-src=\"/b\"><img class=reader-image src=\"/a\">"}],"expect":{"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"url":"https://manga-shi.org/b"}]},{"tracks":[{"url":"https://manga-shi.org/a"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"manga/rain","part_key":"manga/rain/episode/removed"},"responses":[{"url":"https://manga-shi.org/manga/rain","contentType":"text/html","body":"<div id=chapters-list><a href=\"/manga/rain/glava-1\"><span class=chapter-title><span>Глава 1</span></span></a></div>"}],"expectError":"source.permission"}
   ]
 }

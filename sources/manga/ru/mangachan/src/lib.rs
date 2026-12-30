@@ -66,7 +66,8 @@ const GENRES: &[(&str, &str)] = &[
     ("ёнкома", "ёнкома"),
 ];
 
-#[path = "../../../../../templates/mihon_multichan/provider.rs"]
+#[path = "../../../../../templates/mihon_ru_catalog.rs"]
+mod links;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;

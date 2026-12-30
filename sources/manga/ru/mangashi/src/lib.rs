@@ -9,6 +9,8 @@ const DESCRIPTION: &str = "Manga-shi · ru manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
 
+#[path = "../../../../../templates/mihon_ru_catalog.rs"]
+mod links;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;

@@ -87,6 +87,12 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
-    }
+    },
+    {"name":"cyrillic-keywords-page-two","request":{"op":"search","query":"Снег & лёд +2","page":2,"filters":[]},"responses":[{"url":"https://mangabuff.ru/search?type=manga&q=%D0%A1%D0%BD%D0%B5%D0%B3%20%26%20%D0%BB%D1%91%D0%B4%20%2B2&page=2","contentType":"text/html","body":"<div class=cards><article class=cards__item></article><article class=cards__item><a href=\"/manga/rain\"><span class=cards__name>Снег и лёд</span></a></article></div><div class=pagination><div class=pagination__button><a href=\"?page=3\">Вперёд</a></div></div>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://mangabuff.ru/manga/rain","title":"Снег и лёд"}],"has_next_page":true}}},
+    {"name":"series-link","request":{"op":"search","query":"https://mangabuff.ru/manga/rain?ref=search#top","page":1,"filters":[]},"responses":[{"url":"https://mangabuff.ru/manga/rain","contentType":"text/html","body":"<h1>Снег и лёд</h1>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://mangabuff.ru/manga/rain","title":"Снег и лёд"}],"has_next_page":false}}},
+    {"name":"series-link-page-two","request":{"op":"search","query":"https://mangabuff.ru/manga/rain?ref=search#top","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"foreign-series-link","request":{"op":"search","query":"https://mangabuff.ru.invalid/manga/rain","page":1,"filters":[]},"expectError":"source.permission"},
+    {"name":"selected-ordered-pages","request":{"op":"resolve","version":1,"work_key":"manga/rain","part_key":"manga/rain/episode/read/1"},"responses":[{"url":"https://mangabuff.ru/manga/rain","contentType":"text/html","body":"<a class=chapters__item href=\"/read/1\"><span class=chapters__value>Глава 1</span></a>"},{"url":"https://mangabuff.ru/read/1","contentType":"text/html","body":"<div class=reader__pages><img src=\"/b\"><img data-src=\"/a\"></div>"}],"expect":{"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"url":"https://mangabuff.ru/b"}]},{"tracks":[{"url":"https://mangabuff.ru/a"}]}]}]}}},
+    {"name":"selected-stale","request":{"op":"resolve","version":1,"work_key":"manga/rain","part_key":"manga/rain/episode/removed"},"responses":[{"url":"https://mangabuff.ru/manga/rain","contentType":"text/html","body":"<a class=chapters__item href=\"/read/1\"><span class=chapters__value>Глава 1</span></a>"}],"expectError":"source.permission"}
   ]
 }
