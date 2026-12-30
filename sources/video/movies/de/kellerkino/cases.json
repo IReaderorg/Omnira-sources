@@ -3,6 +3,40 @@
   "source": "org.omnira.de.kellerkino",
   "cases": [
     {
+      "name": "form-encoded-next",
+      "request": {"op":"search","query":"Nord West","page":2,"filters":[]},
+      "responses": [{"url":"https://www.kellerkino.com/seite/2/?s=Nord%20West","contentType":"text/html","body":"<article class=\"movie-card\"><h2><a href=\"/film/bericht/\">Bericht</a></h2></article><a class=\"next page-numbers\" href=\"/seite/3/?s=Nord+West\">Weiter</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.kellerkino.com/film/bericht/","title":"Bericht"}],"has_next_page":true}}
+    },
+    {
+      "name": "link-next-in-document-head",
+      "request": {"op":"search","query":"Nord West","page":2,"filters":[]},
+      "responses": [{"url":"https://www.kellerkino.com/seite/2/?s=Nord%20West","contentType":"text/html","body":"<article class=\"movie-card\"><h2><a href=\"/film/bericht/\">Bericht</a></h2></article><link rel=\"next\" href=\"https://www.kellerkino.com/seite/3/?s=Nord+West\">","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.kellerkino.com/film/bericht/","title":"Bericht"}],"has_next_page":true}}
+    },
+    {
+      "name": "different-query-not-next",
+      "request": {"op":"search","query":"Nord West","page":2,"filters":[]},
+      "responses": [{"url":"https://www.kellerkino.com/seite/2/?s=Nord%20West","contentType":"text/html","body":"<article class=\"movie-card\"><h2><a href=\"/film/bericht/\">Bericht</a></h2></article><a class=\"next page-numbers\" href=\"/seite/3/?s=Nord+Ost\">Weiter</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.kellerkino.com/film/bericht/","title":"Bericht"}],"has_next_page":false}}
+    },
+    {
+      "name": "equivalent-canonical-slash",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.Example3"},{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.Example4"}]}]}]}}
+    },
+    {
+      "name": "multiple-locks-prevent-frame",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<div class=\"locked\"></div><div class=\"premium\"></div><link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
       "name": "two-home-strips-one-title",
       "request": {"op":"book_list","listing_id":"filme","page":1,"filters":[]},
       "responses": [{"url":"https://www.kellerkino.com/","contentType":"text/html","body":"<section class=\"top-strip\"><a class=\"top-cover\" href=\"/film/bericht/\"><img alt=\"Bericht\"/></a></section><section class=\"movie-list-section\"><a class=\"movie-thumb\" href=\"/film/bericht/\"><img alt=\"Bericht\"/></a><a class=\"movie-thumb\" href=\"https://other.example.org/foreign\"><img alt=\"Other\"/></a></section>","expectRequest":{"credential":"none","cookie":false}}],

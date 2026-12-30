@@ -73,7 +73,7 @@ pub fn load(title: Title<'_>) -> Result<(BookDetails, String)> {
         "[data-premium=true],[data-locked=true],",
         "[data-encrypted],[data-drm],[data-requires-login],[itemprop=isAccessibleForFree][content=false]"
     );
-    if !rows(&html, restricted, &[("", "class")], 1)?.is_empty() {
+    if !rows(&html, restricted, &[("", "class")], 64)?.is_empty() {
         return Err(Fail::Permission);
     }
     for row in rows(&html, "link[rel=canonical]", &[("", "href")], 2)? {

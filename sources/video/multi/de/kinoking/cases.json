@@ -3,6 +3,42 @@
   "source": "org.omnira.de.kinoking",
   "cases": [
     {
+      "name": "string-encoded-season-coordinates",
+      "request": {"op":"resolve","version":1,"work_key":"series/32"},
+      "responses": [{"url":"https://kinoking.cc/series.php?id=32","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/series.php?id=32\"><section class=\"bento-card\"><h2>Nord &amp; Meer</h2><p>Die Küste.</p></section><script>const imdbId = 'tt1234567'; const TMDB_SERIES_ID = '81'; const allEpisodesData = [{\"id\":91,\"series_id\":\"32\",\"tmdb_series_id\":\"81\",\"name\":\"Hafen\",\"season_number\":\"2\",\"episode_number\":\"1\",\"link_count\":\"4\"},{\"id\":92,\"series_id\":\"32\",\"tmdb_series_id\":\"81\",\"name\":\"Hafen\",\"season_number\":\"2\",\"episode_number\":\"2\",\"link_count\":\"0\"},{\"id\":93,\"series_id\":\"32\",\"tmdb_series_id\":\"81\",\"name\":\"Hafen\",\"season_number\":\"2\",\"episode_number\":\"3\",\"link_count\":\"4\",\"premium\":true},{\"id\":94,\"series_id\":\"32\",\"tmdb_series_id\":\"81\",\"name\":\"Hafen\",\"season_number\":\"2\",\"episode_number\":\"5\",\"link_count\":\"4\",\"nsfw\":true},{\"id\":44,\"series_id\":\"32\",\"tmdb_series_id\":\"81\",\"name\":\"Ankunft\",\"season_number\":\"1\",\"episode_number\":\"3\",\"link_count\":\"4\"}];</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"series/32","kind":"mixed","parts":[{"key":"s1-e3-44-tt1234567-81","title":"Ankunft","kind":"episode","segments":[{"key":"video","kind":"video","tracks":[{"key":"server-huhu","kind":"video","deferred_key":"links.v1.builtin.huhu.s.s1-e3-44-tt1234567-81.series.32","server":"KinoKing HUHU","seekable":true},{"key":"server-fp","kind":"video","deferred_key":"links.v1.builtin.fp.s.s1-e3-44-tt1234567-81.series.32","server":"KinoKing FP","seekable":true},{"key":"server-aw","kind":"video","deferred_key":"links.v1.builtin.aw.s.s1-e3-44-tt1234567-81.series.32","server":"KinoKing AW","seekable":true},{"key":"server-kk","kind":"video","deferred_key":"links.v1.builtin.kk.s.s1-e3-44-tt1234567-81.series.32","server":"KinoKing KK","seekable":true}]}],"collection_key":"season-1","number":"3"},{"key":"s2-e1-91-tt1234567-81","title":"Hafen","kind":"episode","segments":[{"key":"video","kind":"video","tracks":[{"key":"server-huhu","kind":"video","deferred_key":"links.v1.builtin.huhu.s.s2-e1-91-tt1234567-81.series.32","server":"KinoKing HUHU","seekable":true},{"key":"server-fp","kind":"video","deferred_key":"links.v1.builtin.fp.s.s2-e1-91-tt1234567-81.series.32","server":"KinoKing FP","seekable":true},{"key":"server-aw","kind":"video","deferred_key":"links.v1.builtin.aw.s.s2-e1-91-tt1234567-81.series.32","server":"KinoKing AW","seekable":true},{"key":"server-kk","kind":"video","deferred_key":"links.v1.builtin.kk.s.s2-e1-91-tt1234567-81.series.32","server":"KinoKing KK","seekable":true}]}],"collection_key":"season-2","number":"1"}],"metadata":{"omnira.playback.provider.huhu":{"version":1,"values":{"origin":"https://kinoking.cc"}},"omnira.playback.provider.fp":{"version":1,"values":{"origin":"https://kinoking.cc"}},"omnira.playback.provider.aw":{"version":1,"values":{"origin":"https://kinoking.cc"}},"omnira.playback.provider.kk":{"version":1,"values":{"origin":"https://kinoking.cc"}}}}}
+    },
+    {
+      "name": "string-encoded-episode-reselect",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.huhu.s.s2-e1-91-tt1234567-81.series.32"},
+      "playbackProvider": "huhu",
+      "grants": ["https://kinoking.cc"],
+      "responses": [{"url":"https://kinoking.cc/series.php?id=32","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/series.php?id=32\"><section class=\"bento-card\"><h2>Nord &amp; Meer</h2><p>Die Küste.</p></section><script>const imdbId = 'tt1234567'; const TMDB_SERIES_ID = '81'; const allEpisodesData = [{\"id\":91,\"series_id\":\"32\",\"tmdb_series_id\":\"81\",\"name\":\"Hafen\",\"season_number\":\"2\",\"episode_number\":\"1\",\"link_count\":\"4\"}];</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://kinoking.cc/series.php?imdb=tt1234567&tmdb=81&title=Nord%20%26%20Meer&s=2&e=1&ajax_huhu_links=1","contentType":"application/json","body":"[{\"host\":\"Unavailable\",\"urls\":[\"https://dr0pstream.com/River009\",\"https://unapproved.example.org/player.mp4\"]},{\"host\":\"S02E05\",\"urls\":[\"https://vidoza.net/embed-Other008.html\"]},{\"host\":\"S02E01\",\"urls\":[\"https://meinecloud.click/video/River_09\"]}]","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.huhu.s.s2-e1-91-tt1234567-81.series.32","parts":[{"key":"selection","segments":[{"key":"handoff","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.de.meinecloud/s.2.1.csx1.video.River_09","seekable":true,"server":"MeineCloud"}]}]}]}}
+    },
+    {
+      "name": "string-identifier-mismatch",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.huhu.s.s2-e1-91-tt1234567-81.series.32"},
+      "playbackProvider": "huhu",
+      "grants": ["https://kinoking.cc"],
+      "responses": [{"url":"https://kinoking.cc/series.php?id=32","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/series.php?id=32\"><section class=\"bento-card\"><h2>Nord &amp; Meer</h2><p>Die Küste.</p></section><script>const imdbId = 'tt1234567'; const TMDB_SERIES_ID = '81'; const allEpisodesData = [{\"id\":91,\"series_id\":\"33\",\"tmdb_series_id\":81,\"name\":\"Hafen\",\"season_number\":2,\"episode_number\":1,\"link_count\":4}];</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "expired-mirror-is-not-a-choice",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.huhu.s.s2-e1-91-tt1234567-81.series.32"},
+      "playbackProvider": "huhu",
+      "grants": ["https://kinoking.cc"],
+      "responses": [{"url":"https://kinoking.cc/series.php?id=32","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/series.php?id=32\"><section class=\"bento-card\"><h2>Nord &amp; Meer</h2><p>Die Küste.</p></section><script>const imdbId = 'tt1234567'; const TMDB_SERIES_ID = '81'; const allEpisodesData = [{\"id\":91,\"series_id\":32,\"tmdb_series_id\":81,\"name\":\"Hafen\",\"season_number\":2,\"episode_number\":1,\"link_count\":4}];</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://kinoking.cc/series.php?imdb=tt1234567&tmdb=81&title=Nord%20%26%20Meer&s=2&e=1&ajax_huhu_links=1","contentType":"application/json","body":"[{\"host\":\"Unavailable\",\"urls\":[\"https://dr0pstream.com/River009\",\"https://unapproved.example.org/player.mp4\"]},{\"host\":\"S02E05\",\"urls\":[\"https://vidoza.net/embed-Other008.html\"]},{\"expired\":true,\"host\":\"S02E01\",\"urls\":[\"https://meinecloud.click/video/River_09\"]}]","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "multiple-denial-markers",
+      "request": {"op":"book_details","book_key":"https://kinoking.cc/movie/32"},
+      "responses": [{"url":"https://kinoking.cc/movie.php?id=32","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/movie.php?id=32\"><main data-id=\"32\"><h1>Strom</h1><div><p>Ein Film.</p></div></main><script>const SERVERS = [{\"name\":\"Server 1\",\"mirrors\":[\"https://dr0pstream.com/River009\",\"https://meinecloud.click/video/River_09\",\"https://meinecloud.click/video/River_09\"]},{\"name\":\"English 1080p\",\"mirrors\":[\"https://vidoza.net/embed-River010.html\"]},{\"name\":\"Trailer\",\"mirrors\":[\"https://vidoza.net/embed-River009.html\"]}];</script><div class=\"locked\"></div><div data-premium=\"true\"></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
       "name": "film-shelf-public-identity",
       "request": {"op":"book_list","listing_id":"movies","page":1,"filters":[]},
       "responses": [{"url":"https://kinoking.cc/index.php","contentType":"text/html","body":"<div id=\"moviesRef\"><div data-type=\"movie\" data-id=\"32\" data-title=\"Strom\"></div><div data-type=\"movie\" data-id=\"32\" data-title=\"Strom\"></div><div data-type=\"movie\" data-id=\"67\" data-title=\"Locked\" data-locked=\"1\"></div><div data-type=\"invalid\" data-id=\"99\" data-title=\"Other\"></div><div data-type=\"movie\" data-id=\"19\" data-title=\"Gesperrt\" data-adult=\"true\"></div></div>","expectRequest":{"credential":"none","cookie":false}}],
@@ -93,6 +129,13 @@
     {
       "name": "forged-catalog-address",
       "request": {"op":"resolve","version":1,"work_key":"movie/32?extra=9"},
+      "responses": [],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "noncanonical-movie-number",
+      "request": {"op":"resolve","version":1,"work_key":"movie/032"},
+      "responses": [],
       "expectError": "source.permission"
     },
     {

@@ -3,6 +3,36 @@
   "source": "org.omnira.de.filmfrei24",
   "cases": [
     {
+      "name": "tokenized-german-title-search",
+      "request": {"op":"search","query":"nacht tag","page":1,"filters":[]},
+      "responses": [{"url":"https://filmfrei24.com/beta/api.php?q=catalog&part=core","contentType":"application/json","body":"{\"top10\":[\"s:11\",\"f:125\"],\"films\":[{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55},{\"t\":\"f\",\"id\":\"126\",\"soon\":1,\"title\":\"Bald\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://filmfrei24.com/film/125","title":"Tag & Nacht"}],"has_next_page":false}}
+    },
+    {
+      "name": "catalog-identical-duplicate",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.filmfrei24.m.125"},
+      "playbackProvider": "filmfrei24",
+      "grants": ["https://filmfrei24.com"],
+      "responses": [{"url":"https://filmfrei24.com/beta/api.php?q=catalog&part=core","contentType":"application/json","body":"{\"top10\":[\"s:11\",\"f:125\"],\"films\":[{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55},{\"t\":\"f\",\"id\":\"126\",\"soon\":1,\"title\":\"Bald\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55},{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://filmfrei24.com/beta/api.php?q=play&type=f&id=Tag%20%26%20Nacht","contentType":"application/json","body":"{\"ok\":true,\"ready\":true,\"type\":\"f\",\"id\":\"125\",\"title\":\"Tag & Nacht\",\"sub\":\"2018 | Action\",\"src\":\"https://vod.example.org/tag.mp4\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.filmfrei24.m.125","parts":[{"key":"selection","segments":[{"tracks":[{"kind":"video","format":"mp4","adaptive":false}]}]}]}}
+    },
+    {
+      "name": "released-file-now-expired",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.filmfrei24.m.125"},
+      "playbackProvider": "filmfrei24",
+      "grants": ["https://filmfrei24.com"],
+      "responses": [{"url":"https://filmfrei24.com/beta/api.php?q=catalog&part=core","contentType":"application/json","body":"{\"top10\":[\"s:11\",\"f:125\"],\"films\":[{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55},{\"t\":\"f\",\"id\":\"126\",\"soon\":1,\"title\":\"Bald\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://filmfrei24.com/beta/api.php?q=play&type=f&id=Tag%20%26%20Nacht","contentType":"application/json","body":"{\"ok\":true,\"expired\":true,\"ready\":true,\"type\":\"f\",\"id\":\"125\",\"title\":\"Tag & Nacht\",\"sub\":\"2018 | Action\",\"src\":\"https://vod.example.org/tag.mp4\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "explicitly-unavailable-file",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.filmfrei24.m.125"},
+      "playbackProvider": "filmfrei24",
+      "grants": ["https://filmfrei24.com"],
+      "responses": [{"url":"https://filmfrei24.com/beta/api.php?q=catalog&part=core","contentType":"application/json","body":"{\"top10\":[\"s:11\",\"f:125\"],\"films\":[{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55},{\"t\":\"f\",\"id\":\"126\",\"soon\":1,\"title\":\"Bald\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://filmfrei24.com/beta/api.php?q=play&type=f&id=Tag%20%26%20Nacht","contentType":"application/json","body":"{\"ok\":true,\"available\":false,\"ready\":true,\"type\":\"f\",\"id\":\"125\",\"title\":\"Tag & Nacht\",\"sub\":\"2018 | Action\",\"src\":\"https://vod.example.org/tag.mp4\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "top-films",
       "request": {
         "op": "book_list",

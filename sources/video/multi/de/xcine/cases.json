@@ -3,6 +3,44 @@
   "source": "org.omnira.de.xcineru",
   "cases": [
     {
+      "name": "declared-final-catalog-page",
+      "request": {"op":"book_list","listing_id":"popular","page":2,"filters":[]},
+      "responses": [{"url":"https://xcine.ru/data/browse/?lang=2&type=movies&order_by=trending&genre=&page=2","contentType":"application/json","body":"{\"page\":2,\"totalPages\":2,\"movies\":[{\"_id\":\"ab\",\"title\":\"Berge\"},{\"_id\":\"cd\",\"adult\":true,\"title\":\"Nein\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://xcine.ru/watch/ab","title":"Berge"}],"has_next_page":false}}
+    },
+    {
+      "name": "stale-catalog-page",
+      "request": {"op":"book_list","listing_id":"popular","page":2,"filters":[]},
+      "responses": [{"url":"https://xcine.ru/data/browse/?lang=2&type=movies&order_by=trending&genre=&page=2","contentType":"application/json","body":"{\"page\":1,\"movies\":[{\"_id\":\"ab\",\"title\":\"Berge\"},{\"_id\":\"cd\",\"adult\":true,\"title\":\"Nein\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-shelf",
+      "request": {"op":"book_list","listing_id":"popular","page":2,"filters":[]},
+      "responses": [{"url":"https://xcine.ru/data/browse/?lang=2&type=movies&order_by=trending&genre=&page=2","contentType":"application/json","body":"{\"locked\":true,\"movies\":[{\"_id\":\"ab\",\"title\":\"Berge\"},{\"_id\":\"cd\",\"adult\":true,\"title\":\"Nein\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "keyword-page-two",
+      "request": {"op":"search","query":"A & B","page":2,"filters":[]},
+      "responses": [{"url":"https://xcine.ru/data/browse/?lang=2&keyword=A%20%26%20B&year=&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=2&limit=20","contentType":"application/json","body":"{\"page\":2,\"totalPages\":2,\"movies\":[{\"_id\":\"cd\",\"original_title\":\"Blau\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://xcine.ru/watch/cd","title":"Blau"}],"has_next_page":false}}
+    },
+    {
+      "name": "keyword-next-explicit",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://xcine.ru/data/browse/?lang=2&keyword=A%20%26%20B&year=&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=20","contentType":"application/json","body":"{\"page\":1,\"totalPages\":2,\"movies\":[{\"_id\":\"cd\",\"original_title\":\"Blau\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://xcine.ru/watch/cd","title":"Blau"}],"has_next_page":true}}
+    },
+    {
+      "name": "explicitly-expired-server",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.xcineru.s.episode-1.watch.cd"},
+      "playbackProvider": "xcineru",
+      "grants": ["https://xcine.ru"],
+      "responses": [{"url":"https://xcine.ru/data/watch/?_id=cd","contentType":"application/json","body":"{\"_id\":\"cd\",\"original_title\":\"Blau\",\"tv\":1,\"streams\":[{\"_id\":\"g\",\"e\":1,\"stream\":\"https://cdn.example.org/other.mp4\"},{\"_id\":\"h\",\"expired\":true,\"e\":0,\"e_title\":\"Start\",\"stream\":\"https://cdn.example.org/h.m3u8\"},{\"_id\":\"f\",\"e\":0,\"stream\":\"https://cdn.example.org/embed/f\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "trends-local-catalog",
       "request": {
         "op": "book_list",

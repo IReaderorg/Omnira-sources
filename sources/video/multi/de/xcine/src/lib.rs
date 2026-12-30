@@ -33,7 +33,7 @@ macro_rules! operator {
         struct $ty;
 
         impl Catalog for $ty {
-            const VERSION: u32 = 4;
+            const VERSION: u32 = 5;
             const ID: &'static str = concat!("org.omnira.de.", $key);
             const NAME: &'static str = $name;
             const LANGUAGE: &'static str = "de";
@@ -66,18 +66,15 @@ macro_rules! operator {
                 let (order, genre) = rest.split_once(',').ok_or(Fail::Unsupported)?;
                 let suffix = format!("type={kind}&order_by={order}&genre={}&page={page}",
                     encode_query_component(genre));
-                list($origin, &suffix, false)
+                list($origin, &suffix, page, false)
             }
 
             fn search(query: &str, page: u32) -> Result<BookPage> {
-                if page != 1 {
-                    return Ok(BookPage { books: vec![], has_next_page: false });
-                }
                 let suffix = format!(
-                    "keyword={}&year=&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=20",
+                    "keyword={}&year=&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page={page}&limit=20",
                     encode_query_component(query)
                 );
-                list($origin, &suffix, true)
+                list($origin, &suffix, page, true)
             }
 
             fn validate(path: &str) -> Result<()> {
@@ -188,6 +185,8 @@ fn public(row: &Value) -> bool {
         "locked",
         "requiresLogin",
         "blocked",
+        "expired",
+        "private",
         "protected",
         "requiresAuth",
         "requiresSubscription",
@@ -234,8 +233,17 @@ fn item(origin: &str, raw: &Value) -> Option<BookItem> {
     })
 }
 
-fn list(origin: &str, suffix: &str, search: bool) -> Result<BookPage> {
+fn list(origin: &str, suffix: &str, page: u32, search: bool) -> Result<BookPage> {
     let payload: Value = decode(&get(&format!("{origin}/data/browse/?lang=2&{suffix}"))?)?;
+    if !public(&payload) {
+        return Err(Fail::Unavailable);
+    }
+    if payload
+        .get("page")
+        .is_some_and(|v| v.as_u64() != Some(u64::from(page)))
+    {
+        return Err(Fail::Stale);
+    }
     let rows = payload["movies"]
         .as_array()
         .filter(|a| a.len() <= 256)
@@ -248,7 +256,11 @@ fn list(origin: &str, suffix: &str, search: bool) -> Result<BookPage> {
         .collect();
     Ok(BookPage {
         books,
-        has_next_page: !search && !rows.is_empty(),
+        has_next_page: page < 1000
+            && !rows.is_empty()
+            && payload["totalPages"]
+                .as_u64()
+                .map_or(!search, |pages| u64::from(page) < pages),
     })
 }
 
