@@ -159,6 +159,56 @@ impl Reader for Provider {
         fields: &[FilterValue],
     ) -> ResultOf<BookPage> {
         let lang = LANGUAGE.selected(fields)?.unwrap_or("fr");
+        if listing == "search" && q.contains("://") {
+            if page > 1 {
+                return Ok(BookPage {
+                    books: vec![],
+                    has_next_page: false,
+                });
+            }
+            let path = q
+                .strip_prefix(SITE.base())
+                .or_else(|| q.strip_prefix("https://www.plumics.com"))
+                .and_then(|v| v.strip_prefix('/'))
+                .ok_or(DENIED)?
+                .trim_end_matches('/');
+            safe_path(path)?;
+            if path.contains('?') {
+                return Err(DENIED.into());
+            }
+            let components = path.split('/').collect::<Vec<_>>();
+            let numeric = |s: &str| {
+                s.parse::<u64>()
+                    .ok()
+                    .filter(|n| *n > 0 && n.to_string() == s)
+                    .ok_or(DENIED)
+            };
+            let id = match components.as_slice() {
+                ["reader", "p", id] => numeric(id)?,
+                ["reader", "c", chapter] => {
+                    api(&format!("reader/{}", numeric(chapter)?))?["chapter"]["project_id"]
+                        .as_u64()
+                        .ok_or(INVALID)?
+                }
+                ["manga" | "webtoon" | "comics" | "bd", name] => {
+                    numeric(name.rsplit_once('_').ok_or(DENIED)?.1)?
+                }
+                _ => return Err(DENIED.into()),
+            };
+            let result = api(&format!("project/{id}"))?;
+            let row = &result["project"];
+            if row["id"] != id || row["lang"] != lang || row["category"] == "novel" {
+                return Err(DENIED.into());
+            }
+            let book = item(row)?;
+            if !path.starts_with("reader/") && book.key != format!("{lang}/{path}") {
+                return Err(DENIED.into());
+            }
+            return Ok(BookPage {
+                books: vec![book],
+                has_next_page: false,
+            });
+        }
         let order = match listing {
             "popular" => "popular",
             "latest" => "recent",
@@ -192,7 +242,9 @@ impl Reader for Provider {
         let mut has_next_page = false;
         for path in routes {
             let result = api(&path)?;
-            has_next_page |= result["next_page_url"].is_string();
+            has_next_page |= result["next_page_url"]
+                .as_str()
+                .is_some_and(|v| !v.trim().is_empty());
             for v in result["data"].as_array().ok_or(INVALID)? {
                 if v["lang"] == lang && v["category"] != "novel" {
                     data.push((
@@ -278,24 +330,41 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let (kind, id) = part
-            .split_once("/chapter/")
-            .and_then(|v| v.1.split_once('-'))
-            .ok_or(DENIED)?;
-        let owner = match kind {
-            "p" => "project",
-            "c" => "chapter",
-            _ => return Err(DENIED.into()),
-        };
-        let result = api(&format!("{owner}/{id}/pages"))?;
-        result["pages"]
-            .as_array()
-            .ok_or(INVALID)?
-            .iter()
-            .map(|page| {
-                let id = page["id"].as_u64().ok_or(INVALID)?;
-                Ok(format!("{}/api/page/{id}", SITE.base()))
-            })
-            .collect()
+        pages(part)
     }
+
+    fn listed_pages(
+        &self,
+        _key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(pages(&chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+// The legacy reader checks membership above. Illustrated resolution already
+// has an exact chapter from the current index, including its access checks.
+fn pages(part: &str) -> ResultOf<Vec<String>> {
+    let (kind, id) = part
+        .split_once("/chapter/")
+        .and_then(|v| v.1.split_once('-'))
+        .ok_or(DENIED)?;
+    let owner = match kind {
+        "p" => "project",
+        "c" => "chapter",
+        _ => return Err(DENIED.into()),
+    };
+    let result = api(&format!("{owner}/{id}/pages"))?;
+    result["pages"]
+        .as_array()
+        .ok_or(INVALID)?
+        .iter()
+        .map(|page| {
+            let id = page["id"].as_u64().ok_or(INVALID)?;
+            Ok(format!("{}/api/page/{id}", SITE.base()))
+        })
+        .collect()
 }

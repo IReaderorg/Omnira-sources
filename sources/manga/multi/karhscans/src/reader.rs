@@ -72,6 +72,50 @@ impl Reader for Provider {
         fields: &[FilterValue],
     ) -> ResultOf<BookPage> {
         let lang = LANG.selected(fields)?.unwrap_or("ar");
+        if listing == "search" && q.contains("://") {
+            if page > 1 {
+                return Ok(BookPage {
+                    books: vec![],
+                    has_next_page: false,
+                });
+            }
+            let path = q
+                .strip_prefix(SITE.base())
+                .and_then(|v| v.strip_prefix('/'))
+                .ok_or(DENIED)?
+                .trim_end_matches('/');
+            safe_path(path)?;
+            if path.contains('?') {
+                return Err(DENIED.into());
+            }
+            let components = path.split('/').collect::<Vec<_>>();
+            let name = match components.as_slice() {
+                [language, name] if *language == lang => id(name)?,
+                [language, name, number]
+                    if *language == lang
+                        && !number.is_empty()
+                        && number.bytes().all(|b| b.is_ascii_digit() || b == b'.') =>
+                {
+                    id(name)?
+                }
+                _ => return Err(DENIED.into()),
+            };
+            let page = get(&format!("{}/{lang}/{name}", SITE.base()))?;
+            let section = omnira_source_sdk::host::html::Node::parse(&page)?
+                .select_first("#mangaChaptersSection")?
+                .ok_or(INVALID)?;
+            let raw = section.attr("data-manga-id").ok_or(INVALID)?;
+            let details = self.details(&format!("{lang}/{}", id(&raw)?))?;
+            return Ok(BookPage {
+                books: vec![BookItem {
+                    key: details.key,
+                    title: details.title,
+                    cover_url: details.cover_url,
+                    author: details.author,
+                }],
+                has_next_page: false,
+            });
+        }
         let latest = listing == "latest";
         let route = if latest {
             format!("chapters?page={page}&limit=100")
@@ -85,7 +129,9 @@ impl Reader for Provider {
         let mut books = vec![];
         let mut seen = std::collections::HashSet::new();
         for row in result["data"].as_array().ok_or(INVALID)? {
-            if latest && row["mangaContentLocale"] != lang {
+            if (latest && row["mangaContentLocale"] != lang)
+                || (!latest && row.get("contentLocale").is_some_and(|v| v != lang))
+            {
                 continue;
             }
             let book = item(lang, row, latest)?;
@@ -103,7 +149,7 @@ impl Reader for Provider {
         let data = api(&format!("manga/{series}"))?;
         let row = &data["data"];
         let book = item(lang, row, false)?;
-        if book.key != key {
+        if book.key != key || row.get("contentLocale").is_some_and(|v| v != lang) {
             return Err(DENIED.into());
         }
         let field = if lang == "ar" { "name" } else { "nameEn" };
@@ -136,6 +182,11 @@ impl Reader for Provider {
                 "manga/{series}/chapters?sort=newest&page={page}&limit=100"
             ))?;
             for row in result["data"].as_array().ok_or(INVALID)? {
+                if row.get("mangaContentLocale").is_some_and(|v| v != lang)
+                    || row.get("mangaId").is_some_and(|v| v != series)
+                {
+                    continue;
+                }
                 let chapter = id(row["id"].as_str().ok_or(INVALID)?)?;
                 if !seen.insert(chapter.to_string()) {
                     return Err(INVALID.into());
@@ -163,13 +214,30 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let chapter = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let result = api(&format!("chapters/{chapter}/pages"))?;
-        result["data"]
-            .as_array()
-            .ok_or(INVALID)?
-            .iter()
-            .map(|row| SITE.image(row["imageUrl"].as_str().ok_or(INVALID)?))
-            .collect()
+        pages(part)
     }
+
+    fn listed_pages(
+        &self,
+        _key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(pages(&chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+// The legacy reader checks membership above. Illustrated resolution already
+// has an exact chapter from the current index, including its access checks.
+fn pages(part: &str) -> ResultOf<Vec<String>> {
+    let chapter = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let result = api(&format!("chapters/{chapter}/pages"))?;
+    result["data"]
+        .as_array()
+        .ok_or(INVALID)?
+        .iter()
+        .map(|row| SITE.image(row["imageUrl"].as_str().ok_or(INVALID)?))
+        .collect()
 }
