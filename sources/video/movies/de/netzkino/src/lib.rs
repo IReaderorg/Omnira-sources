@@ -63,6 +63,29 @@ fn picture(raw: &str) -> Option<String> {
     .then_some(url)
 }
 
+fn restricted(row: &Value) -> bool {
+    [
+        "private",
+        "requiresSubscription",
+        "requiresAuth",
+        "requiresLogin",
+        "premium",
+        "isPreview",
+        "isTrailer",
+        "protected",
+    ]
+    .into_iter()
+    .any(|key| !matches!(row[key], Value::Null | Value::Bool(false)))
+}
+
+fn featured(row: &Value) -> Option<String> {
+    row["custom_fields"]["featured_img_all"]
+        .as_array()?
+        .iter()
+        .take(16)
+        .find_map(|v| picture(v.as_str()?))
+}
+
 fn card(row: &Value) -> Option<BookItem> {
     let id = row["id"].as_u64()?.to_string();
     if !rated(&row["custom_fields"]) {
@@ -73,7 +96,10 @@ fn card(row: &Value) -> Option<BookItem> {
         key: path(numeric(&id).ok()?),
         title: title.into(),
         author: None,
-        cover_url: row["thumbnail"].as_str().and_then(picture),
+        cover_url: row["thumbnail"]
+            .as_str()
+            .and_then(picture)
+            .or_else(|| featured(row)),
     })
 }
 
@@ -89,18 +115,36 @@ fn cards(body: &str, home: bool) -> Result<BookPage> {
     } else {
         std::slice::from_ref(&response)
     };
-    for group in groups.iter().take(128) {
-        let posts = group["posts"].as_array().ok_or(Fail::InvalidResponse)?;
-        for book in posts.iter().take(256).filter_map(card) {
-            if seen.insert(book.key.clone()) {
-                books.push(book);
-                if books.len() == 256 {
-                    break;
-                }
-            }
+    // An incomplete shelf must not suppress unrelated films. Check the
+    // full projected set before accepting a duplicate with a different FSK.
+    let shelves: Vec<_> = groups
+        .iter()
+        .take(128)
+        .filter_map(|group| group["posts"].as_array())
+        .collect();
+    if !groups.is_empty() && shelves.is_empty() {
+        return Err(Fail::InvalidResponse);
+    }
+    let posts = shelves.iter().flat_map(|shelf| shelf.iter().take(256));
+    let denied: BTreeSet<_> = posts
+        .clone()
+        .filter(|post| {
+            let fields = &post["custom_fields"];
+            !fields["FSK"].is_null() && !rated(fields)
+        })
+        .filter_map(|row| row["id"].as_u64())
+        .collect();
+    for post in posts {
+        if post["id"].as_u64().is_some_and(|id| denied.contains(&id)) {
+            continue;
         }
-        if books.len() == 256 {
-            break;
+        if let Some(book) = card(post)
+            && seen.insert(book.key.clone())
+        {
+            books.push(book);
+            if books.len() == 256 {
+                break;
+            }
         }
     }
     Ok(BookPage {
@@ -115,7 +159,7 @@ fn load(id: &str) -> Result<Value> {
     if row["id"].as_u64().is_none_or(|v| v.to_string() != id) {
         return Err(Fail::Stale);
     }
-    if !rated(&row["custom_fields"]) {
+    if restricted(&row) || restricted(&row["custom_fields"]) || !rated(&row["custom_fields"]) {
         return Err(Fail::Permission);
     }
     Ok(row)
@@ -158,6 +202,9 @@ fn files(fields: &Value) -> Result<Vec<&str>> {
         .iter()
         .take(128)
         .filter_map(Value::as_str)
+        // Normalize only the exact published suffix before performing the
+        // same slug, preview and identity checks for every candidate.
+        .map(|s| s.strip_suffix(".mp4").unwrap_or(s))
         .filter(|s| safe_slug(s) && seen.insert(*s))
         .take(32)
         .collect();
@@ -169,7 +216,7 @@ fn files(fields: &Value) -> Result<Vec<&str>> {
 }
 
 impl Service for Netzkino {
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const ID: &'static str = "org.omnira.de.netzkino";
     const NAME: &'static str = "Netzkino";
     const LANGUAGE: &'static str = "de";
@@ -180,6 +227,7 @@ impl Service for Netzkino {
         "homepage_categories.posts.id",
         "homepage_categories.posts.title",
         "homepage_categories.posts.thumbnail",
+        "homepage_categories.posts.custom_fields.featured_img_all",
         "homepage_categories.posts.custom_fields.FSK",
     ];
     const ORIGINS: &'static [&'static str] = &[API];
@@ -211,6 +259,7 @@ impl Service for Netzkino {
                     "posts.id",
                     "posts.title",
                     "posts.thumbnail",
+                    "posts.custom_fields.featured_img_all",
                     "posts.custom_fields.FSK",
                 ],
             )?,
@@ -235,13 +284,7 @@ impl Service for Netzkino {
             key: item.key,
             title: item.title,
             author: director.map(str::to_owned),
-            cover_url: row["custom_fields"]["featured_img_all"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .take(16)
-                .find_map(|v| picture(v.as_str()?))
-                .or(item.cover_url),
+            cover_url: featured(&row).or(item.cover_url),
             description: row["content"]
                 .as_str()
                 .and_then(|s| text(s, 16384))
