@@ -279,6 +279,7 @@ exclude = [
     "sources/manga/multi/mangapluscreators",
     "sources/manga/multi/taddyink",
     "sources/manga/multi/zazhimi",
+    "sources/manga/pt/blackoutcomics",
     "sources/manga/th/dongmanga",
     "sources/video/anime/ar/anime4up",
     "sources/video/anime/ar/animeblkom",

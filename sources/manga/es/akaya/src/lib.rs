@@ -97,13 +97,15 @@ fn results(s: &Site, doc: &Node) -> ResultOf<BookPage> {
             let url = absolute(&format!("{}/", s.base), &link)?;
             series(s, &url)?;
             let key = s.url(s.path(&url)?, false)?;
-            let Some(title) = attr(&card, "img", "alt")?
-                .or(text(&card, "h1")?)
-                .or_else(|| {
-                    let t = card.text().trim().to_string();
-                    (!t.is_empty()).then_some(t)
-                })
-            else {
+            let Some(title) = [
+                text(&card, "div[data-flux-text]")?,
+                text(&card, "h1, h2, h3, h4")?,
+                attr(&card, "img", "alt")?,
+            ]
+            .into_iter()
+            .flatten()
+            .map(|t| t.trim().to_owned())
+            .find(|t| !t.is_empty() && !t.eq_ignore_ascii_case("Card Image")) else {
                 continue;
             };
             if !seen.insert(key.clone()) {
@@ -184,6 +186,57 @@ fn chapter_data(html: &str) -> ResultOf<Vec<String>> {
     Ok(ordered.into_iter().map(|(_, url)| url).collect())
 }
 
+// Filters.kt uses numeric genre IDs. Only IDs from this registration can
+// become Livewire calls. A free-text search takes precedence, as upstream.
+const GENRES: &[(&str, u32)] = &[
+    ("Acción", 9),
+    ("Arte", 34),
+    ("Amor entre chicos", 18),
+    ("Comedia", 21),
+    ("Crimen", 25),
+    ("Distopía", 15),
+    ("Drama", 35),
+    ("Fantasía", 8),
+    ("Amor entre chicas", 27),
+    ("Isekai", 19),
+    ("LGBTQ+", 16),
+    ("Monstruos", 10),
+    ("Contenido adulto", 17),
+    ("Psicológico", 26),
+    ("Romance", 24),
+    ("Ciencia ficción", 23),
+    ("Recuentos de la vida", 13),
+    ("Steampunk", 20),
+    ("Superhéroes", 11),
+    ("Sobrenatural", 22),
+    ("Suspenso", 14),
+    ("Thriller", 12),
+];
+
+fn genre_calls(filters: &[FilterValue]) -> ResultOf<Vec<Value>> {
+    let mut calls = vec![];
+    for &(_, id) in GENRES {
+        match field(filters, &format!("genre_{id}")) {
+            "true" => calls.push(json!({"method":"toggleGenres","params":[id],"metadata":{}})),
+            "false" | "" => {}
+            _ => return Err(INVALID.into()),
+        }
+    }
+    Ok(calls)
+}
+
+fn genre_results(s: &Site, doc: &Node, calls: Vec<Value>) -> ResultOf<BookPage> {
+    let component = doc
+        .select("div, section, main")?
+        .into_iter()
+        .find(|node| node.attr("wire:snapshot").is_some() && node.text().contains("Acción"))
+        .ok_or(INVALID)?;
+    let snapshot = component.attr("wire:snapshot").ok_or(INVALID)?;
+    let reply = livewire(s, &csrf(doc)?, &snapshot, json!({}), Value::Array(calls))?;
+    let html = reply["effects"]["html"].as_str().ok_or(INVALID)?;
+    results(s, &document(html)?)
+}
+
 impl Reader for Akaya {
     fn direct_directory(&self) -> Option<&'static str> {
         Some("serie")
@@ -192,7 +245,14 @@ impl Reader for Akaya {
         false
     }
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
-        vec![]
+        GENRES
+            .iter()
+            .map(|(label, id)| FilterDef::Toggle {
+                id: format!("genre_{id}"),
+                label: (*label).into(),
+                default: false,
+            })
+            .collect()
     }
     fn browse(
         &self,
@@ -200,7 +260,7 @@ impl Reader for Akaya {
         listing: &str,
         page: u32,
         q: &str,
-        _: &[FilterValue],
+        filters: &[FilterValue],
     ) -> ResultOf<BookPage> {
         if q.is_empty() {
             let route = if listing == "popular" {
@@ -208,7 +268,14 @@ impl Reader for Akaya {
             } else {
                 "explorer/all"
             };
-            return results(s, &s.get(&format!("{}/{route}?page={page}", s.base))?);
+            let doc = s.get(&format!("{}/{route}?page={page}", s.base))?;
+            if listing.is_empty() {
+                let calls = genre_calls(filters)?;
+                if !calls.is_empty() {
+                    return genre_results(s, &doc, calls);
+                }
+            }
+            return results(s, &doc);
         }
         if page != 1 {
             return Ok(BookPage {
@@ -345,6 +412,23 @@ omnira_source_sdk::export_extended_source!(Guest<Akaya>);
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn genres_are_bound_to_registered_options() {
+        let selected = |id: &str| FilterValue {
+            id: id.into(),
+            value: "true".into(),
+        };
+        let calls = genre_calls(&[
+            selected("genre_35"),
+            selected("genre_9"),
+            selected("genre_9999"),
+        ])
+        .expect("registered genres");
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0]["params"], json!([9]));
+        assert_eq!(calls[1]["params"], json!([35]));
+    }
+
     #[test]
     fn json_fallback_is_ordered_and_scoped() {
         let pages=chapter_data(r#"<script>var chapterData = {"images":[{"image":"b.jpg","order_sort":2},{"image":"a.jpg","order_sort":1}]};</script>"#).expect("page plan");

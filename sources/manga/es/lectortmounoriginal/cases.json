@@ -427,6 +427,62 @@
           ]
         }
       }
+    },
+    {
+      "name": "localized-filters",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "filters": [
+          {
+            "id": "orderby",
+            "value": "Más Recientes"
+          },
+          {
+            "id": "media_type",
+            "value": "Manhwa"
+          },
+          {
+            "id": "status",
+            "value": "En emisión"
+          }
+        ],
+        "query": ""
+      },
+      "responses": [
+        {
+          "url": "https://lectortmo.vip/manga/",
+          "body": "<script>var MnArchive = {nonce: \"sample\"}</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lectortmo.vip/wp-admin/admin-ajax.php",
+          "body": "{\"success\": true, \"data\": {\"html\": \"<div class=\\\"manga-card-wrapper\\\"><a class=\\\"block\\\" href=\\\"/manga/sol/\\\"><h3 class=\\\"manga-title\\\">Sol</h3><div class=\\\"manga-cover-wrap\\\"><img src=\\\"/sol.jpg\\\"></div></a></div><div id=\\\"manga-pagination\\\"><a class=\\\"next\\\"></a></div>\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectortmo.vip/manga/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectortmo.vip/sol.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }

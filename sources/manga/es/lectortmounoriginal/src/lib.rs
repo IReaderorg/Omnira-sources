@@ -51,6 +51,68 @@ fn archive_nonce(body: &str) -> ResultOf<&str> {
         .ok_or_else(|| INVALID.into())
 }
 
+// Keep form values separate from the labels displayed by the Spanish UI.
+const ORDER: Select<'static> = Select {
+    id: "orderby",
+    label: "Ordenar por",
+    options: &[
+        ("Más Vistos", "views"),
+        ("Más Recientes", "date"),
+        ("A – Z", "title"),
+        ("Z – A", "title-desc"),
+    ],
+};
+const KIND: Select<'static> = Select {
+    id: "media_type",
+    label: "Tipo",
+    options: &[
+        ("Todos", ""),
+        ("Manga", "manga"),
+        ("Manhua", "manhua"),
+        ("Manhwa", "manhwa"),
+        ("Oel", "oel"),
+        ("One Shot", "one-shot"),
+    ],
+};
+const AUDIENCE: Select<'static> = Select {
+    id: "demographic",
+    label: "Demografía",
+    options: &[
+        ("Todas", ""),
+        ("Shounen", "Shounen"),
+        ("Shoujo", "Shoujo"),
+        ("Seinen", "Seinen"),
+        ("Josei", "Josei"),
+        ("Kids", "Kids"),
+    ],
+};
+const STATUS: Select<'static> = Select {
+    id: "status",
+    label: "Estado",
+    options: &[
+        ("Todos", ""),
+        ("En emisión", "currently publishing"),
+        ("Finalizado", "finished"),
+        ("En pausa", "on hiatus"),
+        ("No publicado", "not yet published"),
+        ("Descontinuado", "discontinued"),
+    ],
+};
+
+// Draft builds used text controls. Keep their previously saved values usable.
+fn option(filter: Select<'static>, fields: &[FilterValue]) -> ResultOf<&'static str> {
+    let raw = field(fields, filter.id);
+    if raw.is_empty() {
+        return Ok(filter.options[0].1);
+    }
+    filter
+        .options
+        .iter()
+        .find(|(label, value)| raw == *label || raw == *value)
+        .map(|(_, v)| *v)
+        .ok_or_else(|| INVALID.into())
+}
+
 fn catalog_form(
     nonce: &str,
     listing: &str,
@@ -69,14 +131,11 @@ fn catalog_form(
         );
     } else {
         f.add("search", query);
-        let order = field(filters, "orderby");
-        if !matches!(order, "" | "views" | "date" | "title" | "title-desc") {
-            return Err(INVALID.into());
-        }
-        f.add("orderby", if order.is_empty() { "views" } else { order });
-        for id in ["media_type", "genre", "demographic", "status"] {
-            f.add(id, field(filters, id));
-        }
+        f.add("orderby", option(ORDER, filters)?);
+        f.add("media_type", option(KIND, filters)?);
+        f.add("genre", field(filters, "genre"));
+        f.add("demographic", option(AUDIENCE, filters)?);
+        f.add("status", option(STATUS, filters)?);
     }
     Ok(f.body())
 }
@@ -87,11 +146,11 @@ impl Reader for Lector {
     }
     fn filters(&self, _: &Site) -> Vec<FilterDef> {
         vec![
-            input("orderby", "Orden (views, date, title, title-desc)"),
-            input("media_type", "Tipo (manga, manhua, manhwa, oel, one-shot)"),
+            ORDER.definition(),
+            KIND.definition(),
             input("genre", "Género"),
-            input("demographic", "Demografía"),
-            input("status", "Estado"),
+            AUDIENCE.definition(),
+            STATUS.definition(),
         ]
     }
 
@@ -212,6 +271,24 @@ omnira_source_sdk::export_extended_source!(Guest<Lector>);
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn localized_form_preserves_legacy_values() {
+        let filters = |value: &str| {
+            [FilterValue {
+                id: "status".into(),
+                value: value.into(),
+            }]
+        };
+        let body =
+            catalog_form("sample", "", 1, "", &filters("En emisión")).expect("Spanish option");
+        assert!(body.ends_with("status=currently%20publishing"));
+        assert_eq!(
+            catalog_form("sample", "", 1, "", &filters("currently publishing")).as_deref(),
+            Ok(body.as_str())
+        );
+        assert!(catalog_form("sample", "", 1, "", &filters("unlisted")).is_err());
+    }
+
     #[test]
     fn archive_nonce_is_scoped_to_the_form_script() {
         assert_eq!(archive_nonce(r#"<script>nonce:"wrong"</script><script>var MnArchive={nonce: "public_7"}</script>"#).as_deref(),Ok("public_7"));

@@ -45,6 +45,27 @@ pub struct Madara {
     pub pages: &'static str,
 }
 
+/// Upstream MadaraBase.parsePages uses the first image per block. Extra
+/// badges and noscript fallbacks in that block must not shift page numbers.
+fn page_images(site: &Site, doc: &Node, base: &str) -> ResultOf<Vec<String>> {
+    let blocks = doc.select(
+        "div.page-break, li.blocks-gallery-item, .reading-content .text-left:not(:has(.blocks-gallery-item))",
+    )?;
+    if blocks.len() > 1024 {
+        return Err(LIMIT.into());
+    }
+    let mut pages = Vec::with_capacity(blocks.len());
+    for block in blocks {
+        if let Some(img) = block.select_first("img")? {
+            pages.push(routes::artwork(site, &img, base, LAZY)?);
+        }
+    }
+    if pages.is_empty() {
+        return Err(INVALID.into());
+    }
+    Ok(pages)
+}
+
 impl Default for Madara {
     fn default() -> Self {
         Self {
@@ -516,6 +537,9 @@ impl Reader for Madara {
                 self.pages,
                 &["data-wpfc-original-src", "data-src", "data-lazy-src", "src"],
             );
+        }
+        if s.uses_page_containers() {
+            return page_images(s, &doc, key);
         }
         let nodes = doc.select(self.pages)?;
         if nodes.is_empty() {

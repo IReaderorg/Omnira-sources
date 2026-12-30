@@ -1,0 +1,6 @@
+Rust adaptation of Keiyoushi extensions-source, Apache-2.0 (see ../../../../LICENSE).
+Revision 79b9d048914d49008d943dbc4aacd8e6dea07af5, src/pt/blackoutcomics/
+BlackoutComics.kt, Dto.kt and Filters.kt (versionCode 2). Upstream content warning NSFW.
+Changes include Omnira ABI 1, bounded public requests, stable relative illustrated
+keys, host-reviewed artwork and ordered pages. No rights to publications or
+downloads are granted by this code license.
