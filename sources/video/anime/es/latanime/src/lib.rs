@@ -75,10 +75,15 @@ fn work(href: &str) -> Option<String> {
     Some(format!("anime/{slug}"))
 }
 
-fn cards(url: &str, next: u32) -> Result<BookPage> {
-    let html = web::fetch::<Registration>(url)?;
+fn cards(base: &str, n: u32) -> Result<BookPage> {
+    let url = if n > 1 {
+        web::query(base, "p", &n.to_string())?
+    } else {
+        base.to_owned()
+    };
+    let html = web::fetch::<Registration>(&url)?;
     let mut page = web::empty();
-    let mut seen = BTreeSet::new();
+    let mut positions = BTreeMap::<String, usize>::new();
     for row in web::rows(
         &html,
         "div.col-6, div.col-md-6, div.col-md-4, div.item, article[class~='group/item']",
@@ -100,23 +105,41 @@ fn cards(url: &str, next: u32) -> Result<BookPage> {
         if excluded(title) || web::field(&row, 4).is_some_and(excluded) {
             continue;
         }
-        if let Some(book) = web::item::<Registration>(
-            &path,
-            title,
-            web::field(&row, 2).or_else(|| web::field(&row, 3)),
-        ) && seen.insert(book.key.clone())
-        {
+        let Some(mut book) = web::item::<Registration>(&path, title, web::field(&row, 2)) else {
+            continue;
+        };
+        if book.cover_url.is_none() {
+            book.cover_url = web::item::<Registration>(&path, title, web::field(&row, 3))
+                .and_then(|b| b.cover_url);
+        }
+        // Episode and series cards share a work. Preserve the result order
+        // while filling missing artwork from a later card for that work.
+        if let Some(&i) = positions.get(&book.key) {
+            if page.books[i].cover_url.is_none() {
+                page.books[i].cover_url = book.cover_url;
+            }
+        } else {
+            positions.insert(book.key.clone(), page.books.len());
             page.books.push(book);
         }
     }
-    page.has_next_page = !page.books.is_empty()
-        && !web::rows(
+    // A sidebar or a second search may have its own pagination.
+    if !page.books.is_empty() && n < 1000 {
+        let next = n + 1;
+        let expected = web::query(base, "p", &next.to_string())?;
+        page.has_next_page = web::rows(
             &html,
             &format!("a[rel=next], a[href$='?p={next}'], a[href$='&p={next}']"),
             &[("", "href")],
             16,
         )?
-        .is_empty();
+        .iter()
+        .any(|row| {
+            web::field(row, 0)
+                .and_then(|v| web::direct_url(&url, v))
+                .is_some_and(|href| href.replace("%20", "+") == expected)
+        });
+    }
     Ok(page)
 }
 
@@ -153,6 +176,7 @@ impl Web for Registration {
         ("animes", "Últimos animes"),
         ("latino", "Latino"),
         ("castellano", "Castellano"),
+        ("emision", "En emisión"),
         ("aventura", "Aventura"),
         ("ciencia-ficcion", "Ciencia ficción"),
         ("comedia", "Comedia"),
@@ -188,29 +212,24 @@ impl Web for Registration {
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
-        let mut url = match section {
+        let url = match section {
             "latest" => format!("{}/", Self::BASE),
             "animes" => format!("{}/animes", Self::BASE),
+            "emision" => format!("{}/emision", Self::BASE),
             _ => format!(
                 "{}/animes?fecha=false&genero={section}&letra=false&categoria=false",
                 Self::BASE
             ),
         };
-        if n > 1 {
-            url = web::query(&url, "p", &n.to_string())?;
-        }
-        cards(&url, n + 1)
+        cards(&url, n)
     }
 
     fn search(query: &str, n: u32) -> Result<BookPage> {
         if excluded(query) {
             return Ok(web::empty());
         }
-        let mut url = web::query(&format!("{}/buscar", Self::BASE), "q", query)?;
-        if n > 1 {
-            url = web::query(&url, "p", &n.to_string())?;
-        }
-        cards(&url, n + 1)
+        let url = web::query(&format!("{}/buscar", Self::BASE), "q", query)?;
+        cards(&url, n)
     }
 
     fn kind(path: &str) -> Result<&'static str> {
@@ -232,6 +251,11 @@ impl Web for Registration {
             &[
                 ("div.col-lg-9 h2", ""),
                 ("div.col-lg-9 p.opacity-75", ""),
+                (
+                    "div.serieimgficha img[data-src^='/']:not([data-src^='//'])",
+                    "data-src",
+                ),
+                ("h2", ""),
                 ("div.serieimgficha img", "src"),
             ],
             Some("div.col-lg-9 a div.btn"),
@@ -245,12 +269,21 @@ impl Web for Registration {
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         Self::details(path, html)?;
         let mut episodes = BTreeMap::new();
-        for row in web::rows(
+        let mut links = web::rows(
             html,
             "div[style*='overflow-y: auto'] > a[href], div[style*='overflow-y:auto'] > a[href]",
             &[("", "href"), ("", "")],
             512,
-        )? {
+        )?;
+        if links.is_empty() {
+            links = web::rows(
+                html,
+                "div.row div a[href*='/ver/']",
+                &[("", "href"), (".cap-layout", "")],
+                512,
+            )?;
+        }
+        for row in links {
             let (Some(href), Some(label)) = (web::field(&row, 0), web::field(&row, 1)) else {
                 continue;
             };
@@ -264,12 +297,11 @@ impl Web for Registration {
             {
                 continue;
             }
-            if let Some(ep) = web::episode::<Self>(href, label, Some(n)) {
-                if let Some(item) = episodes.insert(n, ep)
-                    && Some(item.target.as_str()) != web::path::<Self>(href)
-                {
-                    return Err(Failure::Stale);
-                }
+            if let Some(ep) = web::episode::<Self>(href, label, Some(n))
+                && let Some(item) = episodes.insert(n, ep)
+                && Some(item.target.as_str()) != web::path::<Self>(href)
+            {
+                return Err(Failure::Stale);
             }
         }
         Ok(episodes.into_values().collect())
@@ -290,7 +322,12 @@ impl Web for Registration {
         let mut seen = BTreeSet::new();
         // Only a plain public embed URL carried by the selected control.
         // No player scripts, redirected destinations or file-site URL rewrites.
-        let buttons = format!("ul.cap_repro li a[data-player]{}", film_controls::PASSIVE);
+        let open =
+            ":not([data-premium],[data-locked],[data-protected],[data-token],.premium,.locked)";
+        let buttons = format!(
+            ":is(ul.cap_repro li, li#play-video) a[data-player]{0}{open}",
+            film_controls::PASSIVE
+        );
         for row in web::rows(&html, &buttons, &[("", "data-player"), ("", "")], 64)? {
             let Some(word) = web::field(&row, 0).filter(|v| v.len() <= 1024) else {
                 continue;
@@ -319,8 +356,15 @@ impl Web for Registration {
         );
         for row in web::rows(
             &html,
-            selector,
-            &[("", "href"), ("", ""), ("", "type"), ("", "hreflang")],
+            &format!("{selector}{open}:not([aria-disabled=true],[rel=sponsored])"),
+            &[
+                ("", "href"),
+                ("", ""),
+                ("", "type"),
+                ("", "hreflang"),
+                ("", "srclang"),
+                ("", "data-quality"),
+            ],
             64,
         )? {
             let Some(raw) = web::field(&row, 0) else {
@@ -343,7 +387,7 @@ impl Web for Registration {
             hash.write(url.as_bytes());
             let id = format!("{:x}", hash.finish());
             let mime = web::field(&row, 2);
-            if let Some(language) = web::field(&row, 3)
+            if let Some(language) = web::field(&row, 3).or_else(|| web::field(&row, 4))
                 && let Some(mut subtitle) = media::caption(&url, language, mime)
             {
                 subtitle.key.push_str(&format!(":{id}"));
@@ -354,7 +398,7 @@ impl Web for Registration {
                 &url,
                 mime,
                 Self::NAME,
-                media::quality(label),
+                media::quality(label).or_else(|| web::field(&row, 5).and_then(media::quality)),
                 None,
                 language(label),
                 &id,
@@ -396,5 +440,5 @@ mod tests {
 #[path = "../../../../../../templates/regional_genres/reader.rs"]
 mod genres;
 
-type Catalog = Guest<Hosted<Registration>, 4>;
-omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 4>);
+type Catalog = Guest<Hosted<Registration>, 5>;
+omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 5>);

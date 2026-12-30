@@ -5,7 +5,7 @@
     {
       "name": "bounded-discovery-schema",
       "request": {"op": "discovery", "version": 1, "operation": "schema"},
-      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Añadidos recientemente"}, {"key": "animes", "kind": "home", "label": "Últimos animes"}, {"key": "latino", "kind": "home", "label": "Latino"}, {"key": "castellano", "kind": "home", "label": "Castellano"}, {"key": "genres-1", "kind": "genres", "label": "Aventura … Isekai"}]}}
+      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Añadidos recientemente"}, {"key": "animes", "kind": "home", "label": "Últimos animes"}, {"key": "latino", "kind": "home", "label": "Latino"}, {"key": "castellano", "kind": "home", "label": "Castellano"}, {"key": "emision", "kind": "home", "label": "En emisi\u00f3n"}, {"key": "genres-1", "kind": "genres", "label": "Aventura … Isekai"}]}}
     },
     {
       "name": "last-genre-menu",
@@ -230,6 +230,350 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "later-series-poster",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/buscar?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><img data-src=\"data:,\" src=\"/river.jpg\"><h2>Quiet River</h2></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River",
+              "cover_url": "https://latanime.org/river.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "sidecar-and-explicit-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3"
+      },
+      "grants": [
+        "https://latanime.org"
+      ],
+      "playbackProvider": "latanime",
+      "responses": [
+        {
+          "url": "https://latanime.org/ver/quiet-river-episodio-3",
+          "contentType": "text/html",
+          "body": "<div class=\"descarga2\"><div><a href=\"/media/stream.mp4\" data-quality=\"720p\">Latino</a><a href=\"/media/sub.vtt\" srclang=\"es\">Sub</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "language": "es-419"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "es"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "skip-locked-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3"
+      },
+      "grants": [
+        "https://latanime.org"
+      ],
+      "playbackProvider": "latanime",
+      "responses": [
+        {
+          "url": "https://latanime.org/ver/quiet-river-episodio-3",
+          "contentType": "text/html",
+          "body": "<div class=\"descarga2\"><div><a data-premium=\"true\" href=\"/paid.mp4\">1080p</a><a href=\"/open.mp4\">Latino 720p</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "language": "es-419"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "alias-airing-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "emision",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/emision",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6 my-3\"><a href=\"/anime/quiet-river\"><h3 class=\"my-1\">Quiet River</h3><img class=\"img-fluid2\" src=\"/series.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River",
+              "cover_url": "https://latanime.org/series.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "alias-layout-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/quiet-river"
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/anime/quiet-river",
+          "contentType": "text/html",
+          "body": "<h2>Quiet River</h2><div class=\"row\"><div><a href=\"/ver/quiet-river-episodio-3\"><div class=\"cap-layout\">Capitulo 3</div></a><a href=\"/ver/quiet-river-episodio-1\">Unrelated</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/quiet-river",
+          "kind": "anime",
+          "metadata": {
+            "omnira.playback.provider.latanime": {
+              "values": {
+                "origin": "https://latanime.org"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.ver.quiet-river-episodio-3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "latanime",
+                      "server": "Latanime",
+                      "deferred_key": "links.v1.builtin.latanime.anime.p.ver.quiet-river-episodio-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-pager-is-not-a-page",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/buscar?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><h2>Quiet River</h2></a></div><a rel=\"next\" href=\"https://else.example.org/buscar?q=Quiet+River&amp;p=2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "different-search-is-not-a-page",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/buscar?q=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><h2>Quiet River</h2></a></div><a rel=\"next\" href=\"/buscar?q=Other&amp;p=2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Quiet River",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/buscar?q=Quiet+River&p=2",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><h2>Quiet River</h2></a></div><a rel=\"next\" href=\"/buscar?q=Quiet%20River&amp;p=3\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "language-page-two",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latino",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://latanime.org/animes?fecha=false&genero=latino&letra=false&categoria=false&p=2",
+          "contentType": "text/html",
+          "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><h2>Quiet River</h2></a></div><a rel=\"next\" href=\"/animes?fecha=false&amp;genero=castellano&amp;letra=false&amp;categoria=false&amp;p=3\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://latanime.org/anime/quiet-river",
+              "title": "Quiet River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

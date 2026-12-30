@@ -3,3 +3,7 @@ Cs-Karma/Latanime/src/main/kotlin/com/byayzen/Latanime.kt
 Credit to Kraptor and ByAyzen. Independent Rust implementation of the public
 page routes and the clear file controls. No upstream code or media is bundled.
 Reconfirm redistribution terms before distribution.
+
+Additional same-origin layout reference: storm-ext/LatAnimeProvider
+@e2d4618286514250be90d6e9063c1d6900134f0c. Public airing catalog and
+episode card markup only. No redirect rewriting or upstream code included.
