@@ -3,6 +3,42 @@
   "source": "org.omnira.uk.bambooua",
   "cases": [
     {
+      "name": "different-section-next",
+      "request": {"op":"book_list","listing_id":"dorama","page":1,"filters":[]},
+      "responses": [{"url":"https://bambooua.com/dorama/page/1","contentType":"text/html","body":"<article class=\"swiper-slide\"><a class=\"link-title\" href=\"/dorama/21-sky.html\"><h2 class=\"label-3\">Sky</h2></a></article><a href=\"/unrelated/page/2/\">next</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://bambooua.com/dorama/21-sky.html","title":"Sky"}],"has_next_page":false}}
+    },
+    {
+      "name": "section-page-two",
+      "request": {"op":"book_list","listing_id":"dorama","page":2,"filters":[]},
+      "responses": [{"url":"https://bambooua.com/dorama/page/2","contentType":"text/html","body":"<article class=\"swiper-slide\"><a class=\"link-title\" href=\"/dorama/21-sky.html\"><h2 class=\"label-3\">Sky</h2></a></article><a href=\"https://bambooua.com/dorama/page/3\">next</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://bambooua.com/dorama/21-sky.html","title":"Sky"}],"has_next_page":true}}
+    },
+    {
+      "name": "reject-replaced-title-before-selection",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky"},
+      "playbackProvider": "bambooua",
+      "grants": ["https://bambooua.com"],
+      "responses": [{"url":"https://bambooua.com/dorama/21-sky.html","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/other/31-replaced.html\"><script>const playlist = [{\"title\":\"Озвучення\",\"folder\":[{\"title\":\"1 серія\",\"file\":\"https://cdn.example.org/be_sponsors.mp4\"},{\"title\":\"2 серія\",\"file\":\"https://cdn.example.org/episode2.m3u8\"}]}];</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "compact-static-playlist",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky"},
+      "playbackProvider": "bambooua",
+      "grants": ["https://bambooua.com"],
+      "responses": [{"url":"https://bambooua.com/dorama/21-sky.html","contentType":"text/html","body":"<script>const playlist=[{\"title\":\"Озвучення\",\"folder\":[{\"title\":\"1 серія\",\"file\":\"https://cdn.example.org/be_sponsors.mp4\"},{\"title\":\"2 серія\",\"file\":\"https://cdn.example.org/episode2.m3u8\"}]}] ;</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","adaptive":true,"edition":"Озвучення"}]}]}]}}
+    },
+    {
+      "name": "expired-playlist-entry",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky"},
+      "playbackProvider": "bambooua",
+      "grants": ["https://bambooua.com"],
+      "responses": [{"url":"https://bambooua.com/dorama/21-sky.html","contentType":"text/html","body":"<script>const playlist = [{\"title\":\"Озвучення\",\"folder\":[{\"title\":\"1 серія\",\"file\":\"https://cdn.example.org/be_sponsors.mp4\"},{\"expired\":true,\"title\":\"2 серія\",\"file\":\"https://cdn.example.org/episode2.m3u8\"}]}];</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "browse",
       "request": {
         "op": "book_list",
@@ -146,7 +182,6 @@
         "version": 1,
         "work_key": "links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky"
       },
-      "playbackProvider": "bambooua",
       "grants": [],
       "responses": [],
       "expectError": "source.permission"

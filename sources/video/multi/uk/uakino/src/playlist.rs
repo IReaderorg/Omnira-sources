@@ -11,11 +11,22 @@ use std::collections::BTreeMap;
 #[path = "../../../../../../extractors/uk_csst/src/playerjs.rs"]
 mod playerjs;
 
-pub fn body(raw: &str) -> Result<String> {
+pub fn body(raw: &str, id: &str) -> Result<String> {
     match raw.trim_start().as_bytes().first() {
         Some(b'<') => Ok(raw.to_owned()),
         Some(b'{') => {
             let reply: Value = decode(raw)?;
+            if reply.get("news_id").is_some_and(|v| {
+                v.as_str() != Some(id) && v.as_u64().is_none_or(|n| n.to_string() != id)
+            }) {
+                return Err(Fail::Stale);
+            }
+            if ["locked", "premium", "drm", "expired", "headers"]
+                .iter()
+                .any(|&k| !reply[k].is_null() && reply[k] != false)
+            {
+                return Err(Fail::Permission);
+            }
             if reply["success"] != true {
                 return Err(Fail::Unavailable);
             }
@@ -162,6 +173,6 @@ mod tests {
         );
         assert!(stream("https://example.org/player/123", "UA", None).is_none());
         assert!(stream("http://example.org/video.m3u8", "UA", None).is_none());
-        assert!(body(r#"{"success":false,"response":"<p>Removed</p>"}"#).is_err());
+        assert!(body(r#"{"success":false,"response":"<p>Removed</p>"}"#, "1").is_err());
     }
 }

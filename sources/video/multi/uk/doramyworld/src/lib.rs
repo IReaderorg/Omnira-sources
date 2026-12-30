@@ -15,18 +15,21 @@ use omnira_source_sdk::{
 use std::collections::BTreeMap;
 
 struct Doramy;
-type DoramyWorld = Guest<Hosted<Doramy>, 4>;
+type DoramyWorld = Guest<Hosted<Doramy>, 5>;
 omnira_source_sdk::export_extended_source!(DoramyWorld);
 
-fn catalog(html: &str, page: Option<u32>) -> Result<BookPage> {
-    let next = if let Some(n) = page {
-        !rows(
-            html,
-            &format!("a[href$='/page/{}/']", n + 1),
-            &[("", "href")],
-            32,
-        )?
-        .is_empty()
+fn catalog(html: &str, page: Option<(&str, u32)>) -> Result<BookPage> {
+    let next = if let Some((section, n)) = page {
+        let target = format!("/{section}/page/{}", n + 1);
+        rows(html, "a[href*='/page/']", &[("", "href")], 128)?
+            .iter()
+            .filter_map(|r| web::field(r, 0))
+            .any(|href| {
+                href.strip_prefix(Doramy::BASE)
+                    .unwrap_or(href)
+                    .trim_end_matches('/')
+                    == target
+            })
     } else {
         false
     };
@@ -173,7 +176,7 @@ fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<P
     }
     let doc = Node::parse(html).map_err(|_| Fail::InvalidResponse)?;
     const CLEAR: &str = concat!(
-        ":not([disabled]):not([data-drm]):not([data-license]):not([data-premium])",
+        ":not([hidden]):not([data-locked]):not([aria-disabled=true]):not([disabled]):not([data-drm]):not([data-license]):not([data-premium])",
         ":not([data-headers]):not([data-cookie]):not([data-encrypted]):not([data-key]):not([data-referer])"
     );
     let groups = doc
@@ -194,7 +197,8 @@ fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<P
         let label = match labels.get(id) {
             Some(Some(name)) => name.as_str(),
             Some(None) => continue,
-            None => Doramy::NAME,
+            None if labels.is_empty() => Doramy::NAME,
+            None => continue,
         };
         let season = group
             .attr("data-season")
@@ -243,6 +247,19 @@ fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<P
     Ok(options)
 }
 
+fn verify(path: &str, html: &str) -> Result<()> {
+    for row in rows(html, "link[rel~=canonical]", &[("", "href")], 4)? {
+        if web::field(&row, 0)
+            .and_then(web::path::<Doramy>)
+            .map(|v| v.trim_end_matches('/'))
+            != Some(path.trim_end_matches('/'))
+        {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(())
+}
+
 impl Web for Doramy {
     const ID: &'static str = "org.omnira.uk.doramyworld";
     const KEY: &'static str = "doramyworld";
@@ -257,7 +274,7 @@ impl Web for Doramy {
     ];
     fn list(section: &str, n: u32) -> Result<BookPage> {
         let html = web::fetch::<Self>(&format!("{}/{section}/page/{n}/", Self::BASE))?;
-        catalog(&html, Some(n))
+        catalog(&html, Some((section, n)))
     }
     fn search(query: &str, n: u32) -> Result<BookPage> {
         if n > 1 {
@@ -273,6 +290,7 @@ impl Web for Doramy {
         article(path).ok_or(Fail::Permission)
     }
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        verify(path, body)?;
         web::info::<Self>(
             path,
             body,
@@ -285,6 +303,7 @@ impl Web for Doramy {
         )
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+        verify(path, html)?;
         let movie = Self::kind(path)? == "movie";
         let mut entries = Vec::new();
         for ((season, ep), row) in buttons(html, movie, None)? {
@@ -309,6 +328,7 @@ impl Web for Doramy {
     fn load(target: &str, links: &mut Links) -> Result<()> {
         let (path, coord) = split(target).ok_or(Fail::Permission)?;
         let html = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
+        verify(path, &html)?;
         let selected = buttons(&html, coord == FILM, Some(coord))?
             .remove(&coord)
             .ok_or(Fail::Stale)?;

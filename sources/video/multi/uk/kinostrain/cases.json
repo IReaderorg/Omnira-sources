@@ -3,6 +3,38 @@
   "source": "org.omnira.uk.kinostrain",
   "cases": [
     {
+      "name": "next-page-small-grid",
+      "request": {"op":"book_list","listing_id":"movies","page":2,"filters":[]},
+      "responses": [{"url":"https://kinostrain.com/movies?page=2","contentType":"text/html","body":"<div class=\"grid\"><article><a href=\"/movie-sun\"><h3 class=\"text-foreground\">Sun</h3></a></article></div><a href=\"/movies?page=3\">3</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://kinostrain.com/movie-sun","title":"Sun"}],"has_next_page":true}}
+    },
+    {
+      "name": "skip-locked-results",
+      "request": {"op":"search","query":"rain","page":1,"filters":[]},
+      "responses": [{"url":"https://api.kinostrain.com/api/search?q=rain&limit=10","contentType":"application/json","body":"{\"data\":[{\"slug\":\"ice\",\"name\":\"Ice\",\"type\":\"movie\",\"locked\":true},{\"slug\":\"rain\",\"type\":\"serial\",\"name\":\"Rain\",\"firstReadySeason\":{\"number\":2}},{\"slug\":\"admin\",\"name\":\"Unlisted\"},{\"slug\":\"bad/extra\",\"type\":\"movie\",\"name\":\"Ignore\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://kinostrain.com/rain/season-2","title":"Rain"}],"has_next_page":false}}
+    },
+    {
+      "name": "catalog-response-restricted",
+      "request": {"op":"search","query":"rain","page":1,"filters":[]},
+      "responses": [{"url":"https://api.kinostrain.com/api/search?q=rain&limit=10","contentType":"application/json","body":"{\"premium\":true,\"data\":[{\"slug\":\"rain\",\"type\":\"serial\",\"name\":\"Rain\",\"firstReadySeason\":{\"number\":2}},{\"slug\":\"admin\",\"name\":\"Unlisted\"},{\"slug\":\"bad/extra\",\"type\":\"movie\",\"name\":\"Ignore\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-opaque-only-episode",
+      "request": {"op":"resolve","version":1,"work_key":"rain/season-2"},
+      "responses": [{"url":"https://kinostrain.com/rain/season-2","contentType":"text/html","body":"<script id=\"__NUXT_DATA__\" type=\"application/json\">[{\"content-abc\":1},{\"data\":2},{\"slug\":\"rain\",\"seasons\":3},[4],{\"number\":5,\"episodes\":6,\"playerData\":7},2,[8],{\"3\":9},{\"number\":10,\"name\":\"Clouds\"},{\"ua\":11},3,[12,13],{\"name\":\"Voice UA\",\"link\":14},{\"link\":\"https://frame.example.org/embed/clip\"},\"https://cdn.example.org/player.html\"]</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "expired-player-no-selection",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kinostrain.series.rain.2.3"},
+      "playbackProvider": "kinostrain",
+      "grants": ["https://kinostrain.com"],
+      "responses": [{"url":"https://kinostrain.com/rain/season-2","contentType":"text/html","body":"<script id=\"__NUXT_DATA__\" type=\"application/json\">[{\"content-abc\":1},{\"data\":2},{\"slug\":\"rain\",\"seasons\":3},[4],{\"number\":5,\"episodes\":6,\"playerData\":7},2,[8],{\"3\":9},{\"number\":10,\"name\":\"Clouds\"},{\"ua\":11},3,[12,13],{\"name\":\"Voice UA\",\"link\":14,\"expired\":15},{\"link\":\"https://frame.example.org/embed/clip\"},\"https://cdn.example.org/show.m3u8\",true]</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "trending",
       "request": {
         "op": "book_list",
@@ -252,7 +284,6 @@
         "version": 1,
         "work_key": "links.v1.builtin.kinostrain.series.rain.2.3"
       },
-      "playbackProvider": "kinostrain",
       "grants": [],
       "responses": [],
       "expectError": "source.permission"

@@ -3,6 +3,42 @@
   "source": "org.omnira.uk.doramyworld",
   "cases": [
     {
+      "name": "different-section-next",
+      "request": {"op":"book_list","listing_id":"dorama","page":1,"filters":[]},
+      "responses": [{"url":"https://doramy.world/dorama/page/1/","contentType":"text/html","body":"<article class=\"type-dorama\"><h3 class=\"post-title\"><a href=\"/dorama/cloud/\"><span>Cloud</span></a></h3></article><a href=\"/unrelated/page/2/\">next</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://doramy.world/dorama/cloud/","title":"Cloud"}],"has_next_page":false}}
+    },
+    {
+      "name": "section-page-two",
+      "request": {"op":"book_list","listing_id":"dorama","page":2,"filters":[]},
+      "responses": [{"url":"https://doramy.world/dorama/page/2/","contentType":"text/html","body":"<article class=\"type-dorama\"><h3 class=\"post-title\"><a href=\"/dorama/cloud/\"><span>Cloud</span></a></h3></article><a href=\"https://doramy.world/dorama/page/3\">next</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://doramy.world/dorama/cloud/","title":"Cloud"}],"has_next_page":true}}
+    },
+    {
+      "name": "reject-replaced-title-before-selection",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud"},
+      "playbackProvider": "doramyworld",
+      "grants": ["https://doramy.world"],
+      "responses": [{"url":"https://doramy.world/dorama/cloud/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/other/31-replaced.html\"><button class=\"player-voice-btn\" data-translation=\"3\">Субтитри</button>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"0\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/wrong.m3u8\">Серія 7</button></div>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"1\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/selected.m3u8\">Серія 7</button></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "foreign-voice-not-a-default",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud"},
+      "playbackProvider": "doramyworld",
+      "grants": ["https://doramy.world"],
+      "responses": [{"url":"https://doramy.world/dorama/cloud/","contentType":"text/html","body":"<button class=\"player-voice-btn\" data-translation=\"3\">Субтитри</button>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"0\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/wrong.m3u8\">Серія 7</button></div>\n<div class=\"player-episodes\" data-translation=\"8\" data-season=\"1\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/selected.m3u8\">Серія 7</button></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-season-does-not-rebind",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud"},
+      "playbackProvider": "doramyworld",
+      "grants": ["https://doramy.world"],
+      "responses": [{"url":"https://doramy.world/dorama/cloud/","contentType":"text/html","body":"<button class=\"player-voice-btn\" data-translation=\"3\">Субтитри</button>\n<div class=\"player-episodes\" data-translation=\"3\" data-season=\"0\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/wrong.m3u8\">Серія 7</button></div>\n<div class=\"player-episodes\" data-translation=\"3\" data-locked=\"true\" data-season=\"1\"><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/selected.m3u8\">Серія 7</button></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "dorama",
       "request": {
         "op": "book_list",
