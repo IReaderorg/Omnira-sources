@@ -117,7 +117,7 @@ fn restricted(doc: &Node) -> Result<BTreeSet<String>> {
     // A public-looking URL inside a restricted wrapper is not an offer.
     // Treat the same URL elsewhere on the page as ambiguous too.
     let mut denied = BTreeSet::new();
-    let blocked = "template,noscript,[hidden],[disabled],[srcdoc],[aria-hidden=true],[data-drm],[data-key],[data-auth],[data-referrer],[data-referer],[data-cookie],[data-headers],[data-premium],[data-token],[data-signed],[data-locked],[data-protected],[data-expiry],[data-expires],.premium,.locked,.private";
+    let blocked = "template,noscript,[hidden],[disabled],[srcdoc],[aria-hidden=true],[aria-disabled=true],[data-drm],[data-license],[data-private],[data-encrypted],[data-key],[data-auth],[data-referrer],[data-referer],[data-cookie],[data-headers],[data-premium],[data-token],[data-signed],[data-locked],[data-protected],[data-expiry],[data-expires],.premium,.locked,.private";
     for wrapper in select(doc, blocked, 128)? {
         for node in select(&wrapper, "[data-link],iframe[src]", 64)?
             .into_iter()
@@ -156,7 +156,16 @@ fn choices(
         if denied.contains(url.trim()) {
             continue;
         }
-        if let Some(track) = offer(url.trim(), node.text().trim(), frame, scope, edition)
+        let label = [
+            Some(node.text()),
+            node.attr("title"),
+            node.attr("data-quality"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+        if let Some(track) = offer(url.trim(), label.trim(), frame, scope, edition)
             && seen.insert(track.key.clone())
         {
             tracks.push(track);
@@ -165,14 +174,58 @@ fn choices(
     Ok(tracks)
 }
 
+fn numbered(label: &str, prefix: &str) -> Option<u32> {
+    let label = label.trim();
+    episode::number(label).or_else(|| {
+        let (word, n) = label.split_once(char::is_whitespace)?;
+        word.eq_ignore_ascii_case(prefix)
+            .then(|| episode::number(n.trim()))
+            .flatten()
+    })
+}
+
+fn disabled(node: &Node) -> bool {
+    [
+        "disabled",
+        "hidden",
+        "data-premium",
+        "data-locked",
+        "data-private",
+        "data-token",
+        "data-auth",
+        "data-protected",
+        "data-drm",
+        "data-license",
+    ]
+    .iter()
+    .any(|attr| node.attr(attr).is_some())
+        || ["aria-disabled", "aria-hidden"].iter().any(|attr| {
+            node.attr(attr)
+                .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+        })
+        || node.attr("class").is_some_and(|c| {
+            c.split_whitespace()
+                .any(|s| matches!(s, "premium" | "locked" | "private" | "disabled"))
+        })
+}
+
 fn ordinal(season: u32, data: Option<&str>, label: &str) -> Result<u32> {
-    let number = episode::number(label.trim());
-    let Some(raw) = data else {
+    let number = numbered(label, "Episodio");
+    let Some(raw) = data.map(str::trim).filter(|v| !v.is_empty()) else {
         return number.ok_or(Failure::InvalidResponse);
     };
-    let (s, e) = raw.trim().split_once('x').ok_or(Failure::InvalidResponse)?;
+    let e = if let Some((s, e)) = raw.split_once(['x', 'X']) {
+        if episode::number(s.trim()) != Some(season) {
+            return Err(Failure::Stale);
+        }
+        e.trim()
+    } else {
+        raw
+    };
     let e = episode::number(e).ok_or(Failure::InvalidResponse)?;
-    if episode::number(s) != Some(season) || number.is_some_and(|n| n != e) {
+    if number.is_some_and(|n| n != e)
+        || (number.is_none() && label.trim().to_ascii_lowercase().starts_with("episodio "))
+    {
         return Err(Failure::Stale);
     }
     Ok(e)
@@ -195,7 +248,10 @@ pub(super) fn entries(path: &str, body: &str) -> Result<Vec<(Episode, Vec<Track>
     let mut seen = BTreeSet::new();
     let mut tabs = BTreeSet::new();
     for tab in select(&doc, ".tt_season ul li a[href]", 32)? {
-        let Some(s) = episode::number(tab.text().trim()) else {
+        if disabled(&tab) {
+            continue;
+        }
+        let Some(s) = numbered(&tab.text(), "Stagione") else {
             continue;
         };
         let href = tab.attr("href").ok_or(Failure::InvalidResponse)?;
@@ -221,6 +277,9 @@ pub(super) fn entries(path: &str, body: &str) -> Result<Vec<(Episode, Vec<Track>
             else {
                 continue;
             };
+            if disabled(&a) {
+                continue;
+            }
             let e = match ordinal(s, a.attr("data-num").as_deref(), &a.text()) {
                 Ok(n) => n,
                 Err(Failure::InvalidResponse) => continue,

@@ -3,6 +3,78 @@
   "source": "org.omnira.it.ilgeniodellostreaming",
   "cases": [
     {
+      "name": "section-next-exact",
+      "request": {"op":"book_list","listing_id":"film","page":1,"filters":[]},
+      "responses": [{"url":"https://il-geniodellostreaming.pics/film/","contentType":"text/html","body":"<div class=\"items\"><div class=\"item\"><h3><a href=\"/film/fiume/\">Il Fiume</a></h3></div><div class=\"item\"><a href=\"https://other.example.org/film/fiume/\">Other</a></div></div><a href=\"/film/page/2/\" rel=\"next\">Avanti</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://il-geniodellostreaming.pics/film/fiume/"}],"has_next_page":true}}
+    },
+    {
+      "name": "section-page-two",
+      "request": {"op":"book_list","listing_id":"film","page":2,"filters":[]},
+      "responses": [{"url":"https://il-geniodellostreaming.pics/film/page/2/","contentType":"text/html","body":"<div class=\"items\"><div class=\"item\"><h3><a href=\"/film/fiume/\">Il Fiume</a></h3></div><div class=\"item\"><a href=\"https://other.example.org/film/fiume/\">Other</a></div></div><a href=\"/serie-tv/page/3/\" rel=\"next\">Avanti</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://il-geniodellostreaming.pics/film/fiume/"}],"has_next_page":false}}
+    },
+    {
+      "name": "title-before-promo-link",
+      "request": {"op":"search","query":"Il Fiume","page":1,"filters":[]},
+      "responses": [{"url":"https://il-geniodellostreaming.pics/index.php?do=search","contentType":"text/html","body":"<div class=\"items\"><div class=\"item\"><a href=\"/film/promo/\">Promo</a><h3><a href=\"/film/fiume/\">Il Fiume</a></h3></div><div class=\"item\"><a href=\"https://other.example.org/film/fiume/\">Other</a></div></div>","expectRequest":{"credential":"none","cookie":false,"body":"do=search&subaction=search&story=Il%20Fiume"},"method":"POST"}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://il-geniodellostreaming.pics/film/fiume/"}],"has_next_page":false}}
+    },
+    {
+      "name": "localized-season-and-episode",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"serie-tv/fiume/"},
+      "responses": [{"url":"https://il-geniodellostreaming.pics/serie-tv/fiume/","contentType":"text/html","body":"<div id=\"tv_tabs\"><div class=\"tt_season\"><ul><li><a href=\"#due\">Stagione 2</a></li></ul></div><div id=\"due\"><ul><li><a data-num=\"\" data-title=\"Il ponte\">Episodio 3</a><div class=\"mirrors\"><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://cdn.example.org/Fiume.S02E03.mp4\">ITA 720p</a><a data-link=\"https://cdn.example.org/Fiume.S01E03.mp4\">1080p</a><a data-link=\"https://unknown.example.org/embed/River\">Unknown</a></div></li></ul></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"series","parts":[{"key":"d.s2.e3.serie-tv.fiume","segments":[{"key":"main","tracks":[{"key":"ilgeniodellostreaming","kind":"video","server":"IlGenioDelloStreaming","deferred_key":"links.v1.builtin.ilgeniodellostreaming.series.d.s2.e3.serie-tv.fiume"}]}]}]}}
+    },
+    {
+      "name": "uppercase-coordinate",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ilgeniodellostreaming.series.d.s2.e3.serie-tv.fiume"},
+      "playbackProvider": "ilgeniodellostreaming",
+      "grants": ["https://il-geniodellostreaming.pics"],
+      "responses": [{"url":"https://il-geniodellostreaming.pics/serie-tv/fiume/","contentType":"text/html","body":"<div id=\"tv_tabs\"><div class=\"tt_season\"><ul><li><a href=\"#due\">2</a></li></ul></div><div id=\"due\"><ul><li><a data-num=\"2X03\" data-title=\"Il ponte\">3</a><div class=\"mirrors\"><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://cdn.example.org/Fiume.S02E03.mp4\">ITA 720p</a><a data-link=\"https://cdn.example.org/Fiume.S01E03.mp4\">1080p</a><a data-link=\"https://unknown.example.org/embed/River\">Unknown</a></div></li></ul></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"series","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","cast":false,"download":false,"format":"mp4","label":"720p","language":"it"},{"kind":"video","cast":false,"download":false,"deferred_key":"extract/org.omnira.en.vidozapublic/public1.River001","server":"Vidoza"}]}]}]}}
+    },
+    {
+      "name": "different-published-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ilgeniodellostreaming.series.d.s2.e3.serie-tv.fiume"},
+      "playbackProvider": "ilgeniodellostreaming",
+      "grants": ["https://il-geniodellostreaming.pics"],
+      "responses": [{"url":"https://il-geniodellostreaming.pics/serie-tv/fiume/","contentType":"text/html","body":"<div id=\"tv_tabs\"><div class=\"tt_season\"><ul><li><a href=\"#due\">2</a></li></ul></div><div id=\"due\"><ul><li><a data-num=\"2x03\" data-title=\"Il ponte\">Episodio 30</a><div class=\"mirrors\"><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://cdn.example.org/Fiume.S02E03.mp4\">ITA 720p</a><a data-link=\"https://cdn.example.org/Fiume.S01E03.mp4\">1080p</a><a data-link=\"https://unknown.example.org/embed/River\">Unknown</a></div></li></ul></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "mirror-label-attributes",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ilgeniodellostreaming.series.d.s2.e3.serie-tv.fiume"},
+      "playbackProvider": "ilgeniodellostreaming",
+      "grants": ["https://il-geniodellostreaming.pics"],
+      "responses": [{"url":"https://il-geniodellostreaming.pics/serie-tv/fiume/","contentType":"text/html","body":"<div id=\"tv_tabs\"><div class=\"tt_season\"><ul><li><a href=\"#due\">2</a></li></ul></div><div id=\"due\"><ul><li><a data-num=\"2x03\" data-title=\"Il ponte\">3</a><div class=\"mirrors\"><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://cdn.example.org/Fiume.S02E03.mp4\" title=\"ITA\" data-quality=\"720p\"></a><a data-link=\"https://cdn.example.org/Fiume.S01E03.mp4\">1080p</a><a data-link=\"https://unknown.example.org/embed/River\">Unknown</a></div></li></ul></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"series","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","cast":false,"download":false,"format":"mp4","label":"720p","language":"it"},{"kind":"video","cast":false,"download":false,"deferred_key":"extract/org.omnira.en.vidozapublic/public1.River001","server":"Vidoza"}]}]}]}}
+    },
+    {
+      "name": "locked-episode-selector",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ilgeniodellostreaming.series.d.s2.e3.serie-tv.fiume"},
+      "playbackProvider": "ilgeniodellostreaming",
+      "grants": ["https://il-geniodellostreaming.pics"],
+      "responses": [{"url":"https://il-geniodellostreaming.pics/serie-tv/fiume/","contentType":"text/html","body":"<div id=\"tv_tabs\"><div class=\"tt_season\"><ul><li><a href=\"#due\">2</a></li></ul></div><div id=\"due\"><ul><li><a data-locked=\"true\" data-num=\"2x03\" data-title=\"Il ponte\">3</a><div class=\"mirrors\"><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://cdn.example.org/Fiume.S02E03.mp4\">ITA 720p</a><a data-link=\"https://cdn.example.org/Fiume.S01E03.mp4\">1080p</a><a data-link=\"https://unknown.example.org/embed/River\">Unknown</a></div></li></ul></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "disabled-season-tab",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ilgeniodellostreaming.series.d.s2.e3.serie-tv.fiume"},
+      "playbackProvider": "ilgeniodellostreaming",
+      "grants": ["https://il-geniodellostreaming.pics"],
+      "responses": [{"url":"https://il-geniodellostreaming.pics/serie-tv/fiume/","contentType":"text/html","body":"<div id=\"tv_tabs\"><div class=\"tt_season\"><ul><li><a aria-disabled=\"true\" href=\"#due\">2</a></li></ul></div><div id=\"due\"><ul><li><a data-num=\"2x03\" data-title=\"Il ponte\">3</a><div class=\"mirrors\"><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://vidoza.net/embed-River001.html\">Mirror</a><a data-link=\"https://cdn.example.org/Fiume.S02E03.mp4\">ITA 720p</a><a data-link=\"https://cdn.example.org/Fiume.S01E03.mp4\">1080p</a><a data-link=\"https://unknown.example.org/embed/River\">Unknown</a></div></li></ul></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "cross-catalog-control",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.ilgeniodellostreaming.movie.d.film.fiume"},
+      "playbackProvider": "ilgeniodellostreaming",
+      "grants": ["https://il-geniodellostreaming.pics"],
+      "responses": [{"url":"https://il-geniodellostreaming.pics/film/fiume/","contentType":"text/html","body":"<h1>Il Fiume</h1><div class=\"wp-content\"><p>Un viaggio.</p></div><a data-link=\"https://cdn.example.org/movie.mp4\" data-license=\"required\">ITA</a><div class=\"player_sist\"><iframe src=\"https://vidoza.net/embed-River001.html\"></iframe></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"movie","parts":[{"key":"selection","segments":[{"key":"handoff","tracks":[{"kind":"video","cast":false,"download":false,"deferred_key":"extract/org.omnira.en.vidozapublic/public1.River001","server":"Vidoza"}]}]}]}}
+    },
+    {
       "name": "film-catalog",
       "request": {
         "op": "book_list",
