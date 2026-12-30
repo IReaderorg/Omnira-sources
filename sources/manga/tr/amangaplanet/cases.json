@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.amangaplanet",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.amangaplanet"
+        }
+      }
+    },
+    {
+      "name": "utf8-page-two",
+      "request": {
+        "op": "search",
+        "query": "İki & Üç",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/?title=%C4%B0ki%20%26%20%C3%9C%C3%A7&page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"listupd\"><div class=\"bs\"><div class=\"bsx\"><a href=\"/manga/rain/\" title=\"Rain\"><div class=\"tt\">Rain</div></a></div></div></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.amangaplanet.com.tr/manga/rain/",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "available-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.amangaplanet.com.tr/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://www.amangaplanet.com.tr/manga/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://www.amangaplanet.com.tr/manga/rain/two/\"><span class=\"chapternum\">Two</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.amangaplanet.com.tr/manga/rain/one/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.amangaplanet.com.tr/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://www.amangaplanet.com.tr/manga/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://www.amangaplanet.com.tr/manga/rain/two/\"><span class=\"chapternum\">Two</span></a></li><li class=\" \"><a href=\"/manga/snow/one/\"><span class=\"chapternum\">Snow</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.amangaplanet.com.tr/manga/rain/one/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index-tail",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.amangaplanet.com.tr/manga/rain/",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://www.amangaplanet.com.tr/manga/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://www.amangaplanet.com.tr/manga/rain/two/\"><span class=\"chapternum\">Two</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "relative-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.amangaplanet.com.tr/manga/rain/one/"
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/one/",
+          "contentType": "text/html",
+          "body": "<div id=\"readerarea\"><img src=\"first.jpg\"><img src=\"/second.jpg\"></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.amangaplanet.com.tr/manga/rain/one/first.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.amangaplanet.com.tr/second.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-document",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://other.invalid/one/"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "flat-permalink-kept",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.amangaplanet.com.tr/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"/rain-bolum-1/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://www.amangaplanet.com.tr/manga/rain/two/\"><span class=\"chapternum\">Two</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.amangaplanet.com.tr/rain-bolum-1/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series-cannot-resolve",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/snow/one/"
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://www.amangaplanet.com.tr/manga/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://www.amangaplanet.com.tr/manga/rain/two/\"><span class=\"chapternum\">Two</span></a></li><li class=\" \"><a href=\"/manga/snow/one/\"><span class=\"chapternum\">Snow</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "series-link-is-not-a-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.amangaplanet.com.tr/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.amangaplanet.com.tr/manga/rain/",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\"><ul><li class=\" \"><a href=\"https://www.amangaplanet.com.tr/manga/rain/one/\"><span class=\"chapternum\">One</span></a></li><li class=\" locked\"><a href=\"https://www.amangaplanet.com.tr/manga/rain/two/\"><span class=\"chapternum\">Two</span></a></li><li class=\" \"><a href=\"/manga/snow/\"><span class=\"chapternum\">Snow</span></a></li></ul></div>",
+          "method": "GET"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.amangaplanet.com.tr/manga/rain/one/",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

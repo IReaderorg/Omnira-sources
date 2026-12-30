@@ -26,7 +26,9 @@ const CHAPTERS: &str =
 const PAGES: &str = "div#readerarea img";
 const DYNAMIC: bool = false;
 
-#[path = "../../../../../templates/mihon_mangathemesia/family.rs"]
+#[path = "../../../../../templates/mihon_regional/turkish_themesia.rs"]
 mod family;
+#[path = "../../../../../templates/mihon_mangathemesia/family.rs"]
+mod themesia;
 
 include!("../../../../../templates/mihon_mangathemesia/reader.rs");
