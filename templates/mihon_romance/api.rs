@@ -253,7 +253,7 @@ fn more(data: &Value, n: u32, key: &str) -> bool {
     }
 }
 
-fn readable(row: &Value) -> bool {
+pub(crate) fn readable(row: &Value) -> bool {
     if matches!(MODULE, "poseidonscans" | "aniverse") && !row["premiumUntil"].is_null() {
         return false;
     }

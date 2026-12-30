@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.arabtoons",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/browse?page=1&sort=views_count",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}],\"pagination\":{\"hasNextPage\":true}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arabtoons.net/book",
+              "title": "Example",
+              "cover_url": "https://arabtoons.net/storage/covers/lg/leaf.webp"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "numbered-subtitle",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arabtoons.net/book"
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/manga/book",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDetails\":{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/83/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"five\",\"title\":\"سماء\",\"number\":5}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arabtoons.net/book/episode/five",
+              "title": "الفصل 5 - سماء",
+              "number": 5
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "scoped-page-names",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabtoons.net/book/episode/five"
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/manga/book",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDetails\":{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/83/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"five\",\"title\":\"سماء\",\"number\":5}]}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/book/five",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDir\":\"book\",\"chapterDir\":\"Chapter 5\",\"images\":[{\"name\":\"z.webp\"},{\"name\":\"a 1.webp\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://arabtoons.net/storage/mangas/book/Chapter%205/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://arabtoons.net/storage/mangas/book/Chapter%205/a%201.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "path-injection",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabtoons.net/book/episode/five"
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/manga/book",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDetails\":{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/83/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"five\",\"title\":\"سماء\",\"number\":5}]}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/book/five",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDir\":\"book\",\"chapterDir\":\"five\",\"images\":[{\"name\":\"../inside.webp\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-part",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabtoons.net/book/episode/five"
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/manga/book",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDetails\":{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/83/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"five\",\"title\":\"سماء\",\"number\":5,\"premium\":true}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-no-longer-free",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arabtoons.net/book/episode/five"
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/manga/book",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDetails\":{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/83/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"five\",\"title\":\"سماء\",\"number\":5}]}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/book/five",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"locked\":true,\"mangaDir\":\"book\",\"chapterDir\":\"five\",\"images\":[{\"name\":\"1.webp\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-illustrated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book",
+        "part_key": "book/episode/five"
+      },
+      "responses": [
+        {
+          "url": "https://arabtoons.net/api/manga/book",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDetails\":{\"id\":83,\"slug\":\"book\",\"title\":\"Example\",\"cover\":\"leaf.webp\"}}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/83/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"five\",\"title\":\"سماء\",\"number\":5}]}}"
+        },
+        {
+          "url": "https://arabtoons.net/api/manga/book/five",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"mangaDir\":\"book\",\"chapterDir\":\"Chapter 5\",\"images\":[{\"name\":\"z.webp\"},{\"name\":\"a 1.webp\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "book/episode/five",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://arabtoons.net/storage/mangas/book/Chapter%205/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://arabtoons.net/storage/mangas/book/Chapter%205/a%201.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bad-origin",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://example.invalid/book"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

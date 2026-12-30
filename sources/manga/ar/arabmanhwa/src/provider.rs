@@ -1,5 +1,23 @@
-use crate::{SITE, reader::*};
+use crate::{SITE, reader::*, shared::*};
 use omnira_source_sdk::simple::encode_query_component;
+
+inputs!(at, route, public, page, shown, select, gallery);
+
+// Match Jsoup's absUrl against the document that actually supplied the link.
+// A placeholder or unreviewed image must not displace valid art on this card.
+fn artwork(node: &Node, selector: &str, base: &str) -> ResultOf<Option<String>> {
+    for img in node.select(selector)? {
+        for field in ["data-src", "data-lazy-src", "src"] {
+            if let Some(raw) = img.attr(field)
+                && let Ok(url) = at(base, raw.trim())
+                && let Some(url) = cover(Some(&url))
+            {
+                return Ok(Some(url));
+            }
+        }
+    }
+    Ok(None)
+}
 
 pub fn filters() -> Vec<FilterDef> {
     vec![]
@@ -28,22 +46,27 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
             has_next_page: false,
         });
     }
-    let page = if n > 1 {
+    let suffix = if n > 1 {
         format!("page/{n}/")
     } else {
         String::new()
     };
     let url = match mode {
-        "popular" => format!("{SITE}/manga/{page}?sort=popular"),
-        "latest" => format!("{SITE}/manga/{page}"),
-        _ => format!("{SITE}/{page}?s={}", encode_query_component(q)),
+        "popular" => format!("{SITE}/manga/{suffix}?sort=popular"),
+        "latest" => format!("{SITE}/manga/{suffix}"),
+        _ => format!("{SITE}/{suffix}?s={}", encode_query_component(q)),
     };
-    let doc = document(&url)?;
+    let doc = page(&url)?;
     for row in doc.select("article.card")? {
-        let path = href(&row.select_first("a.card__cover")?.ok_or(BAD)?)?;
+        let path = route(&url, &attr(&row, "a.card__cover", "href")?.ok_or(BAD)?)?;
         validate(&path)?;
         let title = field(&row, ".card__title")?.ok_or(BAD)?;
-        books.push(book(&path, &title, attr(&row, "img", "src")?.as_deref())?);
+        let mut item = book(&path, &title, None)?;
+        item.cover_url = artwork(&row, "a.card__cover img", &url)?;
+        if item.cover_url.is_none() {
+            item.cover_url = artwork(&row, "img", &url)?;
+        }
+        books.push(item);
     }
     Ok(BookPage {
         books,
@@ -53,7 +76,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookP
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
-    let doc = document(&key)?;
+    let doc = page(&key)?;
     let status = if doc
         .select_first(".thead__badges .badge--ongoing")?
         .is_some()
@@ -68,10 +91,10 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         None
     };
     Ok(BookDetails {
+        cover_url: artwork(&doc, ".thead__cover img", &key)?,
         key,
         title: field(&doc, "h1.thead__title")?.ok_or(BAD)?,
         author: None,
-        cover_url: cover(attr(&doc, ".thead__cover img", "src")?.as_deref()),
         description: field(&doc, "#syn-body")?,
         genres: doc.select(".tgenres a")?.iter().map(Node::text).collect(),
         status,
@@ -81,11 +104,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let doc = document(&format!("{SITE}/{path}"))?;
+        let url = format!("{SITE}/{path}");
+        let doc = page(&url)?;
         for row in doc.select("a.chapter-row")? {
+            if !shown(&row)? || row.attr("aria-disabled").as_deref() == Some("true") {
+                continue;
+            }
             chapters.push(chapter(
                 path,
-                &href(&row)?,
+                &route(&url, &row.attr("href").ok_or(BAD)?)?,
                 &field(&row, ".chapter-row__l")?.ok_or(BAD)?,
                 None,
             )?);
@@ -98,5 +125,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(id, ".reader img[data-src]", &["data-src"], false)
+    let url = format!("{SITE}/{id}");
+    if local_path(&url)? != id {
+        return Err(DENIED.into());
+    }
+    let doc = page(&url)?;
+    gallery(&doc, &url, ".reader img[data-src]", "data-src")
 }

@@ -1,6 +1,7 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/ar/ariatoon (AriaToon.kt, Dto.kt, Filters.kt).
 #[path = "../../../../../templates/mihon_romance/api.rs"]
+pub mod api;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
@@ -18,7 +19,7 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "Illustrated series from AriaToon.";
 const MODULE: &str = "ariatoon";
 
-const CONFIG: provider::Api = provider::Api {
+const CONFIG: api::Api = api::Api {
     routes: [
         "https://api.ariatoon.com/v1/feed/mangas/popular?page={page}&limit=20",
         "https://api.ariatoon.com/v1/mangas?page={page}&limit=20",
@@ -37,7 +38,7 @@ const CONFIG: provider::Api = provider::Api {
         "",
     ],
     index: [
-        "https://api.ariatoon.com/v1/mangas/{work}/episodes?direction=desc&publishStatus=published&limit=100&page=1",
+        "https://api.ariatoon.com/v1/mangas/{work}/episodes?direction=desc&publishStatus=published&limit=100&page={page}",
         "/data",
         "id",
         "title",
