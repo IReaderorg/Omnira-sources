@@ -2,24 +2,47 @@
 use super::*;
 
 impl Site {
-    // Enable the new cover policy only for the packages with reviewed fixtures.
-    pub(crate) fn review_covers(&self) -> bool {
+    // MadaraBase.parsePages maps page containers, not every image in them.
+    // Limit this change to the public static readers checked against that layout.
+    pub(crate) fn uses_page_containers(&self) -> bool {
         matches!(
             self.id,
-            "org.omnira.es.akaya"
-                | "org.omnira.es.lectortmounoriginal"
-                | "org.omnira.es.apollcomics"
-                | "org.omnira.es.begatranslation"
-                | "org.omnira.es.capibaracomic"
-                | "org.omnira.es.manhwaonline"
-                | "org.omnira.es.dragontranslationorg"
-                | "org.omnira.es.inmortalscan"
-                | "org.omnira.es.mangasnosekai"
-                | "org.omnira.pt.blackparadise"
-                | "org.omnira.pt.hentaitecanet"
-                | "org.omnira.pt.inkapk"
-                | "org.omnira.pt.noindexscan"
+            "org.omnira.es.hadesnofansub"
+                | "org.omnira.es.houseofotakus"
+                | "org.omnira.es.marmota"
+                | "org.omnira.es.monopolyscan"
+                | "org.omnira.es.mundomanhwa"
+                | "org.omnira.es.ragnarokscanlation"
+                | "org.omnira.es.vermanhwas"
+                | "org.omnira.es.yurionline"
+                | "org.omnira.pt.arthurscan"
+                | "org.omnira.pt.cafecomyaoi"
+                | "org.omnira.pt.euphoriascan"
+                | "org.omnira.pt.fleurblanche"
+                | "org.omnira.pt.flowermanga"
+                | "org.omnira.pt.kamisamaexplorer"
         )
+    }
+
+    pub(crate) fn review_covers(&self) -> bool {
+        self.uses_page_containers()
+            || matches!(
+                self.id,
+                "org.omnira.pt.blackoutcomics"
+                    | "org.omnira.es.akaya"
+                    | "org.omnira.es.lectortmounoriginal"
+                    | "org.omnira.es.apollcomics"
+                    | "org.omnira.es.begatranslation"
+                    | "org.omnira.es.capibaracomic"
+                    | "org.omnira.es.manhwaonline"
+                    | "org.omnira.es.dragontranslationorg"
+                    | "org.omnira.es.inmortalscan"
+                    | "org.omnira.es.mangasnosekai"
+                    | "org.omnira.pt.blackparadise"
+                    | "org.omnira.pt.hentaitecanet"
+                    | "org.omnira.pt.inkapk"
+                    | "org.omnira.pt.noindexscan"
+            )
     }
 
     pub fn catalog_cover(&self, url: String) -> Option<String> {

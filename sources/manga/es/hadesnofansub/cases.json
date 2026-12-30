@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.hadesnofansub",
+  "cases": [
+    {
+      "name": "popular-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lectorhades.latamtoon.com/wp-admin/admin-ajax.php",
+          "body": "<div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/tmo/sol/\">Sol</a></div><img data-lazy-src=\"/cover.jpg?v=563\" src=\"/placeholder.png\"></div>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lectorhades.latamtoon.com/tmo/sol/",
+              "title": "Sol",
+              "cover_url": "https://lectorhades.latamtoon.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-chapter-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lectorhades.latamtoon.com/tmo/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lectorhades.latamtoon.com/tmo/sol/ajax/chapters/",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/tmo/sol/cap-3/\">Cap 3</a></li><li class=\"wp-manga-chapter\"><a href=\"/tmo/sol/cap-2/\">Cap 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/tmo/sol/cap-1/\">Cap 1</a></li>",
+          "method": "POST",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://lectorhades.latamtoon.com/tmo/sol/cap-1/",
+              "title": "Cap 1"
+            },
+            {
+              "key": "https://lectorhades.latamtoon.com/tmo/sol/cap-2/",
+              "title": "Cap 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "one-image-per-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectorhades.latamtoon.com/tmo/sol/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://lectorhades.latamtoon.com/tmo/sol/cap-2/",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loading.gif\"><noscript><img src=\"/z.png\"></noscript><img src=\"/badge.gif\"></div><div class=\"text-left\"><img data-lazy-src=\"/a.png\"><img src=\"/notice.gif\"></div><ul class=\"blocks-gallery-grid\"><li class=\"blocks-gallery-item\"><figure><img srcset=\"/tiny.jpg 300w, /last.jpg 800w\"></figure><img src=\"/label.png\"></li></ul></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lectorhades.latamtoon.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lectorhades.latamtoon.com/a.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lectorhades.latamtoon.com/last.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protected-reader-stays-closed",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lectorhades.latamtoon.com/tmo/sol/cap-2/"
+      },
+      "responses": [
+        {
+          "url": "https://lectorhades.latamtoon.com/tmo/sol/cap-2/",
+          "body": "<div id=\"chapter-protector-data\"></div><div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.png\" src=\"/loading.gif\"><noscript><img src=\"/z.png\"></noscript><img src=\"/badge.gif\"></div><div class=\"text-left\"><img data-lazy-src=\"/a.png\"><img src=\"/notice.gif\"></div><ul class=\"blocks-gallery-grid\"><li class=\"blocks-gallery-item\"><figure><img srcset=\"/tiny.jpg 300w, /last.jpg 800w\"></figure><img src=\"/label.png\"></li></ul></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
