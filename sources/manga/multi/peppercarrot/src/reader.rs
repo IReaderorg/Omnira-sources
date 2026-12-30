@@ -175,6 +175,13 @@ fn index(work: &str) -> ResultOf<Vec<(ChapterItem, String)>> {
             ));
         }
     } else {
+        // The index lives under webcomics, but each series has its own episode directory.
+        let route = match series {
+            "peppercarrot" => "webcomic",
+            "miniFantasyTheater" => "miniFantasyTheater",
+            _ => return Err(DENIED.into()),
+        };
+        let episodes = format!("/{tag}/{route}/");
         for (i, figure) in doc.select("figure")?.iter().rev().enumerate() {
             if !figure
                 .attr("class")
@@ -187,7 +194,10 @@ fn index(work: &str) -> ResultOf<Vec<(ChapterItem, String)>> {
                 .and_then(|n| n.attr("href"))
                 .ok_or(INVALID)?;
             let path = link.strip_prefix(SITE.base()).unwrap_or(&link);
-            let file = path.strip_prefix(&dir).ok_or(DENIED)?;
+            let file = path
+                .strip_prefix(&episodes)
+                .or_else(|| path.strip_prefix(&dir))
+                .ok_or(DENIED)?;
             safe_path(file)?;
             if file.contains(['/', '?']) {
                 return Err(DENIED.into());

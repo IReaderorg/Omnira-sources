@@ -77,6 +77,208 @@
       ]
     },
     {"name":"selected-fr","request":{"op":"resolve","version":1,"work_key":"peppercarrot/fr","part_key":"peppercarrot/fr/chapter/ep01"},"responses":[{"url":"https://www.peppercarrot.com/fr/webcomics/peppercarrot.html","body":"<figure><a href=\"/en/webcomics/missing.html\"></a></figure><figure class=\"translated\"><a href=\"/fr/webcomics/ep01.html\"><img title=\"First (2020)\"></a></figure>","contentType":"text/html"},{"url":"https://www.peppercarrot.com/fr/webcomics/ep01.html","body":"<div class=\"webcomic-page\"><img src=\"//www.peppercarrot.com/coverP00.jpg\"><img src=\"/coverP01.jpg\"></div>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"peppercarrot/fr","language":"fr","parts":[{"key":"peppercarrot/fr/chapter/ep01","language":"fr","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/cover.jpg"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/coverP00.jpg"}]},{"key":"page-3","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/coverP01.jpg"}]}]}]}}},
-    {"name":"selected-multi","request":{"op":"resolve","version":1,"work_key":"art/artworks","part_key":"art/artworks/chapter/study.jpg"},"responses":[{"url":"https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/","body":"<a href=\"study.jpg\">Study</a>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"art/artworks","language":"multi","parts":[{"key":"art/artworks/chapter/study.jpg","language":"multi","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/study.jpg"}]}]}]}}}
+    {"name":"selected-multi","request":{"op":"resolve","version":1,"work_key":"art/artworks","part_key":"art/artworks/chapter/study.jpg"},"responses":[{"url":"https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/","body":"<a href=\"study.jpg\">Study</a>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"art/artworks","language":"multi","parts":[{"key":"art/artworks/chapter/study.jpg","language":"multi","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/study.jpg"}]}]}]}}},
+    {
+      "name": "selected-webcomic-article",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peppercarrot/en",
+        "part_key": "peppercarrot/en/chapter/ep01_Example"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/peppercarrot.html",
+          "body": "<figure class=\"translated\"><a href=\"https://www.peppercarrot.com/en/webcomic/ep01_Example.html\"><img title=\"Sample (2025)\"></a></figure>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.peppercarrot.com/en/webcomic/ep01_Example.html",
+          "body": "<div class=\"webcomic-page\"><img src=\"//www.peppercarrot.com/coverP00.jpg\"><img src=\"/coverP01.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "peppercarrot/en",
+          "language": "en",
+          "parts": [
+            {
+              "key": "peppercarrot/en/chapter/ep01_Example",
+              "language": "en",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://www.peppercarrot.com/cover.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://www.peppercarrot.com/coverP00.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-3",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://www.peppercarrot.com/coverP01.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-miniFantasyTheater-article",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "miniFantasyTheater/en",
+        "part_key": "miniFantasyTheater/en/chapter/mini-9"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/miniFantasyTheater.html",
+          "body": "<figure class=\"translated\"><a href=\"https://www.peppercarrot.com/en/miniFantasyTheater/mini-9.html\"><img title=\"Sample (2025)\"></a></figure>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.peppercarrot.com/en/miniFantasyTheater/mini-9.html",
+          "body": "<div><img class=\"mft-cv-image\" src=\"/part1.jpg\"><img class=\"mft-cv-image\" src=\"/part2.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "miniFantasyTheater/en",
+          "language": "en",
+          "parts": [
+            {
+              "key": "miniFantasyTheater/en/chapter/mini-9",
+              "language": "en",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://www.peppercarrot.com/part1.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://www.peppercarrot.com/part2.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-other-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peppercarrot/en",
+        "part_key": "peppercarrot/en/chapter/ep01_Example"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/peppercarrot.html",
+          "body": "<figure class=\"translated\"><a href=\"/fr/webcomic/ep01_Example.html\"><img title=\"Example (2025)\"></a></figure>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-other-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peppercarrot/en",
+        "part_key": "peppercarrot/en/chapter/ep01_Example"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/peppercarrot.html",
+          "body": "<figure class=\"translated\"><a href=\"/en/miniFantasyTheater/ep01_Example.html\"><img title=\"Example (2025)\"></a></figure>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-redirected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peppercarrot/en",
+        "part_key": "peppercarrot/en/chapter/ep01_Example"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/peppercarrot.html",
+          "body": "<figure class=\"translated\"><a href=\"https://outside.invalid/en/webcomic/ep01_Example.html\"><img title=\"Example (2025)\"></a></figure>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-encoded-traversal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peppercarrot/en",
+        "part_key": "peppercarrot/en/chapter/ep01_Example"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/peppercarrot.html",
+          "body": "<figure class=\"translated\"><a href=\"/en/webcomic/%2E%2E%2Fep01_Example.html\"><img title=\"Example (2025)\"></a></figure>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-not-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peppercarrot/en",
+        "part_key": "peppercarrot/en/chapter/ep01_Example"
+      },
+      "responses": [
+        {
+          "url": "https://www.peppercarrot.com/en/webcomics/peppercarrot.html",
+          "body": "<figure class=\"translated\"><a href=\"/en/webcomic/ep01_Example.html?next=sample\"><img title=\"Example (2025)\"></a></figure>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    }
   ]
 }
