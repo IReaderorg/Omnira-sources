@@ -75,18 +75,34 @@ impl Web for Registration {
             || path.starts_with("play/episode/") && path.len() > "play/episode/".len()
     }
     fn details(path: &str, html: &str) -> Result<BookDetails> {
-        web::info::<Self>(
+        let mut details = web::info::<Self>(
             path,
             html,
             &[
                 ("h1", ""),
                 ("p.max-w-2xl", ""),
-                ("div.w-32 img", "src"),
+                ("div.w-32 img", "data-src"),
                 ("meta[property='og:title']", "content"),
-                ("meta[property='og:image']", "content"),
+                ("div.w-32 img", "src"),
             ],
             None,
-        )
+        )?;
+        let posters = web::rows(
+            html,
+            "html",
+            &[
+                ("div.w-32 img, div[class~='aspect-[2/3]'] img", "data-src"),
+                ("div.w-32 img, div[class~='aspect-[2/3]'] img", "src"),
+                ("meta[property='og:image']", "content"),
+                ("div.tv-hero img", "data-src"),
+                ("div.tv-hero img", "src"),
+            ],
+            1,
+        )?;
+        if let Some(row) = posters.first() {
+            details.cover_url = artwork(row, &[0, 1, 2, 3, 4]).or(details.cover_url);
+        }
+        Ok(details)
     }
     fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
         if movie::item(path).is_some() {
@@ -97,7 +113,20 @@ impl Web for Registration {
         let rows = web::rows(
             html,
             "div[id^='seasonPanel_'], div[id^='seasonPanel_'] a[href*='/play/episode/']",
-            &[("", "id"), ("", "href"), ("p.font-semibold", "")],
+            &[
+                ("", "id"),
+                ("", "href"),
+                ("p.font-semibold", ""),
+                ("", "data-locked"),
+                ("", "data-premium"),
+                ("", "data-auth"),
+                ("", "data-subscription"),
+                ("", "data-drm"),
+                ("", "hidden"),
+                ("", "disabled"),
+                ("", "aria-disabled"),
+                ("", "class"),
+            ],
             1024,
         )?;
         panels(&rows)
@@ -113,6 +142,18 @@ impl Web for Registration {
         player(&url, &web::fetch::<Self>(&url)?, links)
     }
 }
+fn artwork(row: &web::Row, fields: &[usize]) -> Option<String> {
+    fields.iter().find_map(|i| {
+        let raw = web::field(row, *i)?;
+        if raw.contains(['?', '#', '\\']) || raw.split('/').any(|s| s == "..") {
+            return None;
+        }
+        let url = web::direct_url(&format!("{}/", Registration::BASE), raw)?;
+        url.strip_prefix(Registration::BASE)?.strip_prefix('/')?;
+        Some(url)
+    })
+}
+
 fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
     let html = web::fetch::<Registration>(url)?;
     let selector = if url == format!("{}/", Registration::BASE) {
@@ -128,6 +169,7 @@ fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
             ("p.truncate", ""),
             ("img", "src"),
             ("span.ui-chip", ""),
+            ("img", "data-src"),
         ],
         512,
     )?;
@@ -141,7 +183,9 @@ fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
         ) else {
             continue;
         };
-        let Some(key) = movie::card(raw, tag) else { continue };
+        let Some(key) = movie::card(raw, tag) else {
+            continue;
+        };
         let movie_id = movie::item(&key);
         let item = movie_id.unwrap_or(&key);
         if let Some(was_movie) = seen.get(item) {
@@ -150,8 +194,8 @@ fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
             }
             continue;
         }
-        if let Some(book) = web::item::<Registration>(&key, title, web::field(&row, 2))
-        {
+        if let Some(mut book) = web::item::<Registration>(&key, title, None) {
+            book.cover_url = artwork(&row, &[4, 2]);
             seen.insert(item.to_owned(), movie_id.is_some());
             page.books.push(book);
         }
@@ -169,23 +213,38 @@ fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
     }
     Ok(page)
 }
+fn blocked(row: &web::Row) -> bool {
+    row.iter().skip(3).take(7).any(Option::is_some)
+        || web::field(row, 10).is_some_and(|text| text.eq_ignore_ascii_case("true"))
+        || web::field(row, 11).is_some_and(|text| {
+            text.split_ascii_whitespace()
+                .any(|name| matches!(name, "locked" | "premium" | "disabled" | "hidden"))
+        })
+}
+
 fn panels(rows: &[web::Row]) -> Result<Vec<Episode>> {
     let mut episodes = vec![];
     let mut ids = BTreeSet::new();
     let mut links = BTreeSet::new();
     let mut number = 0;
+    let mut unavailable = false;
     for row in rows {
         if let Some(id) = web::field(row, 0).filter(|id| id.starts_with("seasonPanel_")) {
             if !ids.insert(id) {
                 return Err(Failure::InvalidResponse);
             }
             number = 0;
+            unavailable = blocked(row);
             continue;
         }
         if ids.is_empty() {
             return Err(Failure::InvalidResponse);
         }
+        // Preserve the provider's episode positions even for hidden controls.
         number += 1;
+        if unavailable || blocked(row) {
+            continue;
+        }
         let Some(url) = web::field(row, 1).and_then(web::path::<Registration>) else {
             continue;
         };
@@ -231,17 +290,49 @@ fn literal(html: &str, marker: &str, separator: char) -> Result<Option<Value>> {
 }
 fn public_until(entry: &Value) -> Option<Option<u64>> {
     let fields = entry.as_object()?;
-    if [
-        "drm", "license", "encrypted", "headers", "locked", "premium", "protected",
-        "credentials", "cookie", "cookies", "referer", "token", "requiresSubscription",
-    ].iter().any(|key| fields.get(*key).is_some_and(|v| !v.is_null() && v != false)) {
+    if fields
+        .iter()
+        .any(|(key, value)| match key.to_ascii_lowercase().as_str() {
+            "drm"
+            | "license"
+            | "encrypted"
+            | "headers"
+            | "locked"
+            | "premium"
+            | "protected"
+            | "credentials"
+            | "cookie"
+            | "cookies"
+            | "referer"
+            | "token"
+            | "requiressubscription"
+            | "requireslogin"
+            | "requiresauth"
+            | "subscription"
+            | "private"
+            | "paid"
+            | "geoblocked"
+            | "authorization"
+            | "requestheaders"
+            | "isdrm"
+            | "ispremium"
+            | "isencrypted"
+            | "restricted"
+            | "trailer"
+            | "istrailer" => !value.is_null() && value != false,
+            "available" | "playable" => value != true && value != 1,
+            _ => false,
+        })
+    {
         return None;
     }
     let mut end: Option<u64> = None;
     for key in ["expires", "expiresAt", "expires_at", "expiry"] {
         if let Some(v) = fields.get(key) {
             let t = v.as_u64().or_else(|| v.as_str()?.parse::<u64>().ok())?;
-            if !(1..=253_402_300_799).contains(&t) { return None; }
+            if !(1..=253_402_300_799).contains(&t) {
+                return None;
+            }
             end = Some(end.map_or(t, |old| old.min(t)));
         }
     }
@@ -249,6 +340,10 @@ fn public_until(entry: &Value) -> Option<Option<u64>> {
 }
 
 fn subtitle_language(entry: &Value) -> Option<&str> {
+    // The provider's unnamed subtitle track is Arabic. Never override a supplied language.
+    if entry["lang_code"].is_null() && entry["label"].is_null() {
+        return Some("ar");
+    }
     ["lang_code", "label"].into_iter().find_map(|key| {
         let text = entry[key].as_str()?.trim();
         match text {
@@ -261,13 +356,18 @@ fn subtitle_language(entry: &Value) -> Option<&str> {
 }
 
 fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
-    if let Some(qualities) = literal(html, "const qualitiesRaw", '=')? {
+    let qualities = literal(html, "const qualitiesRaw", '=')?;
+    // A nonempty map is authoritative even when every entry is restricted.
+    if let Some(qualities) = qualities.filter(|v| !v.as_object().is_some_and(|map| map.is_empty()))
+    {
         for (label, value) in qualities
             .as_object()
             .filter(|m| m.len() <= 32)
             .ok_or(Failure::InvalidResponse)?
         {
-            let Some(end) = public_until(value) else { continue };
+            let Some(end) = public_until(value) else {
+                continue;
+            };
             let Some(url) = value["url"].as_str().and_then(|s| web::direct_url(page, s)) else {
                 continue;
             };
@@ -300,8 +400,8 @@ fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
         links.add(video)?;
     }
     let subs = match literal(html, "buildSubtitleTracks", '(')? {
-        Some(value) => Some(value),
-        None => literal(html, "const subtitlesRaw", '=')?,
+        Some(value) if !value.as_array().is_some_and(|items| items.is_empty()) => Some(value),
+        _ => literal(html, "const subtitlesRaw", '=')?,
     };
     if let Some(subs) = subs {
         for sub in subs
@@ -312,8 +412,15 @@ fn player(page: &str, html: &str, links: &mut Links) -> Result<()> {
             let Some(url) = sub["path"].as_str().and_then(|s| web::direct_url(page, s)) else {
                 continue;
             };
-            let Some(end) = public_until(sub) else { continue };
-            let Some(lang) = subtitle_language(sub) else { continue };
+            if !sub["url"].is_null() && sub["url"] != sub["path"] {
+                continue;
+            }
+            let Some(end) = public_until(sub) else {
+                continue;
+            };
+            let Some(lang) = subtitle_language(sub) else {
+                continue;
+            };
             if let Some(mut track) = media::caption(&url, lang, sub["format"].as_str()) {
                 track.expires_at = end;
                 links.add(track)?;
@@ -353,4 +460,4 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<movie::Catalogue, 4>);
+omnira_source_sdk::export_extended_source!(Guest<movie::Catalogue, 5>);
