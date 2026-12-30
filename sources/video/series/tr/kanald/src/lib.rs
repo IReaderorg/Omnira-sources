@@ -87,7 +87,7 @@ fn episode_no(work: &str, p: &str) -> Option<u32> {
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    if let Some((_, setting)) = html.split_once("MediaCdnDomainUrl") {
+    for setting in media::literals(html).split("MediaCdnDomainUrl").skip(1) {
         let supplied = setting
             .trim_start_matches(['"', '\'', ' ', ':', '\n', '\t'])
             .split(['"', '\'', ' ', '\n'])
@@ -98,7 +98,15 @@ fn streams(html: &str) -> Result<Vec<Value>, Failure> {
             return Err(Failure::Permission);
         }
     }
-    media::public_video(html, Some(CDN), &[])
+    media::public_video(
+        html,
+        media::Player {
+            base: Some(CDN),
+            extension: Some(".m3u8"),
+            prefer_hls: true,
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]

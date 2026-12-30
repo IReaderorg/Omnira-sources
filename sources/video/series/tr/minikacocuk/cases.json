@@ -227,6 +227,120 @@
         "https://www.minikacocuk.com.tr"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-origin-poster-after-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "programlar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/programlar/example' class='showcase-content' title='Example'><img alt='Example' data-src='https://outside.example.test/poster.jpg' data-original='/blank.gif' data-lazy-src='/images/example.webp' src='/pixel.gif'></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.minikacocuk.com.tr/programlar/example",
+              "title": "Example",
+              "cover_url": "https://www.minikacocuk.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "empty-declaration-cannot-select-recommendation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikacocuk.s1e1-87f5bcf2fc0aa252.programlar.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/webtv/bolum/example' class='showcase-content'></a><div class='showcase-txt-title'>Example | 1. Sezon 1. Bölüm</div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.minikacocuk.com.tr/webtv/bolum/example",
+          "contentType": "text/html",
+          "body": "<script>{\"contentUrl\":null,\"related\":\"https://video.example.test/example/episode.mp4\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "playbackProvider": "minikacocuk",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "declared-video-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.minikacocuk.s1e1-87f5bcf2fc0aa252.programlar.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.minikacocuk.com.tr/programlar/example",
+          "contentType": "text/html",
+          "body": "<div class='showcase'><a href='/webtv/bolum/example' class='showcase-content'></a><div class='showcase-txt-title'>Example | 1. Sezon 1. Bölüm</div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.minikacocuk.com.tr/webtv/bolum/example",
+          "contentType": "text/html",
+          "body": "<script>{\"contentUrl\":\"https://video.example.test/example/episode.mp4\",\"related\":\"https://video.example.test/example/master.m3u8\"}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.minikacocuk.com.tr"
+      ],
+      "playbackProvider": "minikacocuk",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://video.example.test/example/episode.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

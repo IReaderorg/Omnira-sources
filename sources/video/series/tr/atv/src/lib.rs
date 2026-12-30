@@ -97,7 +97,13 @@ fn episode_no(work: &str, p: &str) -> Option<u32> {
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    media::public_video(html, None, &["atv-vod.ercdn.net", "erbvr.com", "h-cdn.com"])
+    media::public_video(
+        html,
+        media::Player {
+            hosts: &["atv-vod.ercdn.net", "erbvr.com", "h-cdn.com"],
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]

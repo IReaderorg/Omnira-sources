@@ -53,21 +53,15 @@ fn identify(key: &str) -> Result<&str, Failure> {
     Ok(key)
 }
 fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
-    let found = rows(
+    let found = html::card_rows(
         body,
         "a[href]:not([onclick*='HEADER_ELEMENTS'])",
-        &[
-            ("", "href"),
-            ("img", "alt"),
-            ("", "title"),
-            ("img", "data-src"),
-            ("img", "src"),
-        ],
+        &[("", "href"), ("img", "alt"), ("", "title")],
     )?;
     Ok(found
         .iter()
-        .filter_map(|row| {
-            let image = value(row, &[3, 4])?;
+        .filter_map(|(row, image)| {
+            let image = image.clone()?;
             card(
                 path(row.first()?.as_deref()?)?,
                 value(row, &[1, 2])?,
@@ -264,6 +258,7 @@ fn stream(info: &Value) -> Result<Value, Failure> {
     }
     let link = data["flavors"]["hls"]
         .as_str()
+        .map(str::trim)
         .filter(|s| {
             s.starts_with("https://") && s.split('?').next().is_some_and(|p| p.ends_with(".m3u8"))
         })
@@ -276,10 +271,26 @@ fn resolve(req: &Request, handle: &str) -> Result<Page, Failure> {
         let route = suffix.replace('.', "/");
         coordinates(&route).ok_or(Failure::InvalidResponse)?;
         let body = catalog::get(&format!("{}/{route}", ORIGINS[0]))?;
-        let codes = rows(&body, "[data-video-code]", &[("", "data-video-code")])?;
+        let codes = rows(
+            &body,
+            "[data-video-code]",
+            &[
+                ("", "data-video-code"),
+                ("", "data-drm"),
+                ("", "data-premium"),
+                ("", "data-requires-login"),
+            ],
+        )?;
         let [row] = codes.as_slice() else {
             return Err(Failure::Unavailable);
         };
+        if row[1..]
+            .iter()
+            .flatten()
+            .any(|s| !matches!(s.trim(), "0" | "false" | ""))
+        {
+            return Err(Failure::Permission);
+        }
         let code = value(row, &[0])
             .filter(|id| direct::slug(id, 128))
             .ok_or(Failure::InvalidResponse)?;

@@ -49,9 +49,9 @@ fn identify(key: &str) -> Result<&str, Failure> {
 }
 
 fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
-    let entries = rows(
+    let entries = archive::card_rows(
         body,
-        "article.now-program-thumb,article.now-thumb,a[data-title][href]",
+        "article.now-program-thumb,article.now-thumb,a[data-title][href],a[data-image][href]",
         &[
             ("a[href]", "href"),
             ("", "href"),
@@ -59,19 +59,27 @@ fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
             ("", "data-title"),
             ("img", "alt"),
             ("a", "aria-label"),
-            ("img", "data-src"),
-            ("img", "src"),
             ("", "data-image"),
+            ("", "title"),
+            ("", ""),
         ],
     )?;
     Ok(entries
         .iter()
-        .filter_map(|row| {
+        .filter_map(|(row, image)| {
             let link = value(row, &[0, 1])?;
             card(
                 path(&link)?,
-                value(row, &[2, 3, 4, 5])?,
-                value(row, &[6, 7, 8]),
+                value(row, &[2, 3, 4, 5, 7, 8])?,
+                value(row, &[6])
+                    .and_then(|s| {
+                        if s.starts_with('/') || s.contains(':') {
+                            archive::poster(&s)
+                        } else {
+                            archive::poster(&format!("/{s}"))
+                        }
+                    })
+                    .or_else(|| image.clone()),
             )
         })
         .collect())
@@ -145,13 +153,14 @@ fn episodes(key: &str) -> Result<Vec<Episode>, Failure> {
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    let mut links = media::public_video(html, None, &[])?;
-    links.retain(|v| {
-        v["url"]
-            .as_str()
-            .is_some_and(|url| url.split('?').next().is_some_and(|s| s.ends_with(".m3u8")))
-    });
-    Ok(links)
+    media::public_video(
+        html,
+        media::Player {
+            extension: Some(".m3u8"),
+            prefer_hls: true,
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]

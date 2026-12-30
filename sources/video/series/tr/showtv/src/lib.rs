@@ -99,7 +99,13 @@ fn episode_no(key: &str, p: &str) -> Option<u32> {
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    media::public_video(html, None, &[])
+    media::public_video(
+        html,
+        media::Player {
+            prefer_hls: true,
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]

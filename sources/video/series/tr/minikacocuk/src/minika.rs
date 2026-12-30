@@ -35,22 +35,12 @@ pub fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
             ".showcase-txt-title,.showcase-lightbox-title",
         )
     };
-    let entries = rows(
-        body,
-        row,
-        &[
-            (link, "href"),
-            (title, ""),
-            (link, "title"),
-            ("img", "data-src"),
-            ("img", "src"),
-        ],
-    )?;
+    let entries = archive::card_rows(body, row, &[(link, "href"), (title, ""), (link, "title")])?;
     Ok(entries
         .iter()
-        .filter_map(|r| {
+        .filter_map(|(r, image)| {
             let key = path(r.first()?.as_deref()?)?;
-            card(key, value(r, &[1, 2])?, value(r, &[3, 4]))
+            card(key, value(r, &[1, 2])?, image.clone())
         })
         .collect())
 }
@@ -118,10 +108,14 @@ pub fn episodes(key: &str) -> Result<Vec<Episode>, Failure> {
 }
 
 pub fn streams(html: &str) -> Result<Vec<Value>, Failure> {
-    if !GO && !html.contains("contentUrl") {
-        return Err(Failure::Unavailable);
-    }
-    media::public_video(html, None, &[])
+    media::public_video(
+        html,
+        media::Player {
+            content_only: !GO,
+            extension: GO.then_some(".mp4"),
+            ..Default::default()
+        },
+    )
 }
 
 #[cfg(test)]

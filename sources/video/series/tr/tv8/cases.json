@@ -232,6 +232,120 @@
         "https://www.tv8.com.tr"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-origin-poster-after-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "diziler",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.tv8.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<a href='/example' data-title='Example' data-image='images/example.webp'><img src='/blank.gif'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.tv8.com.tr/example",
+              "title": "Example",
+              "cover_url": "https://www.tv8.com.tr/images/example.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "prefer-explicit-hls-over-seo-and-related-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tv8.s1e1-4de1f27b9c5eb7a6.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.tv8.com.tr/example",
+          "contentType": "text/html",
+          "body": "<a href='/example/example-1-bolum-123-video.htm'>1. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.tv8.com.tr/example/example-1-bolum-123-video.htm",
+          "contentType": "text/html",
+          "body": "<script>{\"contentUrl\":\"https://video.example.test/example/episode.mp4\", hls:\"https://video.example.test/example/master.m3u8\"}</script><a href=\"https://video.example.test/related.m3u8\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.tv8.com.tr"
+      ],
+      "playbackProvider": "tv8",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "url": "https://video.example.test/example/master.m3u8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-mp4-instead-of-missing-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tv8.s1e1-4de1f27b9c5eb7a6.example"
+      },
+      "responses": [
+        {
+          "url": "https://www.tv8.com.tr/example",
+          "contentType": "text/html",
+          "body": "<a href='/example/example-1-bolum-123-video.htm'>1. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.tv8.com.tr/example/example-1-bolum-123-video.htm",
+          "contentType": "text/html",
+          "body": "<video src=\"https://video.example.test/example/episode.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://www.tv8.com.tr"
+      ],
+      "playbackProvider": "tv8",
+      "expectError": "source.unavailable"
     }
   ]
 }
