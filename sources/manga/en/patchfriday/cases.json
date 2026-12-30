@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.patchfriday",
+  "cases": [
+    {"name":"catalog-covers","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://patchfriday.com/search/","title":"Patch Friday","cover_url":"https://patchfriday.com/patches/68.png"}],"has_next_page":false}}},
+    {"name":"search-covers","request":{"op":"search","query":"patch friday","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://patchfriday.com/search/","title":"Patch Friday","cover_url":"https://patchfriday.com/patches/68.png"}],"has_next_page":false}}},
+    {"name":"no-next","request":{"op":"book_list","listing_id":"popular","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"details-cover-0","request":{"op":"book_details","book_key":"https://patchfriday.com/search/"},"expect":{"kind":"book_details","details":{"key":"https://patchfriday.com/search/","title":"Patch Friday","cover_url":"https://patchfriday.com/patches/68.png"}}},
+    {"name":"foreign-work","request":{"op":"book_details","book_key":"https://elsewhere.invalid/series"},"expectError":"source.permission"},
+    {"name":"ordered-pages","request":{"op":"chapter_content","chapter_key":"https://patchfriday.com/2/"},"responses":[{"url":"https://patchfriday.com/2/","contentType":"text/html","body":"<div id='strip_image'><img src='/img/10.png'><img src='/img/2.png'></div>"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://patchfriday.com/img/10.png"},{"kind":"image_url","url":"https://patchfriday.com/img/2.png"}]}},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://elsewhere.invalid/chapter/"},"expectError":"source.permission"}
+  ]
+}

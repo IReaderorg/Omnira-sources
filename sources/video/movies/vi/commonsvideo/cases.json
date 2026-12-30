@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.commonsvideo",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.commonsvideo",
+          "version": 1,
+          "lang": "vi",
+          "base_urls": [
+            "https://commons.wikimedia.org",
+            "https://upload.wikimedia.org"
+          ]
+        }
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=12&gsroffset=0&gsrsearch=incategory%3A%22Videos_in_Vietnamese%22%20filetype%3Avideo&prop=videoinfo&viprop=url%7Cmime%7Cmediatype&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://commons.wikimedia.org/entity/M42",
+              "title": "Sample",
+              "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "title-search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=12&gsroffset=0&gsrsearch=incategory%3A%22Videos_in_Vietnamese%22%20filetype%3Avideo%20intitle%3A%22Sample%22&prop=videoinfo&viprop=url%7Cmime%7Cmediatype&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://commons.wikimedia.org/entity/M42",
+              "title": "Sample",
+              "cover_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "license-and-artwork",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://commons.wikimedia.org/entity/M42"
+      },
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.webm/Sample.webm.360p.webm\",\"type\":\"video/webm\"}]}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://commons.wikimedia.org/entity/M42",
+          "title": "Sample",
+          "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg",
+          "genres": [
+            "Videos in Vietnamese"
+          ]
+        }
+      }
+    },
+    {
+      "name": "offline-marker",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "movie",
+          "key": "entity/M42",
+          "parts": [],
+          "title": "Video tiếng Việt 42"
+        }
+      }
+    },
+    {
+      "name": "public-webm",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.webm/Sample.webm.360p.webm\",\"type\":\"video/webm\"}]}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "movie",
+          "key": "entity/M42",
+          "parts": [
+            {
+              "key": "film",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "original",
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm",
+                      "height": 720,
+                      "language": "vi",
+                      "format": "webm"
+                    },
+                    {
+                      "key": "webm-360",
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.webm/Sample.webm.360p.webm",
+                      "height": 360
+                    }
+                  ]
+                }
+              ],
+              "title": "Sample"
+            }
+          ],
+          "title": "Video tiếng Việt 42"
+        }
+      }
+    },
+    {
+      "name": "category-removed",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.webm/Sample.webm.360p.webm\",\"type\":\"video/webm\"}]}],\"categories\":[]}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-page",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":43,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.webm/Sample.webm.360p.webm\",\"type\":\"video/webm\"}]}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "license-removed",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\"}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-upload",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.webm\",\"videoinfo\":[{\"mime\":\"video/webm\",\"url\":\"https://other.example.test/clip.webm?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.webm/320px--Sample.webm.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.webm/Sample.webm.360p.webm\",\"type\":\"video/webm\"}]}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ogg-video-published-webm-transcode",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.ogv\",\"videoinfo\":[{\"mime\":\"application/ogg\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.ogv?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.ogv/320px--Sample.ogv.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.ogv/Sample.ogv.360p.webm\",\"type\":\"video/webm\"}],\"mediatype\":\"VIDEO\"}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "movie",
+          "key": "entity/M42",
+          "parts": [
+            {
+              "key": "film",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "webm-360",
+                      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.ogv/Sample.ogv.360p.webm",
+                      "height": 360
+                    }
+                  ]
+                }
+              ],
+              "title": "Sample"
+            }
+          ],
+          "title": "Video tiếng Việt 42"
+        }
+      }
+    },
+    {
+      "name": "audio-only-ogg-is-not-a-film",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "version": 1,
+        "work_key": "entity/M42"
+      },
+      "grants": [
+        "https://commons.wikimedia.org",
+        "https://upload.wikimedia.org"
+      ],
+      "responses": [
+        {
+          "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&pageids=42&prop=categories%7Cvideoinfo&clcategories=Category%3AVideos%20in%20Vietnamese&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=LicenseShortName&viurlwidth=320",
+          "contentType": "application/json",
+          "body": "{\"query\":{\"pages\":[{\"ns\":6,\"pageid\":42,\"title\":\"File:Sample.ogv\",\"videoinfo\":[{\"mime\":\"application/ogg\",\"url\":\"https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.ogv?utm_source=api&utm_campaign=demo&utm_content=file\",\"thumburl\":\"https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Sample.ogv/320px--Sample.ogv.jpg?utm_source=api&utm_campaign=demo\",\"width\":1280,\"height\":720,\"extmetadata\":{\"LicenseShortName\":{\"value\":\"CC BY-SA 4.0\"}},\"derivatives\":[{\"width\":640,\"height\":360,\"src\":\"https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Sample.ogv/Sample.ogv.360p.webm\",\"type\":\"video/webm\"}],\"mediatype\":\"AUDIO\"}],\"categories\":[{\"ns\":14,\"title\":\"Category:Videos in Vietnamese\"}]}]}}"
+        }
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

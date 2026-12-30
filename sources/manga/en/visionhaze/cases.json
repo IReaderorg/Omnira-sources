@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.visionhaze",
+  "cases": [
+    {"name":"catalog-covers","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://www.visionhaze.com/archive/","title":"Vision Haze","cover_url":"https://www.visionhaze.com/_assets/media/banners/banner0.png"}],"has_next_page":false}}},
+    {"name":"search-covers","request":{"op":"search","query":"vision haze","page":1,"filters":[]},"expect":{"kind":"book_page","page":{"books":[{"key":"https://www.visionhaze.com/archive/","title":"Vision Haze","cover_url":"https://www.visionhaze.com/_assets/media/banners/banner0.png"}],"has_next_page":false}}},
+    {"name":"no-next","request":{"op":"book_list","listing_id":"popular","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"details-cover-0","request":{"op":"book_details","book_key":"https://www.visionhaze.com/archive/"},"expect":{"kind":"book_details","details":{"key":"https://www.visionhaze.com/archive/","title":"Vision Haze","cover_url":"https://www.visionhaze.com/_assets/media/banners/banner0.png"}}},
+    {"name":"foreign-work","request":{"op":"book_details","book_key":"https://elsewhere.invalid/series"},"expectError":"source.permission"},
+    {"name":"archive","request":{"op":"chapters","book_key":"https://www.visionhaze.com/archive/","page":1},"responses":[{"url":"https://www.visionhaze.com/archive/","contentType":"text/html","body":"<div class='archive'><b>Start</b></div><div class='archivepayload'><a href='/?p=2'>2</a><a href='/?p=10'>10</a></div>"}],"expect":{"kind":"chapter_page","page":{"chapters":[{"key":"https://www.visionhaze.com/comic/p002.png","title":"Page 2 - Start"},{"key":"https://www.visionhaze.com/comic/p010.png","title":"Page 10 - Start"}],"has_next_page":false}}},
+    {"name":"ordered-pages","request":{"op":"chapter_content","chapter_key":"https://www.visionhaze.com/comic/p002.png"},"responses":[],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.visionhaze.com/comic/p002.png"}]}},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://elsewhere.invalid/chapter/"},"expectError":"source.permission"}
+  ]
+}
