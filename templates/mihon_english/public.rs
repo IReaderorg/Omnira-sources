@@ -53,10 +53,7 @@ fn names(value:&Value)->Vec<String>{
     value.as_array().into_iter().flatten().filter_map(|v|scalar(v).or_else(||scalar(&v["name"])).or_else(||scalar(&v["name_en"]))).collect()
 }
 
-fn widest(image:&Value)->Reply<&str>{
-    let largest=array(&image["webp"])?.iter().max_by_key(|v|v["width"].as_u64()).ok_or(INVALID)?;
-    required(&largest["url"])
-}
+include!("public_images.rs");
 
 fn book(v:&Value)->Reply<BookItem>{
     let slug=id(&v[IDENT])?;
@@ -69,7 +66,7 @@ fn book(v:&Value)->Reply<BookItem>{
     }else{slug};
     let image=match SLUG{
         "kodansha"=>widest(&v["image"]).ok().map(str::to_owned),
-        "tidalscans"=>scalar(&v["cover"]["webp"]),
+        "tidalscans"=>tidal_image(&v["cover"]["webp"]).ok().map(str::to_owned),
         _=>scalar(&v[COVER])
     };
     let image=if SLUG=="luxmanga"{
@@ -128,6 +125,7 @@ fn tidal_match(v:&Value,term:&str)->bool{
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
+    if SLUG=="tidalscans" && n>1{return Ok(BookPage{books:vec![],has_next_page:false});}
     if SLUG=="magusmanga" && q.trim().chars().count()==1{return Ok(BookPage{books:vec![],has_next_page:false});}
     let mut result=api(&listing_route(listing,q.trim(),n,f)?)?;
     let data=if SLUG=="mangade"{&mut result["data"]}else{&mut result};
@@ -142,7 +140,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
         "luxmanga"=>("data",data["meta"]["total_pages"].as_u64().unwrap_or(1)>number),
         "magusmanga"=>("data",data["next"].as_u64().is_some_and(|p|p>number)),
         "mangade"=>("list",data["totalPage"].as_u64().ok_or(INVALID)?>number),
-        "kodansha"=>("mangas",required(&data["total_count"])?.parse::<u64>().map_err(|_|INVALID)?>number*24),
+        "kodansha"=>("mangas",unsigned(&data["total_count"]).ok_or(INVALID)?>number*24),
         _=>return Err(UNSUPPORTED.into())
     };
     let entries=data[field].as_array_mut().ok_or(INVALID)?;
@@ -313,6 +311,9 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
         }
         if title.is_empty(){title="Chapter".into();}
         let mut row=chapter(format!("{BASE}/{route}?work={}",path(key)?),title)?;
+        if SLUG=="paradisescans"{
+            row.reader=Some(IndexedReader{id:cid,pages:paradise_pages});
+        }
         row.number=number.parse().ok();
         row.date_upload=["created_at","createdAt","published_date","published","releaseDate"].iter()
             .find_map(|&k|c[k].as_str().and_then(|s|utilities::date(s).ok()));
@@ -363,32 +364,5 @@ fn chapter_images(name:&str,route:&str)->Reply<Value>{
 pub fn pages(key:&str)->Reply<Vec<String>>{
     let (url,work)=key.split_once("?work=").ok_or(DENIED)?;
     let book=format!("{BASE}/{work}");
-    let mut payload=chapter_images(series(&book)?,path(url)?)?;
-    let entries=payload.as_array_mut().ok_or(INVALID)?;
-    let sort=match SLUG{"inkora"=>"page","stonescape"=>"pageNumber","magusmanga"=>"order","paradisescans"=>"page_number",_=>""};
-    if !sort.is_empty(){
-        entries.sort_by_key(|p|p[sort].as_u64().unwrap_or(0));
-    }
-    let mut pages=vec![];
-    for v in entries{
-        let src=match SLUG{
-            "inkora"=>required(&v["img"])?,
-            "paradisescans"=>required(&v["image_url"])?,
-            "mangade"=>required(&v["image"])?,
-            "magusmanga"|"stonescape"=>required(&v["url"])?,
-            "luxmanga"=>required(v)?,
-            "kodansha"=>widest(&v["image"])?,
-            "tidalscans"=>{
-                let options=v["src"]["webp"].as_object().ok_or(INVALID)?;
-                let (_,best)=options.iter().filter_map(|(s,v)|Some((s.parse::<u32>().ok()?,v))).max_by_key(|p|p.0).ok_or(INVALID)?;
-                required(best)?
-            }
-            _=>return Err(UNSUPPORTED.into())
-        };
-        pages.push(absolute(if SLUG=="luxmanga"{API}else{BASE},src)?);
-    }
-    if SLUG=="magusmanga" && pages.iter().all(|p|filename_number(p).is_some()){
-        pages.sort_by_key(|p|filename_number(p));
-    }
-    Ok(pages)
+    ordered_images(chapter_images(series(&book)?,path(url)?)?)
 }
