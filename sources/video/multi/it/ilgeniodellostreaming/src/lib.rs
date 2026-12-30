@@ -45,19 +45,29 @@ fn catalog(body: &str, grid: &str) -> Result<BookPage> {
             ("img", "src"),
             ("img", "data-src"),
             (".se_num", ""),
+            ("h3 a[href], .title a[href]", "href"),
+            ("", "hidden"),
+            ("", "data-premium"),
+            ("", "data-locked"),
+            ("", "data-private"),
         ],
         512,
     )? {
-        let Some(href) = field(&row, 0) else { continue };
+        if row[7..].iter().any(Option::is_some) {
+            continue;
+        }
+        let Some(href) = field(&row, 6).or_else(|| field(&row, 0)) else {
+            continue;
+        };
+        if field(&row, 5).is_some() && !href.contains("/serie-tv/") {
+            continue;
+        }
         let Some(title) = field(&row, 1)
             .or_else(|| field(&row, 2))
             .filter(|t| public(t))
         else {
             continue;
         };
-        if field(&row, 5).is_some() && !href.contains("/serie-tv/") {
-            continue;
-        }
         if let Some(book) =
             web::item::<Genio>(href, title, field(&row, 3).or_else(|| field(&row, 4)))
             && seen.insert(book.key.clone())
@@ -170,18 +180,33 @@ impl Web for Genio {
     ];
 
     fn list(section: &str, page: u32) -> Result<BookPage> {
-        if page != 1 {
-            return Ok(web::empty());
+        if page == 0 || !Self::LISTS.iter().any(|(key, _)| *key == section) {
+            return Err(Failure::Unsupported);
         }
-        let route = if section == "home" {
-            String::new()
+        let root = if section == "home" {
+            format!("{}/", Self::BASE)
         } else {
-            format!("{section}/")
+            format!("{}/{section}/", Self::BASE)
         };
-        catalog(
-            &web::fetch::<Self>(&format!("{}/{route}", Self::BASE))?,
+        let url = if page == 1 {
+            root.clone()
+        } else {
+            format!("{root}page/{page}/")
+        };
+        let html = web::fetch::<Self>(&url)?;
+        let mut result = catalog(
+            &html,
             "#dt-insala .item, .items .item, #slider-movies-tvshows .item",
-        )
+        )?;
+        let next = format!("{root}page/{}/", page.saturating_add(1));
+        let local = next
+            .strip_prefix(Self::BASE)
+            .ok_or(Failure::InvalidResponse)?;
+        result.has_next_page = rows(&html, "a[href*='/page/']", &[("", "href")], 128)?
+            .iter()
+            .filter_map(|row| field(row, 0))
+            .any(|href| href == next || href == local);
+        Ok(result)
     }
     fn search(term: &str, page: u32) -> Result<BookPage> {
         if page != 1 || !public(term) {
