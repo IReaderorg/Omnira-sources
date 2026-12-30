@@ -49,6 +49,12 @@ fn picture(node: &Node, selector: &str, document: &str) -> ResultOf<Option<Strin
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
+    if n > 1 && (!q.is_empty() || EVENTS.selected(filters)? == Some("events")) {
+        return Ok(BookPage {
+            books,
+            has_next_page: false,
+        });
+    }
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/comics/series/")) {
         let path = format!(
             "comics/series/{}",
@@ -58,14 +64,29 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         return Ok(one_book(details(&path)?));
     }
     if !q.is_empty() {
-        let doc = document(&format!("{SITE}/map"))?;
         let query = q.to_lowercase();
+        let tokens: Vec<_> = query
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|v| !v.is_empty())
+            .collect();
+        if tokens.is_empty() {
+            return Ok(BookPage {
+                books,
+                has_next_page: false,
+            });
+        }
+        let doc = document(&format!("{SITE}/map"))?;
         let mut seen = std::collections::BTreeSet::new();
         for a in doc.select("a[href^='/comics/series/']")? {
             let path = href(&a)?;
             let name = a.text();
+            // Both titles share a slug. Match every token before deduplicating.
+            let title = name.to_lowercase();
+            let slug = path.to_lowercase();
             if name.is_empty()
-                || !(name.to_lowercase().contains(&query) || path.to_lowercase().contains(&query))
+                || !tokens
+                    .iter()
+                    .all(|token| title.contains(token) || slug.contains(token))
             {
                 continue;
             }

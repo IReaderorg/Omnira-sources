@@ -33,6 +33,12 @@ fn artwork(doc: &Node, selector: &str) -> ResultOf<Option<String>> {
 }
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
+    if n > 1 && mode == "latest" {
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
+    }
     let latest = mode == "latest";
     let mut url = if latest {
         format!("{SITE}/")
