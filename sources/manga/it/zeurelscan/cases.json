@@ -54,6 +54,332 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "header-cover-before-site-logo",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.zeurelscan.com/serie/fog"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<img src=\"/logo.png\"><div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.zeurelscan.com/serie/fog",
+          "title": "Nebbia",
+          "author": "Lucia",
+          "genres": [
+            "Arte",
+            "Storia"
+          ],
+          "cover_url": "https://www.zeurelscan.com/fog.png"
+        }
+      }
+    },
+    {
+      "name": "latest-preserves-cover-and-skips-duplicate",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/ultimi",
+          "contentType": "text/html",
+          "body": "<a class=\"latest-row\" href=\"/read/fog/3\"><img class=\"latest-thumb\" src=\"/fog.png\"><span class=\"latest-title\">Nebbia</span></a><a class=\"latest-row\" href=\"/read/fog/2\"><span class=\"latest-title\">Nebbia</span></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.zeurelscan.com/serie/fog",
+              "title": "Nebbia",
+              "cover_url": "https://www.zeurelscan.com/fog.png"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "one-page-catalog-ends",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dates-and-locked-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.zeurelscan.com/serie/fog"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div><div class=\"chapter locked\"><a href=\"/read/fog/4\">#4 – Later</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3",
+              "title": "3 - Alba",
+              "number": 3,
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.zeurelscan.com/serie/fog"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"chapter\"><a href=\"/read/other/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reader-relative-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.zeurelscan.com/read/fog/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.zeurelscan.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reader-400-with-visible-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/fog",
+        "part_key": "serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 400
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/fog",
+          "kind": "manga",
+          "language": "it",
+          "parts": [
+            {
+              "key": "serie/fog/episode/read/fog/3",
+              "kind": "chapter",
+              "title": "3 - Alba",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://www.zeurelscan.com/read/fog/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://www.zeurelscan.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-403-fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-400-login-fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"login-required\"></div><div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 400
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-generic-400-fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<img src=\"/error.jpg\">",
+          "status": 400
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "rate-limit",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "stale-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-offsite-page-on-legacy-path",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"https://example.invalid/a.jpg\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
