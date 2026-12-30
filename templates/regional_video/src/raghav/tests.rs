@@ -14,6 +14,7 @@ fn numbered_server_tracks_recheck_work_voice_and_slug() {
     assert_eq!(rows.len(), 2);
     let show = Show {
         title: "Example".into(),
+        cover_url: None,
         description: None,
         status: None,
         genres: vec![],

@@ -35,7 +35,7 @@ impl Catalog for Registration {
         let mut seen = BTreeSet::new();
         for row in rows {
             if let Some((id, title)) = identity(row)
-                && let Some(entry) = raghav::item::<Self>(id, title)
+                && let Some(entry) = raghav::item::<Self>(id, title, poster(row))
                 && seen.insert(id)
             {
                 books.push(entry);
@@ -60,6 +60,7 @@ impl Catalog for Registration {
             return Err(Failure::Stale);
         }
         Ok(Show {
+            cover_url: poster(row),
             title: title.into(),
             anilist: Some(id),
             count: row["episodes"].as_u64().and_then(|n| u32::try_from(n).ok()),
@@ -79,13 +80,13 @@ const BROWSE: &str = r#"query($page:Int!,$q:String,$order:[MediaSort],$format:Me
     Page(page:$page,perPage:20){
         pageInfo {hasNextPage}
         media(type:ANIME,isAdult:false,search:$q,sort:$order,format:$format,status:$state){
-            id isAdult title {english romaji native}
+            id isAdult title {english romaji native} coverImage {extraLarge large medium}
         }
     }
 }"#;
 const DETAIL: &str = r#"query($id:Int!) {
     Media(id:$id,type:ANIME,isAdult:false){
-        id isAdult title {english romaji native} description(asHtml:false) episodes status genres
+        id isAdult title {english romaji native} coverImage {extraLarge large medium} description(asHtml:false) episodes status genres
     }
 }"#;
 
@@ -104,6 +105,14 @@ fn graph(query: &'static str, variables: Value) -> Result<Value> {
     Ok(body)
 }
 
+fn poster(row: &Value) -> Option<String> {
+    raghav::poster(
+        &row["coverImage"],
+        &["extraLarge", "large", "medium"],
+        "https://s4.anilist.co/file/anilistcdn/media/anime/cover/",
+    )
+}
+
 fn identity(row: &Value) -> Option<(u32, &str)> {
     if row["isAdult"] != false {
         return None;
@@ -120,4 +129,4 @@ fn identity(row: &Value) -> Option<(u32, &str)> {
     Some((id, name))
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 5>);
