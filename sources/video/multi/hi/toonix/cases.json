@@ -311,6 +311,128 @@
           ]
         }
       }
+    },
+    {
+      "name": "season-flight-links",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/1\\\"},{\\\"href\\\":\\\"/show/quiet-river/2\\\"},{\\\"href\\\":\\\"/show/quiet-river/3\\\",\\\"premium\\\":true},{\\\"href\\\":\\\"/show/other/4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/1","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/2/5\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/2","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/2/3\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/3\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/4\\\",\\\"locked\\\":true},{\\\"href\\\":\\\"/show/quiet-river/2/0\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/3/4\\\"},{\\\"href\\\":\\\"/show/other/2/3\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"show/quiet-river","kind":"series","metadata":{"omnira.playback.provider.toonix":{"values":{"origin":"https://toonix.bond"}}},"parts":[{"key":"p.show.quiet-river.2.3","number":"3","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"toonix","server":"Toonix","deferred_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"}]}]}]}}
+    },
+    {
+      "name": "retain-good-episode-refs",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"episodeRefs\\\":[\\\"bad\\\",\\\"2/0\\\",\\\"2/3\\\",false]},{\\\"slug\\\":\\\"other\\\",\\\"episodeRefs\\\":[\\\"2/4\\\"]}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"show/quiet-river","kind":"series","metadata":{"omnira.playback.provider.toonix":{"values":{"origin":"https://toonix.bond"}}},"parts":[{"key":"p.show.quiet-river.2.3","number":"3","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"toonix","server":"Toonix","deferred_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"}]}]}]}}
+    },
+    {
+      "name": "wrong-season-canonical",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/show/quiet-river/1/3\"><title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"servers\\\":[{\\\"src\\\":\\\"/wrong.m3u8\\\"}]}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-work-player",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.movie.p.watch.quiet-river"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/watch/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"other\\\",\\\"legacySrc\\\":\\\"/wrong.mp4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "movie-version-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.movie.p.watch.quiet-river"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/watch/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/no.m3u8\\\",\\\"token\\\":\\\"blocked\\\"},{\\\"src\\\":\\\"/ok.m3u8\\\",\\\"label\\\":\\\"720p\\\"}]},{\\\"embed\\\":true,\\\"src\\\":\\\"/no.m3u8\\\"}],\\\"legacySrc\\\":\\\"/movie.mp4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.movie.p.watch.quiet-river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Toonix Ani","label":"720p","url":"https://toonix.bond/ok.m3u8"},{"kind":"video","format":"mp4","server":"Toonix Legacy","url":"https://toonix.bond/movie.mp4"}]}]}]}}
+    },
+    {
+      "name": "season-missing-keep-later-episodes",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/1\\\"},{\\\"href\\\":\\\"/show/quiet-river/2\\\"},{\\\"href\\\":\\\"/show/quiet-river/3\\\",\\\"premium\\\":true},{\\\"href\\\":\\\"/show/other/4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/1","contentType":"text/html","body":"<title>Unavailable</title>","expectRequest":{"credential":"none","cookie":false},"status":404},{"url":"https://toonix.bond/show/quiet-river/2","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/2/3\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/3\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/4\\\",\\\"locked\\\":true},{\\\"href\\\":\\\"/show/quiet-river/2/0\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/3/4\\\"},{\\\"href\\\":\\\"/show/other/2/3\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"show/quiet-river","kind":"series","metadata":{"omnira.playback.provider.toonix":{"values":{"origin":"https://toonix.bond"}}},"parts":[{"key":"p.show.quiet-river.2.3","number":"3","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"toonix","server":"Toonix","deferred_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"}]}]}]}}
+    },
+    {
+      "name": "season-refusal-stops-before-next",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/1\\\"},{\\\"href\\\":\\\"/show/quiet-river/2\\\"},{\\\"href\\\":\\\"/show/quiet-river/3\\\",\\\"premium\\\":true},{\\\"href\\\":\\\"/show/other/4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/1","contentType":"text/html","body":"<title>Unavailable</title>","expectRequest":{"credential":"none","cookie":false},"status":403}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "season-rate-limit-stops-before-next",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/1\\\"},{\\\"href\\\":\\\"/show/quiet-river/2\\\"},{\\\"href\\\":\\\"/show/quiet-river/3\\\",\\\"premium\\\":true},{\\\"href\\\":\\\"/show/other/4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/1","contentType":"text/html","body":"<title>Unavailable</title>","expectRequest":{"credential":"none","cookie":false},"status":429}],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "all-seasons-missing-report-removal",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/1\\\"},{\\\"href\\\":\\\"/show/quiet-river/2\\\"},{\\\"href\\\":\\\"/show/quiet-river/3\\\",\\\"premium\\\":true},{\\\"href\\\":\\\"/show/other/4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/1","contentType":"text/html","body":"<title>Unavailable</title>","expectRequest":{"credential":"none","cookie":false},"status":410},{"url":"https://toonix.bond/show/quiet-river/2","contentType":"text/html","body":"<title>Unavailable</title>","expectRequest":{"credential":"none","cookie":false},"status":410}],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "invalid-season-isolated-as-one-unit",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"show/quiet-river"},
+      "responses": [{"url":"https://toonix.bond/show/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/1\\\"},{\\\"href\\\":\\\"/show/quiet-river/2\\\"},{\\\"href\\\":\\\"/show/quiet-river/3\\\",\\\"premium\\\":true},{\\\"href\\\":\\\"/show/other/4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/1","contentType":"text/html","body":"<a href=\"/show/quiet-river/1/8\">8</a><script>self.__next_f.push([1,\"3:{bad href}\"])</script>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://toonix.bond/show/quiet-river/2","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"href\\\":\\\"/show/quiet-river/2/3\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/3\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/4\\\",\\\"locked\\\":true},{\\\"href\\\":\\\"/show/quiet-river/2/0\\\"},{\\\"href\\\":\\\"/show/quiet-river/2/3/4\\\"},{\\\"href\\\":\\\"/show/other/2/3\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"show/quiet-river","kind":"series","metadata":{"omnira.playback.provider.toonix":{"values":{"origin":"https://toonix.bond"}}},"parts":[{"key":"p.show.quiet-river.2.3","number":"3","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"toonix","server":"Toonix","deferred_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"}]}]}]}}
+    },
+    {
+      "name": "version-voice-selection",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/hind.m3u8\\\",\\\"label\\\":\\\"Hindi Dub 720p\\\"},{\\\"src\\\":\\\"/eng.m3u8\\\",\\\"label\\\":\\\"English Audio 720p\\\"},{\\\"src\\\":\\\"/dual.m3u8\\\",\\\"label\\\":\\\"Dual Audio 1080p\\\"}]}]}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Toonix Ani","label":"720p","url":"https://toonix.bond/hind.m3u8","language":"hi"},{"kind":"video","format":"hls","server":"Toonix Ani","label":"720p","url":"https://toonix.bond/eng.m3u8","language":"en"},{"kind":"video","format":"hls","server":"Toonix Ani","label":"1080p","url":"https://toonix.bond/dual.m3u8","edition":"Multi Audio"}]}]}]}}
+    },
+    {
+      "name": "version-coordinates",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/a.m3u8\\\",\\\"label\\\":\\\"S2E4 720p\\\"},{\\\"src\\\":\\\"/S01E03.m3u8\\\",\\\"label\\\":\\\"720p\\\"},{\\\"src\\\":\\\"/b.m3u8\\\",\\\"label\\\":\\\"Season 2 Episode 3 480p\\\"}]}]}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Toonix Ani","label":"480p","url":"https://toonix.bond/b.m3u8"}]}]}]}}
+    },
+    {
+      "name": "version-reused-wrong-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/x.m3u8\\\",\\\"label\\\":\\\"Episode 3\\\"},{\\\"src\\\":\\\"/x.m3u8\\\",\\\"label\\\":\\\"Episode 4\\\"}]}],\\\"legacySrc\\\":\\\"/movie.mp4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","server":"Toonix Legacy","url":"https://toonix.bond/movie.mp4"}]}]}]}}
+    },
+    {
+      "name": "version-wrong-legacy",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[]}],\\\"legacySrc\\\":\\\"/S02E04.mp4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "version-ambiguous-voices",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/x.m3u8\\\",\\\"label\\\":\\\"English Audio\\\"},{\\\"src\\\":\\\"/x.m3u8\\\",\\\"label\\\":\\\"Hindi Dub\\\"},{\\\"src\\\":\\\"/d.m3u8\\\",\\\"label\\\":\\\"Dual Audio 720p\\\"}]}]}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Toonix Ani","label":"720p","url":"https://toonix.bond/d.m3u8","edition":"Multi Audio"}]}]}]}}
+    },
+    {
+      "name": "version-movie-reject-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.movie.p.watch.quiet-river"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/watch/quiet-river","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/x.m3u8\\\",\\\"label\\\":\\\"Episode 3 720p\\\"},{\\\"src\\\":\\\"/film.m3u8\\\",\\\"label\\\":\\\"Hindi Dub 720p\\\"}]}]}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.movie.p.watch.quiet-river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Toonix Ani","label":"720p","url":"https://toonix.bond/film.m3u8","language":"hi"}]}]}]}}
+    },
+    {
+      "name": "version-unavailable-version-keep-legacy",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3"},
+      "grants": ["https://toonix.bond"],
+      "playbackProvider": "toonix",
+      "responses": [{"url":"https://toonix.bond/show/quiet-river/2/3","contentType":"text/html","body":"<title>Quiet River</title><script>self.__next_f.push([1,\"3:[{\\\"slug\\\":\\\"quiet-river\\\",\\\"servers\\\":[{\\\"key\\\":\\\"ra\\\",\\\"versions\\\":[{\\\"src\\\":\\\"/x.m3u8\\\",\\\"label\\\":\\\"preview 720p\\\"},{\\\"src\\\":\\\"/y.m3u8\\\",\\\"label\\\":\\\"English Dub 720p\\\",\\\"requiresLogin\\\":true},{\\\"src\\\":\\\"/z.m3u8\\\",\\\"label\\\":\\\"Hindi 720p\\\",\\\"token\\\":\\\"blocked\\\"}]}],\\\"legacySrc\\\":\\\"/movie.mp4\\\"}]\\n\"])</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.toonix.series.p.show.quiet-river.2.3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","server":"Toonix Legacy","url":"https://toonix.bond/movie.mp4"}]}]}]}}
     }
   ]
 }

@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "series/sample/chapter/comic/next/"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://ithinkilikeyou.net/series/sample/",

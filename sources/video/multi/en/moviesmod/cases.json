@@ -3,6 +3,223 @@
   "source": "org.omnira.en.moviesmod",
   "cases": [
     {
+      "name": "caption-index-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "field-test-2024/",
+        "services": [
+          [
+            2,
+            "https://second.test"
+          ]
+        ]
+      },
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-test-2024/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Test\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"><p><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a></p></div><a class=\"maxbutton-1\" href=\"/media/main.webm\">1080p</a></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "field-test-2024/",
+          "parts": [
+            {
+              "key": "film",
+              "metadata": {
+                "omnira.subtitles": {
+                  "version": 1,
+                  "values": {
+                    "slot2": "movie.tt1234567"
+                  }
+                }
+              },
+              "segments": [
+                {
+                  "key": "video",
+                  "tracks": [
+                    {
+                      "key": "server-article",
+                      "kind": "video"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "caption-index-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "field-series/",
+        "services": [
+          [
+            2,
+            "https://second.test"
+          ]
+        ]
+      },
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-series/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Series\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"><p><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a></p><h3>S01E02 720p <a href=\"/media/main.m3u8\" hreflang=\"ja\">Video</a> <a href=\"/media/en.vtt\" srclang=\"en\">English</a></h3></div></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "field-series/",
+          "parts": [
+            {
+              "key": "S01E02",
+              "metadata": {
+                "omnira.subtitles": {
+                  "version": 1,
+                  "values": {
+                    "slot2": "series.tt1234567.1.2"
+                  }
+                }
+              },
+              "segments": [
+                {
+                  "key": "video",
+                  "tracks": [
+                    {
+                      "key": "server-article",
+                      "kind": "video"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "caption-index-no-inferred-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "field-series/",
+        "services": [
+          [
+            2,
+            "https://second.test"
+          ]
+        ]
+      },
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/field-series/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Download Field Series\"><meta property=\"og:image\" content=\"/img/field.jpg\"><main><p><img src=\"/img/field.jpg\"></p><div class=\"imdbwp__teaser\">Film notes</div><span id=\"summary\">Film notes</span><div class=\"thecontent\"><p><a href=\"https://www.imdb.com/title/tt1234567/\">IMDb</a></p><h3>Season 1</h3><h3>Episode 2 720p <a href=\"/media/main.m3u8\" hreflang=\"ja\">Video</a> <a href=\"/media/en.vtt\" srclang=\"en\">English</a></h3></div></main>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "field-series/",
+          "parts": [
+            {
+              "key": "S01E02",
+              "metadata": {},
+              "segments": [
+                {
+                  "key": "video",
+                  "tracks": [
+                    {
+                      "key": "server-article",
+                      "kind": "video"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "approved-caption-service-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "subtitle_provider",
+        "slot": 2,
+        "manifest": "https://service.test/region/manifest.json",
+        "work_key": "links.v1.svc.2.subtitles.series.tt1234567.1.2"
+      },
+      "grants": [
+        "https://service.test",
+        "https://media.test"
+      ],
+      "responses": [
+        {
+          "url": "https://service.test/region/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://service.test/region/subtitles/series/tt1234567:1:2.json",
+          "contentType": "application/json",
+          "body": "{\"subtitles\":[{\"lang\":\"en\",\"url\":\"https://media.test/en.vtt\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.svc.2.subtitles.series.tt1234567.1.2",
+          "parts": [
+            {
+              "key": "subtitles",
+              "segments": [
+                {
+                  "key": "subtitles",
+                  "kind": "subtitle",
+                  "tracks": [
+                    {
+                      "url": "https://media.test/en.vtt",
+                      "language": "en",
+                      "kind": "subtitle"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "home-permalinks",
       "request": {
         "op": "book_list",
@@ -413,7 +630,7 @@
                     {
                       "kind": "video",
                       "format": "webm",
-                      "height": 1080,
+                      "label": "Moviesmod 1080p",
                       "seekable": true
                     }
                   ]
@@ -528,7 +745,7 @@
                       "kind": "video",
                       "language": "ja",
                       "format": "hls",
-                      "height": 720,
+                      "label": "Moviesmod 720p",
                       "seekable": true,
                       "adaptive": true
                     },

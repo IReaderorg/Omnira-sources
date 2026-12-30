@@ -279,6 +279,76 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "selected-edition-clear-mirror",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"other\" data-episode-num=\"4\">4</a></div></div><div class=\"server\" data-name=\"11\" data-premium=\"true\"><div class=\"episode\"><a data-id=\"locked\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"Other\",\"grabber\":\"https://embed.example.org/other\"}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=alt3","contentType":"application/json","body":"{\"id\":\"alt3\",\"target\":\"AnimeWorld\",\"name\":\"720p\",\"grabber\":\"https://cdn.example.org/vento/alt3.m3u8\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"ja","edition":"Sub ITA","label":"720p","url":"https://cdn.example.org/vento/alt3.m3u8"}]}]}]}}
+    },
+    {
+      "name": "two-clear-servers-partial-response",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"bad\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"limit\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"AnimeWorld\",\"name\":\"AnimeWorld\",\"grabber\":\"https://cdn.example.org/vento/three.mp4\"}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=alt3","contentType":"application/json","body":"{\"id\":\"alt3\",\"target\":\"AnimeWorld\",\"name\":\"720p\",\"grabber\":\"https://cdn.example.org/vento/alt3.m3u8\"}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=bad","contentType":"application/json","body":"{","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","language":"ja","edition":"Sub ITA","format":"mp4"},{"kind":"video","format":"hls","language":"ja","edition":"Sub ITA","label":"720p","url":"https://cdn.example.org/vento/alt3.m3u8"}]}]}]}}
+    },
+    {
+      "name": "conflicting-id-across-episodes",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"4\">4</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "mirror-verification-stops-lookup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"never\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"AnimeWorld\",\"name\":\"AnimeWorld\",\"grabber\":\"https://cdn.example.org/vento/three.mp4\"}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=alt3","contentType":"text/html","body":"<title>Just a moment...</title>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "wrong-numeric-response-id",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"id\":42,\"target\":\"AnimeWorld\",\"grabber\":\"https://cdn.example.org/vento/wrong.mp4\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "legacy-handle-only-primary",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"other\" data-episode-num=\"4\">4</a></div></div><div class=\"server\" data-name=\"11\" data-premium=\"true\"><div class=\"episode\"><a data-id=\"locked\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"AnimeWorld\",\"name\":\"AnimeWorld\",\"grabber\":\"https://cdn.example.org/vento/three.mp4\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","language":"ja","edition":"Sub ITA","format":"mp4"}]}]}]}}
+    },
+    {
+      "name": "advertise-negotiated-lookup",
+      "request": {"op":"resolve","version":1,"work_key":"play/vento.7","role":"playback_index"},
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"anime","key":"play/vento.7","parts":[{"key":"p.watch.vento.7.3.part3","number":"3","segments":[{"key":"main","tracks":[{"kind":"video","key":"animeworld","deferred_key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3"}]}]}]}}
+    },
+    {
+      "name": "wrong-kind-before-lookup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.steps.movie.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-primary-use-same-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"other\" data-episode-num=\"4\">4</a></div></div><div class=\"server\" data-name=\"11\" data-premium=\"true\"><div class=\"episode\"><a data-id=\"locked\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{}","expectRequest":{"credential":"none","cookie":false},"status":404},{"url":"https://www.animeworld.ac/api/episode/info?id=alt3","contentType":"application/json","body":"{\"id\":\"alt3\",\"target\":\"AnimeWorld\",\"name\":\"720p\",\"grabber\":\"https://cdn.example.org/vento/alt3.m3u8\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeworld.steps.anime.p.watch.vento.7.3.part3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"ja","edition":"Sub ITA","label":"720p","url":"https://cdn.example.org/vento/alt3.m3u8"}]}]}]}}
     }
   ]
 }

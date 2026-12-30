@@ -20,6 +20,8 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod buttons;
+
 const PLAYER: &str = "https://pelisplus.esplay.io";
 struct SiteEs;
 type PeliculasFlix = Guest<SiteEs, 3>;
@@ -82,8 +84,8 @@ fn video_id(id: &str) -> bool {
 }
 
 // data-server is an ordinary Base64 HTML attribute of a public button.
-// Accept only the literal ESPlay origin, public player page and short ID.
-fn player_id(attr: &str) -> Option<String> {
+// It never supplies a network target directly.
+fn button(attr: &str) -> Option<String> {
     if attr.len() > 384 {
         return None;
     }
@@ -91,7 +93,12 @@ fn player_id(attr: &str) -> Option<String> {
         .decode(attr)
         .or_else(|_| STANDARD_NO_PAD.decode(attr))
         .ok()?;
-    let value = std::str::from_utf8(&bytes).ok()?;
+    let value = String::from_utf8(bytes).ok()?;
+    (!value.contains(char::is_whitespace) && !value.contains(char::is_control)).then_some(value)
+}
+
+fn player_id(attr: &str) -> Option<String> {
+    let value = button(attr)?;
     let id = value.strip_prefix(PLAYER)?.strip_prefix("/player.html#")?;
     video_id(id).then(|| id.to_owned())
 }
@@ -135,27 +142,20 @@ fn provider(key: &str) -> Option<&'static str> {
     (i <= 99 && player_key(language, i) == key).then_some(display)
 }
 
-fn servers(html: &str) -> Result<PageChoices> {
+fn servers(buttons: &[web::Row]) -> PageChoices {
     let mut selected = PageChoices::new();
-    for row in rows(
-        html,
-        "li[data-server]:not([data-drm]):not([data-license]):not(.disabled)",
-        &[("", "data-server"), ("span", "")],
-        64,
-    )? {
-        let Some(id) = field(&row, 0).and_then(player_id) else {
+    let mut ambiguous = std::collections::BTreeSet::new();
+    for row in buttons {
+        let Some(id) = field(row, 0).and_then(player_id) else {
             continue;
         };
-        let Some(label) = field(&row, 1) else {
+        let Some((name, display, n)) = buttons::option(row) else {
             continue;
         };
-        let Some((name, display)) = variant(label) else {
-            continue;
-        };
-        let n = number(label).unwrap_or(0);
         let key = player_key(name, n);
         if selected.get(&key).is_some_and(|(prior, _)| prior != &id) {
-            return Err(Fail::InvalidResponse);
+            ambiguous.insert(key);
+            continue;
         }
         let title = if n == 0 {
             display.into()
@@ -164,13 +164,8 @@ fn servers(html: &str) -> Result<PageChoices> {
         };
         selected.insert(key, (id, title));
     }
-    if selected.len() > 16 {
-        return Err(Fail::InvalidResponse);
-    }
-    if selected.is_empty() {
-        return Err(Fail::Unavailable);
-    }
-    Ok(selected)
+    selected.retain(|key, _| !ambiguous.contains(key));
+    selected
 }
 
 type PageChoices = BTreeMap<String, (String, String)>;
@@ -183,6 +178,8 @@ impl Site for SiteEs {
     const INFO: &'static str =
         "Películas por idioma y opción. El servidor de vídeo requiere autorización por separado.";
     const HTML: bool = true;
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[("home", "Películas")];
 
     fn list(_: &str, page: u32) -> Result<BookPage> {
@@ -242,7 +239,8 @@ impl Site for SiteEs {
         let edition = Edition::movie();
         let mut work = edition.work(&request.work_key, Self::NAME, vec![]);
         let mut tracks = Vec::new();
-        for (key, (id, name)) in servers(&html)? {
+        let buttons = buttons::read(&html)?;
+        for (key, (id, name)) in servers(&buttons) {
             let mut track = Track::playback_server(
                 &key,
                 "video",
@@ -250,6 +248,7 @@ impl Site for SiteEs {
                 &format!("builtin.{key}.movie.{id}"),
             )?;
             track.seekable = true;
+            track.language = buttons::language(&key);
             track.edition = Some(name);
             tracks.push(track);
             work.metadata.insert(
@@ -260,11 +259,23 @@ impl Site for SiteEs {
                 },
             );
         }
+        if omnira_regional_video::routing::ROUTING.supported() {
+            buttons::append(&request.work_key, &buttons, &mut tracks, &mut work.metadata)?;
+        }
+        if tracks.is_empty() {
+            return Err(Fail::Unavailable);
+        }
+        if tracks.len() > 16 {
+            return Err(Fail::InvalidResponse);
+        }
         work.parts
             .push(edition.part("movie", Self::NAME, vec![edition.segment("main", tracks)]));
         Ok(work.into())
     }
     fn links(request: &Request, handle: &str, key: &str) -> Result<Page> {
+        if key.starts_with("frame-") {
+            return buttons::selected(request, handle, key);
+        }
         let voice = provider(key).ok_or(Fail::Permission)?;
         let id = handle
             .strip_prefix(&format!("builtin.{key}.movie."))
@@ -319,6 +330,7 @@ impl Site for SiteEs {
             )
             .ok_or(Fail::Unavailable)?;
             track.edition = Some(voice.into());
+            track.language = buttons::language(key);
             links.add(track)?;
             Ok(None)
         })

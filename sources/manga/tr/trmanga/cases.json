@@ -86,6 +86,32 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "translation-credit",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/rain"
+      },
+      "responses": [
+        {
+          "url": "https://trmanga.com/webtoon/rain",
+          "contentType": "text/html",
+          "body": "<ul id=chapters><li class=wt-ch data-chapter=\"1\"><a href=\"/webtoon/rain/1\">First</a><div class=\"wt-ch-m\"><a class=\"fs-chip\">Rain</a><a class=\"fs-chip\">Snow</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "webtoon/rain/episode/webtoon/rain/1",
+              "scanlator": "Rain, Snow"
+            }
+          ]
+        }
+      }
     }
   ]
 }

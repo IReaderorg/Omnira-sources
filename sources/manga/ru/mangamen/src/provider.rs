@@ -222,7 +222,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let doc = document(&format!("{SITE}/{path}"))?;
     let mut chapters = vec![];
     for row in doc.select(".chapter-item")? {
@@ -238,11 +239,16 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         if name.is_empty() {
             name = format!("Том {volume}. Глава {number}");
         }
-        chapters.push(chapter(path, &href(&a)?, &name, number.parse().ok())?);
+        let item = chapter(path, &href(&a)?, &name, number.parse().ok())?;
+        publication.credit(&item, field(&row, ".chapter-item__added span")?.as_deref());
+        chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

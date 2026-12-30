@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "komik/sample//chapter/missing"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://komikindo.sh/komik/sample/",

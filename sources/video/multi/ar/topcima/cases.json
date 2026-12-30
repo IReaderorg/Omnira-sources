@@ -348,6 +348,188 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "control-filters-apply-to-every-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "playbackProvider": "topcima",
+      "grants": [
+        "https://web.topcinema.io"
+      ],
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/episode/river-2/watch/",
+          "body": "<button hidden data-embed=\"https://mirror0.example.org/r.mp4\">720p</button><button disabled data-embed=\"https://mirror1.example.org/r.mp4\">720p</button><button data-drm data-embed=\"https://mirror2.example.org/r.mp4\">720p</button><button data-license data-embed=\"https://mirror3.example.org/r.mp4\">720p</button><button data-encrypted data-embed=\"https://mirror4.example.org/r.mp4\">720p</button><button data-headers data-embed=\"https://mirror5.example.org/r.mp4\">720p</button><button data-password data-embed=\"https://mirror6.example.org/r.mp4\">720p</button><button data-premium data-embed=\"https://mirror7.example.org/r.mp4\">720p</button><button data-key data-embed=\"https://mirror8.example.org/r.mp4\">720p</button><button data-referer data-embed=\"https://mirror9.example.org/r.mp4\">720p</button><button data-preview data-embed=\"https://mirror10.example.org/r.mp4\">720p</button><button data-protected data-embed=\"https://mirror11.example.org/r.mp4\">720p</button><button data-cookie data-embed=\"https://mirror12.example.org/r.mp4\">720p</button><button class=\"ad\" data-embed=\"https://mirror13.example.org/r.mp4\">720p</button><button class=\"trailer\" data-embed=\"https://mirror14.example.org/r.mp4\">720p</button><button class=\"preview\" data-embed=\"https://mirror15.example.org/r.mp4\">720p</button><iframe srcdoc=\"none\" src=\"https://alt.example.org/only.mp4\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "independent-clear-control-survives-rejected-neighbors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "playbackProvider": "topcima",
+      "grants": [
+        "https://web.topcinema.io"
+      ],
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/episode/river-2/watch/",
+          "body": "<button hidden data-embed=\"https://mirror0.example.org/r.mp4\">720p</button><button disabled data-embed=\"https://mirror1.example.org/r.mp4\">720p</button><button data-drm data-embed=\"https://mirror2.example.org/r.mp4\">720p</button><button data-license data-embed=\"https://mirror3.example.org/r.mp4\">720p</button><button data-encrypted data-embed=\"https://mirror4.example.org/r.mp4\">720p</button><button data-headers data-embed=\"https://mirror5.example.org/r.mp4\">720p</button><button data-password data-embed=\"https://mirror6.example.org/r.mp4\">720p</button><button data-premium data-embed=\"https://mirror7.example.org/r.mp4\">720p</button><button data-key data-embed=\"https://mirror8.example.org/r.mp4\">720p</button><button data-referer data-embed=\"https://mirror9.example.org/r.mp4\">720p</button><button data-preview data-embed=\"https://mirror10.example.org/r.mp4\">720p</button><button data-protected data-embed=\"https://mirror11.example.org/r.mp4\">720p</button><button data-cookie data-embed=\"https://mirror12.example.org/r.mp4\">720p</button><button class=\"ad\" data-embed=\"https://mirror13.example.org/r.mp4\">720p</button><button class=\"trailer\" data-embed=\"https://mirror14.example.org/r.mp4\">720p</button><button class=\"preview\" data-embed=\"https://mirror15.example.org/r.mp4\">720p</button><iframe srcdoc=\"none\" src=\"https://alt.example.org/only.mp4\"></iframe><button data-quality=\"720p\" data-embed=\"https://mirror99.example.org/r.mp4\">720p</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Topcima",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "repeated-controls-keep-distinct-direct-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "playbackProvider": "topcima",
+      "grants": [
+        "https://web.topcinema.io"
+      ],
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/episode/river-2/watch/",
+          "body": "<button data-link='https://media.example.org/r.mp4' data-quality='720'></button><button data-embed='https://media.example.org/r.mp4' title='720p'></button><button data-url='https://media.example.org/s.mp4' title='Server B 720p'></button><button data-url='https://media.example.org/s2.mp4' title='Server B 720p'></button><button data-embed='https://media.example.org/t.mp4' data-key='none' title='720p'></button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Topcima",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Topcima",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "quality-does-not-mask-audio-or-access",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.topcima.series.d.episode.river-2"
+      },
+      "playbackProvider": "topcima",
+      "grants": [
+        "https://web.topcinema.io"
+      ],
+      "responses": [
+        {
+          "url": "https://web.topcinema.io/episode/river-2/watch/",
+          "body": "<video data-auth='required' src='https://media.example.org/private.mp4'></video><button data-url='https://member.example.org/first.mp4' data-quality='720' title='Premium'>English</button><button data-url='https://offer.example.org/second.mp4' data-quality='720' title='Speaker'>Preview</button><button data-url='https://media.example.org/a.mp4' data-quality='720' title='English'>North</button><button data-url='https://media.example.org/b.mp4' data-quality='720' title='Arabic'>South</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Topcima",
+                      "cast": false,
+                      "download": false,
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Topcima",
+                      "cast": false,
+                      "download": false,
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

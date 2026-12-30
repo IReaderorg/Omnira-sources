@@ -206,7 +206,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
+
     let v = json(&format!(
         "{API}/{path}/chapters?language=vi&page={n}&limit=100"
     ))?;
@@ -237,17 +239,23 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             name.push_str("Chapter");
         }
         dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
-        chapters.push(chapter(
-            path,
-            id,
-            &name,
-            number.and_then(|s| s.parse().ok()),
-        )?);
+        let item = chapter(path, id, &name, number.and_then(|s| s.parse().ok()))?;
+        if let Some(groups) = row["groups"].as_array() {
+            let labels = groups
+                .iter()
+                .filter_map(|g| required(&g["name"]).ok())
+                .collect::<Vec<_>>();
+            publication.credit(&item, Some(&labels.join(", ")));
+        }
+        chapters.push(item);
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: v["meta"]["page"].as_u64() < v["meta"]["totalPages"].as_u64(),
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: v["meta"]["page"].as_u64() < v["meta"]["totalPages"].as_u64(),
+        },
     })
 }
 
@@ -261,9 +269,14 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         return Err(DENIED.into());
     }
     let mut pages = vec![];
+    let mut positions = std::collections::BTreeSet::new();
     for page in array(&v["pages"])? {
+        let position = page["position"].as_i64().ok_or(BAD)?;
+        if !positions.insert(position) {
+            return Err(BAD.into());
+        }
         let src = required(&page["url"]).or_else(|_| required(&page["replicaUrl"]))?;
-        pages.push((page["position"].as_i64().ok_or(BAD)?, image(SITE, src)?));
+        pages.push((position, image(SITE, src)?));
     }
     pages.sort_by_key(|(n, _)| *n);
     Ok(Images::Direct(

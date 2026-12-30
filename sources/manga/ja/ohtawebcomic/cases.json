@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.ohtawebcomic",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.ohtawebcomic","name":"Ohta Web Comic","lang":"ja","nsfw":true,"version":2,"supports_latest":false,"base_urls":["https://webcomic.ohtabooks.com","https://www.yondemill.jp"]}}
+    },
+    {
+      "name": "browse",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://webcomic.ohtabooks.com/series/paper","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "case-insensitive",
+      "request": {"op":"search","query":"pAPE","page":1,"filters":[]},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://webcomic.ohtabooks.com/series/paper","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "nonmatch",
+      "request": {"op":"search","query":"Fold","page":1,"filters":[]},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "work",
+      "request": {"op":"book_details","book_key":"https://webcomic.ohtabooks.com/series/paper"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"backnumberList\"><a onclick=\"openBook('11')\"><dl><dt class=\"number\">2</dt></dl><div class=\"title\">Two</div></a><a onclick=\"openBook('82')\"><dl><dt class=\"number\">1</dt></dl><div class=\"title\">One</div></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://webcomic.ohtabooks.com/series/paper","title":"Paper","author":"Ink"}}
+    },
+    {
+      "name": "chronological",
+      "request": {"op":"chapters","book_key":"https://webcomic.ohtabooks.com/series/paper"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"backnumberList\"><a onclick=\"openBook('11')\"><dl><dt class=\"number\">2</dt></dl><div class=\"title\">Two</div></a><a onclick=\"openBook('82')\"><dl><dt class=\"number\">1</dt></dl><div class=\"title\">One</div></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://webcomic.ohtabooks.com/series/paper/episode/82","title":"One","number":1},{"key":"https://webcomic.ohtabooks.com/series/paper/episode/11","title":"Two","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "singleton",
+      "request": {"op":"chapters","book_key":"https://webcomic.ohtabooks.com/series/paper"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"headBtnList\"><a onclick=\"openBook('82')\">One</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://webcomic.ohtabooks.com/series/paper/episode/82","title":"One"}],"has_next_page":false}}
+    },
+    {
+      "name": "reviewed-handoff",
+      "request": {"op":"resolve","version":1,"work_key":"series/paper","part_key":"series/paper/episode/82"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"backnumberList\"><a onclick=\"openBook('11')\"><dl><dt class=\"number\">2</dt></dl><div class=\"title\">Two</div></a><a onclick=\"openBook('82')\"><dl><dt class=\"number\">1</dt></dl><div class=\"title\">One</div></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/contents/82?view=1&u0=1","body":"<script>location.href='https://www.yondemill.jp/read/82/';</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/read/82/","body":"<section id=\"content\"><img data-ptimg=\"first.jpg\"><img data-ptimg=\"second.jpg\"></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"series/paper","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"series/paper/episode/82","title":"One","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://www.yondemill.jp/read/82/first.jpg"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://www.yondemill.jp/read/82/second.jpg"}]}],"number":"1"}]}}
+    },
+    {
+      "name": "single-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://webcomic.ohtabooks.com/series/paper/episode/82"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"headBtnList\"><a onclick=\"openBook('82')\">One</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/contents/82?view=1&u0=1","body":"<script>location.href='https://www.yondemill.jp/read/82/';</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/read/82/","body":"<section id=\"content\"><img data-ptimg=\"first.jpg\"><img data-ptimg=\"second.jpg\"></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.yondemill.jp/read/82/first.jpg"},{"kind":"image_url","url":"https://www.yondemill.jp/read/82/second.jpg"}]}
+    },
+    {
+      "name": "other-domain",
+      "request": {"op":"resolve","version":1,"work_key":"series/paper","part_key":"series/paper/episode/82"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"backnumberList\"><a onclick=\"openBook('11')\"><dl><dt class=\"number\">2</dt></dl><div class=\"title\">Two</div></a><a onclick=\"openBook('82')\"><dl><dt class=\"number\">1</dt></dl><div class=\"title\">One</div></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/contents/82?view=1&u0=1","body":"<script>location.href='https://reader.example.org/a';</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "not-https",
+      "request": {"op":"resolve","version":1,"work_key":"series/paper","part_key":"series/paper/episode/82"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"backnumberList\"><a onclick=\"openBook('11')\"><dl><dt class=\"number\">2</dt></dl><div class=\"title\">Two</div></a><a onclick=\"openBook('82')\"><dl><dt class=\"number\">1</dt></dl><div class=\"title\">One</div></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/contents/82?view=1&u0=1","body":"<script>location.href='http://www.yondemill.jp/read/82/';</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-manifest",
+      "request": {"op":"resolve","version":1,"work_key":"series/paper","part_key":"series/paper/episode/82"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"backnumberList\"><a onclick=\"openBook('11')\"><dl><dt class=\"number\">2</dt></dl><div class=\"title\">Two</div></a><a onclick=\"openBook('82')\"><dl><dt class=\"number\">1</dt></dl><div class=\"title\">One</div></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/contents/82?view=1&u0=1","body":"<script>location.href='https://www.yondemill.jp/read/82/';</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.yondemill.jp/read/82/","body":"<div id=\"content\" data-ptbinb=\"/private\"></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "not-in-fresh-list",
+      "request": {"op":"chapter_content","chapter_key":"https://webcomic.ohtabooks.com/series/paper/episode/11"},
+      "responses": [{"url":"https://webcomic.ohtabooks.com/list/","body":"<div class=\"bnrList\"><ul><li><a href=\"/series/paper/\"><div class=\"title\">Paper</div></a></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://webcomic.ohtabooks.com/series/paper/","body":"<h1 itemprop=\"name\">Paper</h1><b itemprop=\"author\">Ink</b><div class=\"headBtnList\"><a onclick=\"openBook('82')\">One</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    }
+  ]
+}

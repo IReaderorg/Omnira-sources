@@ -1,0 +1,806 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.anytoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.anytoon",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/top/list?sort=realtime&genre=ALL&ageType=N&page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"webtoonId\":42,\"title\":\"Example\"},{\"webtoonId\":43,\"title\":\"Example\",\"adultTeaser\":true}],\"hasNext\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/all/by-day?sort=latest&genre=ALL&ageType=N&page=1&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"webtoonId\":42,\"title\":\"Example\"},{\"webtoonId\":43,\"title\":\"Example\",\"adultTeaser\":true}],\"hasNext\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "completed-comics",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "list",
+            "value": "만화 최신"
+          },
+          {
+            "id": "completed",
+            "value": "완결"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/comics/list?sort=latest&genre=ALL&completedOnly=true&ageType=N&page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"webtoonId\":42,\"title\":\"Example\"},{\"webtoonId\":43,\"title\":\"Example\",\"adultTeaser\":true}],\"hasNext\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "both-search-types",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/search?keyword=A%20B&type=webtoon&ageType=N&page=1&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"webtoonId\":42,\"title\":\"Example\"}],\"currentPage\":1,\"totalPage\":1}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/search?keyword=A%20B&type=comic&ageType=N&page=1&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"contentId\":42,\"title\":\"Example\"}],\"currentPage\":1,\"totalPage\":1}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://m.anytoon.co.kr/webtoon/42"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://m.anytoon.co.kr/webtoon/42",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "view-link",
+      "request": {
+        "op": "search",
+        "query": "https://m.anytoon.co.kr/webtoon/view/42/52",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "episode-link",
+      "request": {
+        "op": "search",
+        "query": "https://m.anytoon.co.kr/webtoon/episode/42",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "sample-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://m.anytoon.co.kr/webtoon/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42/episode/51",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "sample-next-page",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://m.anytoon.co.kr/webtoon/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":53,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":54,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":55,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":56,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":57,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":58,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":59,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":60,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":61,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":62,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":63,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":64,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":65,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":66,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":67,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":68,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":69,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":70,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":71,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":72,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":73,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":74,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":75,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":76,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":77,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":78,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":79,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":80,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":81,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":82,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":83,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":84,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":85,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":86,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":87,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":88,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":89,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":90,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":91,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":92,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":93,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":94,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":95,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":96,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":97,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":98,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":99,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":100,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":101,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":102,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":103,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":104,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":105,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":106,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":107,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":108,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":109,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":110,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":111,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":112,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":113,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":114,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":115,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":116,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":117,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":118,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":119,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":120,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":121,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":122,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":123,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":124,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":125,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":126,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":127,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":128,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":129,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":130,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":131,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":132,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":133,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":134,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":135,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":136,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":137,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":138,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":139,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":140,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":141,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":142,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":143,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":144,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":145,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":146,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":147,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":148,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":149,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":150,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":151,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=1&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://m.anytoon.co.kr/webtoon/42/episode/51",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "free-but-member",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/52"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "adult-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":true}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unrated-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mismatched-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":43,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid-first",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":false,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-free-flag",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":51}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-sample",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "member-gate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/first-episode",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"htmlBody\":null}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-image",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/first-episode",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"htmlBody\":\"<img src=\\\"/b.png\\\"><img>\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "foreign-legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.anytoon.co.kr/webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/first-episode",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"htmlBody\":\"<img src=\\\"https://cdn.example/a\\\">\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/first-episode",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"htmlBody\":\"<img src=\\\"/b.png\\\"><img src=\\\"/a.png\\\">\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/42",
+          "language": "ko",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "webtoon/42/episode/51",
+              "title": "First",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://m.anytoon.co.kr/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://m.anytoon.co.kr/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.anytoon.co.kr/webtoon/42/episode/51"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/first-episode",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"htmlBody\":\"<img src=\\\"/b.png\\\"><img src=\\\"/a.png\\\">\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://m.anytoon.co.kr/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://m.anytoon.co.kr/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"webtoonId\":42,\"title\":\"Example\",\"firstEpisodeId\":51,\"isAdult\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://m.anytoon.co.kr/api/webtoons/42/episodes?page=0&size=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"episodeId\":52,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"},{\"episodeId\":51,\"episodeLabel\":\"First\",\"isFree\":true,\"regDate\":\"25.03.01\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

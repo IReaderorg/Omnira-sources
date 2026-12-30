@@ -1,7 +1,9 @@
 //! MangaKatana book and server selection, static reader arrays. See NOTICE.
 use mihon_illustrated::*;
 use omnira_source_sdk::{
-    host::html::Node, simple::encode_query_component as enc, templates::catalog::Select,
+    host::{html::Node, utilities::html_rows},
+    simple::encode_query_component as enc,
+    templates::catalog::Select,
 };
 #[derive(Default)]
 struct Provider;
@@ -265,23 +267,31 @@ impl Reader for Provider {
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
         let (_, p) = split(key)?;
         let mut out = vec![];
-        for row in doc(p)?.select("tr")? {
-            if row.select_first(".chapter")?.is_none() {
+        let html = get(&SITE.image(&format!("/{p}"))?)?;
+        // Extract fields together. A standalone tr fragment loses its cells.
+        let fields = [
+            (".chapter", ""),
+            ("a", "href"),
+            ("a", ""),
+            (".update_time", ""),
+        ];
+        for row in html_rows(&html, "tr", &fields, 8192)? {
+            let [marker, href, title, updated] = row.as_slice() else {
+                return Err(INVALID.into());
+            };
+            if marker.is_none() {
                 continue;
             }
-            let a = row.select_first("a")?.ok_or(INVALID)?;
-            let path = links::path(&SITE, p, &a.attr("href").ok_or(INVALID)?)?;
+            let path = links::path(&SITE, p, href.as_deref().ok_or(INVALID)?)?;
             let slug = path
                 .strip_prefix(p)
                 .and_then(|s| s.strip_prefix('/'))
                 .ok_or(DENIED)?;
             out.push(ChapterItem {
                 key: chapter_key(key, slug),
-                title: a.text(),
+                title: title.clone().ok_or(INVALID)?,
                 number: None,
-                date_upload: row
-                    .select_first(".update_time")?
-                    .and_then(|n| date(&n.text())),
+                date_upload: updated.as_deref().and_then(date),
             });
         }
         out.reverse();

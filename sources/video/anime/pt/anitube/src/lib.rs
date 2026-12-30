@@ -121,6 +121,47 @@ fn tab_quality(name: &str) -> Option<u32> {
     })
 }
 
+macro_rules! clear {
+    ($selector:literal) => {
+        concat!(
+            $selector,
+            ":not([data-drm],[data-license],[data-encrypted],[data-headers],[data-cookie],",
+            "[data-token],[data-referer],[data-protected],[data-locked],[data-premium],",
+            ".locked,.premium,.trailer)"
+        )
+    };
+}
+
+fn tab_track(url: &str, label: &str, key: &str) -> Option<omnira_source_sdk::content::Track> {
+    let mut dubbed = false;
+    let mut subbed = false;
+    for part in label.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+        match part {
+            "dublado" | "dublada" => dubbed = true,
+            "legendado" | "legendada" => subbed = true,
+            "premium" | "trailer" | "preview" | "login" | "locked" | "drm" => return None,
+            _ => (),
+        }
+    }
+    let edition = match (dubbed, subbed) {
+        (true, true) => return None,
+        (true, false) => Some("Dublado"),
+        (false, true) => Some("Legendado"),
+        (false, false) => None,
+    };
+    let mut track = media::video(
+        url,
+        Some("hls"),
+        Site::NAME,
+        tab_quality(label),
+        None,
+        dubbed.then_some("pt-BR"),
+        key,
+    )?;
+    track.edition = edition.map(str::to_owned);
+    Some(track)
+}
+
 impl Web for Site {
     const ID: &'static str = "org.omnira.pt.anitube";
     const KEY: &'static str = "anitube";
@@ -282,58 +323,80 @@ impl Web for Site {
             .filter(|value| Self::playable(value))
             .ok_or(Fail::Permission)?;
         Self::details(path, body)?;
+        for row in rows(body, "link[rel='canonical']", &[("", "href")], 2)? {
+            let canonical = field(&row, 0).and_then(web::path::<Self>);
+            if canonical.map(|s| s.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
+                return Err(Fail::Stale);
+            }
+        }
         let mut labels = BTreeMap::new();
+        let mut ambiguous = BTreeSet::new();
         for row in rows(
             body,
-            "div.pagEpiAbasItem",
+            clear!("div.pagEpiAbasItem"),
             &[("", "aba-target"), ("", "")],
             64,
         )? {
             let Some(id) = field(&row, 0).filter(|s| media::label(s).is_some()) else {
                 continue;
             };
-            let Some(name) = field(&row, 1).and_then(media::label) else {
+            let Some(name) = field(&row, 1).and_then(|name| text(name, 96)) else {
                 continue;
             };
             if labels.insert(id.to_owned(), name.to_owned()).is_some() {
-                return Err(Fail::Stale);
+                ambiguous.insert(id.to_owned());
             }
         }
         let mut seen = BTreeSet::new();
         let frames = rows(
             body,
-            "div[id]",
-            &[
-                ("", "id"),
-                (
-                    "iframe.metaframe:not([data-drm]):not([data-license]):not([data-encrypted])",
-                    "src",
-                ),
-            ],
+            clear!("div[id]"),
+            &[("", "id"), (clear!("iframe.metaframe"), "src")],
             512,
         )?;
+        // Validate every binding before publishing the first track. Later
+        // duplicate containers can invalidate a tab that looked safe earlier.
+        let mut tracks = Vec::new();
         for row in frames {
             let Some(key) = field(&row, 0) else { continue };
             let Some(label) = labels.get(key) else {
                 continue;
             };
             if !seen.insert(key.to_owned()) {
-                return Err(Fail::Stale);
+                ambiguous.insert(key.to_owned());
+                continue;
             }
             let Some(url) = field(&row, 1).and_then(direct) else {
                 continue;
             };
-            if let Some(track) = media::video(
-                &url,
-                Some("hls"),
-                Self::NAME,
-                tab_quality(label),
-                None,
-                None,
-                key,
-            ) {
+            if let Some(track) = tab_track(&url, label, key) {
+                tracks.push((key.to_owned(), track));
+            }
+        }
+        tracks.retain(|(key, _)| !ambiguous.contains(key));
+        // Two tabs naming the same playlist cannot establish two distinct
+        // audio cuts. Keep unrelated backups and omit that playlist entirely.
+        let mut voices = BTreeMap::new();
+        let mut conflicts = BTreeSet::new();
+        for (_, track) in &tracks {
+            if let Some(url) = &track.url
+                && let Some(old) = voices.insert(url.clone(), track.edition.clone())
+                && old != track.edition
+            {
+                conflicts.insert(url.clone());
+            }
+        }
+        let mut published = BTreeSet::new();
+        for (_, track) in tracks {
+            if let Some(url) = &track.url
+                && !conflicts.contains(url)
+                && published.insert(url.clone())
+            {
                 links.add(track)?;
             }
+        }
+        if published.is_empty() && (!ambiguous.is_empty() || !conflicts.is_empty()) {
+            return Err(Fail::Stale);
         }
         Ok(())
     }
@@ -360,6 +423,18 @@ mod tests {
         ] {
             assert!(direct(src).is_none());
         }
+    }
+
+    #[test]
+    fn explicit_voice_never_guesses_the_original_language() {
+        let url = "https://media.example.org/a.m3u8";
+        let dub = tab_track(url, "HD (Dublado)", "one").expect("dubbed playlist");
+        let sub = tab_track(url, "FHD | Legendado", "two").expect("subtitled playlist");
+        assert_eq!(dub.language.as_deref(), Some("pt-BR"));
+        assert_eq!(sub.language, None);
+        assert_eq!(sub.edition.as_deref(), Some("Legendado"));
+        assert!(tab_track(url, "Dublado / Legendado", "one").is_none());
+        assert!(tab_track(url, "Premium HD", "one").is_none());
     }
 
     #[test]

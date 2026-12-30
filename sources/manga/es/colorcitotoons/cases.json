@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.colorcitotoons",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.colorcitotoons",
+          "name": "Colorcito Toons",
+          "lang": "es",
+          "nsfw": true,
+          "supports_latest": true,
+          "base_urls": [
+            "https://colorcitotoons.site"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/comics",
+          "method": "GET",
+          "body": "{\"response\":[{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://colorcitotoons.site/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/comics",
+          "method": "GET",
+          "body": "{\"response\":[{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://colorcitotoons.site/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "alias",
+        "page": 1,
+        "filters": [
+          {
+            "id": "_type",
+            "value": "Manhwa"
+          },
+          {
+            "id": "_exclude",
+            "value": "Comedy"
+          },
+          {
+            "id": "_state",
+            "value": "1"
+          },
+          {
+            "id": "_sort",
+            "value": "rating"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/comics",
+          "method": "GET",
+          "body": "{\"response\":[{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1},{\"name\":\"Sample\",\"slug\":\"wrong\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}},{\"gender\":{\"name\":\"Comedy\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://colorcitotoons.site/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-url",
+      "request": {
+        "op": "search",
+        "query": "https://colorcitotoons.site/ver/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://colorcitotoons.site/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://colorcitotoons.site/sample"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://colorcitotoons.site/sample",
+          "title": "Sample",
+          "author": "Writer"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://colorcitotoons.site/sample"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://colorcitotoons.site/sample/episode/chapter-2",
+              "title": "Capítulo 2"
+            },
+            {
+              "key": "https://colorcitotoons.site/sample/episode/chapter-1",
+              "title": "Capítulo 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://colorcitotoons.site/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://colorcitotoons.site/ver/sample/chapter-1",
+          "method": "GET",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"isLocked\":false,\"pages\":{\"urlImg\":\"[\\\"https://colorcitotoons.site/pages/z.webp\\\",\\\"https://colorcitotoons.site/pages/a.webp\\\"]\"}}}}</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://colorcitotoons.site/pages/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://colorcitotoons.site/pages/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "sample"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sample",
+          "kind": "manga",
+          "language": "es"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sample/episode/chapter-2",
+              "title": "Capítulo 2"
+            },
+            {
+              "kind": "chapter",
+              "key": "sample/episode/chapter-1",
+              "title": "Capítulo 1",
+              "scanlator": "First"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://colorcitotoons.site/ver/sample/chapter-1",
+          "method": "GET",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"isLocked\":false,\"pages\":{\"urlImg\":\"[\\\"https://colorcitotoons.site/pages/z.webp\\\",\\\"https://colorcitotoons.site/pages/a.webp\\\"]\"}}}}</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sample/episode/chapter-1",
+              "title": "Capítulo 1",
+              "scanlator": "First",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://colorcitotoons.site/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://colorcitotoons.site/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "other/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "sample/episode/removed"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://colorcitotoons.site/ver/sample/chapter-1",
+          "method": "GET",
+          "body": "",
+          "contentType": "text/html",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://colorcitotoons.site/ver/sample/chapter-1",
+          "method": "GET",
+          "body": "",
+          "contentType": "text/html",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"sample\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://colorcitotoons.site/ver/sample/chapter-1",
+          "method": "GET",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"isLocked\":true,\"pages\":{\"urlImg\":\"[\\\"https://colorcitotoons.site/pages/z.webp\\\",\\\"https://colorcitotoons.site/pages/a.webp\\\"]\"}}}}</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "different-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample",
+        "part_key": "sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://colorcitotoons.site/api/showProject/sample",
+          "method": "GET",
+          "body": "{\"response\":{\"name\":\"Sample\",\"slug\":\"other\",\"alternativeName\":\"Alias\",\"origins\":[{\"origin\":{\"name\":\"Manhwa\"}}],\"genders\":[{\"gender\":{\"name\":\"Drama\"}}],\"trending\":{\"visitas\":4},\"averageRating\":4.3,\"state_id\":1,\"autors\":[{\"name\":\"Writer\"}],\"lastChapters\":[{\"slug\":\"chapter-1\",\"num\":\"1\",\"name\":\"First\"},{\"slug\":\"chapter-2\",\"num\":\"2\",\"name\":\"Second\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

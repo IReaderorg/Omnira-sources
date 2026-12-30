@@ -1336,7 +1336,8 @@ fn label(raw: &str, fallback: u64) -> ResultOf<(String, Option<f32>, f64)> {
     ))
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let data = xhr_json(&format!("{API}/{path}/chapters"))?;
     let mut rows = vec![];
     for row in array(&data)? {
@@ -1348,12 +1349,16 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         let (title, number, order) = label(required(&row["name"])?, id)?;
         let mut item = chapter(path, &format!("{path}/{id}"), &title, number)?;
         item.date_upload = row["createdAt"].as_i64().and_then(|v| v.checked_mul(1000));
+        publication.credit(&item, row["publisher"]["name"].as_str());
         rows.push((order, item));
     }
     rows.sort_by(|a, b| b.0.total_cmp(&a.0));
-    Ok(ChapterPage {
-        chapters: rows.into_iter().map(|(_, item)| item).collect(),
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters: rows.into_iter().map(|(_, item)| item).collect(),
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

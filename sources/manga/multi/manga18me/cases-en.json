@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manga18me",
+  "cases": [
+    {
+      "name": "edition",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.manga18me",
+          "lang": "en",
+          "version": 3,
+          "name": "Manga18.me",
+          "nsfw": true,
+          "base_urls": [
+            "https://manga18.me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "english-excludes-raw-only-page",
+      "request": {
+        "op": "search",
+        "query": "Ridge",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manga18.me/search?q=Ridge&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/manga/ridge\">Ridge rAw</a></h3></div><ul id=\"blog-pager\"><li class=\"next\"><a href=\"/next\">Next</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "explicit-raw-directory-overrides-language",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "Raw"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manga18.me/manhwa-raw/1",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/manga/ridge\">Ridge rAw</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga18.me/manga/ridge",
+              "title": "Ridge rAw"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

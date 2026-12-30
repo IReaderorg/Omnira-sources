@@ -40,7 +40,11 @@ fn link(node: &Node, base: &str) -> ResultOf<String> {
         .select_first("a")?
         .and_then(|n| n.attr("href"))
         .ok_or(INVALID)?;
-    path(&SITE, base, &raw)
+    let route = path(&SITE, base, &raw)?;
+    if route.ends_with('~') || route.contains("//") {
+        return Err(DENIED.into());
+    }
+    Ok(route)
 }
 
 fn cover(node: &Node, base: &str, selector: &str) -> ResultOf<Option<String>> {
@@ -76,9 +80,14 @@ impl Reader for Provider {
                 if !title.to_lowercase().contains(&q) {
                     continue;
                 }
-                let key = link(&item, base)?;
+                let mut key = link(&item, base)?;
                 if edition(&key)? != lang {
                     return Err(DENIED.into());
+                }
+                // The host rejects empty key components. Keep a terminal
+                // marker for a directory while retaining the old ABI 1 route.
+                if key.ends_with('/') {
+                    key.push('~');
                 }
                 books.push(BookItem {
                     key,
@@ -96,7 +105,8 @@ impl Reader for Provider {
 
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
         edition(key)?;
-        let doc = doc(key)?;
+        let route = key.strip_suffix('~').unwrap_or(key);
+        let doc = doc(route)?;
         let mut author = None;
         if let Some(info) = doc.select_first(".manga-detail__person")? {
             for line in info.outer_html().split("<br") {
@@ -120,7 +130,7 @@ impl Reader for Provider {
             description: doc
                 .select_first(".manga-detail__caption")?
                 .map(|n| n.text()),
-            cover_url: cover(&doc, key, ".manga-detail__thumb img")?,
+            cover_url: cover(&doc, route, ".manga-detail__thumb img")?,
             status: None,
             genres: vec![],
         })
@@ -129,14 +139,21 @@ impl Reader for Provider {
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
         let lang = edition(key)?;
         let mut chapters = vec![];
-        for item in doc(key)?
+        let route = key.strip_suffix('~').unwrap_or(key);
+        for item in doc(route)?
             .select(".manga-detail__list .manga-detail__list-item")?
             .iter()
             .rev()
         {
-            let target = link(item, key)?;
+            let mut target = link(item, route)?;
             if edition(&target)? != lang {
                 return Err(DENIED.into());
+            }
+            if !key.ends_with('/') && target.ends_with('/') {
+                target.push('~');
+            }
+            if key.len() + 9 + target.len() > 256 {
+                return Err(LIMIT.into());
             }
             chapters.push(ChapterItem {
                 key: chapter_key(key, &target),
@@ -155,11 +172,27 @@ impl Reader for Provider {
         if !self.chapters(work)?.iter().any(|c| c.key == key) {
             return Err(DENIED.into());
         }
-        let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
-        doc(path)?
-            .select(".manga-detail__swiper-wrapper img")?
-            .iter()
-            .map(|img| absolute(&SITE, path, &img.attr("src").ok_or(INVALID)?))
-            .collect()
+        read_pages(key)
     }
+
+    fn listed_pages(
+        &self,
+        _work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(read_pages(&chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn read_pages(key: &str) -> ResultOf<Vec<String>> {
+    let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
+    let path = path.strip_suffix('~').unwrap_or(path);
+    doc(path)?
+        .select(".manga-detail__swiper-wrapper img")?
+        .iter()
+        .map(|img| absolute(&SITE, path, &img.attr("src").ok_or(INVALID)?))
+        .collect()
 }

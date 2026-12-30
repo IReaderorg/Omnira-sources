@@ -155,6 +155,247 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "quality-and-optional-captions-survive-broken-neighbor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'[480]https://cdn.example.org/day.mp4,[1080p]//cdn.example.org/day.m3u8',subtitle:'[broken,[Українська (форсовані)]https://cc.example.org/day.vtt[English CC]//cc.example.org/day.srt,[bad]http://cc.example.org/no.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "csst.day_3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "srt",
+                      "language": "en",
+                      "label": "English CC"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "uk",
+                      "label": "Українська (форсовані)"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-player-must-not-add-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>player({file:'https://cdn.example.org/one.mp4'});player({file:'https://cdn.example.org/two.mp4',subtitle:'https://cc.example.org/other.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "same-quality-mirrors-keep-distinct-public-origins",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'[1080p]https://a.example.org/main.m3u8,[1080p]https://b.example.org/alt.m3u8,[1080p]https://b.example.org/alt.m3u8'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "csst.day_3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "url": "https://a.example.org/main.m3u8",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "url": "https://b.example.org/alt.m3u8",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-profile-script-does-not-authorize-or-discard-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>const profile = {label: {name:\"file\"}};</script><script>new Playerjs({file:'[480p]https://cdn.example.org/day.mp4,[1080p]https://cdn.example.org/day.m3u8',subtitle:'[Українська]https://cc.example.org/day.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "csst.day_3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "uk",
+                      "label": "Українська"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "offer-only-public-renditions-and-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "csst.day_3"
+      },
+      "responses": [
+        {
+          "url": "https://csst.online/embed/day_3",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({file:'[Premium 2160p]https://cdn.example.org/hdr.mp4,[Трейлер]https://cdn.example.org/clip.mp4,[1080p]https://cdn.example.org/day.m3u8',subtitle:'[За підпискою]https://cc.example.org/sub.vtt,[Українська]https://cc.example.org/day.vtt'});</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "csst.day_3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "uk",
+                      "label": "Українська",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

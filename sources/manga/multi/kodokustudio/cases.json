@@ -40,10 +40,7 @@
         "op": "chapter_content",
         "chapter_key": "reverend-insanity/en/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://kodokustudio.com/api/series/reverend-insanity/chapters",

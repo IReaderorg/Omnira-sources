@@ -20,6 +20,7 @@ use serde_json::Value;
 omnira_source_sdk::export_extended_source!(catalog::Video);
 
 const LINKS: Option<catalog::Links> = Some(resolve);
+const ANIZONE_KEYS: &[&str] = &["anizone"];
 const ID: &str = "org.omnira.en.otakutsu";
 const NAME: &str = "Otakutsu";
 const LANG: &str = "en";
@@ -76,7 +77,8 @@ fn search_results(body: &str) -> Result<BookPage, Failure> {
     let books: Vec<_> = rows
         .iter()
         .filter_map(|row| {
-            if ["isAdult", "is_adult", "nsfw"].iter()
+            if ["isAdult", "is_adult", "nsfw"]
+                .iter()
                 .any(|&flag| row.get(flag).is_some_and(|v| v != false))
             {
                 return None;
@@ -217,20 +219,35 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
         &html,
         &format!("a[href*='/watch/{id}?ep=']"),
         &[("", "href"), ("p.text-sm.font-medium", "")],
-        512,
+        10_000,
     )
     .map_err(|_| Failure::InvalidResponse)?;
     // The provider also has films with a watch page and no episode anchors.
-    // Require its movie rail to identify this exact record before exposing
-    // the first slot. Never turn a broken series page into a film.
+    // Confirm this exact record on the movie rail before listing a film.
+    // Never turn a broken series page into a film.
     if rows.is_empty() {
-        if req.cursor.is_some() { return Err(Failure::Stale); }
+        if req.cursor.is_some() {
+            return Err(Failure::Stale);
+        }
         let films = list("movies", None, 1)?;
-        if !films.books.iter().any(|card| card.key == item.key && card.title == item.title) {
+        if !films
+            .books
+            .iter()
+            .any(|card| card.key == item.key && card.title == item.title)
+        {
             return Err(Failure::Unavailable);
         }
-        return guide(req, id, &item.title, 1, std::iter::once((1, item.title.clone())));
+        return anime::film(req, &item.title);
     }
+    published(req, id, &item.title, rows)
+}
+
+fn published(
+    req: &Request,
+    id: &str,
+    title: &str,
+    rows: Vec<Vec<Option<String>>>,
+) -> Result<Page, Failure> {
     let mut episodes = BTreeMap::new();
     for row in &rows {
         let [Some(href), label] = row.as_slice() else {
@@ -247,5 +264,13 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
                 .unwrap_or_else(|| format!("Episode {n}"))
         });
     }
-    guide(req, id, &item.title, season_number(&item.title), episodes.into_iter())
+    guide(
+        req,
+        id,
+        title,
+        season_number(title),
+        episodes.into_iter(),
+        None,
+        None,
+    )
 }

@@ -3,5 +3,5 @@
  "responses":[{"url":"https://comick.art/api/comics/demo/chapter-list?lang=en","contentType":"application/json","body":"{\"data\":[{\"hid\":\"c\",\"lang\":\"en\",\"chap\":\"2\"}],\"pagination\":{\"last_page\":1}}"},
  {"url":"https://comick.art/comic/demo/c-chapter-2-en","contentType":"text/html","body":"<script id='sv-data'>{\"chapter\":{\"images\":[{\"url\":\"/one\"},{\"url\":\"/two\"}]}}</script>"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://comick.art/one"},{"kind":"image_url","url":"https://comick.art/two"}]}},
- {"name":"invalid-mirror","request":{"op":"chapter_content","chapter_key":"unknown/en/demo/chapter/c"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+ {"name":"invalid-mirror","request":{"op":"chapter_content","chapter_key":"unknown/en/demo/chapter/c"},"responses":[],"expectError": "source.permission"}
 ]}

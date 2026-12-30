@@ -219,9 +219,17 @@ impl Web for Union {
         }) {
             return Err(Fail::Stale);
         }
+        let (_, number) = web::path::<Self>(page)
+            .and_then(target)
+            .ok_or(Fail::Permission)?;
         match streams::literal(body)? {
-            Some(rows) if !rows.is_empty() => streams::collect(rows, links),
-            _ => web::html5(page, body, Self::NAME, "video", links),
+            Some(rows) if !rows.is_empty() => streams::collect(rows, page, body, number, links),
+            _ => {
+                for track in streams::native(page, body, number)? {
+                    links.add(track)?;
+                }
+                Ok(())
+            }
         }
     }
 }

@@ -39,8 +39,8 @@ pub(super) fn dispatch<T: Web>(
     handler(req, edition, target, &mut pages)
 }
 
-// The only query form used by these registrations is a public video ID.
-// Each guest additionally binds the entire path to its current selection.
+// Ordinary pages can use a public video ID. Numeric player tabs are
+// accepted separately, only after loading the same selected item.
 fn public(path: &str) -> bool {
     if route(path).is_ok() {
         return true;
@@ -62,6 +62,14 @@ pub struct Pages {
     read: fn(&str) -> Result<String>,
 }
 
+pub fn player_tab(query: &str) -> bool {
+    query.split_once('=').is_some_and(|(key, number)| {
+        matches!(key, "player" | "server" | "tab")
+            && (1..=4).contains(&number.len())
+            && number.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
 impl Pages {
     pub fn remaining(&self) -> usize {
         if self.stopped {
@@ -72,8 +80,11 @@ impl Pages {
     }
 
     pub fn get(&mut self, path: &str) -> Result<String> {
+        let tab = path.split_once('?').is_some_and(|(base, query)| {
+            base == self.target && self.seen.contains(base) && player_tab(query)
+        });
         if self.remaining() == 0
-            || !public(path)
+            || !(public(path) || tab)
             || !(self.accepts)(&self.target, path)
             || !self.seen.insert(path.to_owned())
         {
@@ -215,6 +226,31 @@ mod tests {
         assert!(pages.get("quality/low").is_ok());
         assert!(pages.get("quality/high").is_ok());
         assert!(pages.get("quality/extra").is_err());
+    }
+
+    #[test]
+    fn numeric_tabs_require_an_opted_in_guest_and_a_prior_read_of_the_exact_item() {
+        let mut pages = selected();
+        assert!(pages.get("episode/a").is_ok());
+        assert!(pages.get("episode/a?player=2").is_err());
+        let mut pages = selected();
+        pages.accepts = |_, _| true;
+        assert!(pages.get("episode/a?player=2").is_err());
+        assert!(pages.get("episode/a").is_ok());
+        for bad in [
+            "episode/b?player=2",
+            "episode/a?player=22&to=1",
+            "episode/a?tab=12345",
+            "episode/a?server=1#end",
+            "episode/a?file=4",
+        ] {
+            assert!(pages.get(bad).is_err());
+        }
+        assert!(pages.get("episode/a?player=2").is_ok());
+        assert!(pages.get("episode/a?player=2").is_err());
+        assert!(pages.get("episode/a?server=3").is_ok());
+        assert!(pages.get("episode/a?tab=4").is_ok());
+        assert_eq!(pages.remaining(), 0);
     }
 
     #[test]

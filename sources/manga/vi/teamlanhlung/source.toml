@@ -1,0 +1,11 @@
+id = "org.omnira.vi.teamlanhlung"
+name = "Team Lạnh Lùng"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://lanhlungteam3.top"]
+cover_origins = ["https://lanhlungteam3.top"]
+description = "Team Lạnh Lùng · vi manga"

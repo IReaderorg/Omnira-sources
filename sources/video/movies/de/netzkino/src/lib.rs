@@ -157,6 +157,7 @@ fn files(fields: &Value) -> Result<Vec<&str>> {
 }
 
 impl Service for Netzkino {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.de.netzkino";
     const NAME: &'static str = "Netzkino";
     const LANGUAGE: &'static str = "de";
@@ -239,12 +240,19 @@ impl Service for Netzkino {
             return Err(Fail::Permission);
         }
         let data = load(id)?;
-        for slug in files(&data["custom_fields"])? {
+        let choices = files(&data["custom_fields"])?;
+        for (index, slug) in choices.iter().enumerate() {
             let url = format!("{FILES}/{slug}.mp4");
             let mut identity = DefaultHasher::new();
             identity.write(slug.as_bytes());
             let key = format!("mp4-{id}-{:016x}", identity.finish());
-            links.add(video(&key, "Netzkino MP4", &url, "mp4")?)?;
+            let mut track = video(&key, "Netzkino MP4", &url, "mp4")?;
+            // Streaming publishes distinct files but no quality or language.
+            // The ordinal distinguishes the choices, never their stored keys.
+            if choices.len() > 1 {
+                track.label = format!("Netzkino MP4 · {}", index + 1);
+            }
+            links.add(track)?;
         }
         Ok(())
     }

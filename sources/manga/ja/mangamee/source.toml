@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangamee"
+name = "MangaMee"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://manga-mee.jp","https://prod2-android.manga-mee.jp"]
+cover_origins = ["https://manga-mee.jp"]
+description = "マンガMeeのランキングと更新作品。無料公開中で通常画像のまま読める話に対応。"

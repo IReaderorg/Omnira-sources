@@ -54,6 +54,271 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "canonical-series-url",
+      "request": {
+        "op": "search",
+        "query": "https://www.manhwaindo.my/series/nubes",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"bm-series__title\">Nubes</h1><div class=\"bm-meta\"><div><dt>Penulis</dt><dd>Mar</dd></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.manhwaindo.my/series/nubes/",
+              "title": "Nubes",
+              "author": "Mar"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "public-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.manhwaindo.my/series/nubes/"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"bm-series__title\">Nubes</h1><div class=\"bm-meta\"><div><dt>Penulis</dt><dd>Mar</dd></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nubes",
+          "key": "https://www.manhwaindo.my/series/nubes/",
+          "author": "Mar"
+        }
+      }
+    },
+    {
+      "name": "search-page-two",
+      "request": {
+        "op": "search",
+        "query": "Nubes",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/page/2/?title=Nubes&sort=modified",
+          "contentType": "text/html",
+          "body": "<a class='bm-card' href='/series/nubes/'><b class='bm-card__title'>Nubes</b></a><nav class='bm-pager'><a class='next'></a></nav>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nubes",
+              "key": "https://www.manhwaindo.my/series/nubes/"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "rest-index-merged-dates",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.manhwaindo.my/series/nubes/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<script>const agcChapterListConfig = {total: 2, seriesId: 22}; const agcInitialChapters = [{\"id\": 12, \"url\": \"/nubes-chapter-2/\", \"chapter\": \"2\", \"time\": \"4 days lalu\", \"date\": 1704100000}];</script>"
+        },
+        {
+          "url": "https://www.manhwaindo.my/wp-json/agc/v1/chapters?series=22",
+          "contentType": "application/json",
+          "body": "[{\"id\":12,\"url\":\"/nubes-chapter-2/\",\"chapter\":\"2\",\"time\":\"4 days lalu\"},{\"id\":11,\"url\":\"/nubes-chapter-1/\",\"chapter\":\"1\",\"date\":1704000000,\"time\":\"5 days lalu\"}]",
+          "expectRequest": {
+            "cookie": false,
+            "headers": {
+              "accept": "application/json"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.manhwaindo.my/series/nubes//episode/nubes-chapter-2/",
+              "title": "Chapter 2",
+              "date_upload": 1704100000000
+            },
+            {
+              "title": "Chapter 1",
+              "date_upload": 1704000000000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "rest-selected-deduplicated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nubes/",
+        "part_key": "series/nubes/~episode/nubes-chapter-2/"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<script>const agcChapterListConfig = {total: 2, seriesId: 22}; const agcInitialChapters = [{\"id\": 12, \"url\": \"/nubes-chapter-2/\", \"chapter\": \"2\", \"time\": \"4 days lalu\", \"date\": 1704100000}];</script>"
+        },
+        {
+          "url": "https://www.manhwaindo.my/wp-json/agc/v1/chapters?series=22",
+          "contentType": "application/json",
+          "body": "[{\"id\":12,\"url\":\"/nubes-chapter-2/\",\"chapter\":\"2\",\"time\":\"4 days lalu\"},{\"id\":11,\"url\":\"/nubes-chapter-1/\",\"chapter\":\"1\",\"date\":1704000000,\"time\":\"5 days lalu\"}]",
+          "expectRequest": {
+            "cookie": false,
+            "headers": {
+              "accept": "application/json"
+            }
+          }
+        },
+        {
+          "url": "https://www.manhwaindo.my/nubes-chapter-2/",
+          "contentType": "text/html",
+          "body": "<div class='reader-area'><img src='/z.png'><img src='/z.png'><img src='/a.png'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "language": "id",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "series/nubes/~episode/nubes-chapter-2/",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.manhwaindo.my/z.png"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.manhwaindo.my/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "incomplete-rest-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.manhwaindo.my/series/nubes/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<script>const agcChapterListConfig = {total: 2, seriesId: 22}; const agcInitialChapters = [{\"id\": 12, \"url\": \"/nubes-chapter-2/\", \"chapter\": \"2\", \"time\": \"4 days lalu\", \"date\": 1704100000}];</script>"
+        },
+        {
+          "url": "https://www.manhwaindo.my/wp-json/agc/v1/chapters?series=22",
+          "contentType": "application/json",
+          "body": "[{\"id\":12,\"url\":\"/nubes-chapter-2/\",\"chapter\":\"2\",\"time\":\"4 days lalu\"}]"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "foreign-chapter-link",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nubes/",
+        "part_key": "series/nubes/~episode/nubes-chapter-2/"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<script>const agcChapterListConfig = {total: 2, seriesId: 22}; const agcInitialChapters = [{\"id\": 12, \"url\": \"/nubes-chapter-2/\", \"chapter\": \"2\", \"time\": \"4 days lalu\", \"date\": 1704100000}];</script>"
+        },
+        {
+          "url": "https://www.manhwaindo.my/wp-json/agc/v1/chapters?series=22",
+          "contentType": "application/json",
+          "body": "[{\"id\":12,\"url\":\"/nubes-chapter-2/\",\"chapter\":\"2\",\"time\":\"4 days lalu\"},{\"id\":11,\"url\":\"https://outside.invalid/chapter/\",\"chapter\":\"1\",\"date\":1704000000,\"time\":\"5 days lalu\"}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nubes/",
+        "part_key": "series/nubes/~episode/removed/"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwaindo.my/series/nubes/",
+          "contentType": "text/html",
+          "body": "<script>const agcChapterListConfig = {total: 2, seriesId: 22}; const agcInitialChapters = [{\"id\": 12, \"url\": \"/nubes-chapter-2/\", \"chapter\": \"2\", \"time\": \"4 days lalu\", \"date\": 1704100000}];</script>"
+        },
+        {
+          "url": "https://www.manhwaindo.my/wp-json/agc/v1/chapters?series=22",
+          "contentType": "application/json",
+          "body": "[{\"id\":12,\"url\":\"/nubes-chapter-2/\",\"chapter\":\"2\",\"time\":\"4 days lalu\"},{\"id\":11,\"url\":\"/nubes-chapter-1/\",\"chapter\":\"1\",\"date\":1704000000,\"time\":\"5 days lalu\"}]",
+          "expectRequest": {
+            "cookie": false,
+            "headers": {
+              "accept": "application/json"
+            }
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-non-slash-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nubes/",
+        "part_key": "series/nubes/episode/nubes-chapter-2/"
+      },
+      "expectError": "source.permission"
     }
   ]
 }

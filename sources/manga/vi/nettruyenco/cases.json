@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.nettruyenco",
+  "cases": [
+    {
+      "name": "numeric-work-and-chapter-ids-stay-distinct",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://nettruyenar.com/truyen-tranh/river-19",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://nettruyenar.com/Comic/Services/ComicService.asmx/ChapterList?slug=river&comicId=19",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"chapter_slug\":\"chapter-2\",\"chapter_id\":92,\"chapter_name\":\"Dusk\",\"chapter_num\":2},{\"chapter_slug\":\"chapter-1\",\"chapter_id\":91,\"chapter_name\":\"Dawn\",\"chapter_num\":1}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://nettruyenar.com/truyen-tranh/river/chapter-1/91",
+              "title": "Dawn"
+            },
+            {
+              "key": "https://nettruyenar.com/truyen-tranh/river/chapter-2/92",
+              "title": "Dusk"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-fallback-for-missing-comic-id",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://nettruyenar.com/truyen-tranh/river",
+        "page": 1
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "wrong-numeric-chapter-does-not-reach-images",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/river-19",
+        "part_key": "truyen-tranh/river/chapter-1/92"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyenar.com/Comic/Services/ComicService.asmx/ChapterList?slug=river&comicId=19",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"chapter_slug\":\"chapter-2\",\"chapter_id\":92,\"chapter_name\":\"Dusk\",\"chapter_num\":2},{\"chapter_slug\":\"chapter-1\",\"chapter_id\":91,\"chapter_name\":\"Dawn\",\"chapter_num\":1}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

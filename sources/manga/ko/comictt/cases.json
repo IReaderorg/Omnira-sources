@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "1/chapter/4"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://comictt12.com/mview1.php?id=1",

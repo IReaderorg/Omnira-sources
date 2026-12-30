@@ -1,0 +1,11 @@
+id = "org.omnira.en.atsumaru"
+name = "Atsumaru"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga", "manhwa", "manhua"]
+nsfw = true
+origins = ["https://atsu.moe", "https://cdn.atsu.moe"]
+cover_origins = ["https://cdn.atsu.moe"]
+description = "Atsumaru. Public comics with author and translation credits."

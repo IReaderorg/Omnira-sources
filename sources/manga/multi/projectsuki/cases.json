@@ -4,5 +4,6 @@
  {"method":"POST","url":"https://projectsuki.com/callpage","contentType":"application/json","body":"{\"src\":\"<img data-src='/images/gallery/demo/sample/10'><img src='/images/gallery/demo/sample/2'>\"}"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://projectsuki.com/images/gallery/demo/sample/2"},{"kind":"image_url","url":"https://projectsuki.com/images/gallery/demo/sample/10"}]}},
  {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"demo/chapter/entry"},
- "responses":[{"method":"GET","url":"https://projectsuki.com/book/demo","contentType":"text/html","body":"<table></table>"}],"expect":{"kind":"error","message":"source.permission"}}
+ "responses":[{"method":"GET","url":"https://projectsuki.com/book/demo","contentType":"text/html","body":"<table></table>"}],"expectError": "source.permission"},
+  {"name":"reordered-index","request":{"op":"chapters","book_key":"demo"},"responses":[{"method":"GET","url":"https://projectsuki.com/book/demo","contentType":"text/html","body":"<table><thead><tr><td>Chapter</td><td>Added</td><td>Group</td><td>Language</td></tr></thead><tbody><tr><td><a href=\"/read/demo/entry/1\">Chapter 1</a></td><td>Jan 1, 2020</td><td>Demo Group</td><td>English</td></tr><tr><td><a href=\"/read/other/cross/1\">Unrelated</a></td><td>Jan 1, 2020</td><td>Demo Group</td><td>English</td></tr></tbody></table>"}],"expect":{"kind":"chapter_page","page":{"chapters":[{"key":"demo/chapter/entry","title":"Chapter 1 [Demo Group | english]"}],"has_next_page":false}}}
 ]}

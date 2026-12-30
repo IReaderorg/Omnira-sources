@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "Sample/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999",

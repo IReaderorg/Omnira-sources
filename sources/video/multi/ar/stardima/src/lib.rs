@@ -115,20 +115,13 @@ fn selected_season(path:&str, body:&str) -> Result<Vec<Episode>> {
 
 fn watch_page(page: &str, html: &str) -> Result<Choices> {
     let mut options = Choices::default();
-    public::player::<StarDima>(page, html, &mut options.direct)?;
+    options.inline::<StarDima>(page, html)?;
     for row in web::rows(html,&choices::controls("iframe[src], [data-url]:not(video):not(source):not(track)"),&[
-        ("","src"),("","data-url"),("","title"),("","data-drm"),("","data-license"),
-        ("","data-headers"),("","data-encrypted"),("","hidden"),("","data-preview"),("","class"),
+        ("", "src"), ("", "data-url"), ("", "data-quality"), ("", "title"), ("", ""),
     ],64)? {
-        if row[3..9].iter().any(Option::is_some)
-            || web::field(&row,9).is_some_and(|s|s.split_whitespace().any(|c| matches!(c,"trailer"|"ad"|"preview"))) {
-            continue;
-        }
         if let Some(url)=web::field(&row,0).or_else(||web::field(&row,1)) {
-            let label = web::field(&row, 2);
-            if !options.registered(url, label) {
-                public::add::<StarDima>(&mut options.direct, url, label)?;
-            }
+            let label = choices::hints(&row, 2);
+            options.offer(url, Some(&label), public::file::<StarDima>)?;
         }
     }
     Ok(options)

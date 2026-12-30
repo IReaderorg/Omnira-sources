@@ -218,17 +218,49 @@ fn offers(doc: &Value, kind: &str, id: &str) -> bool {
     })
 }
 
-fn caption(row: &Value, id: &str, origins: &[String]) -> Option<Track> {
-    if check(row).is_err()
-        || ["videoId", "video_id"]
+// Bind both the response and its rows to this lookup. A caption record's
+// own ID may identify a translation. It is not a movie or episode ID.
+fn caption_scope(
+    value: &Value,
+    id: &str,
+    mut expires_at: Option<u64>,
+) -> Result<Option<u64>, Failure> {
+    check(value)?;
+    for scope in [value, &value["behaviorHints"]] {
+        if ["videoId", "video_id"]
             .iter()
-            .any(|key| !row[key].is_null() && row[key] != id)
-        || ["videoHash", "videoSize", "edition", "cut", "filename"]
-            .iter()
-            .any(|key| !row[key].is_null())
-    {
-        return None;
+            .any(|key| !scope[*key].is_null() && scope[*key] != id)
+        {
+            return Err(Failure::Stale);
+        }
+        // An independent service has no evidence of the selected cut or server.
+        if [
+            "videoHash",
+            "videoSize",
+            "edition",
+            "cut",
+            "filename",
+            "server",
+        ]
+        .iter()
+        .any(|key| !scope[*key].is_null())
+        {
+            return Err(Failure::Unavailable);
+        }
+        if let (Some(a), Some(b)) = (scope.get("expiresAt"), scope.get("expires_at"))
+            && a != b
+        {
+            return Err(Failure::InvalidResponse);
+        }
+        if let Some(end) = media::expiration(scope).ok_or(Failure::InvalidResponse)? {
+            expires_at = Some(expires_at.map_or(end, |limit| limit.min(end)));
+        }
     }
+    Ok(expires_at)
+}
+
+fn caption(row: &Value, id: &str, origins: &[String], limit: Option<u64>) -> Option<Track> {
+    let expires_at = caption_scope(row, id, limit).ok()?;
     let url = row["url"].as_str()?;
     if !origins.iter().any(|site| {
         url.strip_prefix(site)
@@ -240,7 +272,7 @@ fn caption(row: &Value, id: &str, origins: &[String]) -> Option<Track> {
         .iter()
         .find_map(|key| media::player_language(row[key].as_str()?))?;
     let mut track = media::caption(url, language, row["format"].as_str())?;
-    track.expires_at = media::expiration(row)?;
+    track.expires_at = expires_at;
     Some(track)
 }
 
@@ -270,13 +302,10 @@ fn lookup(
     {
         return Err(Failure::Permission);
     }
-    let mut read = |url: &str| {
-        let value: Value =
-            serde_json::from_str(&fetch(url)?).map_err(|_| Failure::InvalidResponse)?;
-        check(&value)?;
-        Ok::<_, Failure>(value)
-    };
+    let mut read =
+        |url: &str| serde_json::from_str(&fetch(url)?).map_err(|_| Failure::InvalidResponse);
     let doc = read(manifest)?;
+    check(&doc)?;
     let resource = if offers(&doc, kind, id) {
         kind
     } else if kind == "anime" && offers(&doc, "series", id) {
@@ -285,13 +314,14 @@ fn lookup(
         return Err(Failure::Unavailable);
     };
     let response = read(&format!("{prefix}/subtitles/{resource}/{id}.json"))?;
+    let limit = caption_scope(&response, id, None)?;
     let rows = response["subtitles"]
         .as_array()
         .ok_or(Failure::InvalidResponse)?;
     let mut seen = BTreeSet::new();
     let mut tracks = vec![];
     for row in rows.iter().take(128) {
-        let Some(mut track) = caption(row, id, origins) else {
+        let Some(mut track) = caption(row, id, origins, limit) else {
             continue;
         };
         if !seen.insert(track.url.clone()) {

@@ -1,0 +1,11 @@
+id = "org.omnira.ko.bomtoon"
+name = "Bomtoon"
+lang = "ko"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://www.bomtoon.com"]
+cover_origins = ["https://www.bomtoon.com"]
+description = "Bomtoon · ko"

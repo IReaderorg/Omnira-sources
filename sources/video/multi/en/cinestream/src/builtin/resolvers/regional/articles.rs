@@ -149,33 +149,17 @@ fn destinations(items: &[Row], slot: Option<(u32, u32)>) -> Result<Vec<(String, 
         let (Some(href), Some(heading)) = (href, active) else {
             continue;
         };
-        let scope = slot.map_or(Scope::Film, |(s, _)| Scope::Episode(s, u32::MAX));
-        // These are season-index navigation controls, never episode
-        // renditions. The selected page must still identify one episode.
-        let index_label = slot.is_some() && text.trim().eq_ignore_ascii_case("episode list");
-        let index_path = slot.is_some()
-            && href
-                .strip_prefix(MOVIES4U.origin)
-                .unwrap_or(href)
-                .trim_end_matches('/')
-                == "/episodes";
-        if !plain(text)
-            || !scope.permits(
-                if index_label { "" } else { text },
-                if index_path { "" } else { href },
-            )
-        {
+        let valid = match slot {
+            Some((season, _)) => steps::index_control(MOVIES4U, season, text, href),
+            None => Scope::Film.permits(text, href),
+        };
+        if !plain(text) || !valid {
             continue;
         }
-        let hint = steps::quality(text)
-            .or_else(|| steps::quality(heading))
-            .unwrap_or_default();
-        steps::add_page(MOVIES4U, href, hint, &mut pages, &mut foreign);
+        let hint = steps::delivery_hint(text, heading);
+        steps::add_page(MOVIES4U, href, &hint, &mut pages, &mut foreign);
     }
-    if pages.is_empty() && foreign {
-        return Err(Failure::Permission);
-    }
-    Ok(pages)
+    steps::finish_pages(pages, foreign)
 }
 
 fn buttons(items: Vec<Row>, slot: Option<(u32, u32)>, hint: &str) -> Vec<Row> {
@@ -183,7 +167,7 @@ fn buttons(items: Vec<Row>, slot: Option<(u32, u32)>, hint: &str) -> Vec<Row> {
     let mut heading = String::new();
     let mut out = Vec::new();
     for mut row in items {
-        let [href, label, ..] = row.as_mut_slice() else {
+        let [href, label, lang, _] = row.as_mut_slice() else {
             continue;
         };
         let text = label.as_deref().unwrap_or_default();
@@ -203,7 +187,7 @@ fn buttons(items: Vec<Row>, slot: Option<(u32, u32)>, hint: &str) -> Vec<Row> {
                     },
                 );
             heading = if selected {
-                text.to_owned()
+                steps::delivery_hint(text, hint)
             } else {
                 String::new()
             };
@@ -212,16 +196,11 @@ fn buttons(items: Vec<Row>, slot: Option<(u32, u32)>, hint: &str) -> Vec<Row> {
         if !selected || !plain(text) {
             continue;
         }
-        let quality = steps::quality(text)
-            .or_else(|| steps::quality(&heading))
-            .unwrap_or(hint);
-        let (lang, edition) = direct::audio(&heading);
-        let mut name = format!("{text} {quality}");
-        if let Some(meta) = edition.filter(|_| lang.is_none()) {
-            name.push(' ');
-            name.push_str(meta);
+        let path = href.as_deref().unwrap_or_default().to_ascii_lowercase();
+        if lang.is_none() && !path.ends_with(".vtt") && !path.ends_with(".srt") {
+            let inherited = if heading.is_empty() { hint } else { &heading };
+            *label = Some(steps::with_delivery(text, inherited));
         }
-        *label = Some(name);
         out.push(row);
     }
     out
@@ -320,19 +299,18 @@ pub(super) fn resolve(
         Err(e) => return Err(e),
     };
     for (url, hint) in pages.into_iter().filter(|(url, _)| *url != article).take(2) {
-        let page = match get(&url) {
-            Ok(page) => page,
-            Err(e @ (Failure::Removed | Failure::Unavailable)) => {
-                error = e;
-                continue;
+        match get(&url).and_then(|page| controls(&page, target.episode.is_none())) {
+            Ok(rows) => files.extend(buttons(rows, target.episode, &hint)),
+            Err(e @ (Failure::Removed | Failure::Unavailable | Failure::InvalidResponse)) => {
+                error = e
             }
-            Err(e) => return Err(e),
-        };
-        files.extend(buttons(
-            controls(&page, target.episode.is_none())?,
-            target.episode,
-            &hint,
-        ));
+            Err(e) => {
+                // A denial is terminal for this lookup. Only independently
+                // validated earlier rows may still be returned.
+                error = e;
+                break;
+            }
+        }
     }
     if files.is_empty() {
         return Err(error);
@@ -340,7 +318,10 @@ pub(super) fn resolve(
     let scope = target
         .episode
         .map_or(Scope::Film, |(s, e)| Scope::Episode(s, e));
-    direct::routed(site, kind, scope, &files, links)
+    match direct::routed(site, kind, scope, &files, links) {
+        Err(Failure::Unavailable) => Err(error),
+        result => result,
+    }
 }
 
 #[cfg(test)]

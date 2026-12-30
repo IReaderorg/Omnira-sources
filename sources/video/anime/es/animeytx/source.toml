@@ -1,0 +1,11 @@
+id = "org.omnira.es.animeytx"
+name = "AnimeYTX"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["anime"]
+nsfw = false
+origins = ["https://animeyt.cc"]
+cover_origins = []
+description = "Anime en emisión, películas y episodios con enlaces públicos seleccionados."

@@ -86,6 +86,317 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "saved-traditional",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/?sort=hits&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"videos\"><div class=\"card\"><a class=\"visited\" href=\"/v/sun\">日</a></div></div>"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "ZH_HANT",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cartoon18.com/v/sun",
+              "title": "日"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "filter-before-setting",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "language",
+            "value": "简体中文"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/zh-hans?sort=hits&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"videos\"><div class=\"card\"><a class=\"visited\" href=\"/zh-hans/v/sun\">日</a></div></div>"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "ZH_HANT",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cartoon18.com/zh-hans/v/sun",
+              "title": "日"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "simplified-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-hans/v/sun"
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/zh-hans/v/sun",
+          "contentType": "text/html",
+          "body": "<div class=\"content\"><h1 class=\"title\">日</h1><div><a href=\"/read/2\">二</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "zh-hans/v/sun",
+          "kind": "manhua",
+          "language": "zh-Hans",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "zh-hans/v/sun/episode/read/2",
+              "title": "二"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "simplified-saved-key",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.cartoon18.com/zh-hans/v/sun/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/zh-hans/v/sun",
+          "contentType": "text/html",
+          "body": "<div class=\"content\"><h1 class=\"title\">日</h1><div><a href=\"/read/2\">二</a></div></div>"
+        },
+        {
+          "url": "https://www.cartoon18.com/read/2",
+          "contentType": "text/html",
+          "body": "<div id=\"app\"><img src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "ZH_HANT",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.cartoon18.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.cartoon18.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "traditional-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "v/sun"
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/v/sun",
+          "contentType": "text/html",
+          "body": "<div class=\"content\"><h1 class=\"title\">日</h1><div><a href=\"/read/2\">二</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "v/sun",
+          "kind": "manhua",
+          "language": "zh-Hant",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "v/sun/episode/read/2",
+              "title": "二"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "traditional-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "v/sun",
+        "part_key": "v/sun/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/v/sun",
+          "contentType": "text/html",
+          "body": "<div class=\"content\"><h1 class=\"title\">日</h1><div><a href=\"/read/2\">二</a></div></div>"
+        },
+        {
+          "url": "https://www.cartoon18.com/read/2",
+          "contentType": "text/html",
+          "body": "<div id=\"app\"><img src=\"/b\"><img data-src=\"/a\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "v/sun",
+          "kind": "manhua",
+          "language": "zh-Hant",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "v/sun/episode/read/2",
+              "title": "二",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://www.cartoon18.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://www.cartoon18.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cross-script-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "v/sun",
+        "part_key": "zh-hans/v/sun/episode/read/2"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "traditional-search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/?q=A%20B&page=1&sort=score",
+          "contentType": "text/html",
+          "body": "<div id=\"videos\"><div class=\"card\"><a class=\"visited\" href=\"/v/sun\">日</a></div></div>"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "ZH_HANT",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cartoon18.com/v/sun",
+              "title": "日"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "traditional-alias-link",
+      "request": {
+        "op": "search",
+        "query": "https://cartoon18.com/v/sun",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.cartoon18.com/v/sun",
+          "contentType": "text/html",
+          "body": "<div class=\"content\"><h1 class=\"title\">日</h1></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.cartoon18.com/v/sun",
+              "title": "日"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

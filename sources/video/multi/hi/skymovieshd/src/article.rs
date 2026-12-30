@@ -7,11 +7,7 @@ use omnira_regional_video::{
     media,
     web::{self, Episode, Result, Row, Web},
 };
-use omnira_source_sdk::{
-    capabilities::Failure,
-    content::Track,
-    templates::playback::Links,
-};
+use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use std::{
     collections::BTreeMap,
     hash::{DefaultHasher, Hasher},
@@ -24,8 +20,20 @@ pub fn exclude(value: &str) -> bool {
         || lower.contains("hot-short-film")
         || lower.contains("hot short film")
         || lower.split(|c: char| !c.is_alphanumeric()).any(|part| {
-            matches!(part, "adult" | "erotic" | "xxx" | "nsfw" | "unrated" | "uncensored"
-                | "trailer" | "teaser" | "sample" | "preview" | "bookmark")
+            matches!(
+                part,
+                "adult"
+                    | "erotic"
+                    | "xxx"
+                    | "nsfw"
+                    | "unrated"
+                    | "uncensored"
+                    | "trailer"
+                    | "teaser"
+                    | "sample"
+                    | "preview"
+                    | "bookmark"
+            )
         })
 }
 
@@ -62,13 +70,17 @@ impl Position {
             return None;
         }
         let lower = text.to_ascii_lowercase();
-        let mut words = lower.split(|c: char| !c.is_ascii_alphanumeric())
-            .filter(|s| !s.is_empty()).peekable();
+        let mut words = lower
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter(|s| !s.is_empty())
+            .peekable();
         let mut result = Self::default();
         while let Some(word) = words.next() {
             let mut part = Self::default();
-            let tagged = |prefix| word.strip_prefix(prefix)
-                .filter(|s| s.starts_with(|c: char| c.is_ascii_digit()));
+            let tagged = |prefix| {
+                word.strip_prefix(prefix)
+                    .filter(|s| s.starts_with(|c: char| c.is_ascii_digit()))
+            };
             match word {
                 "combined" | "pack" | "episodes" | "batch" | "zip" | "drm" | "premium"
                 | "login" | "password" | "locked" | "subscribe" | "embed" => return None,
@@ -84,13 +96,16 @@ impl Position {
                     }
                 }
                 _ => {
-                    let Some(s) = tagged("ep").or_else(|| tagged("e")) else { continue };
+                    let Some(s) = tagged("ep").or_else(|| tagged("e")) else {
+                        continue;
+                    };
                     part.episode = Some(number(s)?);
                 }
             }
-            if words.peek().is_some_and(|v| {
-                matches!(*v, "to" | "through" | "and") || number(v).is_some()
-            }) {
+            if words
+                .peek()
+                .is_some_and(|v| matches!(*v, "to" | "through" | "and") || number(v).is_some())
+            {
                 return None;
             }
             result = result.merge(part)?;
@@ -109,7 +124,12 @@ impl Position {
 
 pub fn kind(path: &str) -> Result<&'static str> {
     let fields = Position::from_text(path).ok_or(Failure::InvalidResponse)?;
-    if fields != Position::default() || path.to_ascii_lowercase().split(|v: char| !v.is_alphanumeric()).any(|v| v == "series") {
+    if fields != Position::default()
+        || path
+            .to_ascii_lowercase()
+            .split(|v: char| !v.is_alphanumeric())
+            .any(|v| v == "series")
+    {
         Ok("series")
     } else {
         Ok("movie")
@@ -146,24 +166,26 @@ fn delivery(label: &str) -> (Option<&'static str>, Option<&'static str>) {
     if !dubbed && !lower.contains("audio") {
         return (None, None);
     }
-    let mut tags = lower.split(|c: char| !c.is_ascii_alphabetic()).filter_map(|v| match v {
-        "english" => Some("en"),
-        "bangla" | "bengali" => Some("bn"),
-        "hindi" => Some("hi"),
-        "tamil" => Some("ta"),
-        "telugu" => Some("te"),
-        "malayalam" => Some("ml"),
-        "kannada" => Some("kn"),
-        "marathi" => Some("mr"),
-        "punjabi" => Some("pa"),
-        "urdu" => Some("ur"),
-        _ => None,
-    });
+    let mut tags = lower
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter_map(|v| match v {
+            "english" => Some("en"),
+            "bangla" | "bengali" => Some("bn"),
+            "hindi" => Some("hi"),
+            "tamil" => Some("ta"),
+            "telugu" => Some("te"),
+            "malayalam" => Some("ml"),
+            "kannada" => Some("kn"),
+            "marathi" => Some("mr"),
+            "punjabi" => Some("pa"),
+            "urdu" => Some("ur"),
+            _ => None,
+        });
     let single = tags.next().filter(|first| tags.all(|v| v == *first));
     (single, dubbed.then_some("Dubbed"))
 }
 
-fn track(url: &str, label: &str, lang: Option<&str>, mime: Option<&str>) -> Option<Track> {
+pub fn track(url: &str, label: &str, lang: Option<&str>, mime: Option<&str>) -> Option<Track> {
     let mut id = DefaultHasher::new();
     id.write(url.as_bytes());
     let id = format!("{:x}", id.finish());
@@ -175,37 +197,59 @@ fn track(url: &str, label: &str, lang: Option<&str>, mime: Option<&str>) -> Opti
     }
     let (audio, edition) = delivery(label);
     let mut track = media::video(
-        url, mime, Registration::NAME, media::quality(label), None, audio, &id,
+        url,
+        mime,
+        Registration::NAME,
+        media::quality(label),
+        None,
+        audio,
+        &id,
     )?;
     track.edition = edition.map(str::to_owned);
     Some(track)
 }
 
 type Parts = BTreeMap<Position, Vec<Track>>;
+type Candidate = fn(&str, &str, Option<&str>, Option<&str>) -> Option<Track>;
 
-fn grouped(path: &str, heading: &str, anchors: &[Row], sections: bool) -> Result<Parts> {
+fn grouped(
+    path: &str,
+    heading: &str,
+    anchors: &[Row],
+    sections: bool,
+    candidate: Candidate,
+) -> Result<Parts> {
     let series = Registration::kind(path)? == "series";
+    if Registration::EXTRACTOR_ROUTING && !series && kind(path)? == "series" {
+        return Err(Failure::Stale);
+    }
     let identity = Position::from_text(path)
-        .and_then(|p| p.merge(Position::from_text(heading)?)).ok_or(Failure::Stale)?;
+        .and_then(|p| p.merge(Position::from_text(heading)?))
+        .ok_or(Failure::Stale)?;
     if !series && identity != Position::default() {
         return Err(Failure::Stale);
     }
     let mut current = (!sections).then_some(identity);
     let mut groups: Parts = BTreeMap::new();
     for row in anchors {
-        let [href, label, lang, mime, classes] = row.as_slice() else { continue };
+        let [href, label, lang, mime, classes] = row.as_slice() else {
+            continue;
+        };
         let label = label.as_deref().unwrap_or_default().trim();
         let Some(href) = href else {
             if sections {
-                current = classes.as_deref()
+                current = classes
+                    .as_deref()
                     .filter(|v| v.split_whitespace().any(|c| c == "download"))
                     .and_then(|_| identity.merge(Position::from_text(label)?));
             }
             continue;
         };
         let Some(current) = current else { continue };
-        if href.contains(['?', '#', '%', '\\']) || href.starts_with("//")
-            || href.len() > 1024 || label.to_ascii_lowercase().contains("watch online")
+        if href.contains(['?', '#', '%', '\\'])
+            || href.starts_with("//")
+            || href.len() > 1024
+            || label.to_ascii_lowercase().contains("watch online")
         {
             continue;
         }
@@ -228,8 +272,28 @@ fn grouped(path: &str, heading: &str, anchors: &[Row], sections: bool) -> Result
         {
             continue;
         }
-        if let Some(item) = track(&url, label, lang.as_deref(), mime.as_deref()) {
+        if let Some(item) = candidate(&url, label, lang.as_deref(), mime.as_deref()) {
             groups.entry(selection).or_default().push(item);
+        }
+    }
+    if Registration::EXTRACTOR_ROUTING {
+        // A single external item cannot identify two different episodes.
+        // Keep unrelated mirrors and all unambiguous direct renditions.
+        let mut owners = BTreeMap::new();
+        for (&position, items) in &groups {
+            for key in items.iter().filter_map(|t| t.deferred_key.as_ref()) {
+                let owner = owners.entry(key.clone()).or_insert(Some(position));
+                if *owner != Some(position) {
+                    *owner = None;
+                }
+            }
+        }
+        for items in groups.values_mut() {
+            items.retain(|t| {
+                t.deferred_key
+                    .as_ref()
+                    .is_none_or(|key| owners.get(key).is_some_and(Option::is_some))
+            });
         }
     }
     groups.retain(|_, links| links.iter().any(|track| track.kind == "video"));
@@ -237,16 +301,22 @@ fn grouped(path: &str, heading: &str, anchors: &[Row], sections: bool) -> Result
 }
 
 pub fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
+    episodes_with(path, html, track)
+}
+
+pub fn episodes_with(path: &str, html: &str, candidate: Candidate) -> Result<Vec<Episode>> {
     let (title, anchors) = crate::article_rows(path, html)?;
     let mut items = vec![];
-    for position in grouped(path, &title, &anchors, crate::SECTIONS)?.into_keys() {
+    for position in grouped(path, &title, &anchors, crate::SECTIONS, candidate)?.into_keys() {
         let target = format!("{}/{path}", position.token());
         if target.len() > 190 {
             continue;
         }
         items.push(Episode {
             target,
-            title: position.episode.map_or_else(|| title.clone(), |n| n.to_string()),
+            title: position
+                .episode
+                .map_or_else(|| title.clone(), |n| n.to_string()),
             number: position.episode,
             season: position.season.map(|s| (s, s.to_string())),
         });
@@ -254,13 +324,21 @@ pub fn episodes(path: &str, html: &str) -> Result<Vec<Episode>> {
     Ok(items)
 }
 
-pub fn load(target: &str, links: &mut Links) -> Result<()> {
+pub fn tracks(target: &str, kind: Option<&str>, candidate: Candidate) -> Result<Vec<Track>> {
     let (path, position) = selected(target).ok_or(Failure::Permission)?;
+    if let Some(kind) = kind
+        && Registration::kind(path)? != kind
+    {
+        return Err(Failure::Permission);
+    }
     let body = web::fetch::<Registration>(&format!("{}/{path}", Registration::BASE))?;
     let (title, anchors) = crate::article_rows(path, &body)?;
-    let mut parts = grouped(path, &title, &anchors, crate::SECTIONS)?;
-    let files = parts.remove(&position).ok_or(Failure::Unavailable)?;
-    for file in files {
+    let mut parts = grouped(path, &title, &anchors, crate::SECTIONS, candidate)?;
+    parts.remove(&position).ok_or(Failure::Unavailable)
+}
+
+pub fn load(target: &str, links: &mut Links) -> Result<()> {
+    for file in tracks(target, None, track)? {
         links.add(file)?;
     }
     Ok(())
@@ -276,8 +354,18 @@ mod tests {
         let two = Position::from_text("Season 02 Episode 3").unwrap();
         assert_eq!(one, two);
         assert_eq!(one.token(), "s2e3");
-        assert!(one.merge(Position::from_text("Episode 30").unwrap()).is_none());
-        for label in ["Episode 3-4", "Episode 3 to 5", "Combined", "18+", "Unrated", "Trailer"] {
+        assert!(
+            one.merge(Position::from_text("Episode 30").unwrap())
+                .is_none()
+        );
+        for label in [
+            "Episode 3-4",
+            "Episode 3 to 5",
+            "Combined",
+            "18+",
+            "Unrated",
+            "Trailer",
+        ] {
             assert!(Position::from_text(label).is_none());
         }
     }

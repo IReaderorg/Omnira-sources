@@ -1,0 +1,613 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.hipertoon",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.pt.hipertoon",
+          "name": "Hipertoon",
+          "lang": "pt-BR",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/search.query?input=%7B%22json%22%3A%7B%22filters%22%3A%7B%7D%2C%22limit%22%3A30%2C%22maxRating%22%3A%22safe%22%2C%22offset%22%3A0%2C%22q%22%3A%22%22%2C%22sort%22%3A%22popular%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"hits\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"},{\"slug\":\"restricted\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"erotica\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}]}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hipertoon.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/search.query?input=%7B%22json%22%3A%7B%22filters%22%3A%7B%7D%2C%22limit%22%3A30%2C%22maxRating%22%3A%22safe%22%2C%22offset%22%3A0%2C%22q%22%3A%22%22%2C%22sort%22%3A%22recent%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"hits\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"},{\"slug\":\"restricted\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"erotica\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}]}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hipertoon.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/search.query?input=%7B%22json%22%3A%7B%22filters%22%3A%7B%7D%2C%22limit%22%3A30%2C%22maxRating%22%3A%22safe%22%2C%22offset%22%3A0%2C%22q%22%3A%22Sample%22%2C%22sort%22%3A%22relevance%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"hits\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"},{\"slug\":\"restricted\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"erotica\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}]}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hipertoon.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hipertoon.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://hipertoon.com/manga/sample",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://hipertoon.com/manga/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hipertoon.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hipertoon.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hipertoon.com/manga/sample/episode/102",
+              "title": "Chapter 1 Alternative"
+            },
+            {
+              "key": "https://hipertoon.com/manga/sample/episode/101",
+              "title": "Chapter 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hipertoon.com/manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"pageOrder\":2,\"webpUrl\":\"/pages/a.jpg\"},{\"pageOrder\":1,\"webpUrl\":\"/unused.webp\",\"avifUrl\":\"/pages/z.jpg\"}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://hipertoon.com/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hipertoon.com/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "manga/sample",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "manga/sample",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "key": "manga/sample/episode/102",
+              "kind": "chapter",
+              "title": "Chapter 1 Alternative"
+            },
+            {
+              "key": "manga/sample/episode/101",
+              "kind": "chapter",
+              "title": "Chapter 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"pageOrder\":2,\"webpUrl\":\"/pages/a.jpg\"},{\"pageOrder\":1,\"webpUrl\":\"/unused.webp\",\"avifUrl\":\"/pages/z.jpg\"}]}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "key": "manga/sample/episode/101",
+              "kind": "chapter",
+              "title": "Chapter 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://hipertoon.com/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://hipertoon.com/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/101"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 403,
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "empty-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[]}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}"
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"pageOrder\":1,\"webpUrl\":\"/unused.webp\",\"avifUrl\":\"/pages/z.jpg\"},{\"pageOrder\":1,\"webpUrl\":\"/unused.webp\",\"avifUrl\":\"/pages/z.jpg\"}]}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unsafe-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"erotica\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101"
+      },
+      "responses": [
+        {
+          "url": "https://hipertoon.com/api/trpc/series.bySlugWithGenres?input=%7B%22json%22%3A%7B%22slug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":{\"slug\":\"sample\",\"title\":\"Sample\",\"id\":7,\"contentRating\":\"safe\",\"type\":\"manga\",\"genres\":[\"Adventure\"],\"synopsis\":\"Story\"}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/series.chapters?input=%7B%22json%22%3A%7B%22seriesId%22%3A7%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"result\":{\"data\":{\"json\":[{\"id\":102,\"number\":1,\"title\":\"Alternative\"},{\"id\":101,\"number\":1}]}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hipertoon.com/api/trpc/reader.chapterPages?input=%7B%22json%22%3A%7B%22chapterId%22%3A101%2C%22chapterNumber%22%3A1.0%2C%22seriesSlug%22%3A%22sample%22%7D%7D",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 401,
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

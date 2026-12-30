@@ -25,6 +25,9 @@ pub fn local<'a>(base: &str, raw: &'a str) -> Option<&'a str> {
     web::route(path).ok()
 }
 
+// The same links can occur twice in desktop and mobile lists. Keep the
+// first public link for an exact duplicate. A slot pointing at different
+// pages (or one page assigned to two slots) cannot be chosen safely.
 fn coordinates(rows: Vec<Episode>) -> Result<Vec<Episode>> {
     if rows.is_empty() {
         return Err(Fail::Unavailable);
@@ -32,19 +35,42 @@ fn coordinates(rows: Vec<Episode>) -> Result<Vec<Episode>> {
     if rows.len() > 1024 {
         return Err(Fail::InvalidResponse);
     }
-    let mut slots = BTreeSet::new();
-    let mut pages = BTreeSet::new();
-    for row in &rows {
+    let mut slots = BTreeMap::<_, Episode>::new();
+    let mut pages = BTreeMap::new();
+    let mut conflicts = BTreeSet::new();
+    for row in rows {
         if !(1..=999_999).contains(&row.number)
             || !(1..=999_999).contains(&row.season)
             || text(&row.title, 256).is_none()
-            || !slots.insert((row.season, row.number))
-            || !pages.insert(&row.page)
         {
             return Err(Fail::InvalidResponse);
         }
+        let slot = (row.season, row.number);
+        let location = row.page.trim_end_matches('/');
+        if let Some(previous) = pages.insert(location.to_owned(), slot)
+            && previous != slot
+        {
+            conflicts.extend([previous, slot]);
+        }
+        if let Some(other) = slots.get(&slot) {
+            if other.page.trim_end_matches('/') != location {
+                conflicts.insert(slot);
+            }
+        } else {
+            slots.insert(slot, row);
+        }
     }
-    Ok(rows)
+    slots.retain(|slot, _| !conflicts.contains(slot));
+    if slots.is_empty() {
+        return Err(Fail::Stale);
+    }
+    Ok(slots.into_values().collect())
+}
+
+// An unmarked child does not make a disabled section public.
+pub fn available(selector: &str) -> String {
+    let locked = ":is(.locked,.disabled,.premium,.trailer,[data-locked],[data-premium],[aria-disabled=true],[hidden],[data-drm],[data-license])";
+    format!("{selector}:not({locked}):not({locked} *)")
 }
 
 fn root(raw: &str) -> Result<String> {
@@ -194,7 +220,11 @@ impl Player {
         let url = match (S::kind(&work)?, slot) {
             ("movie", "m") => format!("{}/{work}", S::BASE),
             ("series", s) if s.starts_with('s') => {
-                coordinates(episodes(&work)?)?
+                coordinates(episodes(&work)?)
+                    .map_err(|err| match err {
+                        Fail::Unavailable => Fail::Stale,
+                        other => other,
+                    })?
                     .into_iter()
                     .find(|row| format!("s{}e{}", row.season, row.number) == slot)
                     .ok_or(Fail::Stale)?
@@ -210,8 +240,8 @@ impl Player {
         }
         let html = get(&url)?;
         let selector = format!(
-            "{}:not([onclick]):not([data-drm]):not([data-license]):not([data-key]):not([data-encrypted]):not([data-headers]):not([data-cookie]):not([data-referer]):not([data-preview]):not([data-trailer]):not([hidden]):not(.ad)",
-            self.selector
+            "{}:not(:is([onclick],[data-key],[data-encrypted],[data-headers],[data-cookie],[data-referer],[data-preview],[data-trailer],.ad))",
+            available(self.selector)
         );
         let mut ids = BTreeSet::new();
         for row in web::rows(&html, &selector, &[("", self.attribute)], 64)? {
@@ -317,6 +347,29 @@ mod tests {
         for wrong in ["d...", "p../test", "e.bad", "p.account", "p.login.a"] {
             assert!(path(wrong).is_err());
         }
+    }
+
+    #[test]
+    fn duplicate_mobile_rows_do_not_hide_the_other_episodes() {
+        let entry = |season, number, page: &str| Episode {
+            season,
+            number,
+            title: "Ejemplo".into(),
+            page: page.into(),
+        };
+        let ordered = coordinates(vec![
+            entry(2, 3, "tres/"),
+            entry(1, 1, "uno/"),
+            entry(2, 3, "tres"),
+            entry(2, 4, "cuatro"),
+            entry(2, 4, "otro"),
+            entry(1, 5, "repetido"),
+            entry(1, 6, "repetido"),
+        ])
+        .expect("two unique public pages");
+        assert_eq!(ordered.len(), 2);
+        assert_eq!(ordered[0].season, 1);
+        assert_eq!(ordered[1].page, "tres/");
     }
 
     #[test]

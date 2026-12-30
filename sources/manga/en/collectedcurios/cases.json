@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "sequentialart/chapter/3"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://www.collectedcurios.com/sequentialart.php",

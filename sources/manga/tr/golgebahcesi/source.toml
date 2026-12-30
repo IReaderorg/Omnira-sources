@@ -1,0 +1,11 @@
+id = "org.omnira.tr.golgebahcesi"
+name = "Gölge Bahçesi"
+lang = "tr"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://golgebahcesi.com","https://api.golgebahcesi.com"]
+cover_origins = ["https://golgebahcesi.com","https://api.golgebahcesi.com"]
+description = "Gölge Bahçesi · tr manga"

@@ -1,0 +1,9 @@
+Seriesflix — independent Rust implementation of public catalog controls.
+Public markup reference: redblacker8/storm-ext contributors, e2d4618286514250be90d6e9063c1d6900134f0c
+SeriesflixProvider/src/main/kotlin/com/stormunblessed/SeriesflixProvider.kt
+No upstream license for copying was established. No upstream code, images,
+credentials, player scripts or media are included. This guest uses Omnira's
+GPL-3.0-or-later helpers. https://www.gnu.org/licenses/gpl-3.0.html
+Only exact player links are proposed for separately approved extractors.
+No uploader or script flows, host substitutions, casting or downloads.
+Operator terms, media rights and player availability require separate review.

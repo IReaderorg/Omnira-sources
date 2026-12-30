@@ -5,6 +5,6 @@
      "responses":[{"url":"https://www.thefarside.com/","contentType":"text/html","body":"<div class='tfs-section-header'><h3>Monday, March 10, 2025</h3></div>"},
                   {"url":"https://www.thefarside.com/2025/03/10","contentType":"text/html","body":"<figure class='js-comic'><img data-src='/sample.png'><figcaption>Example</figcaption></figure>"}],
      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.thefarside.com/sample.png","alt":"Example"}]}},
-    {"name":"unknown","request":{"op":"chapter_content","chapter_key":"private/chapter/1"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+    {"name":"unknown","request":{"op":"chapter_content","chapter_key":"private/chapter/1"},"responses":[],"expectError": "source.permission"}
   ]
 }

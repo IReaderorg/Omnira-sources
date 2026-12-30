@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.vitruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.vitruyen",
+          "lang": "vi",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/the-loai/dang-hot?page=1&sort=view",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"total_pages\":1,\"items\":[{\"slug\":\"example\",\"name\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vitruyen1.com/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/the-loai/dang-hot?page=2&sort=latest",
+          "contentType": "application/json",
+          "body": "{\"page\":2,\"total_pages\":2,\"items\":[{\"slug\":\"example\",\"name\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vitruyen1.com/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "completed",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "status",
+            "value": "Hoàn thành"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/the-loai/dang-hot?page=1&sort=view&status=completed",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"total_pages\":1,\"items\":[{\"slug\":\"example\",\"name\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vitruyen1.com/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/search?q=A%20B&page=1",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"total_pages\":1,\"items\":[{\"slug\":\"example\",\"name\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vitruyen1.com/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-page",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/search?q=A%20B&page=1",
+          "contentType": "application/json",
+          "body": "{\"page\":2,\"total_pages\":1,\"items\":[{\"slug\":\"example\",\"name\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "series",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://vitruyen1.com/example"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://vitruyen1.com/example",
+          "title": "Example",
+          "status": "Completed",
+          "genres": [
+            "Test"
+          ],
+          "description": "Synopsis"
+        }
+      }
+    },
+    {
+      "name": "deep-link",
+      "request": {
+        "op": "search",
+        "query": "https://vitruyen1.com/example/chapter-1",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vitruyen1.com/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reserved-link",
+      "request": {
+        "op": "search",
+        "query": "https://vitruyen1.com/the-loai/test",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "guest-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://vitruyen1.com/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://vitruyen1.com/example/episode/chapter-1",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"other\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-reader",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://vitruyen1.com/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/other/1\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://vitruyen1.com/example/chapter-1",
+          "contentType": "text/html",
+          "body": "<p>Members only</p>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-image",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://vitruyen1.com/example/chapter-1",
+          "contentType": "text/html",
+          "body": "<img class=\"v2-reader-page-image\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "foreign-legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://vitruyen1.com/example/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://vitruyen1.com/example/chapter-1",
+          "contentType": "text/html",
+          "body": "<img class=\"v2-reader-page-image\" src=\"https://cdn.example/a\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://vitruyen1.com/example/chapter-1",
+          "contentType": "text/html",
+          "body": "<img src=\"/extra\"><img class=\"v2-reader-page-image\" src=\"/b.png\"><img class=\"v2-reader-page-image\" src=\"/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "example/episode/chapter-1",
+              "title": "First",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://vitruyen1.com/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://vitruyen1.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://vitruyen1.com/example/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://vitruyen1.com/example/chapter-1",
+          "contentType": "text/html",
+          "body": "<img src=\"/extra\"><img class=\"v2-reader-page-image\" src=\"/b.png\"><img class=\"v2-reader-page-image\" src=\"/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://vitruyen1.com/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://vitruyen1.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://api.vitruyen1.com/api/next/manga/example",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"example\",\"name\":\"Example\",\"chapters\":[{\"readUrl\":\"/example/chapter-1/\",\"name\":\"First\",\"publishedAt\":\"2025-03-01T12:00:00Z\"}],\"categories\":[{\"name\":\"Test\"}],\"descriptionHtml\":\"<p>Synopsis</p>\",\"isCompleted\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -89,6 +89,306 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-serial-editions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/3",
+          "kind": "manga",
+          "language": "zh",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/3/episode/comic/3/chapter/9",
+              "title": "第 1 話",
+              "scanlator": "3P",
+              "number": "1"
+            },
+            {
+              "kind": "chapter",
+              "key": "comic/3/episode/comic/3/chapter/8",
+              "title": "第 1 卷",
+              "scanlator": "2P",
+              "number": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapters-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://komiic.com/comic/3",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "CHAPTER_FILTER",
+          "values": [
+            "chapter"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://komiic.com/comic/3/episode/comic/3/chapter/9",
+              "title": "第 1 話"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "volumes-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://komiic.com/comic/3",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "CHAPTER_FILTER",
+          "values": [
+            "book"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://komiic.com/comic/3/episode/comic/3/chapter/8",
+              "title": "第 1 卷"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "excluded-volume",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komiic.com/comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "CHAPTER_FILTER",
+          "values": [
+            "chapter"
+          ]
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "excluded-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komiic.com/comic/3/episode/comic/3/chapter/9"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "CHAPTER_FILTER",
+          "values": [
+            "book"
+          ]
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "volume-selection",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://komiic.com/comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"imagesByChapterId\": [{\"kid\": \"b\"}, {\"kid\": \"a\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "CHAPTER_FILTER",
+          "values": [
+            "book"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://komiic.com/api/image/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://komiic.com/api/image/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "volume-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://komiic.com/comic/3",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "CHAPTER_FILTER",
+          "values": [
+            "book"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://komiic.com/comic/3/episode/comic/3/chapter/8",
+              "date_upload": 1704067200000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "volume-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/3",
+        "part_key": "comic/3/episode/comic/3/chapter/8"
+      },
+      "responses": [
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chaptersByComicId\":[{\"type\":\"book\",\"serial\":\"1\",\"id\":\"8\",\"size\":2,\"dateCreated\":\"2024-01-01T00:00:00Z\"},{\"type\":\"chapter\",\"serial\":\"1\",\"id\":\"9\",\"size\":3,\"dateCreated\":\"2024-02-01T00:00:00Z\"}]}}",
+          "method": "POST"
+        },
+        {
+          "url": "https://komiic.com/api/query",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"imagesByChapterId\": [{\"kid\": \"b\"}, {\"kid\": \"a\"}]}}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/3",
+          "kind": "manga",
+          "language": "zh",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/3/episode/comic/3/chapter/8",
+              "title": "第 1 卷",
+              "scanlator": "2P",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://komiic.com/api/image/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://komiic.com/api/image/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

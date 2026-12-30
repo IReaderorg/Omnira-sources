@@ -199,6 +199,7 @@ fn sources(
             (name != NAME).then_some(name.as_str()),
             edition,
             None,
+            None,
         ) {
             continue;
         }
@@ -251,7 +252,7 @@ pub(super) fn selected(
     };
     let rows = utilities::html_rows(
         &super::get(&page)?,
-        "button.server-video[data-video]",
+        "button.server-video[data-video]:not([hidden]):not([data-locked]):not([data-premium]):not([data-token]):not([data-protected]):not([data-private])",
         &[
             ("", "data-video"),
             ("span", ""),

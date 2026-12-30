@@ -1,0 +1,10 @@
+LaMovie — independent Rust implementation of public catalog and episode fields.
+Reference: redblacker8/storm-ext contributors, e2d4618286514250be90d6e9063c1d6900134f0c
+LaMovieProvider/src/main/kotlin/com/stormunblessed/LaMovieProvider.kt
+No upstream license for copying was established. No third-party code, images,
+credentials, player scripts or media are included. This implementation uses
+Omnira's GPL-3.0-or-later guest helpers.
+https://www.gnu.org/licenses/gpl-3.0.html
+Use only on authorized public responses. A source grant cannot authorize a
+player or a title. Operator terms, media access and independent extractor
+approval must be confirmed separately before activation.

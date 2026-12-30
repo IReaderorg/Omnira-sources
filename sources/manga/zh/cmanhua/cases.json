@@ -1,0 +1,441 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.cmanhua",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.cmanhua",
+          "lang": "zh",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/cloud",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/Browse?orderBy=views_desc",
+          "contentType": "text/html",
+          "body": "<div id=\"browseSection\"><a href=\"/comic/cloud\"><span class=\"comic-title\">Example</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cmanhua.com/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/Browse?orderBy=updated_desc",
+          "contentType": "text/html",
+          "body": "<div id=\"browseSection\"><a href=\"/comic/cloud\"><span class=\"comic-title\">Example</span></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cmanhua.com/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/Modules/Search/SearchHandler.ashx?q=A%20B",
+          "contentType": "application/json",
+          "body": "[{\"slug\":\"cloud\",\"title\":\"Example\",\"cover\":\"/cover\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cmanhua.com/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "next-list-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/Browse?orderBy=views_desc",
+          "contentType": "text/html",
+          "body": "<form id=\"ctl01\" method=\"post\" action=\"/Browse?orderBy=views_desc\"><input type=\"hidden\" name=\"__VIEWSTATE\" value=\"synthetic\"><a id=\"MainContent_rptPager_lnkPage_1\" href=\"javascript:__doPostBack('ctl00$MainContent$rptPager$ctl02$lnkPage','')\">&gt;</a></form>"
+        },
+        {
+          "url": "https://cmanhua.com/Browse?orderBy=views_desc",
+          "contentType": "text/html",
+          "body": "<div id=\"browseSection\"><a href=\"/comic/cloud\"><span class=\"comic-title\">Example</span></a></div>",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "__EVENTTARGET=ctl00%24MainContent%24rptPager%24ctl02%24lnkPage&__VIEWSTATE=synthetic"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cmanhua.com/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-ranges",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://cmanhua.com/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<form id=\"ctl01\" method=\"post\" action=\"/comic/cloud\"><input type=\"hidden\" name=\"__VIEWSTATE\" value=\"synthetic\"><h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=10\">第2.5: Two</a></li><div id=\"MainContent_ctl12\"><a href=\"javascript:__doPostBack('ctl00$MainContent$rptChapterRanges$ctl01$lnkRange','')\">Next</a></div></form>"
+        },
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "__EVENTTARGET=ctl00%24MainContent%24rptChapterRanges%24ctl01%24lnkRange&__VIEWSTATE=synthetic"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://cmanhua.com/comic/cloud/episode/22"
+            },
+            {
+              "key": "https://cmanhua.com/comic/cloud/episode/10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-postback",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://cmanhua.com/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<form id=\"ctl01\" method=\"post\" action=\"https://outside.invalid/comic/cloud\"><input type=\"hidden\" name=\"__VIEWSTATE\" value=\"synthetic\"><h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=10\">第2.5: Two</a></li><div id=\"MainContent_ctl12\"><a href=\"javascript:__doPostBack('ctl00$MainContent$rptChapterRanges$ctl01$lnkRange','')\">Next</a></div></form>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unrelated-control",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://cmanhua.com/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<form id=\"ctl01\" method=\"post\" action=\"/comic/cloud\"><input type=\"hidden\" name=\"__VIEWSTATE\" value=\"synthetic\"><h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=10\">第2.5: Two</a></li><div id=\"MainContent_ctl12\"><a href=\"javascript:__doPostBack('ctl00$MainContent$rptChapterRanges$ctl01$btnPurchase','')\">Next</a></div></form>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://cmanhua.com/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"https://outside.invalid/ReadComic?id=22\">第2.5: Two</a></li>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-media",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://cmanhua.com/comic/cloud/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>"
+        },
+        {
+          "url": "https://cmanhua.com/ReadComic?id=22",
+          "contentType": "text/html",
+          "body": "<img class=\"chapter-image\" data-src=\"/b.png\" src=\"/placeholder.png\"><img class=\"chapter-image\" src=\"https://outside.invalid/a\">"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://cmanhua.com/comic/cloud"
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://cmanhua.com/comic/cloud",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://cmanhua.com/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://cmanhua.com/comic/cloud/episode/22",
+              "title": "Chapter 2.5: Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/cloud",
+        "part_key": "comic/cloud/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>"
+        },
+        {
+          "url": "https://cmanhua.com/ReadComic?id=22",
+          "contentType": "text/html",
+          "body": "<img class=\"chapter-image\" data-src=\"/b.png\" src=\"/placeholder.png\"><img class=\"chapter-image\" src=\"/a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/cloud",
+          "language": "zh",
+          "kind": "manhua",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/cloud/episode/22",
+              "title": "Chapter 2.5: Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://cmanhua.com/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://cmanhua.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://cmanhua.com/comic/cloud/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>"
+        },
+        {
+          "url": "https://cmanhua.com/ReadComic?id=22",
+          "contentType": "text/html",
+          "body": "<img class=\"chapter-image\" data-src=\"/b.png\" src=\"/placeholder.png\"><img class=\"chapter-image\" src=\"/a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cmanhua.com/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cmanhua.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/cloud",
+        "part_key": "comic/cloud/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a></li>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "day-month-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://cmanhua.com/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://cmanhua.com/comic/cloud",
+          "contentType": "text/html",
+          "body": "<h1 id=\"MainContent_lblTitle\">Example</h1><li class=\"cd-chapter-item\"><a class=\"cd-chapter-link\" href=\"/ReadComic?id=22\">第2.5: Two</a><span class=\"small\">03/02/2024</span></li>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://cmanhua.com/comic/cloud/episode/22",
+              "title": "Chapter 2.5: Two",
+              "date_upload": 1706918400000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

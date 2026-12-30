@@ -1,0 +1,11 @@
+id = "org.omnira.ko.toonkor"
+name = "Toonkor"
+lang = "ko"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://019.toonkor.net"]
+cover_origins = ["https://019.toonkor.net"]
+description = "Toonkor · ko manhwa"

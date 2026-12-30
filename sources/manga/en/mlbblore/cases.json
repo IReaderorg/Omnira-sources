@@ -25,6 +25,12 @@
       "responses": [
         {
           "url": "https://api.mobilelegends.com/lore/album/list",
+          "method": "POST",
+          "expectRequest": {
+            "body": "type=3&sort=3&page=1&page_size=5&lang=en&token=",
+            "cookie": false,
+            "credential": "none"
+          },
           "body": "{\"data\": [{\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"//play.mobilelegends.com/1.png\"]}, {\"type\": 1}]}",
           "contentType": "application/json"
         }
@@ -48,6 +54,12 @@
       "responses": [
         {
           "url": "https://api.mobilelegends.com/lore/album/detail",
+          "method": "POST",
+          "expectRequest": {
+            "body": "id=8&lang=en&token=",
+            "cookie": false,
+            "credential": "none"
+          },
           "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"//play.mobilelegends.com/1.png\"]}}",
           "contentType": "application/json"
         }
@@ -59,13 +71,16 @@
         "op": "chapter_content",
         "chapter_key": "9/chapter/1"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://api.mobilelegends.com/lore/album/detail",
+          "method": "POST",
+          "expectRequest": {
+            "body": "id=9&lang=en&token=",
+            "cookie": false,
+            "credential": "none"
+          },
           "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"//play.mobilelegends.com/1.png\"]}}",
           "contentType": "application/json"
         }

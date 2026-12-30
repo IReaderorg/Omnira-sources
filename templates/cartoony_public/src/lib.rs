@@ -5,7 +5,7 @@ use omnira_regional_video::{
     media,
     web::{self, Episode, Result, Web},
 };
-use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
+use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use std::hash::{DefaultHasher, Hasher};
 
 const LETTERS: &str = "ءآأؤإئابةتثجحخدذرزسشصضطظعغـفقكلمنهوىي٠١٢٣٤٥٦٧٨٩";
@@ -95,24 +95,29 @@ pub fn episode<T: Web>(href: &str, title: &str, number: Option<u32>) -> Option<E
 // even when two servers offer the same quality. Never retain a signed query,
 // a provider URL or an ordinal as an identity. The host reviews media origins.
 pub fn add<T: Web>(links: &mut Links, raw: &str, label: Option<&str>) -> Result<bool> {
-    let Some((domain, path)) = raw.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
+    let Some(track) = file::<T>(raw, label.and_then(media::quality)) else {
         return Ok(false);
     };
-    if raw.contains(['?', '#', '\\', '%', '@'])
+    links.add(track)
+}
+
+pub fn file<T: Web>(raw: &str, quality: Option<u32>) -> Option<Track> {
+    let (domain, path) = raw.strip_prefix("https://")?.split_once('/')?;
+    if raw.len() > 4096
+        || raw.contains(['?', '#', '\\', '%', '@'])
         || raw.matches("://").count() != 1
         || path.split('/').any(|part| {
             matches!(
                 part.to_ascii_lowercase().as_str(),
-                "" | "." | ".." | "embed" | "proxy" | "trailer" | "preview" | "drm" | "ads"
+                "" | "." | ".." | "embed" | "proxy" | "trailer" | "preview" | "drm" | "ad" | "ads"
             )
         })
     {
-        return Ok(false);
+        return None;
     }
     let mut site = DefaultHasher::new();
     site.write(domain.as_bytes());
-    let quality = label.and_then(media::quality);
-    let Some(track) = media::video(
+    media::video(
         raw,
         None,
         T::NAME,
@@ -120,18 +125,7 @@ pub fn add<T: Web>(links: &mut Links, raw: &str, label: Option<&str>) -> Result<
         None,
         None,
         &site.finish().to_string(),
-    ) else {
-        return Ok(false);
-    };
-    links.add(track)
-}
-
-pub fn player<T: Web>(page: &str, body: &str, links: &mut Links) -> Result<bool> {
-    if web::rows(body, "video", &[("", "id")], 2)?.is_empty() {
-        return Ok(false);
-    }
-    web::html5(page, body, T::NAME, T::PLAYER, links)?;
-    Ok(true)
+    )
 }
 
 /// Catalogs whose work key names a record in a public data feed, not an

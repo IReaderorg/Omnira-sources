@@ -55,8 +55,23 @@ struct MetadataEnvelope {
     is_dark: Value,
     #[serde(default)]
     metadata: Value,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "archive_files")]
     files: Vec<ArchiveFile>,
+}
+
+// The upstream metadata mapper accepts a singleton in place of a list.
+// Decode either shape through the same per-file access checks.
+fn archive_files<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<ArchiveFile>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Files {
+        Many(Vec<ArchiveFile>),
+        One(Box<ArchiveFile>),
+    }
+    Ok(match Files::deserialize(d)? {
+        Files::Many(files) => files,
+        Files::One(file) => vec![*file],
+    })
 }
 
 #[derive(Deserialize)]
@@ -413,6 +428,24 @@ fn search_archive(query: &str, sort: Option<&str>, page: u32) -> Result<BookPage
     })
 }
 
+fn quality(file: &ArchiveFile) -> Option<u32> {
+    parse_u32_value(file.height.as_ref())
+        .filter(|n| (1..=65_536).contains(n))
+        .or_else(|| {
+            // The Archive extractor also publishes quality in filenames.
+            // Do not mistake a directory or a longer numeric ID for a size.
+            let name = file.name.rsplit('/').next()?;
+            name.split(|c: char| !c.is_ascii_alphanumeric())
+                .rev()
+                .find_map(|word| match word.trim_end_matches(['p', 'P']) {
+                    "1080" => Some(1080),
+                    "720" => Some(720),
+                    "480" => Some(480),
+                    _ => None,
+                })
+        })
+}
+
 fn build_video_track(
     id: &str,
     file: &ArchiveFile,
@@ -430,7 +463,7 @@ fn build_video_track(
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or(format);
-    let label = match height.filter(|h| *h > 0) {
+    let label = match quality(file) {
         Some(h) => format!("{h}p ({format_label})"),
         None => format!("Internet Archive ({format_label})"),
     };
@@ -441,6 +474,7 @@ fn build_video_track(
         Track::deferred(&track_key, "video", &label, track_key.clone())
     };
     track.format = Some(format.into());
+    track.language = captions::file_language(file).map(str::to_owned);
     if let (Some(w), Some(h)) = (
         width.filter(|v| (1..=65_536).contains(v)),
         height.filter(|v| (1..=65_536).contains(v)),
@@ -496,7 +530,7 @@ fn build_playback_page(
 
     let work_title = work_title_from_id(id);
     let edition = Edition::movie();
-    let mut subtitle_tracks = captions::by_part(id, &groups, subtitles);
+    let mut subtitle_tracks = captions::by_part(id, &groups, subtitles, &envelope.files);
 
     let mut parts = Vec::new();
     let mut part_keys = HashSet::new();
@@ -516,8 +550,8 @@ fn build_playback_page(
             continue;
         }
         files.sort_by(|(a, _), (b, _)| {
-            let ah = parse_u32_value(a.height.as_ref()).unwrap_or(0);
-            let bh = parse_u32_value(b.height.as_ref()).unwrap_or(0);
+            let ah = quality(a).unwrap_or(0);
+            let bh = quality(b).unwrap_or(0);
             let asz = parse_u64_value(a.size.as_ref()).unwrap_or(0);
             let bsz = parse_u64_value(b.size.as_ref()).unwrap_or(0);
             bh.cmp(&ah).then_with(|| bsz.cmp(&asz))
@@ -787,6 +821,31 @@ mod tests {
         assert_eq!(tracks[1].height, Some(240));
         assert_eq!(tracks[2].kind, "subtitle");
         assert_eq!(tracks[2].format.as_deref(), Some("vtt"));
+    }
+
+    #[test]
+    fn unavailable_siblings_cannot_steal_or_donate_captions() {
+        let env = serde_json::from_value(json!({
+            "files":[
+                {"name":"Public.720p.mp4","language":["pt-BR"]},
+                {"name":"Public.720p.srt","private":true},
+                {"name":"Public.720p.en.vtt"},
+                {"name":"Unplayable.mkv"}, {"name":"Unplayable.fr.vtt"},
+                {"name":"Trailer.mp4","length":4}, {"name":"Trailer.es.srt"}
+            ]
+        }))
+        .expect("one playable film");
+        let req = Request {
+            work_key: "details/public".into(),
+            ..Default::default()
+        };
+        let page = build_playback_page(&req, "public", &env).expect("public tracks");
+        let tracks = &page.work.parts[0].segments[0].tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].label, "720p (mp4)");
+        assert_eq!(tracks[0].language.as_deref(), Some("pt-BR"));
+        assert!(tracks[0].height.is_none() && tracks[0].width.is_none());
+        assert_eq!(tracks[1].language.as_deref(), Some("en"));
     }
 
     #[test]

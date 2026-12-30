@@ -1,0 +1,11 @@
+id = "org.omnira.en.broccolisoup"
+name = "Broccoli Soup"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://politeandgood.com"]
+cover_origins = ["https://politeandgood.com"]
+description = "Broccoli Soup by Secret Pie. Story arcs and illustrated character profiles."

@@ -1,0 +1,11 @@
+id = "org.omnira.es.anzmanga"
+name = "AnzManga"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.anzmanga25.com"]
+cover_origins = ["https://www.anzmanga25.com"]
+description = "AnzManga · es manga"

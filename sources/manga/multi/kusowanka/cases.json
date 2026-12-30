@@ -1,7 +1,7 @@
 {"version":1,"source":"org.omnira.multi.kusowanka","cases":[
  {"name":"notice","request":{"op":"chapter_content","chapter_key":"3/chapter/post"},
  "responses":[{"method":"GET","url":"https://kusowanka.com/post/3/","contentType":"text/html","body":"<div class='post_image'><div class='alert'>Members</div><div class='preview_image'><img data-src='/blurred.jpg'></div></div>"}],
- "expect":{"kind":"error","message":"source.permission"}},
+ "expectError": "source.permission"},
  {"name":"public","request":{"op":"chapter_content","chapter_key":"4/chapter/post"},
  "responses":[{"method":"GET","url":"https://kusowanka.com/post/4/","contentType":"text/html","body":"<div class='preview_image'><img data-src='/sample.jpg'></div>"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://kusowanka.com/sample.jpg"}]}}

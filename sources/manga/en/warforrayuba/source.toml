@@ -1,0 +1,11 @@
+id = "org.omnira.en.warforrayuba"
+name = "War For Rayuba"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://raw.githubusercontent.com", "https://api.github.com", "https://cubari.moe"]
+cover_origins = ["https://raw.githubusercontent.com"]
+description = "War For Rayuba. Public WarMap rounds and reviewed image hosts."

@@ -103,6 +103,38 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "quoted-page-counters-preserve-latest-continuation",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://uzaymanga.com/__data.json?page=2",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"lastEpisodes\":1},{\"currentPage\":2,\"totalPage\":3,\"data\":4},\"2\",\"3\",[5],{\"slug\":6,\"name\":7},\"sample\",\"River\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://uzaymanga.com/manga/sample",
+              "title": "River"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }

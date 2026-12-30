@@ -1,0 +1,431 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.toonkor",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.toonkor",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/%EC%9B%B9%ED%88%B0/%EC%97%B0%EC%9E%AC?fil=%EC%9D%B8%EA%B8%B0",
+          "contentType": "text/html",
+          "body": "<div class=\"section-item-inner\"><div class=\"section-item-title\"><a href=\"/example\"><h3>Example</h3></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://019.toonkor.net/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/%EC%9B%B9%ED%88%B0/%EC%97%B0%EC%9E%AC",
+          "contentType": "text/html",
+          "body": "<div class=\"section-item-inner\"><div class=\"section-item-title\"><a href=\"/example\"><h3>Example</h3></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://019.toonkor.net/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/bbs/search.php?sfl=wr_subject%7C%7Cwr_content&stx=A%20B",
+          "contentType": "text/html",
+          "body": "<div class=\"section-item-inner\"><div class=\"section-item-title\"><a href=\"/example\"><h3>Example</h3></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://019.toonkor.net/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "filter",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "status",
+            "value": "Completed"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/%EC%9B%B9%ED%88%B0/%EC%99%84%EA%B2%B0",
+          "contentType": "text/html",
+          "body": "<div class=\"section-item-inner\"><div class=\"section-item-title\"><a href=\"/example\"><h3>Example</h3></a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://019.toonkor.net/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-link",
+      "request": {
+        "op": "search",
+        "query": "https://019.toonkor.net/example-2.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example-2.html",
+          "contentType": "text/html",
+          "body": "<a class=\"tkbn-list\" href=\"/example\"></a>"
+        },
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://019.toonkor.net/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "encoded-title",
+      "request": {
+        "op": "search",
+        "query": "https://019.toonkor.net/비",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/%EB%B9%84",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://019.toonkor.net/%EB%B9%84",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-script-evaluation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/example-2.html"
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        },
+        {
+          "url": "https://019.toonkor.net/example-2.html",
+          "contentType": "text/html",
+          "body": "<script>let toon_img=unknown()</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "foreign-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://019.toonkor.net/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"https://outside.invalid/t.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unapproved-mirror",
+      "request": {
+        "op": "search",
+        "query": "https://019.funbe.org/example",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-media",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://019.toonkor.net/example/episode/example-2.html"
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        },
+        {
+          "url": "https://019.toonkor.net/example-2.html",
+          "contentType": "text/html",
+          "body": "<script>var comment=\"toon_img\";</script><script>var toon_img = 'PGltZyBzcmM9Imh0dHBzOi8vb3V0c2lkZS5pbnZhbGlkL3kiPg==';</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://019.toonkor.net/example"
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://019.toonkor.net/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://019.toonkor.net/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://019.toonkor.net/example/episode/example-2.html",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/example-2.html"
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        },
+        {
+          "url": "https://019.toonkor.net/example-2.html",
+          "contentType": "text/html",
+          "body": "<script>var comment=\"toon_img\";</script><script>var toon_img = 'PGltZyBzcmM9Ii9iLnBuZyI+PGltZyBzcmM9Ii9hLnBuZyI+';</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "language": "ko",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "example/episode/example-2.html",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://019.toonkor.net/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://019.toonkor.net/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://019.toonkor.net/example/episode/example-2.html"
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        },
+        {
+          "url": "https://019.toonkor.net/example-2.html",
+          "contentType": "text/html",
+          "body": "<script>var comment=\"toon_img\";</script><script>var toon_img = 'PGltZyBzcmM9Ii9iLnBuZyI+PGltZyBzcmM9Ii9hLnBuZyI+';</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://019.toonkor.net/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://019.toonkor.net/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example",
+        "part_key": "example/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://019.toonkor.net/example",
+          "contentType": "text/html",
+          "body": "<table class=\"bt_view1\"><tr><td class=\"bt_title\">Example</td></tr></table><table class=\"web_list\"><tr><td class=\"content__title\" data-role=\"/example-2.html\"><a class=\"tk-eplnk\" aria-label=\"Two\">2</a></td></tr></table>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

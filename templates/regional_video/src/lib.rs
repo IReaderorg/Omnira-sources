@@ -9,6 +9,7 @@ pub mod plavio;
 pub mod players;
 pub mod raghav;
 pub mod routing;
+pub mod services;
 pub mod subtitles;
 pub mod web;
 
@@ -41,6 +42,7 @@ pub trait Site {
     const EXTRACTOR_ROUTING: bool = false;
     const EXTRACTOR_CHOICES: bool = false;
     const PLAYBACK_STEPS: bool = false;
+    const STREAM_SERVICES: bool = false;
     const SUBTITLE_IDS: subtitles::Ids = subtitles::Ids::None;
     fn origins() -> Vec<String> {
         vec![Self::BASE.into()]
@@ -196,6 +198,9 @@ impl<S: Site, const VERSION: u32> ExtendedSource for Guest<S, VERSION> {
             return Err(Failure::Unsupported);
         }
         if let Some(handle) = request.playback_links()? {
+            if S::STREAM_SERVICES && services::target(handle).is_some() {
+                return services::resolve(request);
+            }
             if S::SUBTITLE_IDS != subtitles::Ids::None && handle.starts_with("svc.") {
                 return subtitles::resolve(S::SUBTITLE_IDS, request, handle);
             }

@@ -177,36 +177,85 @@ fn grouped(path: &str, rows: &[Row]) -> Result<Vec<Episode>> {
 
 // An unwrapped public file control is an offer, not permission to visit its
 // host. Never unwrap a player, fetch a frame, or treat it as a fallback URL.
-fn offers(body: &str, target: &str, selected: bool) -> Result<Vec<Track>> {
+fn offers(body: &str, target: &str) -> Result<(Vec<Track>, Vec<String>)> {
     let mut output = Vec::new();
     if players::has_downloads() {
         downloads(body, players::edition(target), &mut output)?;
     }
-    let next = players::collect(body, target, &mut output)?;
-    let primary = output.iter().any(|track| track.kind == "video");
-    if let Some(url) = next {
-        if !selected && !primary {
-            // The provider published a link for this movie, but only the
-            // later explicitly selected request can read its public tab.
-            return Ok(output);
+    let tabs = players::collect(body, target, &mut output)?;
+    if tabs.is_empty() && !output.iter().any(|v| v.kind == "video") {
+        return Err(Failure::Unavailable);
+    }
+    Ok((output, tabs))
+}
+
+fn stepped(
+    req: &Request,
+    edition: Edition<'_>,
+    target: &str,
+    pages: &mut web::steps::Pages,
+) -> Result<Page> {
+    selected(req, edition, target, pages.remaining(), |path| {
+        pages.get(path)
+    })
+}
+
+fn selected(
+    req: &Request,
+    edition: Edition<'_>,
+    target: &str,
+    budget: usize,
+    mut read: impl FnMut(&str) -> Result<String>,
+) -> Result<Page> {
+    let kind = if part_path(target).is_some() {
+        "series"
+    } else {
+        Registration::kind(target)?
+    };
+    if edition.work_kind != kind {
+        return Err(Failure::Permission);
+    }
+    let html = read(target)?;
+    let details = Registration::details(target, &html)?;
+    if let Some((_, season, episode)) = part_path(target)
+        && (web::ordinal(&details.title, &["episode"]).is_some_and(|n| n != episode)
+            || web::ordinal(&details.title, &["season"]).is_some_and(|n| Some(n) != season))
+    {
+        return Err(Failure::Stale);
+    }
+    if kind == "movie" && KEY == "klikxxi" && !players::season_rows(&html)?.is_empty() {
+        return Err(Failure::Stale);
+    }
+    let (mut tracks, tabs) = offers(&html, target)?;
+    let mut failure = Failure::Unavailable;
+    for path in tabs.into_iter().take(budget.saturating_sub(1)) {
+        if tracks.iter().any(|t| t.kind == "video")
+            && !(routing::ROUTING.supported() && routing::CHOICES.supported())
+        {
+            break;
         }
-        if selected && !primary {
-            players::alternative(&url, target, &mut output)?;
-        } else if selected && routing::ROUTING.supported() && routing::CHOICES.supported() {
-            // One additional same-item tab in the ordinary two-GET budget.
-            // Commit its choices only after the complete tab was accepted.
-            let mut more = Vec::new();
-            if players::alternative(&url, target, &mut more).is_ok() {
-                for track in more {
-                    players::add(&mut output, track);
-                }
+        // Commit a tab atomically. An absent tab can have a working
+        // sibling. A challenge or stale item ends this lookup immediately.
+        let mut more = Vec::new();
+        if let Err(error) =
+            read(&path).and_then(|body| players::alternative(&body, target, &mut more))
+        {
+            failure = error;
+            if !web::steps::missing(&failure) {
+                break;
+            }
+            continue;
+        }
+        if more.iter().any(|t| t.kind == "video") {
+            for track in more {
+                players::add(&mut tracks, track);
             }
         }
     }
-    if !output.iter().any(|v| v.kind == "video") {
-        return Err(Failure::Unavailable);
+    if !tracks.iter().any(|t| t.kind == "video") {
+        return Err(failure);
     }
-    Ok(output)
+    routing::selected(req, edition, NAME, tracks)
 }
 
 fn downloads(body: &str, edition: Edition<'_>, output: &mut Vec<Track>) -> Result<()> {
@@ -288,6 +337,14 @@ impl Web for Registration {
     const LANG: &'static str = "id";
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
+    const STEPS: Option<web::steps::Handler> = if players::TABS { Some(stepped) } else { None };
+
+    fn step_path(target: &str, path: &str) -> bool {
+        path == target
+            || path
+                .split_once('?')
+                .is_some_and(|(base, query)| base == target && web::steps::player_tab(query))
+    }
     const BASE: &'static str = crate::BASE;
     const INFO: &'static str = crate::DESCRIPTION;
     const LISTS: &'static [(&'static str, &'static str)] = crate::LISTS;
@@ -369,7 +426,7 @@ impl Web for Registration {
             }
         }
         if Self::kind(path)? == "movie" {
-            offers(html, path, false)?;
+            offers(html, path)?;
             return web::film::<Self>(path, &info.title);
         }
         let entries = web::rows(
@@ -387,26 +444,10 @@ impl Web for Registration {
     }
 
     fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
-        let kind = if part_path(target).is_some() {
-            "series"
-        } else {
-            Self::kind(target)?
-        };
-        if edition.work_kind != kind {
-            return Err(Failure::Permission);
-        }
-        let html = web::fetch::<Self>(&format!("{BASE}/{target}"))?;
-        let details = Self::details(target, &html)?;
-        if let Some((_, season, episode)) = part_path(target)
-            && (web::ordinal(&details.title, &["episode"]).is_some_and(|n| n != episode)
-                || web::ordinal(&details.title, &["season"]).is_some_and(|n| Some(n) != season))
-        {
-            return Err(Failure::Stale);
-        }
-        if kind == "movie" && KEY == "klikxxi" && !players::season_rows(&html)?.is_empty() {
-            return Err(Failure::Stale);
-        }
-        routing::selected(req, edition, NAME, offers(&html, target, true)?)
+        // Old hosts and retained handles keep the original two-GET budget.
+        selected(req, edition, target, 2, |path| {
+            web::fetch::<Self>(&format!("{BASE}/{path}"))
+        })
     }
 }
 

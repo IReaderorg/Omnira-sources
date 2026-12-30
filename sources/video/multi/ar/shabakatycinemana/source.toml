@@ -1,0 +1,11 @@
+id = "org.omnira.ar.shabakatycinemana"
+name = "Shabakaty Cinemana (🇮🇶)"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://cinemana.shabakaty.cc"]
+cover_origins = []
+description = "أفلام ومسلسلات لمشتركي إيرثلنك في العراق."

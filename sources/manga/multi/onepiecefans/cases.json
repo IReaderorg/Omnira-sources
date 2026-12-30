@@ -41,10 +41,7 @@
         "op": "chapter_content",
         "chapter_key": "es/unknown/chapter/8"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://one-piece-fans2.com/fansubs-config.json",
@@ -92,10 +89,7 @@
         "op": "chapter_content",
         "chapter_key": "en/unknown/chapter/8"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://one-piece-fans2.com/fansubs-config.json",

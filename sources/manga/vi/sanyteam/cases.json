@@ -86,6 +86,136 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "credited-side-story",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/mua/"
+      },
+      "responses": [
+        {
+          "url": "https://teamsany.com/manga/mua/",
+          "contentType": "text/html",
+          "body": "<div class=\"spe\"><span><b>Nhóm Dịch</b>: Group A</span></div><ol id=\"chapter_list\"><li><span class=\"eps\"><chapter>1.5 extra</chapter></span><span class=\"date\">01/01/2024</span><div class=\"lchx\"><a href=\"/mua-1/\">Một</a></div></li></ol>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/mua/",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/mua/~episode/mua-1/",
+              "title": "Một",
+              "scanlator": "Group A",
+              "number": "1.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "credited-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/mua/",
+        "part_key": "manga/mua/~episode/mua-1/"
+      },
+      "responses": [
+        {
+          "url": "https://teamsany.com/manga/mua/",
+          "contentType": "text/html",
+          "body": "<div class=\"spe\"><span><b>Nhóm Dịch</b>: Group A</span></div><ol id=\"chapter_list\"><li><span class=\"eps\"><chapter>1.5 extra</chapter></span><span class=\"date\">01/01/2024</span><div class=\"lchx\"><a href=\"/mua-1/\">Một</a></div></li></ol>"
+        },
+        {
+          "url": "https://teamsany.com/mua-1/",
+          "contentType": "text/html",
+          "body": "<div class=\"reader-area\"><img src=\"/z\"><img src=\"/b\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/mua/",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/mua/~episode/mua-1/",
+              "title": "Một",
+              "scanlator": "Group A",
+              "number": "1.5",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://teamsany.com/z"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://teamsany.com/b"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vietnam-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://teamsany.com/manga/mua/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://teamsany.com/manga/mua/",
+          "contentType": "text/html",
+          "body": "<div class=\"spe\"><span><b>Nhóm Dịch</b>: Group A</span></div><ol id=\"chapter_list\"><li><span class=\"eps\"><chapter>1.5 extra</chapter></span><span class=\"date\">01/01/2024</span><div class=\"lchx\"><a href=\"/mua-1/\">Một</a></div></li></ol>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://teamsany.com/manga/mua//episode/mua-1/",
+              "title": "Một",
+              "date_upload": 1704042000000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reject-non-slash-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/mua/",
+        "part_key": "manga/mua/episode/mua-1/"
+      },
+      "expectError": "source.permission"
     }
   ]
 }

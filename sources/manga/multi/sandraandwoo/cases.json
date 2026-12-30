@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "de/chapter/2020/01/01/test/"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://www.sandraandwoo.com/woode/archiv",

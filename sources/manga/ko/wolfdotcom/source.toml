@@ -1,0 +1,11 @@
+id = "org.omnira.ko.wolfdotcom"
+name = "Wolf.com"
+lang = "ko"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://wfwf567.com"]
+cover_origins = ["https://wfwf567.com"]
+description = "Wolf.com · ko manhwa"

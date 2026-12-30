@@ -1,0 +1,11 @@
+id = "org.omnira.ja.linemanga"
+name = "Line Manga"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga.line.me"]
+cover_origins = ["https://manga.line.me"]
+description = "LINEマンガのランキング、曜日別・ジャンル別連載と無料の通常画像。日本国内向け。"

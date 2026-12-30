@@ -5,7 +5,7 @@
     {
       "name": "section-teaser",
       "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
-      "responses": [{"url":"https://www.spiegel.de/thema/spiegel-tv/","contentType":"text/html","body":"<section data-block-el=\"articleTeaser\"><article><h2><a title=\"Field Test\" href=\"/video/report-a-story.html\">Report</a></h2></article></section>"}],
+      "responses": [{"url":"https://www.spiegel.de/services/sitesearch/search?q=SPIEGEL%20TV&segments=spon&page_size=20&page=1","contentType":"application/json","body":"{\"num_results\":4,\"results\":[{\"style\":\"video\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/report-a-story.html\"},{\"style\":\"video\",\"access_level\":\"plus\",\"heading\":\"Field Test\",\"url\":\"/video/paid.html\"},{\"style\":\"video\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/live.html\",\"is_live\":true},{\"style\":\"article\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/nonvideo.html\"}]}","expectRequest":{"credential":"none","cookie":false}}],
       "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.spiegel.de/video/report-a-story.html","title":"Field Test"}],"has_next_page":false}}
     },
     {
@@ -41,6 +41,32 @@
       "name": "foreign-site-no-network",
       "request": {"op":"book_details","book_key":"https://other.example.org/media/foreign"},
       "expectError": "source.permission"
+    },
+    {
+      "name": "section-paged-video-search",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[]},
+      "responses": [{"url":"https://www.spiegel.de/services/sitesearch/search?q=SPIEGEL%20TV&segments=spon&page_size=20&page=2","contentType":"application/json","body":"{\"num_results\":41,\"results\":[{\"style\":\"video\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/report-a-story.html\"},{\"style\":\"video\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/report-a-story.html\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.spiegel.de/video/report-a-story.html","title":"Field Test"}],"has_next_page":true}}
+    },
+    {
+      "name": "structured-main-page-id-cannot-rebind-selection",
+      "request": {"op":"resolve","version":1,"work_key":"video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">[{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":{\"@id\":\"https://www.spiegel.de/video/other-story.html\"}},{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\"}]</script></head></html>"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "free-split-article-and-player",
+      "request": {"op":"resolve","version":1,"work_key":"video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\"}</script><script type=\"application/ld+json\">{\"@type\":\"VideoObject\",\"mainEntityOfPage\":{\"@id\":\"https://www.spiegel.de/video/report-a-story.html\"},\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\"}</script></head></html>"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"video/report-a-story.html","kind":"movie","title":"SPIEGEL TV","parts":[{"key":"item-AbCd1234","kind":"movie","title":"Field Test","segments":[{"key":"video","kind":"video","tracks":[{"key":"spiegeltv","kind":"video","label":"SPIEGEL TV","server":"SPIEGEL TV","deferred_key":"links.v1.builtin.spiegeltv.m.AbCd1234","seekable":true}]}]}],"metadata":{"omnira.playback.provider.spiegeltv":{"version":1,"values":{"origin":"https://cdn.jwplayer.com"}}}}}
+    },
+    {
+      "name": "bound-jw-master-fallback-and-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.spiegeltv.m.AbCd1234"},
+      "playbackProvider": "spiegeltv",
+      "grants": ["https://cdn.jwplayer.com"],
+      "responses": [{"url":"https://cdn.jwplayer.com/v2/media/AbCd1234","contentType":"application/json","body":"{\"playlist\":[{\"mediaid\":\"Other123\",\"sources\":[{\"file\":\"https://cdn.example.org/other.mp4\"}]},{\"mediaid\":\"AbCd1234\",\"sources\":[{\"file\":\"https://cdn.example.org/locked.mp4\",\"drm\":true},{\"file\":\"https://cdn.example.org/fremd.mp4\",\"mediaid\":17},{\"file\":\"https://cdn.example.org/master.m3u8\",\"type\":\"application/vnd.apple.mpegurl\"},{\"file\":\"https://cdn.example.org/film.mp4\",\"width\":1280,\"height\":720,\"srclang\":\"de\"}],\"tracks\":[{\"file\":\"https://cdn.example.org/de.vtt\",\"srclang\":\"de\",\"kind\":\"captions\"},{\"file\":\"https://cdn.example.org/other.vtt\",\"srclang\":\"en\",\"kind\":\"captions\",\"mediaid\":\"Other123\"}]}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","adaptive":true},{"kind":"video","format":"mp4","language":"de","height":720},{"kind":"subtitle","format":"vtt","language":"de"}]}]}]}}
     }
   ]
 }

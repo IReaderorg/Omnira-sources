@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.henchan",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.henchan",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/1-cloud.html",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/newest&n=favdesc?offset=0",
+          "contentType": "text/html",
+          "body": "<div class=\"content_row\" title=\"Example\"><h2><a href=\"/manga/1-cloud.html\">Example</a></h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/newest?offset=20",
+          "contentType": "text/html",
+          "body": "<div class=\"content_row\" title=\"Example\"><h2><a href=\"/manga/1-cloud.html\">Example</a></h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/?do=search&subaction=search&story=A%20B&search_start=1",
+          "contentType": "text/html",
+          "body": "<div class=\"content_row\" title=\"Example\"><h2><a href=\"/manga/1-cloud.html\">Example</a></h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html"
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "related",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/2-cloud.html\" title=\"Глава 2\">Two</a></h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html/episode/manga/2-cloud.html",
+              "title": "Глава 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/1-cloud.html",
+        "part_key": "manga/1-cloud.html/episode/manga/2-cloud.html"
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/2-cloud.html\" title=\"Глава 2\">Two</a></h2></div>"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/online/2-cloud.html",
+          "contentType": "text/html",
+          "body": "<script>const gallery = {\"fullimg\": [\"/b.png\", \"/a.png\",]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/1-cloud.html",
+          "language": "ru",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/1-cloud.html/episode/manga/2-cloud.html",
+              "title": "Глава 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://xxl.hentaichan.live/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://xxl.hentaichan.live/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://xxl.hentaichan.live/manga/1-cloud.html/episode/manga/2-cloud.html"
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/2-cloud.html\" title=\"Глава 2\">Two</a></h2></div>"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/online/2-cloud.html",
+          "contentType": "text/html",
+          "body": "<script>const gallery = {\"fullimg\": [\"/b.png\", \"/a.png\",]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xxl.hentaichan.live/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://xxl.hentaichan.live/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "suppress-blurred",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<img id=\"cover\" src=\"/manganew_thumbs_blur/1\">"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-gallery",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"https://outside.invalid/manga/2-cloud.html\" title=\"Глава 2\">Two</a></h2></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/1-cloud.html",
+        "part_key": "manga/1-cloud.html/episode/manga/2-cloud.html"
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/3-cloud.html\" title=\"Глава 2\">Two</a></h2></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-pager",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/2-cloud.html\" title=\"Глава 2\">Two</a></h2></div><div id=\"pagination_related\"><a href=\"https://outside.invalid/\">Вперед</a></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "single-work",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "Not found",
+          "status": 404
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html/episode/manga/1-cloud.html",
+              "title": "Chapter"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "related-pages",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://xxl.hentaichan.live/manga/1-cloud.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://xxl.hentaichan.live/manga/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<title>Example » Series</title><img id=\"cover\" src=\"/visible.png\">"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/2-cloud.html\" title=\"Глава 2\">Two</a></h2></div><div id=\"pagination_related\"><a href=\"/related/1-cloud.html?offset=20\">Вперед</a></div>"
+        },
+        {
+          "url": "https://xxl.hentaichan.live/related/1-cloud.html?offset=20",
+          "contentType": "text/html",
+          "body": "<div class=\"related\"><h2><a href=\"/manga/3-cloud.html\" title=\"Глава 3\">Two</a></h2></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html/episode/manga/3-cloud.html"
+            },
+            {
+              "key": "https://xxl.hentaichan.live/manga/1-cloud.html/episode/manga/2-cloud.html"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.es.lezhin"
+name = "Lezhin"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://www.lezhin.es"]
+cover_origins = ["https://www.lezhin.es"]
+description = "Lezhin · es"

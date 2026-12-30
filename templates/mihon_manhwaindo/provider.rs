@@ -73,6 +73,16 @@ fn local(raw: &str) -> ResultOf<String> {
         .into())
 }
 
+// The public series link can omit the final slash. Keep one canonical
+// identity for search, direct links and reader-cover links.
+fn series_path(mut path: String) -> ResultOf<String> {
+    if !path.ends_with('/') {
+        path.push('/');
+    }
+    validate(&path)?;
+    Ok(path)
+}
+
 fn thumbnail(doc: &Node, selector: &str) -> ResultOf<Option<String>> {
     let src = doc
         .select_first(selector)?
@@ -92,7 +102,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
                 .ok_or(BAD)?;
             path = local(&link)?;
         }
-        validate(&path)?;
+        let path = series_path(path)?;
         if n == 1 {
             let row = details(&path)?;
             books.push(BookItem {
@@ -155,8 +165,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     };
     let doc = document(&format!("{SITE}/series/{page}?{}", params.join("&")))?;
     for card in doc.select("a.bm-card")? {
-        let path = local(&card.attr("href").ok_or(BAD)?)?;
-        validate(&path)?;
+        let path = series_path(local(&card.attr("href").ok_or(BAD)?)?)?;
         let title = card.select_first(".bm-card__title")?.ok_or(BAD)?.text();
         books.push(book(&path, &title, thumbnail(&card, "img")?.as_deref())?);
     }
@@ -219,7 +228,8 @@ fn integer(script: &str, marker: &str) -> ResultOf<u64> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let doc = document(&format!("{SITE}/{path}"))?;
+        let work = format!("{SITE}/{path}");
+        let doc = document(&work)?;
         let script = doc
             .select("script")?
             .iter()
@@ -227,6 +237,9 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             .find(|s| s.contains("agcChapterListConfig"))
             .ok_or(BAD)?;
         let total = integer(&script, "total:")?;
+        if total > 4096 {
+            return Err(LIMIT.into());
+        }
         let raw = script
             .split_once("agcInitialChapters")
             .ok_or(BAD)?
@@ -243,11 +256,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let full;
         let rows = if (first.len() as u64) < total {
             let series = integer(&script, "seriesId:")?;
-            full = json(&format!("{SITE}/wp-json/agc/v1/chapters?series={series}"))?;
+            full = chapter_json(
+                &format!("{SITE}/wp-json/agc/v1/chapters?series={series}"),
+                &work,
+            )?;
             array(&full)?
         } else {
             first
         };
+        // Do not replace an existing index with a truncated continuation.
+        if (rows.len() as u64) < total {
+            return Err(BAD.into());
+        }
         let dates = first
             .iter()
             .filter_map(|row| Some((row["id"].as_u64()?, row["date"].as_i64()?)))

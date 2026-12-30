@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use europe_video::{Fail, Result, format_from_url, https};
 use omnira_cloud_video::renditions;
-use omnira_source_sdk::templates::playback::Links;
+use omnira_regional_video::{
+    episode,
+    web::{self, Web},
+};
+use omnira_source_sdk::{content::Track, templates::playback::Links};
 use serde_json::{Deserializer, Map, Value};
 use std::collections::BTreeSet;
 
@@ -44,12 +48,38 @@ fn row(input: &mut &str) -> Result<Value> {
 }
 
 pub(super) fn literal(html: &str) -> Result<Option<Vec<Value>>> {
-    let Some((_, tail)) = html.split_once("streamLinks:[") else {
+    // Recognize both JSON and the site's flat JS object literal. A
+    // declared but malformed list must not enable the HTML5 fallback.
+    let mut found = None;
+    for (index, name) in html.match_indices("streamLinks") {
+        let before = html[..index].trim_end();
+        let mut rest = &html[index + name.len()..];
+        let prefix = if let Some(unquoted) = before.strip_suffix('"') {
+            let Some(after) = rest.strip_prefix('"') else {
+                continue;
+            };
+            rest = after;
+            unquoted.trim_end()
+        } else {
+            before
+        };
+        if prefix.ends_with(|c: char| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let Some(value) = rest.trim_start().strip_prefix(':') else {
+            continue;
+        };
+        let tail = value
+            .trim_start()
+            .strip_prefix('[')
+            .ok_or(Fail::InvalidResponse)?;
+        if found.replace(tail).is_some() {
+            return Err(Fail::Stale);
+        }
+    }
+    let Some(tail) = found else {
         return Ok(None);
     };
-    if tail.contains("streamLinks:[") {
-        return Err(Fail::Stale);
-    }
     let bytes = tail.floor_char_boundary(tail.len().min(128 * 1024));
     let mut rest = tail[..bytes].trim_start();
     let mut streams = vec![];
@@ -92,8 +122,133 @@ fn eligible(v: &Value) -> bool {
         && matches!(format_from_url(url), Some("hls" | "mp4"))
 }
 
-pub(super) fn collect(mut streams: Vec<Value>, links: &mut Links) -> Result<()> {
+fn localized(label: &str) -> Option<episode::Coordinates> {
+    let lower = label.to_ascii_lowercase();
+    if !lower.contains("episodi") && !lower.contains("stagione") {
+        return Some((None, None));
+    }
+    let normalized = lower
+        .replace("episodio", "episode")
+        .replace("episodi", "episode")
+        .replace("stagione", "season")
+        .replace(" e ", " and ")
+        .replace(" o ", " or ")
+        .replace(" al ", " to ")
+        .replace(" a ", " to ");
+    episode::explicit(&normalized)
+}
+
+fn player(page: &str, body: &str, number: u32) -> Result<web::EpisodeMedia> {
+    web::html5_for_episode(page, body, super::Union::NAME, "video", number, localized)
+}
+
+pub(super) fn native(page: &str, body: &str, number: u32) -> Result<Vec<Track>> {
+    let tracks = player(page, body, number)?.tracks;
+    if !tracks.iter().any(|track| track.kind == "video") {
+        return Err(Fail::Unavailable);
+    }
+    Ok(tracks)
+}
+
+// A page may repeat its literal stream in a native video with sidecars.
+// Only one explicitly matching file can supply captions. Do not borrow
+// from another player, a different episode or a competing audio cut.
+fn captions(tracks: Vec<Track>, row: &Value) -> Vec<Value> {
+    let mut videos = tracks.iter().filter(|t| t.kind == "video");
+    let Some(video) = videos.next() else {
+        return vec![];
+    };
+    if videos.next().is_some()
+        || video.url.as_deref() != row["url"].as_str()
+        || video.edition.is_some()
+        || video
+            .language
+            .as_deref()
+            .is_some_and(|lang| match row["language"].as_str() {
+                Some("DUB_ITA") => lang != "it",
+                Some("SUB_ITA") => lang == "it",
+                _ => true,
+            })
+    {
+        return vec![];
+    }
+    tracks
+        .into_iter()
+        .filter(|t| t.kind == "subtitle")
+        .filter_map(|t| {
+            let url = t.url?;
+            let lang = t.language?;
+            Some(serde_json::json!({"url":url,"lang":lang}))
+        })
+        .collect()
+}
+
+pub(super) fn collect(
+    mut streams: Vec<Value>,
+    page: &str,
+    body: &str,
+    number: u32,
+    links: &mut Links,
+) -> Result<()> {
     streams.retain(eligible);
+    // An unrelated or restricted player cannot supply captions. A visible
+    // conflict on the same URL also disqualifies that literal stream.
+    let media = if !streams.is_empty() {
+        match player(page, body, number) {
+            Ok(media) => Some(media),
+            Err(Fail::Unavailable) => None,
+            Err(error) => return Err(error),
+        }
+    } else {
+        None
+    };
+    // Check every occurrence before sub-first sorting could pick a winner.
+    let mut conflicts = BTreeSet::new();
+    let mut dubbed = BTreeSet::new();
+    let mut subtitled = BTreeSet::new();
+    for row in &streams {
+        let Some(url) = row["url"].as_str() else {
+            continue;
+        };
+        let labels = [
+            row["title"].as_str().unwrap_or_default(),
+            row["label"].as_str().unwrap_or_default(),
+            episode::filename(url),
+        ];
+        if labels
+            .into_iter()
+            .try_fold((None, Some(number)), |scope, value| {
+                episode::merge(episode::include(scope, value)?, localized(value)?)
+            })
+            .is_none()
+        {
+            conflicts.insert(url.to_owned());
+        }
+        match row["language"].as_str() {
+            Some("DUB_ITA") => {
+                dubbed.insert(url.to_owned());
+            }
+            Some("SUB_ITA") => {
+                subtitled.insert(url.to_owned());
+            }
+            _ => (),
+        }
+    }
+    streams.retain(|row| {
+        row["url"].as_str().is_some_and(|url| {
+            !conflicts.contains(url)
+                && media.as_ref().is_none_or(|m| !m.conflicts.contains(url))
+                && (!dubbed.contains(url) || !subtitled.contains(url))
+        })
+    });
+    if let [only] = streams.as_mut_slice()
+        && let Some(media) = media
+    {
+        let sidecars = captions(media.tracks, only);
+        if !sidecars.is_empty() {
+            only["subtitles"] = Value::Array(sidecars);
+        }
+    }
     streams.sort_by_key(|row| row["language"] != "SUB_ITA");
     let mut seen = BTreeSet::new();
     streams.retain(|v| seen.insert(v["url"].as_str().unwrap_or_default().to_owned()));
@@ -109,7 +264,7 @@ pub(super) fn collect(mut streams: Vec<Value>, links: &mut Links) -> Result<()> 
         }
         if stream["quality"]
             .as_str()
-            .is_some_and(|q| q.eq_ignore_ascii_case("2K") || q == "Q_2K")
+            .is_some_and(|q| q.split('_').any(|part| part.eq_ignore_ascii_case("2K")))
         {
             stream["height"] = 1440.into();
         }
@@ -122,11 +277,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn italian_controls_preserve_episode_and_reject_ranges() {
+        assert_eq!(
+            localized("Stagione 2 • Episodio 3"),
+            Some((Some(2), Some(3)))
+        );
+        assert_eq!(localized("Episodio 1 - 720p"), Some((None, Some(1))));
+        assert!(localized("Episodi 1 e 2").is_none());
+        assert!(localized("Episodio 1 al 3").is_none());
+        assert_eq!(localized("Italiano 1080p"), Some((None, None)));
+    }
+
+    #[test]
     fn static_escaped_values_stay_bound_to_their_row() {
         let mut rows = literal(r#"streamLinks:[{isActive:true,url:"https:\u002F\u002Fcdn.example.org\/one.mp4",language:"DUB_ITA",server:"one, two"},{isActive:false,url:"https://cdn.example.org/two.m3u8"}]"#).expect("parse the escaped streamLinks literal").expect("find the declared streamLinks array");
         rows.retain(eligible);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["url"], "https://cdn.example.org/one.mp4");
+    }
+
+    #[test]
+    fn json_or_spaced_property_never_hides_a_protected_list() {
+        for value in [
+            r#"{"streamLinks": [{"url":"https://cdn.example.org/one.mp4","drm":true}]}"#,
+            r#"{streamLinks : [{url:"https://cdn.example.org/one.mp4",drm:true}]}"#,
+        ] {
+            let data = literal(value).expect("flat data").expect("declared list");
+            assert_eq!(data.len(), 1);
+            assert!(!eligible(&data[0]));
+        }
+        assert!(literal(r#"{streamLinks:[], "streamLinks": []}"#).is_err());
+        assert!(literal("streamLinks : resolve()").is_err());
     }
 
     #[test]

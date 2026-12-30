@@ -89,7 +89,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "manhua/flower/",
-        "part_key": "manhua/flower//episode/manhua/flower/12.html",
+        "part_key": "manhua/flower/~episode/manhua/flower/12.html",
         "asset_key": "image-1"
       },
       "responses": [
@@ -130,7 +130,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "manhua/flower/",
-        "part_key": "manhua/flower//episode/manhua/flower/12.html",
+        "part_key": "manhua/flower/~episode/manhua/flower/12.html",
         "asset_key": "image-2"
       },
       "responses": [
@@ -169,6 +169,66 @@
           ]
         }
       }
+    },
+    {
+      "name": "foreign-series-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.90mh.cc/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.90mh.cc/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"Drama\"><li><a href=\"/manhua/other/12.html\">十二</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "oversized-count",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.90mh.cc/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.90mh.cc/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"Drama\"><li><a href=\"/manhua/flower/12.html\">十二</a></li></ul>"
+        },
+        {
+          "url": "https://m.90mh.cc/manhua/flower/12.html",
+          "contentType": "text/html",
+          "body": "<b id=\"k_total\">1025</b>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "foreign-phone-parent",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.90mh.cc/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.90mh.cc/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"Drama\"><li><a href=\"https://outside.invalid/12.html\">十二</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-non-slash-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/flower/",
+        "part_key": "manhua/flower/episode/manhua/flower/12.html"
+      },
+      "expectError": "source.permission"
     }
   ]
 }

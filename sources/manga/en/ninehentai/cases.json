@@ -4,5 +4,5 @@
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://9hentai.so/demo/1.jpg"},{"kind":"image_url","url":"https://9hentai.so/demo/2.jpg"}]}},
  {"name":"ungranted","request":{"op":"chapter_content","chapter_key":"42/chapter/1"},
  "responses":[{"method":"POST","url":"https://9hentai.so/api/getBookByID","contentType":"application/json","body":"{\"results\":{\"id\":42,\"image_server\":\"https://other.invalid/demo/\",\"total_page\":2}}"}],
- "expect":{"kind":"error","message":"source.permission"}}
+ "expectError": "source.permission"}
 ]}

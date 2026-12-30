@@ -1,0 +1,12 @@
+id = "org.omnira.multi.comicfury"
+name = "Comic Fury"
+lang = "multi"
+version = 1
+abi = 1
+draft = true
+public_preview = false
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://comicfury.com"]
+cover_origins = ["https://comicfury.com"]
+description = "Public image comics in fourteen catalog editions. Content warnings require a separate decision on the site."

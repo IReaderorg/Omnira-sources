@@ -8,6 +8,6 @@
      "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.theduckwebcomics.com/a.jpg"},{"kind":"image_url","url":"https://www.theduckwebcomics.com/b.jpg"}]}},
     {"name":"warning","request":{"op":"chapter_content","chapter_key":"Story/chapter/1"},
      "responses":[{"url":"https://www.theduckwebcomics.com/Story/","contentType":"text/html","body":"<aside class='yellow-box'><p class='paranomargin'>Unavailable</p></aside>"}],
-     "expect":{"kind":"error","message":"source.permission"}}
+     "expectError": "source.permission"}
   ]
 }

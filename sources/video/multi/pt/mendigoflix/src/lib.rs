@@ -3,7 +3,7 @@
 //! after selection so media URLs never become persisted episode handles.
 use europe_video::{Fail, https};
 use omnira_regional_video::{
-    Guest, media,
+    Guest, episode, media,
     web::{self, Episode, Hosted, Result, Web, field, rows},
 };
 use omnira_source_sdk::{
@@ -12,7 +12,10 @@ use omnira_source_sdk::{
     simple::encode_query_component,
     templates::playback::Links,
 };
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    hash::{DefaultHasher, Hasher},
+};
 
 struct Site;
 type MendigoFlix = Guest<Hosted<Site>, 3>;
@@ -76,8 +79,59 @@ fn kind(path: &str) -> Option<&'static str> {
 }
 
 type Number = (u32, u32);
-type Videos = BTreeMap<String, Track>;
 const MOVIE: Number = (0, 0);
+
+// A rendition may have several anonymous origins. Reserve a conflicting
+// origin even after dropping its track so a repeated control cannot revive it.
+#[derive(Default)]
+struct Videos(BTreeMap<(String, String), Option<Track>>);
+
+impl Videos {
+    fn add(&mut self, track: Track) -> Result<()> {
+        let host = track
+            .url
+            .as_deref()
+            .and_then(|url| url.strip_prefix("https://"))
+            .and_then(|rest| rest.split_once('/'))
+            .map(|(host, _)| host)
+            .ok_or(Fail::InvalidResponse)?;
+        self.0
+            .entry((track.key.clone(), host.to_owned()))
+            .and_modify(|slot| {
+                if slot.as_ref().is_some_and(|prior| prior.url != track.url) {
+                    *slot = None;
+                }
+            })
+            .or_insert(Some(track));
+        if self.0.len() > 32 {
+            return Err(Fail::InvalidResponse);
+        }
+        Ok(())
+    }
+
+    fn tracks(self) -> Vec<Track> {
+        let mut result = Vec::new();
+        let mut previous = String::new();
+        let mut mirror = 0;
+        for ((key, host), slot) in self.0 {
+            let Some(mut track) = slot else { continue };
+            if previous == key {
+                let mut hash = DefaultHasher::new();
+                hash.write(host.as_bytes());
+                track
+                    .key
+                    .push_str(&format!(":mirror-{:016x}", hash.finish()));
+                mirror += 1;
+                track.server = Some(format!("{} {mirror}", Site::NAME));
+            } else {
+                previous = key;
+                mirror = 1;
+            }
+            result.push(track);
+        }
+        result
+    }
+}
 
 fn positive(value: &str) -> Option<u32> {
     if value.is_empty() || !value.bytes().all(|c| c.is_ascii_digit()) {
@@ -86,21 +140,28 @@ fn positive(value: &str) -> Option<u32> {
     value.parse().ok().filter(|v| (1..=999_999).contains(v))
 }
 
-fn episode_no(label: &str) -> Option<u32> {
-    let lower = label.to_lowercase();
-    let mut tokens = lower
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|word| !word.is_empty());
-    let mut found = None;
-    while let Some(word) = tokens.next() {
-        if matches!(word, "ep" | "episódio" | "episodio") {
-            if found.is_some() {
-                return None;
-            }
-            found = Some(positive(tokens.next()?)?);
-        }
+fn coordinates(
+    season: Option<&str>,
+    episode: Option<&str>,
+    nested: Option<&str>,
+    label: &str,
+) -> Option<Number> {
+    let label = label
+        .to_lowercase()
+        .replace("temporada", "season")
+        .replace("episódio", "episode")
+        .replace("episodio", "episode");
+    let mut scope = episode::explicit(&label)?;
+    if let Some(raw) = season {
+        scope = episode::merge(scope, (Some(positive(raw)?), None))?;
     }
-    found
+    if let Some(raw) = episode {
+        scope = episode::merge(scope, (None, Some(positive(raw)?)))?;
+    }
+    if let Some(number) = nested.and_then(positive) {
+        scope = episode::merge(scope, (None, Some(number)))?;
+    }
+    Some((scope.0.unwrap_or(1), scope.1?))
 }
 
 fn selected(target: &str) -> Option<(&str, Number)> {
@@ -160,6 +221,8 @@ fn video(url: &str, label: &str) -> Option<Track> {
 
 fn videos(body: &str, film: bool, only: Option<Number>) -> Result<BTreeMap<Number, Videos>> {
     let mut index = BTreeMap::<Number, Videos>::new();
+    let mut candidates = Vec::new();
+    let mut owners = BTreeMap::new();
     let matchers = if film {
         if !rows(
             body,
@@ -175,9 +238,12 @@ fn videos(body: &str, film: bool, only: Option<Number>) -> Result<BTreeMap<Numbe
     } else {
         "button.bd-play[data-url], a.episode-card, .episode-item, .episode-link"
     };
+    let selector = format!(
+        ":is({matchers}):not([hidden],[disabled],[onclick],[data-headers],[data-cookie],[data-token],[data-encrypted],[data-protected],[data-locked],[data-premium],[data-referer])"
+    );
     for row in rows(
         body,
-        matchers,
+        &selector,
         &[
             ("", "data-url"),
             ("", "href"),
@@ -204,38 +270,52 @@ fn videos(body: &str, film: bool, only: Option<Number>) -> Result<BTreeMap<Numbe
         let pair = if film {
             MOVIE
         } else {
-            let Some(season) = field(&row, 2).map_or(Some(1), positive) else {
-                continue;
-            };
-            let Some(number) = field(&row, 3)
-                .or_else(|| field(&row, 4))
-                .map_or_else(|| episode_no(label), positive)
+            let Some(pair) = coordinates(field(&row, 2), field(&row, 3), field(&row, 4), label)
             else {
                 continue;
             };
-            (season, number)
+            pair
         };
-        if only.is_some_and(|n| n != pair) {
-            continue;
-        }
         let Some(url) = field(&row, 0).or_else(|| field(&row, 1)) else {
             continue;
         };
         let Some(track) = video(url, label) else {
             continue;
         };
-        let group = index.entry(pair).or_default();
-        if group
-            .get(&track.key)
-            .is_some_and(|prior| prior.url != track.url)
+        let Some(file) = track.url.as_deref() else {
+            continue;
+        };
+        let Some(evidence) = episode::explicit(episode::filename(file)) else {
+            continue;
+        };
+        if (film && evidence != (None, None))
+            || (!film && episode::merge((Some(pair.0), Some(pair.1)), evidence).is_none())
         {
-            return Err(Fail::InvalidResponse);
+            continue;
         }
-        group.insert(track.key.clone(), track);
-        if group.len() > 32 {
-            return Err(Fail::InvalidResponse);
+        // Check all visible episodes before projecting the selected one.
+        // Drop reused files before they can displace a good same-host backup.
+        let owner = (pair, track.edition.clone());
+        let slot = owners
+            .entry(file.to_owned())
+            .or_insert_with(|| Some(owner.clone()));
+        if slot.as_ref() != Some(&owner) {
+            *slot = None;
+        }
+        if only.is_none_or(|wanted| wanted == pair) {
+            candidates.push((pair, track));
         }
     }
+    for (pair, track) in candidates {
+        if track
+            .url
+            .as_ref()
+            .is_some_and(|url| owners.get(url).is_some_and(Option::is_some))
+        {
+            index.entry(pair).or_default().add(track)?;
+        }
+    }
+    index.retain(|_, group| group.0.values().any(Option::is_some));
     Ok(index)
 }
 
@@ -339,7 +419,7 @@ impl Web for Site {
         let tracks = videos(&html, pair == MOVIE, Some(pair))?
             .remove(&pair)
             .ok_or(Fail::Stale)?;
-        for track in tracks.into_values() {
+        for track in tracks.tracks() {
             links.add(track)?;
         }
         Ok(())
@@ -363,8 +443,39 @@ mod tests {
         ] {
             assert!(selected(bad).is_none());
         }
-        assert_eq!(episode_no("Episódio 12 · 1080p"), Some(12));
-        assert!(episode_no("Ep. 3 / Ep. 4").is_none());
+        assert_eq!(
+            coordinates(None, None, None, "Episódio 12 · 1080p"),
+            Some((1, 12))
+        );
+        assert_eq!(
+            coordinates(None, None, None, "Temporada 2 Episódio 3"),
+            Some((2, 3))
+        );
+        assert!(coordinates(Some("2"), Some("3"), None, "Ep. 3 / Ep. 4").is_none());
+        assert!(coordinates(Some("2"), Some("3"), None, "S01E03").is_none());
+        assert!(coordinates(Some("2"), Some("3"), Some("4"), "Dublado").is_none());
+    }
+
+    #[test]
+    fn mirror_keys_ignore_control_order_and_query_rotation() {
+        let collect = |hosts: &[&str], query: u32| {
+            let mut group = Videos::default();
+            for host in hosts {
+                let url = format!("https://{host}.example.org/rio.mp4?v={query}");
+                group
+                    .add(video(&url, "Dublado 720p").expect("direct file"))
+                    .expect("control");
+            }
+            group
+                .tracks()
+                .into_iter()
+                .map(|v| v.key)
+                .collect::<Vec<_>>()
+        };
+        let keys = collect(&["one", "two", "one"], 1);
+        assert_eq!(keys.len(), 2);
+        assert_ne!(keys[0], keys[1]);
+        assert_eq!(keys, collect(&["two", "one"], 2));
     }
 
     #[test]

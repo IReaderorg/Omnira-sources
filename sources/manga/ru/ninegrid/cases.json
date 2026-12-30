@@ -86,6 +86,80 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "credits-stay-with-reversed-translations",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "8"
+      },
+      "responses": [
+        {
+          "url": "https://9grid.cc/api/external/v1/series/8/issues",
+          "contentType": "application/json",
+          "body": "{\"issues\":[{\"id\":4,\"number\":\"annual 1\",\"translations\":[{\"id\":\"group-a\",\"teamNames\":[\"A\"],\"createdAt\":\"2024-01-02T00:00:00Z\"},{\"id\":\"group-b\",\"teamNames\":[\"B\",\"C\"]}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "8/episode/group-b",
+              "scanlator": "B, C"
+            },
+            {
+              "key": "8/episode/group-a",
+              "scanlator": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "translation-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://9grid.cc/8",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://9grid.cc/api/external/v1/series/8/issues",
+          "contentType": "application/json",
+          "body": "{\"issues\":[{\"id\":4,\"number\":\"annual 1\",\"translations\":[{\"id\":\"group-a\",\"teamNames\":[\"A\"],\"createdAt\":\"2024-01-02T00:00:00Z\"},{\"id\":\"group-b\",\"teamNames\":[\"B\",\"C\"]}]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://9grid.cc/8/episode/group-b"
+            },
+            {
+              "key": "https://9grid.cc/8/episode/group-a",
+              "date_upload": 1704153600000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removed-translation",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://9grid.cc/8/episode/group-c"
+      },
+      "responses": [
+        {
+          "url": "https://9grid.cc/api/external/v1/series/8/issues",
+          "contentType": "application/json",
+          "body": "{\"issues\":[{\"id\":4,\"number\":\"annual 1\",\"translations\":[{\"id\":\"group-a\",\"teamNames\":[\"A\"],\"createdAt\":\"2024-01-02T00:00:00Z\"},{\"id\":\"group-b\",\"teamNames\":[\"B\",\"C\"]}]}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

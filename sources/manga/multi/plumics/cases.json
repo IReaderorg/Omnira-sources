@@ -41,10 +41,7 @@
         "op": "chapter_content",
         "chapter_key": "en/manga/sample_7/chapter/c-20"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://plumics.com/api/project/7",

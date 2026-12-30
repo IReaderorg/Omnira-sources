@@ -110,6 +110,12 @@ fn address(row: &Value, names: &[&str]) -> Option<String> {
     chosen
 }
 
+fn bound_to(row: &Value, expected: &str) -> bool {
+    ["uniq_id", "video_id"]
+        .into_iter()
+        .all(|key| row.get(key).is_none_or(|v| v == expected))
+}
+
 fn captions(row: &Value, expected: &str) -> Vec<Value> {
     row["subtitles"]
         .as_array()
@@ -117,7 +123,13 @@ fn captions(row: &Value, expected: &str) -> Vec<Value> {
         .flatten()
         .take(32)
         .filter_map(|entry| {
-            if !public_row(entry) || entry.get("uniq_id").is_some_and(|id| id != expected) {
+            if !public_row(entry)
+                || !bound_to(entry, expected)
+                || entry.get("server").is_some_and(|v| v != Docu::NAME)
+                || (!entry["lang"].is_null()
+                    && !entry["srclang"].is_null()
+                    && entry["lang"] != entry["srclang"])
+            {
                 return None;
             }
             let url = address(entry, &["src", "file", "url"])?;
@@ -137,6 +149,9 @@ fn candidate(row: &Value) -> Option<Value> {
         return None;
     }
     let url = address(row, &["src", "file"])?;
+    if !row["url"].is_null() && address(row, &["url"])? != url {
+        return None;
+    }
     let mut stream = row.clone();
     stream["url"] = url.into();
     stream["server"] = Docu::NAME.into();
@@ -156,10 +171,7 @@ fn direct(body: &str, expected: &str, links: &mut Links) -> Result<()> {
         if !public_row(&json) {
             return Err(Fail::Permission);
         }
-        if json
-            .get("uniq_id")
-            .is_some_and(|v| v.as_str() != Some(expected))
-        {
+        if !bound_to(&json, expected) {
             return Err(Fail::Stale);
         }
         if let Some(track) = candidate(&json) {
@@ -172,10 +184,7 @@ fn direct(body: &str, expected: &str, links: &mut Links) -> Result<()> {
             return Err(Fail::InvalidResponse);
         }
         for row in group {
-            if row
-                .get("uniq_id")
-                .is_some_and(|v| v.as_str() != Some(expected))
-            {
+            if !bound_to(row, expected) {
                 continue;
             }
             if let Some(mut track) = candidate(row) {
@@ -377,6 +386,18 @@ impl Web for Docu {
     fn resolve(page: &str, body: &str, links: &mut Links) -> Result<()> {
         let path = web::path::<Self>(page).ok_or(Fail::Permission)?;
         let id = video_id(path).ok_or(Fail::Permission)?;
+        let blocked =
+            ":is(.locked,.premium,[data-locked],[data-premium],[data-drm],[data-license])";
+        for row in rows(
+            body,
+            &format!("{blocked} script,script{blocked}"),
+            &[("", "")],
+            128,
+        )? {
+            if field(&row, 0).is_some_and(|code| code.contains("pm_video_data")) {
+                return Err(Fail::Permission);
+            }
+        }
         metadata(path, body)?;
         let result = web::fetch::<Self>(&format!("{}/json/{id}", Self::BASE))?;
         direct(&result, id, links)

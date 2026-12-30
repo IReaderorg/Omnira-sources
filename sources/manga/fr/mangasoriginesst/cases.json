@@ -73,10 +73,7 @@
         "op": "chapter_content",
         "chapter_key": "manga/sample/chapter/1"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.verification"
-      },
+      "expectError": "source.verification",
       "responses": [
         {
           "url": "https://mangas-origines.st/manga/sample",

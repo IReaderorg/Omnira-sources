@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "ja/sample-8/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://mangaplus.shueisha.tv/manga/sample-8-jp",

@@ -30,11 +30,32 @@ fn invalid_or_repeated_results_are_not_another_work() {
 
 #[test]
 fn search_does_not_replace_a_clear_title_with_an_adult_or_ambiguous_hit() {
-    let page = search_results(r#"{"results":[
+    let page = search_results(
+        r#"{"results":[
         {"id":"al-3","title":{"english":"Hidden"},"isAdult":true},
         {"id":"al-5","title":{"english":"Ambiguous"},"nsfw":"unknown"},
         {"id":"al-3","title":{"english":"River"},"is_adult":false}
-    ]}"#).unwrap();
+    ]}"#,
+    )
+    .unwrap();
     assert_eq!(page.books.len(), 1);
     assert_eq!(page.books[0].title, "River");
+}
+
+#[test]
+fn watch_rows_after_512_are_reachable_without_crossing_a_show_boundary() {
+    let mut rows: Vec<_> = (1..=515)
+        .map(|n| vec![Some(format!("/watch/al-3?ep={n}")), None])
+        .collect();
+    rows.push(vec![Some("/watch/al-30?ep=516".into()), None]);
+    let req = Request {
+        work_key: "anime/al-3".into(),
+        cursor: Some("512.al-3.512".into()),
+        ..Default::default()
+    };
+    let last = published(&req, "al-3", "River Season 3", rows).unwrap();
+    assert_eq!(last.work.parts.len(), 3);
+    assert_eq!(last.work.parts[0].key, "s3-e513");
+    assert_eq!(last.work.parts[2].key, "s3-e515");
+    assert!(last.next_cursor.is_none());
 }

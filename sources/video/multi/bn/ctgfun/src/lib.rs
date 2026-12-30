@@ -127,10 +127,17 @@ struct ListingPage {
 
 fn directory(path: &str) -> Result<ListingPage, Failure> {
     let body = catalog::get(&format!("{}/{path}", ORIGINS[0]))?;
+    // The index supplies both folder and media controls. A file-shaped
+    // name on a disabled or protected row does not make it available.
+    const CLEAR: &str = concat!(
+        ":not([hidden]):not([disabled]):not([aria-disabled=true]):not(.locked)",
+        ":not([data-premium]):not([data-protected]):not([data-locked]):not([data-drm])",
+        ":not([data-license]):not([data-encrypted]):not([data-headers]):not([data-cookie])"
+    );
     let rows = html_rows(
         &body,
-        "tr",
-        &[("td a[href]", "href"), ("img[alt]", "alt")],
+        &format!("tr{CLEAR}"),
+        &[(&format!("td a[href]{CLEAR}"), "href"), ("img[alt]", "alt")],
         2048,
     )
     .map_err(|_| Failure::InvalidResponse)?;

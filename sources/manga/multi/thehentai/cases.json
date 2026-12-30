@@ -5,5 +5,5 @@
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://en.thehentai.net/poster.png"}]}},
  {"name":"origin","request":{"op":"chapter_content","chapter_key":"pt-BR/demo/chapter/gallery"},
  "responses":[{"method":"GET","url":"https://thehentai.net/demo","contentType":"text/html","body":"<div class='post_imgs'><div class='thumbnails'><a href='https://other.invalid/page'></a></div></div>"}],
- "expect":{"kind":"error","message":"source.permission"}}
+ "expectError": "source.permission"}
 ]}

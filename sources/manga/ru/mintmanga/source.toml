@@ -1,0 +1,11 @@
+id = "org.omnira.ru.mintmanga"
+name = "MintManga"
+lang = "ru"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://2.mintmanga.one"]
+cover_origins = ["https://2.mintmanga.one"]
+description = "MintManga · ru manga"

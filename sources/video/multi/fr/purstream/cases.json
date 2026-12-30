@@ -190,6 +190,21 @@
       }
     },
     {
+      "name": "mixed-mirrors-only-exact-episode-survives",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.purstream.series.p.serie.508.1.2"},
+      "playbackProvider":"purstream",
+      "grants":["https://api.purstream.bot"],
+      "responses":[{
+        "url":"https://api.purstream.bot/api/v1/stream/508/episode?season=1&episode=2",
+        "contentType":"application/json",
+        "body":"{\"type\":\"success\",\"data\":{\"items\":{\"season\":1,\"episode\":2,\"sources\":[{\"source_name\":\"Old\",\"episode\":1,\"stream_url\":\"https://media.example.org/stale.mp4\"},{\"source_name\":\"Ambiguous\",\"stream_url\":\"https://media.example.org/unbound.mp4\"},{\"media_id\":508,\"season\":1,\"episode\":2,\"source_name\":\"River | 720p | VFQ\",\"stream_url\":\"https://media.example.org/episode.mp4\"},{\"media_id\":508,\"season\":1,\"episode\":2,\"private\":true,\"stream_url\":\"https://media.example.org/private.mp4\"}]}}}",
+        "expectRequest":{"cookie":false,"credential":"none"}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"selection","segments":[{"tracks":[
+        {"kind":"video","server":"River","label":"720p · VFQ","language":"fr-CA","edition":"VFQ","format":"mp4"}
+      ]}]}]}}
+    },
+    {
       "name": "series-coordinate-mismatch",
       "request": {
         "op": "resolve",

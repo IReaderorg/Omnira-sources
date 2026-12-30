@@ -1,0 +1,5 @@
+Adapted to Rust from Keiyoushi extensions-source, src/vi/tuitruyen and lib-multisrc/bfang.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/vi/tuitruyen
+Copyright the original contributors. Apache License 2.0, see repository LICENSE.
+Upstream registration 4438807780413463687 (vi). Omnira changes include ABI 1,
+bounded anonymous reading and explicit image origin review. No media rights are granted.

@@ -1,0 +1,11 @@
+id = "org.omnira.ru.readmanga"
+name = "ReadManga"
+lang = "ru"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://a.zazaza.me"]
+cover_origins = ["https://a.zazaza.me"]
+description = "ReadManga · ru manga"

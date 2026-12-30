@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "book/1/chapter/3"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",

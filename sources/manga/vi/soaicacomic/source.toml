@@ -1,0 +1,11 @@
+id = "org.omnira.vi.soaicacomic"
+name = "SoaiCaComic"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://soaicacomic2.top"]
+cover_origins = ["https://soaicacomic2.top"]
+description = "SoaiCaComic · vi manga"

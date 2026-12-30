@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Four separate operators with the same German XCine API shape.
-use europe_video::{Fail, Result, decode, format_from_url, get, https, identifier, text};
+use europe_video::{Fail, Result, decode, get, https, identifier, text};
 use omnira_cloud_video::renditions;
 use omnira_regional_video::routing;
 use omnira_source_sdk::{
@@ -294,11 +294,15 @@ fn usable(row: &Value, episode: bool, allow: bool) -> Option<&str> {
     }
     german_players::expiry(row)?;
     let url = https(row["stream"].as_str()?)?;
-    renditions::candidate(url)?;
+    let origin = renditions::candidate(url)?;
     if german_players::is_player(url) {
         return german_players::supported(url, edition(episode), allow).then_some(url);
     }
-    matches!(format_from_url(url), Some("mp4" | "hls" | "webm")).then_some(url)
+    // Apply the same MIME, path and role checks before filling the five
+    // slots as when emitting a rendition. A candidate is never a grant.
+    let mut file = row.clone();
+    file["url"] = url.into();
+    renditions::offered(std::slice::from_ref(&file), &[origin]).then_some(url)
 }
 
 fn number(row: &Value) -> Option<u32> {
@@ -441,10 +445,7 @@ fn candidates(rows: &[Value], n: Option<u32>, allow: bool) -> Result<Vec<Value>>
     let mut seen = BTreeSet::new();
     for group in groups.values_mut() {
         group.sort_by(|a, b| b.0.cmp(a.0).then(a.1.cmp(b.1)));
-        for &(_, id, url, raw) in group.iter().take(5) {
-            if !seen.insert(url) {
-                continue;
-            }
+        for &(_, id, url, raw) in group.iter().filter(|entry| seen.insert(entry.2)).take(5) {
             if german_players::is_player(url) {
                 if deferred >= 16 {
                     continue;
@@ -507,6 +508,23 @@ mod tests {
             "two"
         );
         assert!(matches!(candidates(&rows, Some(3), true), Err(Fail::Stale)));
+    }
+
+    #[test]
+    fn duplicate_urls_and_bad_mime_do_not_displace_other_choices() {
+        let mut rows: Vec<_> = (1..=6)
+            .map(|id| json!({"_id":id.to_string(), "added":"8", "stream":"https://cdn.test/a.mp4"}))
+            .collect();
+        rows.extend([
+            json!({"_id":"a","added":"7","stream":"https://cdn.test/b.mp4","type":"text/html"}),
+            json!({"_id":"b","added":"6","stream":"https://cdn.test/embed/film","format":"hls"}),
+            json!({"_id":"c","added":"5","stream":"https://cdn.test/video","format":"hls"}),
+            json!({"_id":"d","added":"4","stream":"https://cdn.test/clear.mp4"}),
+        ]);
+        let files = candidates(&rows, None, true).expect("retain valid independent choices");
+        assert_eq!(files.len(), 3);
+        assert_eq!(files[1]["id"], "c");
+        assert_eq!(files[2]["id"], "d");
     }
 
     #[test]

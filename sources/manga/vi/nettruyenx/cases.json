@@ -28,6 +28,41 @@
           }
         ]
       }
+    },
+    {
+      "name": "slug-owns-its-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://nettruyenx.net/truyen-tranh/river",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://nettruyenx.net/Comic/Services/ComicService.asmx/ChapterList?slug=river",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"chapter_slug\":\"chapter-2\",\"chapter_id\":92,\"chapter_name\":\"Dusk\",\"chapter_num\":2},{\"chapter_slug\":\"chapter-1\",\"chapter_id\":91,\"chapter_name\":\"Dawn\",\"chapter_num\":1}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://nettruyenx.net/truyen-tranh/river/chapter-1",
+              "title": "Dawn"
+            },
+            {
+              "key": "https://nettruyenx.net/truyen-tranh/river/chapter-2",
+              "title": "Dusk"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "org.omnira.multi.mangadraft"
+name = "MangaDraft"
+lang = "multi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.mangadraft.com"]
+cover_origins = ["https://www.mangadraft.com"]
+description = "MangaDraft. Public comics and illustrated series."

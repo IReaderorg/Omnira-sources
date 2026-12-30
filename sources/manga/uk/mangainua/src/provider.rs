@@ -233,7 +233,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let url = format!("{SITE}/engine/ajax/controller.php?mod=mgchapters");
     let data = form_query(&url, &format!("news_id={}", manga_id(path)?))?;
     let mut chapters = vec![];
@@ -247,11 +248,15 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         );
         let mut item = chapter(path, &id, &name, num.parse().ok())?;
         item.date_upload = row["date"].as_i64().and_then(|v| v.checked_mul(1000));
+        publication.credit(&item, row["team"].as_str());
         chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

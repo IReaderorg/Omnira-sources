@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.seriesflix",
+  "cases": [
+    {
+      "name": "series-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/series-online/",
+          "contentType": "text/html",
+          "body": "<article class=\"TPost B\"><a href=\"/serie/mar/\"><h2 class=\"Title\">Mar</h2></a></article><article class=\"TPost B\"><a href=\"/serie/mar/\"><h2 class=\"Title\">Mar</h2></a></article><article class=\"TPost B\"><a href=\"//other.example.org\"><h2 class=\"Title\">No</h2></a></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://seriesflixhd.ink/serie/mar/",
+              "title": "Mar"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "movie-search",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/?s=Sol",
+          "contentType": "text/html",
+          "body": "<article class=\"TPost B\"><a href=\"/movies/sol/\"><h2 class=\"Title\">Sol</h2></a></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://seriesflixhd.ink/movies/sol/",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://seriesflixhd.ink/serie/mar/"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://seriesflixhd.ink/serie/mar/",
+          "title": "Mar"
+        }
+      }
+    },
+    {
+      "name": "one-season-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/mar/"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<table><tbody><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x02/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/mar/",
+          "parts": [
+            {
+              "key": "s1e2",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "next_cursor": "3.c2VyaWUvbWFyLw"
+      }
+    },
+    {
+      "name": "movie-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "movies/sol/"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/movies/sol/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"Title\">Sol</h1>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "movies/sol/",
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.seriesflix.movie.bW92aWVzL3NvbC8"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-recheck",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<table><tbody><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x02/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/episodio/mar-1x02/",
+          "contentType": "text/html",
+          "body": "<li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9SaXZlcjI=\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9zZW5kdmlkLmNvbS9lbWJlZC9SaXZlcjM=\" ><span>Castellano<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QYWlk\" data-premium><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmtub3duLmV4YW1wbGUub3JnL3dhdGNoL1JpdmVy\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmxpc3RlZC5leGFtcGxlLm9yZy9pZnJhbWUvUml2ZXI=\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9SaXZlcjI=\" ><span>Latino<span> 720p</span></span></div></li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River2",
+                      "language": "es-419"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River3",
+                      "language": "es-ES"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "movie-play-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.movie.bW92aWVzL3NvbC8"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/movies/sol/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"Title\">Sol</h1><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QYWlk\" data-premium><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmtub3duLmV4YW1wbGUub3JnL3dhdGNoL1JpdmVy\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmxpc3RlZC5leGFtcGxlLm9yZy9pZnJhbWUvUml2ZXI=\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9SaXZlcjI=\" ><span>Latino<span> 720p</span></span></div></li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.seriesflix.movie.bW92aWVzL3NvbC8",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<table><tbody><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"/episodio/mar-1x03/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "denied-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\" data-locked><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "only-indirect-or-locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.movie.bW92aWVzL3NvbC8"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/movies/sol/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"Title\">Sol</h1><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QYWlk\" data-premium><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmtub3duLmV4YW1wbGUub3JnL3dhdGNoL1JpdmVy\" ><span>Latino<span> 720p</span></span></div></li><li><div class=\"Button sgty\" data-url=\"aHR0cHM6Ly91bmxpc3RlZC5leGFtcGxlLm9yZy9pZnJhbWUvUml2ZXI=\" ><span>Latino<span> 720p</span></span></div></li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unapproved-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.movie.bW92aWVzL3NvbC8"
+      },
+      "responses": [],
+      "grants": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.seriesflix.steps.series.c2VyaWUvbWFyLw.1.2.ZXBpc29kaW8vbWFyLTF4MDIv"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://seriesflixhd.ink/temporada/mar-1/",
+          "contentType": "text/html",
+          "body": "<table><tbody><tr><td><span class=\"Num\">2</span></td><td class=\"MvTbTtl\"><a href=\"https://else.example.org/episodio/mar-1x02/\">Río</a></td></tr></tbody></table>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "seriesflix",
+      "grants": [
+        "https://seriesflixhd.ink"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-work-cursor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/mar/",
+        "cursor": "3.c2VyaWUvb3RoZXIv"
+      },
+      "responses": [
+        {
+          "url": "https://seriesflixhd.ink/serie/mar/",
+          "contentType": "text/html",
+          "body": "<main><h1 class=\"Title\">Mar</h1><section class=\"SeasonBx\"><div><div class=\"Title\"><a href=\"/temporada/mar-1/\"><span>1</span></a><a href=\"/temporada/mar-3/\"><span>3</span></a></div></div></section></main>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

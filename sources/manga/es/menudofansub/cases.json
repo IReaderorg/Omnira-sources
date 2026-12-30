@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.menudofansub",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"lang":"es","name":"Menudo-Fansub","id":"org.omnira.es.menudofansub","nsfw":false,"supports_latest":true,"version":2}}
+    },
+    {
+      "name": "catalog-path",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/directory/1/","contentType":"text/html","body":"<div class=\"group\"><a title=\"Paper\" href=\"/slide/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div><div class=\"next\"></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.menudo-fansub.com/slide/series/paper/","title":"Paper","cover_url":"https://www.menudo-fansub.com/cover.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "scoped-search",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/search/","contentType":"text/html","body":"<div class=\"group\"><a title=\"Paper\" href=\"/slide/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div>","method":"POST","expectRequest":{"body":"search=A%20%26%20B","cookie":false,"credential":"none","headers":{"content-type":"application/x-www-form-urlencoded"}}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.menudo-fansub.com/slide/series/paper/","title":"Paper","cover_url":"https://www.menudo-fansub.com/cover.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "chapters-oldest-first",
+      "request": {"op":"chapters","book_key":"https://www.menudo-fansub.com/slide/series/paper/"},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/series/paper/","contentType":"text/html","body":"<h1 class=\"title\">Paper</h1><div class=\"group\"><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/1/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.menudo-fansub.com/slide/read/paper/es/2/1/","title":"Chapter 1","number":1},{"key":"https://www.menudo-fansub.com/slide/read/paper/es/2/2/","title":"Chapter 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "selected-chapter-in-source-order",
+      "request": {"op":"resolve","version":1,"work_key":"slide/series/paper/","part_key":"slide/read/paper/es/2/1/"},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/series/paper/","contentType":"text/html","body":"<h1 class=\"title\">Paper</h1><div class=\"group\"><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/1/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.menudo-fansub.com/slide/read/paper/es/2/1/","contentType":"text/html","body":"<script>var pages = [{\"url\":\"/10.png\"},{\"url\":\"/2.png\"}];</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"slide/series/paper/","kind":"manga","title":"Paper","language":"es","parts":[{"kind":"chapter","key":"slide/read/paper/es/2/1/","title":"Chapter 1","number":"1","segments":[{"kind":"image","key":"page-1","tracks":[{"key":"image-1","url":"https://www.menudo-fansub.com/10.png"}]},{"kind":"image","key":"page-2","tracks":[{"key":"image-2","url":"https://www.menudo-fansub.com/2.png"}]}]}]}}
+    },
+    {
+      "name": "reject-unknown-episode",
+      "request": {"op":"resolve","version":1,"work_key":"slide/series/paper/","part_key":"slide/read/paper/es/2/4/"},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/series/paper/","contentType":"text/html","body":"<h1 class=\"title\">Paper</h1><div class=\"group\"><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/1/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "announced-search-page",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/search/","contentType":"text/html","body":"<div class=\"group\"><a title=\"Paper\" href=\"/slide/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div><a href=\"/slide/search/2/\"><span class=\"next\">2</span></a>","method":"POST","expectRequest":{"body":"search=A%20%26%20B","cookie":false,"credential":"none","headers":{"content-type":"application/x-www-form-urlencoded"}}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.menudo-fansub.com/slide/series/paper/","title":"Paper","cover_url":"https://www.menudo-fansub.com/cover.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "follow-offered-search-page",
+      "request": {"op":"search","query":"A & B","page":2,"filters":[]},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/search/","contentType":"text/html","body":"<div class=\"group\"><a title=\"Paper\" href=\"/slide/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div><a href=\"/slide/search/2/\"><span class=\"next\">2</span></a>","method":"POST","expectRequest":{"body":"search=A%20%26%20B","cookie":false,"credential":"none","headers":{"content-type":"application/x-www-form-urlencoded"}}},{"url":"https://www.menudo-fansub.com/slide/search/2/","contentType":"text/html","body":"<div class=\"group\"><a title=\"Second\" href=\"/slide/series/second/\">Second</a><img src=\"/thumb_cover.jpg\"></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.menudo-fansub.com/slide/series/second/","title":"Second","cover_url":"https://www.menudo-fansub.com/cover.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "reject-search-redirect-outside-reader",
+      "request": {"op":"search","query":"A & B","page":2,"filters":[]},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/search/","contentType":"text/html","body":"<div class=\"group\"><a title=\"Paper\" href=\"/slide/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div><a href=\"/outside/2/\"><span class=\"next\">2</span></a>","method":"POST","expectRequest":{"body":"search=A%20%26%20B","cookie":false,"credential":"none","headers":{"content-type":"application/x-www-form-urlencoded"}}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "refuse-foreign-series-in-current-index",
+      "request": {"op":"resolve","version":1,"work_key":"slide/series/paper/","part_key":"slide/read/paper/es/2/1/"},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/series/paper/","contentType":"text/html","body":"<h1 class=\"title\">Paper</h1><div class=\"group\"><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/slide/read/other/es/2/1/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-confirmation-post",
+      "request": {"op":"resolve","version":1,"work_key":"slide/series/paper/","part_key":"slide/read/paper/es/2/1/"},
+      "responses": [{"url":"https://www.menudo-fansub.com/slide/series/paper/","contentType":"text/html","body":"<h1 class=\"title\">Paper</h1><div class=\"group\"><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/slide/read/paper/es/2/1/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.menudo-fansub.com/slide/read/paper/es/2/1/","contentType":"text/html","body":"<form method=\"POST\"><input name=\"adult\" value=\"true\"></form>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-arbitrary-reader-path",
+      "request": {"op":"chapter_content","chapter_key":"https://www.menudo-fansub.com/slide/account/settings/"},
+      "expectError": "source.permission"
+    }
+  ]
+}

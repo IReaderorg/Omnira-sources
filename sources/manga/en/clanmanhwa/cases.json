@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.clanmanhwa",
+  "cases": [
+    {
+      "name": "archive-prefers-backup-image",
+      "request": {
+        "op": "search",
+        "query": "Orbit",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.clanmanhwa.com/?s=Orbit&post_type=wp-manga&op=&author=&artist=&release=&adult=&orderby=views",
+          "contentType": "text/html",
+          "body": "<div class=\"c-tabs-item__content\"><h3 class=\"widget-title\"><a href=\"/manga/orbit/\">Orbit</a></h3><img data-backup=\"/cover.png\" data-src=\"/lazy.png\" src=\"/fallback.png\"></div><a aria-label=\"Next\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.clanmanhwa.com/manga/orbit",
+              "title": "Orbit",
+              "cover_url": "https://www.clanmanhwa.com/cover.png"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    }
+  ]
+}

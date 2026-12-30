@@ -204,6 +204,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
             }
             for link in links {
                 let id = path_from(&link)?;
+                if id.starts_with("manhua/")
+                    && !id
+                        .strip_prefix(path.trim_end_matches('/'))
+                        .is_some_and(|tail| tail.starts_with('/') && tail.len() > 1)
+                {
+                    return Err(DENIED.into());
+                }
                 let title = field(&link, ":scope > :first-child")?.unwrap_or_else(|| link.text());
                 chapters.push(chapter(path, &id, &title, None)?);
             }
@@ -284,6 +291,10 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
             urls.push(file.to_owned());
             continue;
         }
+        // A relative filename cannot replace the configured media host.
+        if file.starts_with("//") || file.contains("://") {
+            return Err(DENIED.into());
+        }
         if host.is_none() {
             host = Some(media_host()?);
         }
@@ -293,7 +304,14 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         } else {
             format!("/{prefix}{file}")
         };
-        urls.push(image(base, &rel)?);
+        let url = image(base, &rel)?;
+        if origin(&url)? != base {
+            return Err(DENIED.into());
+        }
+        urls.push(url);
+    }
+    if urls.is_empty() {
+        return Err(UNSUPPORTED.into());
     }
     Ok(Images::Direct(urls))
 }

@@ -222,6 +222,107 @@
         "https://watchdrama.app"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "selected-public-episode-without-player-request",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.watchdrama.example.one"
+      },
+      "grants": [
+        "https://watchdrama.app"
+      ],
+      "playbackProvider": "watchdrama",
+      "responses": [
+        {
+          "url": "https://watchdrama.app/watch/example",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">{\"video\":{\"title\":\"Example\"},\"episodes\":[{\"number\":0,\"episodeId\":\"one\",\"title\":\"Beginning\",\"streamUrl\":\"https://media.example.test/E01.mp4\"}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.watchdrama.example.one",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-show-does-not-leak-public-looking-rows",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.watchdrama.example.one"
+      },
+      "grants": [
+        "https://watchdrama.app"
+      ],
+      "playbackProvider": "watchdrama",
+      "responses": [
+        {
+          "url": "https://watchdrama.app/watch/example",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">{\"isLocked\":true,\"video\":{\"title\":\"Example\"},\"episodes\":[{\"number\":0,\"episodeId\":\"one\",\"title\":\"Beginning\",\"streamUrl\":\"https://media.example.test/E01.mp4\"}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-duplicate-cannot-be-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.watchdrama.example.one"
+      },
+      "grants": [
+        "https://watchdrama.app"
+      ],
+      "playbackProvider": "watchdrama",
+      "responses": [
+        {
+          "url": "https://watchdrama.app/watch/example",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">{\"video\":{\"title\":\"Example\"},\"episodes\":[{\"number\":0,\"episodeId\":\"one\",\"isLocked\":true},{\"number\":0,\"episodeId\":\"one\",\"title\":\"Beginning\",\"streamUrl\":\"https://media.example.test/E01.mp4\"}]}</script>"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "absent-episode-no-order-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.watchdrama.example.one"
+      },
+      "grants": [
+        "https://watchdrama.app"
+      ],
+      "playbackProvider": "watchdrama",
+      "responses": [
+        {
+          "url": "https://watchdrama.app/watch/example",
+          "contentType": "text/html",
+          "body": "<script type=\"application/json\">{\"video\":{\"title\":\"Example\"},\"episodes\":[{\"number\":0,\"episodeId\":\"different\",\"title\":\"Beginning\",\"streamUrl\":\"https://media.example.test/E01.mp4\"}]}</script>"
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

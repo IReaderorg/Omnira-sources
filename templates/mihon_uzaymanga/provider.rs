@@ -125,9 +125,24 @@ mod svelte;
 use svelte::Table;
 
 impl Table {
+    // SvelteData resolves the table reference before reading the primitive.
+    // String slugs (including leading zeros) keep their exact spelling.
+    fn identifier(&self, record: &Value) -> ResultOf<String> {
+        let value = self.at(&record["slug"])?;
+        if let Some(text) = value.as_str() {
+            return slug(text).map(str::to_owned);
+        }
+        Ok(value.as_u64().ok_or(BAD)?.to_string())
+    }
+
+    fn integer(&self, position: &Value) -> Option<u64> {
+        let value = self.at(position).ok()?;
+        value.as_u64().or_else(|| value.as_str()?.parse().ok())
+    }
+
     fn work(&self, path: &str) -> ResultOf<&Value> {
         let obj = self.root("series")?;
-        if Some(path.trim_start_matches("manga/")) != self.string(obj, "slug") {
+        if self.identifier(obj)? != path.trim_start_matches("manga/") {
             return Err(DENIED.into());
         }
         Ok(obj)
@@ -135,7 +150,7 @@ impl Table {
 
     fn card(&self, obj: &Value) -> ResultOf<BookItem> {
         let name = self.string(obj, "name").ok_or(BAD)?;
-        let key = slug(self.string(obj, "slug").ok_or(BAD)?)?;
+        let key = self.identifier(obj)?;
         let url = self.string(obj, "image").and_then(|s| picture(s).ok());
         book(&format!("manga/{key}"), name, url.as_deref())
     }
@@ -185,13 +200,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let table = Table::load(&route, false)?;
     let (list, has_next_page) = if mode == "latest" {
         let last = table.root("lastEpisodes")?;
-        let page = |field: &str| {
-            table
-                .at(&last[field])
-                .ok()
-                .and_then(Value::as_u64)
-                .unwrap_or(1)
-        };
+        let page = |field: &str| table.integer(&last[field]).unwrap_or(1);
         (
             array(table.at(&last["data"])?)?,
             page("currentPage") < page("totalPage"),
@@ -221,7 +230,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let table = series(path)?;
     let row = table.work(path)?;
     let item = table.card(row)?;
-    let status = match table.at(&row["status"]).ok().and_then(Value::as_i64) {
+    let status = match table.integer(&row["status"]) {
         Some(1) => Some("Ongoing".into()),
         Some(2) => Some("Completed".into()),
         Some(3) => Some("On hiatus".into()),
@@ -254,7 +263,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let row = table.work(path)?;
         for pos in array(table.at(&row["SeriesEpisode"])?)? {
             let ep = table.at(pos)?;
-            let id = slug(table.string(ep, "slug").ok_or(BAD)?)?;
+            let id = table.identifier(ep)?;
             let order = table
                 .at(&ep["order"])
                 .ok()
@@ -281,7 +290,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 .ok()
                 .and_then(|date| date[1].as_str());
             dates.push(created.unwrap_or_default().to_owned());
-            chapters.push(chapter(path, id, &name, order.parse().ok())?);
+            chapters.push(chapter(path, &id, &name, order.parse().ok())?);
         }
     }
     upload_dates(&mut chapters, &dates);
@@ -294,7 +303,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let table = series(&format!("{path}/{}", slug(id)?))?;
     let ep = table.root("episode")?;
-    if table.string(ep, "slug").is_some_and(|s| s != id) {
+    if ep.get("slug").is_some() && table.identifier(ep)? != id {
         return Err(DENIED.into());
     }
     let mut urls = vec![];

@@ -1,6 +1,6 @@
 PeliculasFlix — independent Rust implementation
 Reference for public catalog behavior: redblacker8/storm-ext contributors
-PeliculasFlixProvider v3, PeliculasFlixProvider.kt (HTML catalog and ESPlay branch only), e2d4618286514250be90d6e9063c1d6900134f0c
+PeliculasFlixProvider v3, PeliculasFlixProvider.kt (public HTML, ESPlay and direct installed player handoffs), e2d4618286514250be90d6e9063c1d6900134f0c
 No upstream reuse license established. No Kotlin, scripts, media or third-party
 credentials are incorporated. This Rust code is GPL-3.0-or-later.
 https://www.gnu.org/licenses/gpl-3.0.html

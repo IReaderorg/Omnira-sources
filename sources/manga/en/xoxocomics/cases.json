@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.xoxocomics",
+  "cases": [
+    {
+      "name": "append-all-for-issue",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://xoxocomic.com/comic/river/issue-1"
+      },
+      "responses": [
+        {
+          "url": "https://xoxocomic.com/comic/river/issue-1/all",
+          "contentType": "text/html",
+          "body": "<div class='page-chapter'><img src='/placeholder.png' data-original='/two.png'><img data-src='/one.png'><img src='/two.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xoxocomic.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://xoxocomic.com/one.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "existing-all-is-not-appended-twice",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://xoxocomic.com/comic/river/issue-1/all"
+      },
+      "responses": [
+        {
+          "url": "https://xoxocomic.com/comic/river/issue-1/all",
+          "contentType": "text/html",
+          "body": "<div class='page-chapter'><img src='/placeholder.png' data-original='/two.png'><img data-src='/one.png'><img src='/two.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://xoxocomic.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://xoxocomic.com/one.png"
+          }
+        ]
+      }
+    }
+  ]
+}

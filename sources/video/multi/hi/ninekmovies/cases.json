@@ -284,7 +284,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.ninekmovies.movie.d.quiet-river-2025"
+        "work_key": "links.v1.builtin.ninekmovies.movie.d.film.quiet-river-2025"
       },
       "playbackProvider": "ninekmovies",
       "grants": [
@@ -308,7 +308,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.ninekmovies.movie.d.quiet-river-2025"
+        "work_key": "links.v1.builtin.ninekmovies.movie.d.film.quiet-river-2025"
       },
       "playbackProvider": "ninekmovies",
       "grants": [
@@ -329,7 +329,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.ninekmovies.movie.d.quiet-river-2025",
+          "key": "links.v1.builtin.ninekmovies.movie.d.film.quiet-river-2025",
           "parts": [
             {
               "key": "selection",
@@ -348,6 +348,93 @@
           ]
         }
       }
+    },
+    {
+      "name": "private-parent-revokes-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmovies.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "ninekmovies",
+      "grants": [
+        "https://9kmovies.info"
+      ],
+      "responses": [
+        {
+          "url": "https://9kmovies.info/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<section data-locked><h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">S02E03 Hindi 720p</a><a href=\"https://gdflix.io/file/River_03\">S02EP(03) Dual Audio 1080p</a><a href=\"https://hubcloud.mov/video/River_04\">Episode 4</a><a href=\"https://hubcloud.mov/video/Fake_03\">S1 E3</a></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "partial-fallback-rejects-locked-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmovies.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "ninekmovies",
+      "grants": [
+        "https://9kmovies.info"
+      ],
+      "responses": [
+        {
+          "url": "https://9kmovies.info/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River S02</h1><div class=\"entry-content\"><a href=\"https://hubcloud.mov/drive/River_03\">S02E03 Hindi 720p</a><a data-premium href=\"https://gdflix.io/file/River_03\">S02EP(03) Dual Audio 1080p</a><a href=\"https://hubcloud.mov/video/River_04\">Episode 4</a><a href=\"https://hubcloud.mov/video/Fake_03\">S1 E3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.ninekmovies.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 720p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River_03",
+                      "seekable": true,
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-film-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.ninekmovies.movie.d.quiet-river-2025"
+      },
+      "playbackProvider": "ninekmovies",
+      "grants": [
+        "https://9kmovies.info"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

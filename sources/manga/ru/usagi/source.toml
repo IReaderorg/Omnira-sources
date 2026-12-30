@@ -1,0 +1,11 @@
+id = "org.omnira.ru.usagi"
+name = "Usagi"
+lang = "ru"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://web.usagi.one"]
+cover_origins = ["https://web.usagi.one"]
+description = "Usagi · ru manga"

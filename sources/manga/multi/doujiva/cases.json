@@ -15,7 +15,7 @@
       "name":"other-language",
       "request":{"op":"chapter_content","chapter_key":"es/demo/chapter/start"},
       "responses":[{"url":"https://doujiva.com/api/v1/manga/demo","contentType":"application/json","body":"{\"ok\":true,\"data\":{\"slug\":\"demo\",\"title\":\"Sample\",\"language\":\"en\"}}"}],
-      "expect":{"kind":"error","message":"source.permission"}
+      "expectError": "source.permission"
     }
   ]
 }

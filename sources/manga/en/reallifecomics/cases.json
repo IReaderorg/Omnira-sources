@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "en/2016/chapter/day"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": []
     }
   ]

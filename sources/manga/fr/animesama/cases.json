@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.animesama.manga",
+  "cases": [
+    {
+      "name": "physical-index-preserves-special-position",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://anime-sama.tv/catalogue/brume",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://anime-sama.tv/catalogue/brume",
+          "contentType": "text/html",
+          "body": "<script>panneauScan(\"nom\", \"url\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans\", \"scan/va/\");</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/catalogue/brume/scan/vf/",
+          "contentType": "text/html",
+          "body": "<h1 id=\"titreOeuvre\">Brume &amp; Mer <span>Scans</span></h1><script>resetListe();creerListe(4,4);newSP(\"Bonus\");creerListe(5,5);</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/s2/scans/get_nb_chap_et_img.php?oeuvre=Brume%20%26%20Mer",
+          "contentType": "application/json",
+          "body": "{\"1\":1,\"2\":2,\"3\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://anime-sama.tv/catalogue/brume/episode/1/Brume%20%26%20Mer",
+              "title": "Chapitre 4 (Vent)",
+              "number": 4
+            },
+            {
+              "key": "https://anime-sama.tv/catalogue/brume/episode/2/Brume%20%26%20Mer",
+              "title": "Chapitre Bonus (Vent)"
+            },
+            {
+              "key": "https://anime-sama.tv/catalogue/brume/episode/3/Brume%20%26%20Mer",
+              "title": "Chapitre 5 (Vent)",
+              "number": 5
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "direct-title-ignores-badge",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://anime-sama.tv/catalogue/brume/episode/2/Brume%20%26%20Mer"
+      },
+      "responses": [
+        {
+          "url": "https://anime-sama.tv/catalogue/brume",
+          "contentType": "text/html",
+          "body": "<script>panneauScan(\"nom\", \"url\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans\", \"scan/va/\");</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/catalogue/brume/scan/vf/",
+          "contentType": "text/html",
+          "body": "<h1 id=\"titreOeuvre\">Brume &amp; Mer <span>Scans</span></h1><script>resetListe();creerListe(4,4);newSP(\"Bonus\");creerListe(5,5);</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/s2/scans/get_nb_chap_et_img.php?oeuvre=Brume%20%26%20Mer",
+          "contentType": "application/json",
+          "body": "{\"1\":1,\"2\":2,\"3\":1}"
+        },
+        {
+          "url": "https://anime-sama.tv/s2/scans/get_nb_chap_et_img.php?oeuvre=Brume%20%26%20Mer&id=2&title=Brume%20%26%20Mer",
+          "contentType": "application/json",
+          "body": "{\"1\":1,\"2\":2,\"3\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://anime-sama.tv/s2/scans/Brume%20%26%20Mer/2/1.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://anime-sama.tv/s2/scans/Brume%20%26%20Mer/2/2.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "absent-main-title-uses-scan",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://anime-sama.tv/catalogue/brume/episode/2/Brume%20%26%20Mer"
+      },
+      "responses": [
+        {
+          "url": "https://anime-sama.tv/catalogue/brume",
+          "contentType": "text/html",
+          "body": "<script>panneauScan(\"nom\", \"url\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans\", \"scan/va/\");</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/catalogue/brume/scan/vf/",
+          "contentType": "text/html",
+          "body": "<a href=\"/catalogue/source\"><img id=\"imgOeuvre\" class=\"grayscale\"></a><h1 id=\"titreOeuvre\">Brume &amp; Mer <span>Scans</span></h1><script>resetListe();creerListe(4,4);newSP(\"Bonus\");creerListe(5,5);</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/catalogue/source",
+          "contentType": "text/html",
+          "body": "missing",
+          "status": 404
+        },
+        {
+          "url": "https://anime-sama.tv/s2/scans/get_nb_chap_et_img.php?oeuvre=Brume%20%26%20Mer",
+          "contentType": "application/json",
+          "body": "{\"1\":1,\"2\":2,\"3\":1}"
+        },
+        {
+          "url": "https://anime-sama.tv/s2/scans/get_nb_chap_et_img.php?oeuvre=Brume%20%26%20Mer&id=2&title=Brume%20%26%20Mer",
+          "contentType": "application/json",
+          "body": "{\"1\":1,\"2\":2,\"3\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://anime-sama.tv/s2/scans/Brume%20%26%20Mer/2/1.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://anime-sama.tv/s2/scans/Brume%20%26%20Mer/2/2.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "blocked-main-stops",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://anime-sama.tv/catalogue/brume/episode/2/Brume%20%26%20Mer"
+      },
+      "responses": [
+        {
+          "url": "https://anime-sama.tv/catalogue/brume",
+          "contentType": "text/html",
+          "body": "<script>panneauScan(\"nom\", \"url\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans (Vent)\", \"scan/vf/\");panneauScan(\"Scans\", \"scan/va/\");</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/catalogue/brume/scan/vf/",
+          "contentType": "text/html",
+          "body": "<a href=\"/catalogue/source\"><img id=\"imgOeuvre\" class=\"grayscale\"></a><h1 id=\"titreOeuvre\">Brume &amp; Mer <span>Scans</span></h1><script>resetListe();creerListe(4,4);newSP(\"Bonus\");creerListe(5,5);</script>"
+        },
+        {
+          "url": "https://anime-sama.tv/catalogue/source",
+          "contentType": "text/html",
+          "body": "blocked",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed-scan-group",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://anime-sama.tv/catalogue/brume/episode/2/Brume%20%26%20Mer"
+      },
+      "responses": [
+        {
+          "url": "https://anime-sama.tv/catalogue/brume",
+          "contentType": "text/html",
+          "body": "<script>panneauScan(\"nom\", \"url\");panneauScan(\"Scans\", \"scan/va/\");</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

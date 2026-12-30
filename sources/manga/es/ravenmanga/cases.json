@@ -1,0 +1,443 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.ravenmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.ravenmanga",
+          "name": "RavenManga",
+          "lang": "es",
+          "nsfw": false,
+          "supports_latest": true,
+          "base_urls": [
+            "https://raventard.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/",
+          "method": "GET",
+          "body": "<div id=\"div-diario\"><figure><a href=\"/sr2/sample\"></a><figcaption>Sample</figcaption></figure><figure><a href=\"/sr2/sample\"></a><figcaption>Sample</figcaption></figure></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://raventard.xyz/sr2/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/",
+          "method": "GET",
+          "body": "<section class=\"flex\"><div class=\"grid\"><figure><a href=\"/sr2/sample\"></a><figcaption>Sample</figcaption></figure></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://raventard.xyz/sr2/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "amp",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/comics",
+          "method": "GET",
+          "body": "<script>const proyectos = [{\"slug\":\"sample\",\"nombre\":\"Sample\",\"portada\":\"/cover.jpg\"},{\"slug\":\"other\",\"nombre\":\"Other\"}];</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://raventard.xyz/sr2/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://raventard.xyz/sr2/sample"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://raventard.xyz/sr2/sample",
+          "title": "Sample",
+          "description": "Story"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://raventard.xyz/sr2/sample"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://raventard.xyz/sr2/sample/episode/lector/2",
+              "title": "Dos"
+            },
+            {
+              "key": "https://raventard.xyz/sr2/sample/episode/lector/1",
+              "title": "Uno"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://raventard.xyz/sr2/sample/episode/lector/1"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://raventard.xyz/lector/1",
+          "method": "GET",
+          "body": "<main><img src=\"https://raventard.xyz/pages/z.webp\"><img src=\"https://raventard.xyz/pages/a.webp\"></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://raventard.xyz/pages/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://raventard.xyz/pages/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "sr2/sample"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sr2/sample",
+          "kind": "manga",
+          "language": "es"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sr2/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sr2/sample/episode/lector/2",
+              "title": "Dos"
+            },
+            {
+              "kind": "chapter",
+              "key": "sr2/sample/episode/lector/1",
+              "title": "Uno"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "sr2/sample/episode/lector/1"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://raventard.xyz/lector/1",
+          "method": "GET",
+          "body": "<main><img src=\"https://raventard.xyz/pages/z.webp\"><img src=\"https://raventard.xyz/pages/a.webp\"></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sr2/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sr2/sample/episode/lector/1",
+              "title": "Uno",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://raventard.xyz/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://raventard.xyz/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "other/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "sr2/sample/episode/removed"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "sr2/sample/episode/lector/1"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://raventard.xyz/lector/1",
+          "method": "GET",
+          "body": "",
+          "contentType": "text/html",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "sr2/sample/episode/lector/1"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://raventard.xyz/lector/1",
+          "method": "GET",
+          "body": "",
+          "contentType": "text/html",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "redirect-form",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "sr2/sample/episode/lector/1"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://raventard.xyz/lector/1",
+          "method": "GET",
+          "body": "<form id=\"redirectForm\" method=\"post\"></form><main><img src=\"https://raventard.xyz/pages/z.webp\"><img src=\"https://raventard.xyz/pages/a.webp\"></main>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "offsite-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sr2/sample",
+        "part_key": "sr2/sample/episode/lector/1"
+      },
+      "responses": [
+        {
+          "url": "https://raventard.xyz/sr2/sample",
+          "method": "GET",
+          "body": "<main class=\"wrap-project\" data-project=\"Sample\"></main><section id=\"section-sinopsis\"><p>Story</p></section><section id=\"section-list-cap\"><div class=\"grid\"><a href=\"/lector/2\"><div id=\"name\">Dos</div></a><a href=\"https://other.example/lector/1\"><div id=\"name\">Uno</div></a></div></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

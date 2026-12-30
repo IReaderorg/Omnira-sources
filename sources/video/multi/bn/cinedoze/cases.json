@@ -297,6 +297,112 @@
           ]
         }
       }
+    },
+    {
+      "name": "private-parent-revokes-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<section data-locked><h1>Quiet River S02</h1><table class=\"links_table\"><tbody><tr><td><a href=\"https://new3.gdflix.cfd/file/River03\">Download</a></td><td>720p</td><td>Bangla</td><td>Episode 3</td></tr><tr><td><a href=\"https://cinedoze.me/links/River03/\">Download</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr><tr><td><a href=\"https://gdflix.io/file/fake03\">Watch trailer</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr></tbody></table></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "partial-fallback-rejects-locked-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S02</h1><table class=\"links_table\"><tbody><tr><td><a href=\"https://new3.gdflix.cfd/file/River03\">Download</a></td><td>720p</td><td>Bangla</td><td>Episode 3</td></tr><tr><td><a href=\"https://cinedoze.me/links/River03/\">Download</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr><tr><td><a href=\"https://gdflix.io/file/fake03\">Watch trailer</a></td><td>720p</td><td>Hindi</td><td>Episode 3</td></tr></tbody></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://cinedoze.me/links/River03/",
+          "contentType": "text/html",
+          "body": "<div class=\"premium\"><a id=\"link\" href=\"https://new3.multicloudlinks.com/view/River03\">Alternate</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.cinedoze.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 720p",
+                      "deferred_key": "extract/host/new3.gdflix.cfd/csx1.file.River03",
+                      "seekable": true,
+                      "language": "bn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-download-block",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cinedoze.movie.d.film.quiet-river-2024"
+      },
+      "playbackProvider": "cinedoze",
+      "grants": [
+        "https://cinedoze.me"
+      ],
+      "responses": [
+        {
+          "url": "https://cinedoze.me/quiet-river-2024/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River 2024</h1><table class=\"links_table\"><tbody></tbody></table><div id=\"download\" data-premium><a href=\"https://gdflix.vip/file/Film24\">1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

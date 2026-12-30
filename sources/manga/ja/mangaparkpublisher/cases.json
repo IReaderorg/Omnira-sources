@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangaparkpublisher",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.mangaparkpublisher","name":"Manga-Park","lang":"ja","nsfw":true,"version":2,"supports_latest":true,"base_urls":["https://manga-park.com"]}}
+    },
+    {
+      "name": "ranking",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://manga-park.com/ranking?target=all","body":"<div class=\"list\"><div class=\"rankingHome\"><div class=\"titles\"><ul class=\"common-list\"><li><a href=\"/title/82\"><div class=\"thumb\"><img src=\"/card.jpg\"></div><div class=\"info\"><h3>Paper</h3></div></a></li></ul></div></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-park.com/title/82","title":"Paper","cover_url":"https://manga-park.com/card.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "series",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://manga-park.com/series","body":"<div class=\"list\"><div class=\"series\"><div class=\"titles\"><ul class=\"common-list\"><li><a href=\"/title/82\"><div class=\"thumb\"><img src=\"/card.jpg\"></div><div class=\"info\"><h3>Paper</h3></div></a></li></ul></div></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-park.com/title/82","title":"Paper","cover_url":"https://manga-park.com/card.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "lookup",
+      "request": {"op":"search","query":"Paper & Card","page":1,"filters":[]},
+      "responses": [{"url":"https://manga-park.com/search/freeword?key=Paper%20%26%20Card","body":"<div class=\"list\"><div class=\"search-result\"><div class=\"titles\"><ul class=\"common-list\"><li><a href=\"/title/82\"><div class=\"thumb\"><img src=\"/card.jpg\"></div><div class=\"info\"><h3>Paper</h3></div></a></li></ul></div></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-park.com/title/82","title":"Paper","cover_url":"https://manga-park.com/card.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "weekday",
+      "request": {"op":"search","query":"","page":1,"filters":[{"id":"type","value":"月曜日"}]},
+      "responses": [{"url":"https://manga-park.com/series/mon","body":"<div class=\"list\"><div class=\"series\"><div class=\"titles\"><ul class=\"common-list\"><li><a href=\"/title/82\"><div class=\"thumb\"><img src=\"/card.jpg\"></div><div class=\"info\"><h3>Paper</h3></div></a></li></ul></div></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-park.com/title/82","title":"Paper","cover_url":"https://manga-park.com/card.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "audience",
+      "request": {"op":"search","query":"","page":1,"filters":[{"id":"type","value":"(ランキング) 女性"}]},
+      "responses": [{"url":"https://manga-park.com/ranking?target=woman","body":"<div class=\"list\"><div class=\"rankingHome\"><div class=\"titles\"><ul class=\"common-list\"><li><a href=\"/title/82\"><div class=\"thumb\"><img src=\"/card.jpg\"></div><div class=\"info\"><h3>Paper</h3></div></a></li></ul></div></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-park.com/title/82","title":"Paper","cover_url":"https://manga-park.com/card.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://manga-park.com/title/82"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://manga-park.com/title/82","title":"Paper","author":"Writer","description":"Fold","genres":["Drama"],"cover_url":"https://manga-park.com/card.jpg"}}
+    },
+    {
+      "name": "free-only",
+      "request": {"op":"chapters","book_key":"https://manga-park.com/title/82"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://manga-park.com/title/82/episode/1","title":"🆓 Leaf 1","number":1},{"key":"https://manga-park.com/title/82/episode/3","title":"🆓 Leaf 3","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "index",
+      "request": {"op":"resolve","version":1,"work_key":"title/82"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"title/82","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"title/82/episode/1","title":"🆓 Leaf 1","kind":"chapter"},{"key":"title/82/episode/3","title":"🆓 Leaf 3","kind":"chapter"}]}}
+    },
+    {
+      "name": "ordered-plain-images",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"path\":\"https://manga-park.com/pages/2.jpg\",\"key\":\"\"}]},{\"images\":[{\"path\":\"https://manga-park.com/pages/1.jpg\",\"key\":\"\"},{\"path\":\"https://manga-park.com/pages/2.jpg\",\"key\":\"\"}]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"title/82","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"title/82/episode/3","title":"🆓 Leaf 3","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://manga-park.com/pages/2.jpg"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://manga-park.com/pages/1.jpg"}]},{"key":"page-3","kind":"image","tracks":[{"key":"image-3","url":"https://manga-park.com/pages/2.jpg"}]}]}]}}
+    },
+    {
+      "name": "ordinary-pages-abi1",
+      "request": {"op":"chapter_content","chapter_key":"https://manga-park.com/title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"path\":\"https://manga-park.com/pages/2.jpg\",\"key\":\"\"}]},{\"images\":[{\"path\":\"https://manga-park.com/pages/1.jpg\",\"key\":\"\"},{\"path\":\"https://manga-park.com/pages/2.jpg\",\"key\":\"\"}]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manga-park.com/pages/2.jpg"},{"kind":"image_url","url":"https://manga-park.com/pages/1.jpg"},{"kind":"image_url","url":"https://manga-park.com/pages/2.jpg"}]}
+    },
+    {
+      "name": "paid",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/2"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-longer-free",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-purchase",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"status":401}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "purchase-envelope",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"error\":\"locked\"}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"path\":\"https://manga-park.com/pages/1.jpg\",\"key\":\"\"}]},{\"images\":[{\"path\":\"https://manga-park.com/pages/2.jpg\",\"key\":\"protected\"}]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "not-marked-plain",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"path\":\"https://manga-park.com/pages/1.jpg\"}]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "fragment",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"path\":\"https://manga-park.com/pages/1.jpg#unreviewed\",\"key\":\"\"}]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "origin-not-granted-legacy",
+      "request": {"op":"chapter_content","chapter_key":"https://manga-park.com/title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"key\":\"\",\"path\":\"https://other.invalid/1.jpg\"}]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-group",
+      "request": {"op":"resolve","version":1,"work_key":"title/82","part_key":"title/82/episode/3"},
+      "responses": [{"url":"https://manga-park.com/title/82","body":"<div class=\"titleMain\"><div class=\"titleInfo\"><h1>Paper</h1><p class=\"author\">Writer</p><div class=\"titleCategory\"><ul><li><a>Drama</a></li></ul></div><div class=\"tag\"><ul><li><a>完結</a></li></ul></div></div></div><div class=\"titleThumb\"><img src=\"/card.jpg\"></div><p class=\"explanation\">Fold</p><div class=\"chapter\"><ul><li data-chapter-id=\"1\" data-chapter-name=\"1\"><p class=\"chapterTitle\">Leaf 1</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li><li data-chapter-id=\"2\" data-chapter-name=\"2\"><p class=\"chapterTitle\">Leaf 2</p></li><li data-chapter-id=\"3\" data-chapter-name=\"3\"><p class=\"chapterTitle\">Leaf 3</p><div class=\"free-badge\"><img src=\"/free.png\"></div></li></ul></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga-park.com/api/chapter/3","body":"{\"data\":{\"chapter\":[{\"images\":[{\"path\":\"https://manga-park.com/pages/1.jpg\",\"key\":\"\"}]},{\"images\":[]}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

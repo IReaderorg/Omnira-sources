@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Selected public Stremio HTTP add-on, after the reader's service review.
 //! Keep both the origin and the path prefix pinned to that manifest.
-use crate::{catalog::endpoint_get, renditions};
+use crate::{builtin::resolvers::film::deadline, catalog::endpoint_get, renditions};
 use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use serde_json::Value;
 
@@ -243,6 +243,58 @@ fn lookup<'a>(
     }
 }
 
+// Compare against the resource actually requested. Native Kitsu and mapped
+// IMDb requests may use different episode numbers on the very same service.
+// A subtitle record's own "id" is not a work or episode identifier.
+fn caption_binding(row: &Value, target: &str) -> Result<(), Failure> {
+    check(row)?;
+    for scope in [row, &row["behaviorHints"]] {
+        if ["videoId", "video_id"]
+            .iter()
+            .any(|key| !scope[*key].is_null() && scope[*key] != target)
+        {
+            return Err(Failure::Stale);
+        }
+        // An independent lookup has no evidence of the selected file or cut.
+        if ["videoHash", "videoSize", "filename", "cut"]
+            .iter()
+            .any(|key| !scope[*key].is_null())
+        {
+            return Err(Failure::Unavailable);
+        }
+    }
+    // Row-level edition and server constraints remain with the rendition
+    // collector. It can match them for an inline request, never a standalone
+    // one. Do not silently drop constraints hidden inside behavior hints.
+    if !row["behaviorHints"]["edition"].is_null() || !row["behaviorHints"]["server"].is_null() {
+        return Err(Failure::Unavailable);
+    }
+    Ok(())
+}
+
+fn caption_rows(mut body: Value, target: &str) -> Result<Vec<Value>, Failure> {
+    caption_binding(&body, target)?;
+    if !renditions::direct(&body) || !body["edition"].is_null() || !body["server"].is_null() {
+        return Err(Failure::Unavailable);
+    }
+    let expiry = deadline(&[&body])?;
+    let mut captions = rows(&mut body, "subtitles").ok_or(Failure::InvalidResponse)?;
+    captions.retain_mut(|row| {
+        if caption_binding(row, target).is_err() {
+            return false;
+        }
+        // Never extend an item lifetime or replace a malformed deadline.
+        if let Some(limit) = expiry {
+            let Ok(own) = deadline(&[row]) else {
+                return false;
+            };
+            row["expiresAt"] = own.map_or(limit, |end| end.min(limit)).into();
+        }
+        true
+    });
+    Ok(captions)
+}
+
 pub(super) fn subtitles_with(
     manifest: &str,
     id: &str,
@@ -256,12 +308,11 @@ pub(super) fn subtitles_with(
     }
     let lookup = lookup(manifest, id, kind, imdb_id, allowed_origins, &mut get)?;
     let (ty, target) = lookup.caption.ok_or(Failure::Unavailable)?;
-    let mut body = get(
+    let body = get(
         lookup.origin,
         &format!("{}/subtitles/{ty}/{target}.json", lookup.prefix),
     )?;
-    check(&body)?;
-    let rows = rows(&mut body, "subtitles").ok_or(Failure::InvalidResponse)?;
+    let rows = caption_rows(body, target)?;
     renditions::standalone_captions(&rows, allowed_origins)
 }
 
@@ -297,12 +348,11 @@ pub(super) fn resolve_with(
     // resolved stream or any inline captions returned alongside it.
     if let Some((ty, caption_id)) = caption
         && captions.len() < MAX_ROWS
-        && let Ok(mut body) = get(
+        && let Ok(body) = get(
             origin,
             &format!("{prefix}/subtitles/{ty}/{caption_id}.json"),
         )
-        && check(&body).is_ok()
-        && let Some(more) = rows(&mut body, "subtitles")
+        && let Ok(more) = caption_rows(body, caption_id)
     {
         captions.extend(more.into_iter().take(MAX_ROWS - captions.len()));
     }

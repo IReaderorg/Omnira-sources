@@ -1,0 +1,697 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.wolfdotcom",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.wolfdotcom",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "webtoon-only",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/ing?o=f&pg=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/list?toon=42\" class=\"t-card\"><b class=\"t-title\">Example</b></a><a class=\"t-card\" href=\"/cl?toon=42\"><b class=\"t-title\">Comic</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wfwf567.com/list/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "comic-only",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": [
+          {
+            "id": "section",
+            "value": "늑대닷컴 - 만화책"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/cm?o=n&pg=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/list?toon=42\" class=\"t-card\"><b class=\"t-title\">Example</b></a><a class=\"t-card\" href=\"/cl?toon=42\"><b class=\"t-title\">Comic</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wfwf567.com/cl/42",
+              "title": "Comic"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "finished",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "status",
+            "value": "완결"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/end?o=n&pg=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/list?toon=42\" class=\"t-card\"><b class=\"t-title\">Example</b></a><a class=\"t-card\" href=\"/cl?toon=42\"><b class=\"t-title\">Comic</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wfwf567.com/list/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "korean-search",
+      "request": {
+        "op": "search",
+        "query": "웹툰",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/sh?q=%C0%A5%C5%F7&pg=1",
+          "contentType": "text/html",
+          "body": "<a href=\"/list?toon=42\" class=\"t-card\"><b class=\"t-title\">Example</b></a><a class=\"t-card\" href=\"/cl?toon=42\"><b class=\"t-title\">Comic</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wfwf567.com/list/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unrepresentable",
+      "request": {
+        "op": "search",
+        "query": "ABC🙂",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "short-search",
+      "request": {
+        "op": "search",
+        "query": "A",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "comic-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://wfwf567.com/cl/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/cl?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/cv?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        },
+        {
+          "url": "https://wfwf567.com/cv?toon=42&num=2",
+          "contentType": "text/html",
+          "body": "<div id=\"vimg-area\"><img data-src=\"/b.png\"><img data-src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://wfwf567.com/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://wfwf567.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "index-page-two",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "list/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><div class=\"pagi\"><i class=\"pg-btn on\">1</i><a class=\"pg-btn\">2</a></div>"
+        },
+        {
+          "url": "https://wfwf567.com/list?toon=42&s=n&pg=2",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        },
+        {
+          "url": "https://wfwf567.com/view?toon=42&num=2",
+          "contentType": "text/html",
+          "body": "<div id=\"vimg-area\"><img data-src=\"/b.png\"><img data-src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "list/42",
+          "language": "ko",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "list/42/episode/2",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://wfwf567.com/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://wfwf567.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "list/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=5&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-edition",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "list/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/cv?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "cross-edition",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "cl/42/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-id",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://wfwf567.com/list/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;toon=6&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "media-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://wfwf567.com/list/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        },
+        {
+          "url": "https://wfwf567.com/view?toon=42&num=2",
+          "contentType": "text/html",
+          "body": "<div id=\"vimg-area\"><img data-src=\"https://outside.invalid/b\"><img data-src=\"/a.png\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://wfwf567.com/list/42"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://wfwf567.com/list/42",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://wfwf567.com/list/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://wfwf567.com/list/42/episode/2",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "list/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        },
+        {
+          "url": "https://wfwf567.com/view?toon=42&num=2",
+          "contentType": "text/html",
+          "body": "<div id=\"vimg-area\"><img data-src=\"/b.png\"><img data-src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "list/42",
+          "language": "ko",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "list/42/episode/2",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://wfwf567.com/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://wfwf567.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://wfwf567.com/list/42/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        },
+        {
+          "url": "https://wfwf567.com/view?toon=42&num=2",
+          "contentType": "text/html",
+          "body": "<div id=\"vimg-area\"><img data-src=\"/b.png\"><img data-src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://wfwf567.com/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://wfwf567.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/42",
+        "part_key": "list/42/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/list?toon=42",
+          "contentType": "text/html",
+          "body": "<h1 class=\"w-title\">Example</h1><a class=\"ep-item\" href=\"/view?toon=42&amp;num=2\"><b class=\"ep-title\">Two</b></a>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "response-euc-kr",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/ing?o=f&pg=1",
+          "contentType": "text/html; charset=euc-kr",
+          "bytes": [
+            60,
+            97,
+            32,
+            104,
+            114,
+            101,
+            102,
+            61,
+            34,
+            47,
+            108,
+            105,
+            115,
+            116,
+            63,
+            116,
+            111,
+            111,
+            110,
+            61,
+            52,
+            50,
+            34,
+            32,
+            99,
+            108,
+            97,
+            115,
+            115,
+            61,
+            34,
+            116,
+            45,
+            99,
+            97,
+            114,
+            100,
+            34,
+            62,
+            60,
+            98,
+            32,
+            99,
+            108,
+            97,
+            115,
+            115,
+            61,
+            34,
+            116,
+            45,
+            116,
+            105,
+            116,
+            108,
+            101,
+            34,
+            62,
+            191,
+            185,
+            189,
+            195,
+            60,
+            47,
+            98,
+            62,
+            60,
+            47,
+            97,
+            62,
+            60,
+            97,
+            32,
+            99,
+            108,
+            97,
+            115,
+            115,
+            61,
+            34,
+            116,
+            45,
+            99,
+            97,
+            114,
+            100,
+            34,
+            32,
+            104,
+            114,
+            101,
+            102,
+            61,
+            34,
+            47,
+            99,
+            108,
+            63,
+            116,
+            111,
+            111,
+            110,
+            61,
+            52,
+            50,
+            34,
+            62,
+            60,
+            98,
+            32,
+            99,
+            108,
+            97,
+            115,
+            115,
+            61,
+            34,
+            116,
+            45,
+            116,
+            105,
+            116,
+            108,
+            101,
+            34,
+            62,
+            67,
+            111,
+            109,
+            105,
+            99,
+            60,
+            47,
+            98,
+            62,
+            60,
+            47,
+            97,
+            62
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wfwf567.com/list/42",
+              "title": "예시"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "korean-form-reserved-characters",
+      "request": {
+        "op": "search",
+        "query": "웹툰 +&",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://wfwf567.com/sh?q=%C0%A5%C5%F7+%2B%26&pg=2",
+          "contentType": "text/html",
+          "body": "<a href=\"/list?toon=42\" class=\"t-card\"><b class=\"t-title\">Example</b></a><a class=\"t-card\" href=\"/cl?toon=42\"><b class=\"t-title\">Comic</b></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://wfwf567.com/list/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

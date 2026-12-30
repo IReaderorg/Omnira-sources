@@ -154,6 +154,14 @@
           ]
         }
       }
+    },
+    {
+      "name": "duplicate-mirrors-leave-a-distinct-adaptive-choice",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.streamcloud.s.episode-1.watch.ab"},
+      "playbackProvider": "streamcloud",
+      "grants": ["https://streamcloud.sx"],
+      "responses": [{"url":"https://streamcloud.sx/data/watch/?_id=ab","contentType":"application/json","body":"{\"_id\":\"ab\",\"title\":\"Berge\",\"tv\":1,\"streams\":[{\"_id\":\"dup0\",\"e\":0,\"stream\":\"https://cdn.example.org/report.mp4\",\"added\":\"8\"},{\"_id\":\"dup1\",\"e\":0,\"stream\":\"https://cdn.example.org/report.mp4\",\"added\":\"7\"},{\"_id\":\"dup2\",\"e\":0,\"stream\":\"https://cdn.example.org/report.mp4\",\"added\":\"6\"},{\"_id\":\"dup3\",\"e\":0,\"stream\":\"https://cdn.example.org/report.mp4\",\"added\":\"5\"},{\"_id\":\"dup4\",\"e\":0,\"stream\":\"https://cdn.example.org/report.mp4\",\"added\":\"4\"},{\"_id\":\"adaptive\",\"e\":0,\"added\":\"3\",\"stream\":\"https://cdn.example.org/master\",\"type\":\"application/vnd.apple.mpegurl\",\"lang\":\"de\",\"quality\":\"720p\"},{\"_id\":\"unknown\",\"e\":0,\"added\":\"2\",\"stream\":\"https://cdn.example.org/other\"},{\"_id\":\"other\",\"e\":1,\"added\":\"2\",\"stream\":\"https://cdn.example.org/other.mp4\"},{\"_id\":\"locked\",\"e\":0,\"added\":\"1\",\"stream\":\"https://cdn.example.org/locked\",\"type\":\"application/vnd.apple.mpegurl\",\"paid\":true}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","adaptive":false},{"kind":"video","format":"hls","adaptive":true,"language":"de"}]}]}]}}
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "org.omnira.es.jentranslation"
+name = "JenTranslation"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://jentranslation11.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://jentranslation11.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "JenTranslation · es manga"

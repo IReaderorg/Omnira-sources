@@ -1,0 +1,11 @@
+id = "org.omnira.de.kinoking"
+name = "KinoKing"
+lang = "de"
+version = 3
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://kinoking.cc"]
+cover_origins = []
+description = "Filme und Serien mit einzeln wählbaren Wiedergabequellen."

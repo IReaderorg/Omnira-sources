@@ -1,0 +1,11 @@
+id = "org.omnira.es.seriesflix"
+name = "Seriesflix"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://seriesflixhd.ink"]
+cover_origins = []
+description = "Películas y series por temporada. Cada reproductor requiere una instalación y permisos propios."

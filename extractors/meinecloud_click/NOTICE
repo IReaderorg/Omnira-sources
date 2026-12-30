@@ -1,0 +1,13 @@
+MeineCloud — selected public mirror list
+Adapted from Bnyro and contributors, GermanProviders
+b18b9ef0730a2499cb7be9d4f1339539c643b7b2, KinoKing v2,
+KinoKing/src/main/kotlin/com/bnyro/{KinoKingPlugin,KinoKingExtractors}.kt
+(MeineCloudClickExtractor.getUrl). GPL-3.0-or-later.
+https://www.gnu.org/licenses/gpl-3.0.html
+Reference for protocol-relative links: Cloudstream e873fe0c2ea4023d0acf24634a44720ed6fe7de4,
+library/src/commonMain/kotlin/com/lagradost/cloudstream3/utils/ExtractorApi.kt (fixUrl).
+
+Only the explicitly selected public page on the exact granted origin is read.
+A listed player requires its own compatible installation and approval. No
+automatic redirection, referrer, session, script execution or media download.
+Code licensing grants no right to view, copy or redistribute any programme.

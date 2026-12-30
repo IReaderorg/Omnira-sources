@@ -179,11 +179,49 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
-    numbered::records(path, array(&detail(path)?["chapters"])?, "chapterNumber")
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let data = detail(path)?;
+    let rows = array(&data["chapters"])?;
+    let mut page = numbered::records(path, rows, "chapterNumber")?;
+    // Numbered records can omit premium entries. Match dates to surviving
+    // decimal chapter keys, never to positions in the original array.
+    let mut by_id = std::collections::BTreeMap::new();
+    for row in rows {
+        if row.get("isPremium").is_some_and(|flag| flag != false) {
+            continue;
+        }
+        if let Some(n) = row["chapterNumber"].as_f64()
+            && let Some(date) = row["publishedAt"].as_str()
+        {
+            by_id.insert(n.to_string(), date);
+        }
+    }
+    let dates = page
+        .chapters
+        .iter()
+        .map(|part| {
+            let id = part.key.rsplit('/').next().unwrap_or_default();
+            by_id.get(id).copied().unwrap_or_default().to_owned()
+        })
+        .collect::<Vec<_>>();
+    upload_dates(&mut page.chapters, &dates);
+    Ok(Index {
+        page,
+        publication: Publication::titled(required(&data["title"])?),
+    })
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let row = numbered::response(xhr_json(&format!("{SITE}/api/v1/{path}/chapters/{id}"))?)?;
+    let pages = array(&row["pages"])?;
+    if pages.is_empty() {
+        return Err(UNSUPPORTED.into());
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for page in pages {
+        if !seen.insert(page["pageNumber"].as_u64().ok_or(BAD)?) {
+            return Err(BAD.into());
+        }
+    }
     numbered::ordered(&row["pages"], "imageUrl")
 }

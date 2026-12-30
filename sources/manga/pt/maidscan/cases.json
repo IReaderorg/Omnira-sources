@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "obra/8/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://api.verdinha.wtf/obras/8",

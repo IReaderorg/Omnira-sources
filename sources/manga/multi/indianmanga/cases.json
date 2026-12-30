@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "hi-Latn/demo/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",
@@ -86,10 +83,7 @@
         "op": "chapter_content",
         "chapter_key": "hi-Latn/demo/chapter/3"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",
@@ -104,10 +98,7 @@
         "op": "chapter_content",
         "chapter_key": "hi-Latn/demo/chapter/4"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://indianmanga.com/api/manga/demo/chapters?limit=500",

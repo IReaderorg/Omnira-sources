@@ -1,0 +1,11 @@
+id = "org.omnira.ja.ohtawebcomic"
+name = "Ohta Web Comic"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://webcomic.ohtabooks.com","https://www.yondemill.jp"]
+cover_origins = ["https://webcomic.ohtabooks.com"]
+description = "Ohta Web Comic 掲載作品とバックナンバー。公開された通常画像のみ対応。"

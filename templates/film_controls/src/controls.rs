@@ -58,8 +58,18 @@ fn reference<T: Portal>(url: &str) -> Option<Track> {
     T::PLAYERS.contains(&track.label.as_str()).then_some(track)
 }
 
+/// A link may be passive itself while belonging to an unavailable section.
+/// Keep the ancestor test scoped to the link so an unrelated locked section
+/// cannot suppress another player's choices.
+pub fn public_control(target: &str) -> String {
+    let denied = ".locked,.disabled,.premium,[data-locked],[data-premium],[disabled]";
+    format!(
+        "{target}:not({denied}):not(:is({denied},[hidden],[aria-disabled=true],[data-drm],[data-license]) *){PASSIVE}"
+    )
+}
+
 pub fn buttons<T: Portal>(body: &str) -> Result<Vec<web::Row>> {
-    let links = format!("{}{PASSIVE}", T::ANCHORS);
+    let links = public_control(T::ANCHORS);
     let selector = match T::HEADINGS {
         Some(headers) => format!("{headers},{links}"),
         None => links,
@@ -217,9 +227,9 @@ pub(crate) fn choices<T: Portal>(slot: Slot, offers: Vec<Offer>) -> Result<Vec<T
         };
         let (_, selector) = T::DIRECTORY.ok_or(Failure::Permission)?;
         let selector = if selector.contains(',') {
-            format!(":is({selector}){PASSIVE}")
+            public_control(&format!(":is({selector})"))
         } else {
-            format!("{selector}{PASSIVE}")
+            public_control(selector)
         };
         for row in rows(&body, &selector, &[("", "href"), ("", "")], 128)? {
             let label = field(&row, 1).unwrap_or("");
@@ -234,4 +244,15 @@ pub(crate) fn choices<T: Portal>(slot: Slot, offers: Vec<Offer>) -> Result<Vec<T
         return Err(Failure::Unavailable);
     }
     Ok(tracks)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn public_controls_fit_one_host_projection() {
+        let heading = ".thecontent.clearfix > :is(p,h2,h3,h4,h5,h6,strong),";
+        let link = super::public_control(".thecontent.clearfix a[href]");
+        assert!(heading.len() + link.len() <= 512);
+        assert!(super::public_control(":is(a#link[href],.boton a[href],a.btn[href])").len() <= 512);
+    }
 }

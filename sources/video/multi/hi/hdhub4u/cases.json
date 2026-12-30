@@ -208,6 +208,42 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "episode-with-only-installed-choices",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"quiet-river-season-2/"},
+      "responses": [{"url":"https://new17.hdhub4u.cl/quiet-river-season-2/","contentType":"text/html","body":"<h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"https://hubcloud.ist/video/River_09\">HubCloud Hindi Audio 720p</a><a href=\"https://hubdrive.pics/file/River_09\">HubDrive 1080p</a></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"quiet-river-season-2/","kind":"series","metadata":{"omnira.playback.provider.hdhub4u":{"values":{"origin":"https://new17.hdhub4u.cl"}}},"parts":[{"key":"d.s2e3.quiet-river-season-2","number":"3","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"hdhub4u","server":"HDHub4u","deferred_key":"links.v1.builtin.hdhub4u.series.d.s2e3.quiet-river-season-2"}]}]}]}}
+    },
+    {
+      "name": "direct-and-installed-exact-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.hdhub4u.series.d.s2e3.quiet-river-season-2"},
+      "grants": ["https://new17.hdhub4u.cl"],
+      "playbackProvider": "hdhub4u",
+      "responses": [{"url":"https://new17.hdhub4u.cl/quiet-river-season-2/","contentType":"text/html","body":"<h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"https://hubcloud.ist/video/token\">HubCloud</a><a href=\"https://hubcloud.ist.example.org/video/River_09\">HubCloud</a><a href=\"https://hubdrive.pics/file/Hidden999\" data-locked=\"1\">HubDrive</a><a href=\"https://hubcloud.ist/video/River_09?key=example\">HubCloud</a><a href=\"https://hblinks.lol/River_99\">HBLinks private</a><a href=\"https://hubcloud.ist/video/River_09\">HubCloud Hindi Audio 720p</a><a href=\"https://hubcloud.ist/video/River_09\">HubCloud Hindi Audio 720p</a><a href=\"https://hubdrive.pics/file/River_09\">HubDrive 1080p</a><a href=\"/s2e3.m3u8\">Watch 480p</a><h3>Episode 4</h3><a href=\"https://hblinks.lol/River_09\">HBLinks 480p</a></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.hdhub4u.series.d.s2e3.quiet-river-season-2","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","label":"480p"},{"kind":"video","deferred_key":"extract/host/hubcloud.ist/csx1.video.River_09","language":"hi","label":"HubCloud 720p"},{"kind":"video","deferred_key":"extract/host/hubdrive.pics/csx1.file.River_09","label":"HubDrive 1080p"}]}]}]}}
+    },
+    {
+      "name": "ambiguous-file-not-indexed",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"quiet-river-season-2/"},
+      "responses": [{"url":"https://new17.hdhub4u.cl/quiet-river-season-2/","contentType":"text/html","body":"<h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"https://hubcloud.ist/video/token\">HubCloud</a><a href=\"https://hubcloud.ist.example.org/video/River_09\">HubCloud</a><a href=\"https://hubdrive.pics/file/Hidden999\" data-locked=\"1\">HubDrive</a><a href=\"https://hubcloud.ist/video/River_09?key=example\">HubCloud</a><a href=\"https://hblinks.lol/River_99\">HBLinks private</a><a href=\"https://hubcloud.ist/video/River_09\">HubCloud Hindi Audio 720p</a><h3>Episode 4</h3><a href=\"https://hubcloud.ist/video/River_09\">HubCloud Hindi Audio 720p</a></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-unreviewed-controls",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.hdhub4u.series.d.s2e3.quiet-river-season-2"},
+      "grants": ["https://new17.hdhub4u.cl"],
+      "playbackProvider": "hdhub4u",
+      "responses": [{"url":"https://new17.hdhub4u.cl/quiet-river-season-2/","contentType":"text/html","body":"<h1>Quiet River Season 2</h1><div class=\"entry-content\"><h3>Episode 3</h3><a href=\"https://hubcloud.ist/video/token\">HubCloud</a><a href=\"https://hubcloud.ist.example.org/video/River_09\">HubCloud</a><a href=\"https://hubdrive.pics/file/Hidden999\" data-locked=\"1\">HubDrive</a><a href=\"https://hubcloud.ist/video/River_09?key=example\">HubCloud</a><a href=\"https://hblinks.lol/River_99\">HBLinks private</a></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-movie-handoffs",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.hdhub4u.movie.d.film.quiet-river"},
+      "grants": ["https://new17.hdhub4u.cl"],
+      "playbackProvider": "hdhub4u",
+      "responses": [{"url":"https://new17.hdhub4u.cl/quiet-river/","contentType":"text/html","body":"<h1>Quiet River</h1><div class=\"entry-content\"><a href=\"https://hubdrive.pics/file/River_09\">HubDrive 1080p</a><a href=\"https://hblinks.lol/River_09\">HBLinks 480p</a></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.hdhub4u.movie.d.film.quiet-river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","deferred_key":"extract/host/hubdrive.pics/csx1.file.River_09","label":"HubDrive 1080p"},{"kind":"video","deferred_key":"extract/host/hblinks.lol/relay1.p.River_09","label":"HBLinks 480p"}]}]}]}}
     }
   ]
 }

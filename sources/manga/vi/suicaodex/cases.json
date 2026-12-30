@@ -86,6 +86,144 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "vietnamese-groups",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain"
+      },
+      "responses": [
+        {
+          "url": "https://redive.suicaodex.com/v1/manga/rain/chapters?language=vi&page=1&limit=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"other\",\"language\":\"en\"},{\"id\":\"first\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"One\"},{\"name\":\"Two\"}]},{\"id\":\"second\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"Other\"}]}],\"meta\":{\"page\":1,\"totalPages\":1}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/rain",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/rain/episode/first",
+              "title": "Vol. 1 Ch. 1",
+              "scanlator": "One, Two",
+              "number": "1"
+            },
+            {
+              "kind": "chapter",
+              "key": "manga/rain/episode/second",
+              "title": "Vol. 1 Ch. 1",
+              "scanlator": "Other",
+              "number": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "credited-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://redive.suicaodex.com/v1/manga/rain/chapters?language=vi&page=1&limit=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"other\",\"language\":\"en\"},{\"id\":\"first\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"One\"},{\"name\":\"Two\"}]},{\"id\":\"second\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"Other\"}]}],\"meta\":{\"page\":1,\"totalPages\":1}}"
+        },
+        {
+          "url": "https://redive.suicaodex.com/v1/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"id\": \"first\", \"manga\": {\"id\": \"rain\"}, \"pages\": [{\"position\": 2, \"url\": \"/a\"}, {\"position\": 1, \"replicaUrl\": \"/b\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/rain",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/rain/episode/first",
+              "title": "Vol. 1 Ch. 1",
+              "scanlator": "One, Two",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://suicaodex.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://suicaodex.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/other"
+      },
+      "responses": [
+        {
+          "url": "https://redive.suicaodex.com/v1/manga/rain/chapters?language=vi&page=1&limit=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"other\",\"language\":\"en\"},{\"id\":\"first\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"One\"},{\"name\":\"Two\"}]},{\"id\":\"second\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"Other\"}]}],\"meta\":{\"page\":1,\"totalPages\":1}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-page-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://redive.suicaodex.com/v1/manga/rain/chapters?language=vi&page=1&limit=100",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"other\",\"language\":\"en\"},{\"id\":\"first\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"One\"},{\"name\":\"Two\"}]},{\"id\":\"second\",\"language\":\"vi\",\"volume\":\"1\",\"number\":\"1\",\"groups\":[{\"name\":\"Other\"}]}],\"meta\":{\"page\":1,\"totalPages\":1}}"
+        },
+        {
+          "url": "https://redive.suicaodex.com/v1/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"id\":\"first\",\"manga\":{\"id\":\"rain\"},\"pages\":[{\"position\":2,\"url\":\"/a\"},{\"position\":2,\"replicaUrl\":\"/b\"}]}"
+        }
+      ],
+      "expectError": "source.invalid_response"
     }
   ]
 }

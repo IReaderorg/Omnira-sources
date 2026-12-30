@@ -132,11 +132,34 @@ fn frames(items: &[Row]) -> Result<Vec<(u32, &str, String)>> {
         if labels.is_empty() {
             continue;
         }
-        let nodes = web::rows(&fragments, "iframe", &[("", "src")], 64)?;
+        // Keep one result per fragment, including denied players, so the
+        // following server can never inherit a neighbor's episode label.
+        let nodes = web::rows(
+            &fragments,
+            "iframe",
+            &[
+                ("", "src"),
+                ("", "data-drm"),
+                ("", "data-headers"),
+                ("", "data-referer"),
+                ("", "data-cookie"),
+                ("", "data-license"),
+                ("", "data-key"),
+                ("", "data-premium"),
+                ("", "data-password"),
+                ("", "data-encrypted"),
+                ("", "data-protected"),
+                ("", "hidden"),
+            ],
+            64,
+        )?;
         if labels.len() != nodes.len() {
             return Err(Fail::InvalidResponse);
         }
         for ((number, title), node) in labels.into_iter().zip(nodes) {
+            if node[1..].iter().any(Option::is_some) {
+                continue;
+            }
             if let Some(key) = web::field(&node, 0).and_then(locator) {
                 result.push((number, title, key));
             }
@@ -151,15 +174,20 @@ struct Episode {
     choices: BTreeMap<String, Track>,
 }
 
-fn voice(raw: &str) -> String {
+fn voice(raw: &str) -> Option<String> {
     let name = web::form_value(raw).unwrap_or_default();
-    match text(&name, 72).filter(|s| {
-        s.chars()
-            .all(|c| c.is_alphanumeric() || " +[]()_-’'".contains(c))
-    }) {
-        Some(label) => label.into(),
-        None => "CSST".into(),
+    if restricted(raw) || restricted(&name) {
+        return None;
     }
+    Some(
+        match text(&name, 72).filter(|s| {
+            s.chars()
+                .all(|c| c.is_alphanumeric() || " +[]()_-’'".contains(c))
+        }) {
+            Some(label) => label.into(),
+            None => "CSST".into(),
+        },
+    )
 }
 
 fn tracks(html: &str) -> Result<BTreeMap<u32, Episode>> {
@@ -175,7 +203,9 @@ fn tracks(html: &str) -> Result<BTreeMap<u32, Episode>> {
     for script in scripts {
         let script = script.text();
         for (display, items) in arguments(&script)? {
-            let label = voice(&display);
+            let Some(label) = voice(&display) else {
+                continue;
+            };
             for (n, title, key) in frames(&items)? {
                 if owners
                     .insert(key.clone(), n)

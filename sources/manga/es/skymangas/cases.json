@@ -1,0 +1,732 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.skymangas",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.skymangas",
+          "name": "SkyMangas",
+          "lang": "es",
+          "nsfw": true,
+          "supports_latest": true,
+          "base_urls": [
+            "https://skymangas.com",
+            "https://api.skymangas.com"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/search?sort=popular&availability=readable&page=1&perPage=24",
+          "method": "GET",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}],\"meta\":{\"page\":1,\"totalPages\":2}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://skymangas.com/manhua/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/search?sort=updated&availability=readable&page=1&perPage=24",
+          "method": "GET",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}],\"meta\":{\"page\":1,\"totalPages\":2}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://skymangas.com/manhua/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "Mejor valorados"
+          },
+          {
+            "id": "yearFrom",
+            "value": "2017"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/search?q=Sample&sort=rating&yearFrom=2017&page=1&perPage=24",
+          "method": "GET",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}],\"meta\":{\"page\":1,\"totalPages\":2}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://skymangas.com/manhua/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-tag",
+      "request": {
+        "op": "search",
+        "query": "https://skymangas.com/tags/action",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/tag/action?page=1&perPage=24",
+          "method": "GET",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}],\"meta\":{\"page\":1,\"totalPages\":2}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://skymangas.com/manhua/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-url",
+      "request": {
+        "op": "search",
+        "query": "https://skymangas.com/leer/sample/1.5",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://skymangas.com/manhua/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://skymangas.com/manhua/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://skymangas.com/manhua/sample",
+          "title": "Sample",
+          "author": "Creator",
+          "status": "Completed"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://skymangas.com/manhua/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://skymangas.com/manhua/sample/episode/2",
+              "title": "Capítulo 2"
+            },
+            {
+              "key": "https://skymangas.com/manhua/sample/episode/1.5",
+              "title": "Capítulo 1.5: Inicio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://skymangas.com/manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":2,\"imageUrl\":\"https://api.skymangas.com/static/a.jpg\"},{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/static/z.jpg\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.skymangas.com/static/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.skymangas.com/static/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "manhua/sample"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manhua/sample",
+          "kind": "manga",
+          "language": "es"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manhua/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manhua/sample/episode/2",
+              "title": "Capítulo 2"
+            },
+            {
+              "kind": "chapter",
+              "key": "manhua/sample/episode/1.5",
+              "title": "Capítulo 1.5: Inicio",
+              "scanlator": "Blue"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":2,\"imageUrl\":\"https://api.skymangas.com/static/a.jpg\"},{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/static/z.jpg\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manhua/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manhua/sample/episode/1.5",
+              "title": "Capítulo 1.5: Inicio",
+              "scanlator": "Blue",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://api.skymangas.com/static/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://api.skymangas.com/static/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "other/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/removed"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "temporary",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":2,\"imageUrl\":\"https://api.skymangas.com/api/v1/images/release-page?release=sample&page=2\"},{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/api/v1/images/release-page?release=sample&page=1\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manhua/sample",
+          "parts": [
+            {
+              "key": "manhua/sample/episode/1.5",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "deferred_key": "image-1"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "deferred_key": "image-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "temporary-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":2,\"imageUrl\":\"https://api.skymangas.com/api/v1/images/release-page?release=sample&page=2\"},{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/api/v1/images/release-page?release=sample&page=1\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manhua/sample",
+          "parts": [
+            {
+              "key": "manhua/sample/episode/1.5",
+              "segments": [
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://api.skymangas.com/api/v1/images/release-page?release=sample&page=2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "temporary-not-offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://skymangas.com/manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":2,\"imageUrl\":\"https://api.skymangas.com/api/v1/images/release-page?release=sample&page=2\"},{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/api/v1/images/release-page?release=sample&page=1\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "mixed-foreign",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":2,\"imageUrl\":\"https://other.example/path.jpg\"},{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/static/z.jpg\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "page-gap",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"sample\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/manhua/series-7?page=1&perPage=100&sort=desc",
+          "method": "GET",
+          "body": "{\"data\":[{\"chapterNumber\":2},{\"chapterNumber\":1.5,\"title\":\"Inicio\",\"groupNames\":\"Blue\"}],\"meta\":{\"page\":1,\"totalPages\":1}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://api.skymangas.com/api/v1/chapters/sample/1.5",
+          "method": "GET",
+          "body": "{\"data\":{\"pages\":[{\"pageNumber\":1,\"imageUrl\":\"https://api.skymangas.com/static/z.jpg\"},{\"pageNumber\":3,\"imageUrl\":\"https://api.skymangas.com/static/a.jpg\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "wrong-slug",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua/sample",
+        "part_key": "manhua/sample/episode/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.skymangas.com/api/v1/manhuas/sample",
+          "method": "GET",
+          "body": "{\"data\":{\"slug\":\"another\",\"id\":\"series-7\",\"title\":\"Sample\",\"statusId\":2,\"author\":\"Creator\",\"genres\":[{\"name\":\"Drama\"}],\"tags\":[]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

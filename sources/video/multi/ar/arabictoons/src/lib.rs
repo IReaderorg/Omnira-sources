@@ -51,26 +51,21 @@ impl Web for Registration {
             String::new()
         };
         let html = web::fetch::<Self>(&format!("{}/{section}{page}", Self::BASE))?;
-        web::catalog::<Self>(
-            &html,
-            selector,
-            &[
-                ("", "href"),
-                ("", "title"),
-                ("img", "src"),
-                ("img", "alt"),
-                ("img", "data-src"),
-                ("", ""),
-            ],
-            n < last,
-        )
+        web::catalog::<Self>(&html, selector, CARDS, n < last)
     }
     fn search(q: &str, n: u32) -> Result<BookPage> {
         if n != 1 {
             return Ok(web::empty());
         }
         let url = web::query(&format!("{}/search_results.php", Self::BASE), "q", q)?;
-        search_hits(&web::fetch::<Self>(&format!("{url}&ajax=1"))?)
+        let hits = search_hits(&web::fetch::<Self>(&format!("{url}&ajax=1"))?)?;
+        if !hits.books.is_empty() {
+            return Ok(hits);
+        }
+        // ArabicToons.search offers one HTML fallback after an empty public
+        // result. Request errors and verification stop before this point.
+        let html = web::fetch::<Self>(&url)?;
+        web::catalog::<Self>(&html, &format!("{SERIES}, {MOVIES}"), CARDS, false)
     }
     fn kind(raw: &str) -> Result<&'static str> {
         work(raw)
@@ -111,7 +106,7 @@ impl Web for Registration {
                 episode.title = title;
                 episode.number = None;
             } else {
-                players::offers(path, html, Edition::movie(), |_| None)?;
+                players::offers(path, html, Edition::movie(), None)?;
                 return web::film::<Self>(path, &title);
             }
         }
@@ -124,12 +119,16 @@ impl Web for Registration {
             return Err(Failure::Permission);
         }
         let page = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
-        let tracks = players::offers(target, &page, edition, |_| None)?;
+        let tracks = players::offers(target, &page, edition, None)?;
         routing::selected(req, edition, Self::NAME, tracks)
     }
 }
 const SERIES: &str = "a[href*='-anime-streaming']";
 const MOVIES: &str = "a[href*='-movies-streaming']";
+const CARDS: &[web::Field] = &[
+    ("", "href"), ("", "title"), ("img", "src"),
+    ("img", "alt"), ("img", "data-src"), ("", ""),
+];
 
 fn number(raw: &str, min: usize, max: usize) -> bool {
     (min..=max).contains(&raw.len()) && raw.bytes().all(|v| v.is_ascii_digit())
@@ -194,6 +193,13 @@ fn episode_links(show: &str, rows: &[web::Row]) -> Vec<Episode> {
 fn search_hits(body: &str) -> Result<BookPage> {
     let json: Value = serde_json::from_str(body).map_err(|_| Failure::InvalidResponse)?;
     let root = json.get("results").unwrap_or(&json);
+    if [&json, root].iter().any(|value| {
+        value.get("success").is_some_and(|ok| ok != true)
+            || value.get("error").is_some_and(|v| !v.is_null() && v != false)
+            || value.get("requiresLogin").is_some_and(|flag| flag != false)
+    }) {
+        return Err(Failure::Permission);
+    }
     let mut page = web::empty();
     let mut seen = BTreeSet::new();
     let mut recognized = false;

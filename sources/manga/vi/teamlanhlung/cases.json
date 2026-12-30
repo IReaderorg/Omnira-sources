@@ -1,0 +1,585 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.teamlanhlung",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.teamlanhlung",
+          "name": "Team Lạnh Lùng",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/xem-nhieu-nhat/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<ul class=\"most-views single-list-comic\"><li class=\"position-relative\"><p class=\"super-title\"><a href=\"/truyen-tranh/sample\">Sample</a></p></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lanhlungteam3.top/truyen-tranh/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div class=\"col-md-3 col-xs-6 comic-item\"><a href=\"/truyen-tranh/sample\" title=\"Sample\"></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lanhlungteam3.top/truyen-tranh/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Sample\",\"link\":\"https://lanhlungteam3.top/truyen-tranh/sample\",\"img\":false}]}",
+          "expectRequest": {
+            "body": "action=searchtax&keyword=Sample",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lanhlungteam3.top/truyen-tranh/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "second-index-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr></tbody></table></div><ul class=\"pager\"><li class=\"next\"><a href=\"/truyen-tranh/sample/page/2/\">Next</a></li></ul>"
+        },
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/page/2/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "truyen-tranh/sample",
+          "parts": [
+            {
+              "key": "truyen-tranh/sample/episode/sample-chap-1/",
+              "title": "Chap 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lanhlungteam3.top/truyen-tranh/sample"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://lanhlungteam3.top/truyen-tranh/sample",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://lanhlungteam3.top/truyen-tranh/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lanhlungteam3.top/truyen-tranh/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lanhlungteam3.top/truyen-tranh/sample"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://lanhlungteam3.top/truyen-tranh/sample/episode/sample-chap-2/",
+              "title": "Chap 2"
+            },
+            {
+              "key": "https://lanhlungteam3.top/truyen-tranh/sample/episode/sample-chap-1/",
+              "title": "Chap 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lanhlungteam3.top/truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lanhlungteam3.top/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lanhlungteam3.top/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "truyen-tranh/sample",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen-tranh/sample",
+          "kind": "manga",
+          "language": "vi",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "truyen-tranh/sample",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen-tranh/sample",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "key": "truyen-tranh/sample/episode/sample-chap-2/",
+              "kind": "chapter",
+              "title": "Chap 2"
+            },
+            {
+              "key": "truyen-tranh/sample/episode/sample-chap-1/",
+              "kind": "chapter",
+              "title": "Chap 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen-tranh/sample",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "key": "truyen-tranh/sample/episode/sample-chap-1/",
+              "kind": "chapter",
+              "title": "Chap 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://lanhlungteam3.top/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://lanhlungteam3.top/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "other/episode/sample-chap-1/"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 403,
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "đăng nhập</strong> để xem nội dung chương này<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "cross-work-pager",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr></tbody></table></div><ul class=\"pager\"><li class=\"next\"><a href=\"/another/page/2/\">Next</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "password-form",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<form class=\"post-password-form\"></form><div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected-attribute",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/sample",
+        "part_key": "truyen-tranh/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://lanhlungteam3.top/truyen-tranh/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"info-title\">Sample</h2><div class=\"chapter-table\"><table><tbody><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-2/\">Chap 2</a></td></tr><tr><td><i class=\"fa-lock\"></i><a class=\"text-capitalize\" href=\"/sample-chap-3/\">Chap 3</a></td></tr><tr><td><a class=\"text-capitalize\" href=\"/sample-chap-1/\">Chap 1</a></td></tr></tbody></table></div>"
+        },
+        {
+          "url": "https://lanhlungteam3.top/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" data-obfuscated=\"yes\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

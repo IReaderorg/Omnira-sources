@@ -10,3 +10,9 @@ CineStream adapter (CSX contributors, 13903aa1c788a5cdd725b88d38bf2b9c1565a134,
 and FLUMMOX-Repo BingeCloud/AniZoneApi.kt). See CineStream's NOTICE.
 No media, player code or credentials are bundled. Code licensing does
 not confer permission to use sites or access any work.
+
+2026-12-30. Adapted the direct Part 2 relation and episode numbering
+from BingeCloudProvider.loadFromAniList and AniListApi.getEntry. Distinct
+names from AniListApi.Title.all, combined numbering and part-local lookups
+are separate, user-selected choices.
+AniZoneApi.resolve skips films upstream. Films have no episode lookup.

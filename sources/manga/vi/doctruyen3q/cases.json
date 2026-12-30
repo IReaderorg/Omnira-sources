@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.doctruyen3q",
+  "cases": [
+    {
+      "name": "use-only-numbered-chapter-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://doctruyen3qhub.co/truyen-tranh/river/one"
+      },
+      "responses": [
+        {
+          "url": "https://doctruyen3qhub.co/truyen-tranh/river/one",
+          "contentType": "text/html",
+          "body": "<div class='page-chapter'><img src='/cover.png'></div><div class='page-chapter' id='p1'><img src='/two.png' data-src='/blank.png'><img src='/one.png'><img src='/two.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://doctruyen3qhub.co/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://doctruyen3qhub.co/one.png"
+          }
+        ]
+      }
+    }
+  ]
+}

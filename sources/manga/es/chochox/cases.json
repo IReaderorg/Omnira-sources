@@ -54,6 +54,113 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "single-site-search-has-no-list-suffix",
+      "request": {
+        "op": "search",
+        "query": "Lake",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://chochox.com/page/1?s=Lake",
+          "contentType": "text/html",
+          "body": "<header><h1>Heading</h1></header><section><div class=\"entry\"><a class=\"popimg\" href=\"/story\"><img alt=\"Lake\" src=\"/cover.png\"></a></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://chochox.com/chochox/story",
+              "title": "Lake",
+              "cover_url": "https://chochox.com/cover.png"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "taxonomy-excludes-other-fields",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://chochox.com/chochox/story"
+      },
+      "responses": [
+        {
+          "url": "https://chochox.com/story",
+          "contentType": "text/html",
+          "body": "<title>Lake</title><div class=\"tax_post\"></div><div class=\"tax_box\"><div class=\"title\">Etiquetas</div><a rel=\"tag\">#azul</a></div><div class=\"wp-content\"><p><img data-lazy-src=\"/two.png\" src=\"/placeholder.png\"></p><p><img src=\"/one.png\"></p></div><div class=\"tax_box\"><div class=\"title\">Other</div><a rel=\"tag\">Other</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://chochox.com/chochox/story",
+          "title": "Lake",
+          "genres": [
+            "Azul"
+          ]
+        }
+      }
+    },
+    {
+      "name": "single-document-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://chochox.com/chochox/story/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://chochox.com/story",
+          "contentType": "text/html",
+          "body": "<title>Lake</title><div class=\"tax_post\"></div><div class=\"tax_box\"><div class=\"title\">Etiquetas</div><a rel=\"tag\">#azul</a></div><div class=\"wp-content\"><p><img data-lazy-src=\"/two.png\" src=\"/placeholder.png\"></p><p><img src=\"/one.png\"></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://chochox.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://chochox.com/one.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-group-site-on-chochox",
+      "request": {
+        "op": "search",
+        "query": "Lake",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "VMP"
+          }
+        ]
+      },
+      "expectError": "source.unsupported"
     }
   ]
 }

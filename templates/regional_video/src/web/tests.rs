@@ -85,13 +85,15 @@ fn scoped_media_controls_fit_the_host_and_keep_actual_item_coordinates() {
     captions[5] = Some("english".into());
     let mut unrelated = captions.clone();
     unrelated[0] = Some("https://cc.example.org/River.S2E4.vtt".into());
-    let (_, tracks) = media_controls(
+    let (_, media) = media_controls(
         "https://site.example.org/watch",
         "Series",
-        (None, None),
+        Some((None, None)),
         &[first, conflicting, lazy, unrelated, captions],
+        None,
     )
     .expect("same episode only");
+    let tracks = media.tracks;
     assert_eq!(tracks.len(), 3);
     assert_eq!(tracks[0].language.as_deref(), Some("ja"));
     assert_eq!(tracks[0].label, "720p");
@@ -155,4 +157,77 @@ fn selected_option_files_preserve_distinct_mirrors_and_audio_metadata() {
     assert_ne!(values[0].key, values[1].key);
     assert_eq!(values[2].edition.as_deref(), Some("Multi Audio"));
     assert!(values[2].language.is_none());
+}
+
+#[test]
+fn selected_opaque_controls_reject_reused_urls_before_collapsing_quality_keys() {
+    let row = |file: &str, label: &str| {
+        let mut row = vec![None; MEDIA_FIELDS.len()];
+        row[0] = Some(format!("https://cdn.example.org/{file}"));
+        row[3] = Some(label.to_owned());
+        if file.ends_with(".vtt") {
+            row[4] = Some("subtitles".into());
+            row[5] = Some("it".into());
+        }
+        row
+    };
+    let mut sources = [
+        row("a.mp4", "Episode 1"),
+        row("a.mp4", "Episode 2"),
+        row("b.mp4", "Episode 1"),
+        row("first.vtt", "Episode 2"),
+        row("second.vtt", "Episode 1"),
+    ];
+    for _ in 0..2 {
+        let (_, media) = media_controls(
+            "https://site.example.org/watch",
+            "Series",
+            Some((None, Some(1))),
+            &sources,
+            Some(crate::episode::explicit),
+        )
+        .expect("matching siblings survive");
+        assert_eq!(media.tracks.len(), 2);
+        assert!(
+            media
+                .tracks
+                .iter()
+                .any(|track| track.url.as_deref() == Some("https://cdn.example.org/b.mp4"))
+        );
+        assert!(
+            media
+                .tracks
+                .iter()
+                .any(|track| track.url.as_deref() == Some("https://cdn.example.org/second.vtt"))
+        );
+        assert!(media.conflicts.contains("https://cdn.example.org/a.mp4"));
+        assert!(
+            media
+                .conflicts
+                .contains("https://cdn.example.org/first.vtt")
+        );
+        sources.reverse();
+    }
+}
+
+#[test]
+fn stale_player_excludes_every_child_but_unscoped_callers_keep_their_defaults() {
+    let mut source = vec![None; MEDIA_FIELDS.len()];
+    source[0] = Some("https://cdn.example.org/opaque.mp4".into());
+    source[10] = Some("Episode 2".into());
+    let rows = [source];
+    let page = "https://site.example.org/watch";
+    let (_, stale) = media_controls(page, "Series", None, &rows, Some(crate::episode::explicit))
+        .expect("stale evidence");
+    assert!(stale.tracks.is_empty());
+    assert!(
+        stale
+            .conflicts
+            .contains("https://cdn.example.org/opaque.mp4")
+    );
+    let (observed, legacy) =
+        media_controls(page, "Series", Some((None, None)), &rows, None).expect("infer episode");
+    assert_eq!(observed, (None, Some(2)));
+    assert_eq!(legacy.tracks.len(), 1);
+    assert!(legacy.conflicts.is_empty());
 }

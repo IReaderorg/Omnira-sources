@@ -3,6 +3,17 @@
   "source": "org.omnira.id.kawanfilm",
   "cases": [
     {
+      "name": "episode-rate-limit-does-not-contact-later-tabs",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kawanfilm.steps.series.d.episode.quiet-river-season-2-episode-3"},
+      "grants": ["https://tv2.kawanfilm21.co"],
+      "playbackProvider": "kawanfilm",
+      "responses": [
+        {"url":"https://tv2.kawanfilm21.co/episode/quiet-river-season-2-episode-3/","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><ul class=\"muvipro-player-tabs\"><li><a href=\"?tab=1\">Play</a></li><li><a href=\"?tab=2\">Play</a></li></ul>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://tv2.kawanfilm21.co/episode/quiet-river-season-2-episode-3/?tab=1","contentType":"text/html","body":"Limited","status":429,"expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
       "name": "public-search",
       "request": {
         "op": "search",
@@ -102,7 +113,7 @@
                       "kind": "video",
                       "key": "kawanfilm",
                       "server": "Kawanfilm",
-                      "deferred_key": "links.v1.builtin.kawanfilm.series.d.episode.quiet-river-season-2-episode-3"
+                      "deferred_key": "links.v1.builtin.kawanfilm.steps.series.d.episode.quiet-river-season-2-episode-3"
                     }
                   ]
                 }

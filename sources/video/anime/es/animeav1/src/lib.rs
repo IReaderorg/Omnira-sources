@@ -3,13 +3,14 @@ mod servers;
 
 use europe_video::Fail;
 use omnira_regional_video::{
-    Guest,
+    Guest, routing,
     web::{self, Episode, Hosted, Result, Web, field, rows},
 };
 use omnira_source_sdk::{
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
     simple::encode_query_component,
-    templates::playback::Links,
+    templates::media::Edition,
 };
 use std::collections::BTreeMap;
 
@@ -45,6 +46,8 @@ impl Web for Av1 {
     const BASE: &'static str = "https://animeav1.com";
     const INFO: &'static str =
         "Anime subtitulado y doblado para México. Selección por episodio y servidor.";
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("latest", "Últimos episodios"),
         ("films", "Películas"),
@@ -119,7 +122,11 @@ impl Web for Av1 {
         let mut found = BTreeMap::new();
         for row in rows(
             html,
-            "main section.from-mute article a[href]",
+            concat!(
+                "main section.from-mute article a[href]:not([onclick])",
+                ":not(:is(.locked,.premium,[data-locked],[data-premium],[disabled],[aria-disabled=true]))",
+                ":not(:is(.locked,.premium,[data-locked],[data-premium],[disabled],[aria-disabled=true]) *)"
+            ),
             &[("", "href"), ("", "")],
             512,
         )? {
@@ -144,17 +151,17 @@ impl Web for Av1 {
     fn playable(path: &str) -> bool {
         episode(path).is_some()
     }
-    fn resolve(page: &str, html: &str, links: &mut Links) -> Result<()> {
-        let target = web::path::<Self>(page).ok_or(Fail::Permission)?;
-        for row in rows(html, "link[rel=canonical]", &[("", "href")], 2)? {
+    fn selection(request: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        if request.cursor.is_some() || edition.work_kind != "anime" {
+            return Err(Fail::Permission);
+        }
+        let html = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
+        for row in rows(&html, "link[rel=canonical]", &[("", "href")], 2)? {
             if field(&row, 0).and_then(web::path::<Self>) != Some(target) {
                 return Err(Fail::Stale);
             }
         }
-        for track in servers::list(html)? {
-            links.add(track)?;
-        }
-        Ok(())
+        routing::selected(request, edition, Self::NAME, servers::list(&html)?)
     }
 }
 

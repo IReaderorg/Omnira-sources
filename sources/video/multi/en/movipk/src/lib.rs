@@ -60,11 +60,18 @@ impl Portal for Registration {
     const PLAYERS: &'static [&'static str] = &["Vidoza", "Videzz", "4Shared"];
 
     fn controls(body: &str) -> Result<Vec<Row>> {
-        let open =
-            ":not([data-locked]):not([data-premium]):not(.locked):not(.premium):not(.disabled)";
-        let passive = film_controls::PASSIVE;
-        let query =
-            format!("div.btn-group.embed-selector{open}{passive} a.lnk-lnk[href]{open}{passive}");
+        // Apply every former parent and link guard with a single ancestor
+        // test. Repeating both long selectors exceeded the host's 512 bytes.
+        let public = |selector: &str| {
+            let blocked = concat!(
+                "[onclick],[hidden],[download],[data-drm],[data-license],[data-key],",
+                "[data-cookie],[data-referer],[data-headers],[data-encrypted],",
+                "[aria-disabled=true],[rel=sponsored],[data-locked],[data-premium],",
+                ".locked,.disabled,.premium"
+            );
+            format!("{selector}:not({blocked}):not(:is({blocked}) *)")
+        };
+        let query = public(Self::ANCHORS);
         let rows_live = rows(
             body,
             &query,
@@ -87,8 +94,7 @@ impl Portal for Registration {
         if !rows(body, Self::ANCHORS, &[("", "href")], 512)?.is_empty() {
             return Ok(Vec::new());
         }
-        let frames =
-            format!("#player2{open}{passive} iframe:not([srcdoc]):not(.ad){open}{passive}");
+        let frames = public("#player2 iframe:not([srcdoc]):not(.ad)");
         Ok(rows(
             body,
             &frames,

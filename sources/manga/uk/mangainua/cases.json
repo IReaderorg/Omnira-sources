@@ -87,6 +87,33 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "translation-credit",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "mangas/8-sea.html"
+      },
+      "responses": [
+        {
+          "url": "https://manga.in.ua/engine/ajax/controller.php?mod=mgchapters",
+          "contentType": "application/json",
+          "body": "{\"chapters\":[{\"tom\":\"1\",\"num\":\"1\",\"name\":\"\",\"date\":1,\"link\":\"/read/1\",\"team\":\"Rain\"}]}",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "mangas/8-sea.html/episode/read/1",
+              "scanlator": "Rain"
+            }
+          ]
+        }
+      }
     }
   ]
 }

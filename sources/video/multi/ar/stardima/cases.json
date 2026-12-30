@@ -458,6 +458,54 @@
           ]
         }
       }
+    },
+    {
+      "name": "independent-server-survives-a-trailer-only-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.stardima.series.p.tvshow.river.play.301"
+      },
+      "playbackProvider": "stardima",
+      "grants": [
+        "https://www.stardima.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.stardima.com/tvshow/river/play/301",
+          "body": "<video class='trailer' src='https://media.example.org/ad.mp4'><track src='https://media.example.org/foreign.vtt' srclang='ar'><button title='1080p' data-url='https://reject.example.org/bad.m3u8'></button><button data-url='https://media.example.org/locked.mp4' data-encrypted='yes'></button></video><button title='1080p' data-url='https://media.example.org/watch.m3u8'></button><button data-url='https://media.example.org/locked.mp4' data-encrypted='yes'></button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "StarDima",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

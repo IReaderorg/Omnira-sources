@@ -63,10 +63,7 @@
         "op": "chapter_content",
         "chapter_key": "sample/42/chapter/42"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://api.komiko.io/v2/produit/?id=42",

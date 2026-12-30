@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.zerosumonline",
+  "cases": [
+    {
+      "name": "site",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.zerosumonline","name":"Zerosum Online","lang":"ja","version":2,"base_urls":["https://zerosumonline.com","https://api.zerosumonline.com"],"nsfw":false,"supports_latest":false}}
+    },
+    {
+      "name": "series-by-date",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/list?category=series&sort=date","method":"GET","bytes":[26,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://zerosumonline.com/detail/paper","title":"紙","author":"Ink"}],"has_next_page":false}}
+    },
+    {
+      "name": "by-author",
+      "request": {"op":"search","query":"","filters":[{"id":"sort","value":"著者名順"}],"page":1},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/list?category=series&sort=author","method":"GET","bytes":[26,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://zerosumonline.com/detail/paper","title":"紙","author":"Ink"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"紙 & pen","page":1},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/search?keyword=%E7%B4%99%20%26%20pen","method":"GET","bytes":[26,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://zerosumonline.com/detail/paper","title":"紙","author":"Ink"}],"has_next_page":false}}
+    },
+    {
+      "name": "detail",
+      "request": {"op":"book_details","book_key":"https://zerosumonline.com/detail/paper"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://zerosumonline.com/detail/paper","title":"紙","author":"Ink","description":"A folio"}}
+    },
+    {
+      "name": "ordered-published-times",
+      "request": {"op":"chapters","book_key":"https://zerosumonline.com/detail/paper"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://zerosumonline.com/detail/paper/episode/8","title":"Act 8","date_upload":1700000008000},{"key":"https://zerosumonline.com/detail/paper/episode/19","title":"Act 19","date_upload":1700000019000}],"has_next_page":false}}
+    },
+    {
+      "name": "illustrated-index",
+      "request": {"op":"resolve","version":1,"work_key":"detail/paper"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"detail/paper","title":"紙","kind":"manga","language":"ja","parts":[{"kind":"chapter","key":"detail/paper/episode/8","title":"Act 8"},{"kind":"chapter","key":"detail/paper/episode/19","title":"Act 19"}]}}
+    },
+    {
+      "name": "viewer-needs-write",
+      "request": {"op":"chapter_content","chapter_key":"https://zerosumonline.com/detail/paper/episode/8"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-viewer",
+      "request": {"op":"chapter_content","chapter_key":"https://zerosumonline.com/detail/paper/episode/8"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.zerosumonline.com/api/v1/viewer?chapter_id=8","method":"POST","bytes":[42,33,10,31,104,116,116,112,115,58,47,47,122,101,114,111,115,117,109,111,110,108,105,110,101,46,99,111,109,47,97,46,112,110,103,42,0,42,33,10,31,104,116,116,112,115,58,47,47,122,101,114,111,115,117,109,111,110,108,105,110,101,46,99,111,109,47,98,46,112,110,103],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://zerosumonline.com/a.png"},{"kind":"image_url","url":"https://zerosumonline.com/b.png"}]},
+      "access": [{"origin":"https://api.zerosumonline.com","writes":["POST"]}]
+    },
+    {
+      "name": "viewer-has-no-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://zerosumonline.com/detail/paper/episode/8"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.zerosumonline.com/api/v1/viewer?chapter_id=8","method":"POST","bytes":[42,0],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response",
+      "access": [{"origin":"https://api.zerosumonline.com","writes":["POST"]}]
+    },
+    {
+      "name": "another-title",
+      "request": {"op":"chapter_content","chapter_key":"https://zerosumonline.com/detail/paper/episode/8"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,25,18,4,110,111,116,101,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response",
+      "access": [{"origin":"https://api.zerosumonline.com","writes":["POST"]}]
+    },
+    {
+      "name": "removed-episode",
+      "request": {"op":"chapter_content","chapter_key":"https://zerosumonline.com/detail/paper/episode/8"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission",
+      "access": [{"origin":"https://api.zerosumonline.com","writes":["POST"]}]
+    },
+    {
+      "name": "no-image-grant",
+      "request": {"op":"chapter_content","chapter_key":"https://zerosumonline.com/detail/paper/episode/8"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,26,18,5,112,97,112,101,114,26,3,231,180,153,42,3,73,110,107,58,7,65,32,102,111,108,105,111,26,16,8,19,18,6,65,99,116,32,49,57,32,147,226,207,170,6,26,15,8,8,18,5,65,99,116,32,56,32,136,226,207,170,6],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.zerosumonline.com/api/v1/viewer?chapter_id=8","method":"POST","bytes":[42,31,10,29,104,116,116,112,115,58,47,47,99,100,110,46,101,120,97,109,112,108,101,46,111,114,103,47,97,46,112,110,103],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission",
+      "access": [{"origin":"https://api.zerosumonline.com","writes":["POST"]}]
+    },
+    {
+      "name": "truncated-message",
+      "request": {"op":"chapters","book_key":"https://zerosumonline.com/detail/paper"},
+      "responses": [{"url":"https://api.zerosumonline.com/api/v1/title?tag=paper","method":"GET","bytes":[18,12,1],"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

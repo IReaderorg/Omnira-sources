@@ -254,6 +254,93 @@
       },
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "empty-public-search-uses-the-same-origin-html-list",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/search_results.php?q=Example&ajax=1",
+          "contentType": "application/json",
+          "body": "{\"results\":{\"series\":[],\"movies\":[]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.arabic-toons.com/search_results.php?q=Example",
+          "contentType": "text/html",
+          "body": "<a href='/example-123456-anime-streaming.html' title='Example'></a><a href='https://foreign.example.org/example-123456-movies-streaming.html'>Skip</a><a href='/day-124789-movies-streaming.html'>Day</a><a href='/day-124789-movies-streaming.html'>Duplicate</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.arabic-toons.com/example-123456-anime-streaming.html",
+              "title": "Example"
+            },
+            {
+              "key": "https://www.arabic-toons.com/day-124789-movies-streaming.html",
+              "title": "Day"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-challenge-never-triggers-a-second-request",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/search_results.php?q=Example&ajax=1",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title><a href=\"/example-123456-anime-streaming.html\">Example</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "search-denial-never-triggers-a-second-request",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/search_results.php?q=Example&ajax=1",
+          "contentType": "application/json",
+          "body": "{\"success\":false,\"results\":{\"series\":[],\"movies\":[]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

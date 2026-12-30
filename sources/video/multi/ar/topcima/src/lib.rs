@@ -136,23 +136,15 @@ impl Web for Topcima {
         let mut options = Choices::default();
         let page = format!("{}/{}/watch/",Self::BASE,path.trim_end_matches('/'));
         let body = web::fetch::<Self>(&page)?;
-        public::player::<Self>(&page, &body, &mut options.direct)?;
+        options.inline::<Self>(&page, &body)?;
         // Public inline options only. A third-party frame remains a frame.
         for row in web::rows(&body, &choices::controls("iframe[src], [data-link], [data-embed], [data-src]:not(video):not(source):not(track):not(img), [data-url]"), &[
             ("","src"), ("","data-link"), ("","data-embed"), ("","data-src"), ("","data-url"),
-            ("","data-quality"), ("","title"), ("","data-drm"), ("","data-license"),
-            ("","data-encrypted"), ("","data-headers"), ("","class"), ("","data-preview"), ("","hidden"),
+            ("", "data-quality"), ("", "title"), ("", ""),
         ],128)? {
-            if row[7..=10].iter().chain(&row[12..]).any(Option::is_some)
-                || web::field(&row,11).is_some_and(|s|s.split_whitespace().any(|k| matches!(k,"ad"|"trailer"|"preview")))
-            {
-                continue;
-            }
-            let label = web::field(&row,5).or_else(||web::field(&row,6));
+            let label = choices::hints(&row,5);
             for url in (0..5).filter_map(|i|web::field(&row,i)) {
-                if !options.registered(url, label) {
-                    public::add::<Self>(&mut options.direct, url, label)?;
-                }
+                options.offer(url, Some(&label), public::file::<Self>)?;
             }
         }
         options.selected::<Self>(req, edition)

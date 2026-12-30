@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "source": "org.omnira.ar.mangaorigin",
+  "cases": [
+    {
+      "name": "reader-spelling-finds-single-team-series",
+      "request": {
+        "op": "search",
+        "query": "https://mangaoriginread.blogspot.com/2025/03/rain.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[],\"openSearch$totalResults\":{\"$t\":\"0\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22%20label%3A%22Tea-Time%22&max-results=5",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[],\"openSearch$totalResults\":{\"$t\":\"0\"}}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22%20Tea-Time&max-results=5",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"title\":{\"$t\":\"Tea - القصة\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<p>القصة: Tea</p>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"title\":{\"$t\":\"Tea - القصة\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<p>القصة: Tea</p>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://teammangaorigin.blogspot.com/2025/02/tea.html",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ambiguous-text-match-stops",
+      "request": {
+        "op": "search",
+        "query": "https://mangaoriginread.blogspot.com/search/label/Tea-Time",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22%20label%3A%22Tea-Time%22&max-results=5",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[],\"openSearch$totalResults\":{\"$t\":\"0\"}}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/summary?alt=json&q=%22%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D9%81%D8%B5%D9%88%D9%84%22%20Tea-Time&max-results=5",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"title\":{\"$t\":\"Tea - القصة\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<p>القصة: Tea</p>\"}},{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/other.html\"}],\"title\":{\"$t\":\"Other - القصة\"},\"category\":[{\"term\":\"Other\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"}}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "blocked-feed-stops-before-reader",
+      "request": {
+        "op": "search",
+        "query": "https://mangaoriginread.blogspot.com/2025/03/rain.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{}",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reader-label-and-image-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://teammangaorigin.blogspot.com/2025/02/tea.html/episode/2025/03/rain.html"
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"title\":{\"$t\":\"Tea - القصة\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<p>القصة: Tea</p>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default/-/TeaTime?alt=json&max-results=25",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<a href=\\\"https://mangaoriginread.blogspot.com/2025/03/rain.html\\\">Rain</a>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary/-/Tea-Time?alt=json&start-index=1&max-results=50",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/default?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<img src=\\\"/s40/b.jpg\\\"><img src=\\\"/s48/a.jpg\\\">\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangaoriginread.blogspot.com/s0/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangaoriginread.blogspot.com/s0/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "different-post-after-membership",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://teammangaorigin.blogspot.com/2025/02/tea.html/episode/2025/03/rain.html"
+      },
+      "responses": [
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default?alt=json&path=/2025/02/tea.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/02/tea.html\"}],\"title\":{\"$t\":\"Tea - القصة\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<p>القصة: Tea</p>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://teammangaorigin.blogspot.com/feeds/posts/default/-/TeaTime?alt=json&max-results=25",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://teammangaorigin.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"TeaTime\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<a href=\\\"https://mangaoriginread.blogspot.com/2025/03/rain.html\\\">Rain</a>\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/summary/-/Tea-Time?alt=json&start-index=1&max-results=50",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/rain.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        },
+        {
+          "url": "https://mangaoriginread.blogspot.com/feeds/posts/default?alt=json&path=/2025/03/rain.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://mangaoriginread.blogspot.com/2025/03/other.html\"}],\"title\":{\"$t\":\"Rain\"},\"category\":[{\"term\":\"Tea-Time\"}],\"published\":{\"$t\":\"2025-03-02T12:00:00Z\"},\"content\":{\"$t\":\"<img src=\\\"/s40/b.jpg\\\"><img src=\\\"/s48/a.jpg\\\">\"}}],\"openSearch$totalResults\":{\"$t\":\"1\"}}}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

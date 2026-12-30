@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.nettruyens",
+  "cases": [
+    {
+      "name": "valid-chapter-fallback-stays-anonymous",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nettruyen17s.com/manga/river/one"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyen17s.com/manga/river/one",
+          "contentType": "text/html",
+          "body": "<script>const CHAPTER_ID=42;</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://nettruyen17s.com/ajax/image/list/chap/42?cache=0",
+          "contentType": "application/json",
+          "body": "{\"html\":\"<div class='page-chapter'><img data-src='/two.png'><img src='/uploads/tmp/skip.png'><img src='/one.png'><img src='/two.png'></div>\"}",
+          "expectRequest": {
+            "body": "",
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nettruyen17s.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nettruyen17s.com/one.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-post-for-computed-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nettruyen17s.com/manga/river/one"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyen17s.com/manga/river/one",
+          "contentType": "text/html",
+          "body": "<script>const CHAPTER_ID = 42 + 1;</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-post-for-conflicting-chapters",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nettruyen17s.com/manga/river/one"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyen17s.com/manga/river/one",
+          "contentType": "text/html",
+          "body": "<script>CHAPTER_ID=1; CHAPTER_ID=2;</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

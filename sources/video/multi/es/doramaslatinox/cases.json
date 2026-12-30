@@ -351,6 +351,416 @@
           ]
         }
       }
+    },
+    {
+      "name": "index-stepped-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1><ul class=\"episodios\"><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.2-3.episodes.river-2x3",
+              "title": "Puente",
+              "number": "3",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "deferred_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ordered-server-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"2\">Castellano 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"3\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"4\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://goodstream.one/embed/Bridge03\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/2",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://vidoza.net/embed-River201.html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/3",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 404
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Bridge03",
+                      "seekable": true,
+                      "label": "Goodstream 720p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River201",
+                      "label": "Vidoza 720p",
+                      "language": "es-ES",
+                      "edition": "Castellano"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-and-invalid-siblings",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"2\">Castellano 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"3\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"4\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 410
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/2",
+          "contentType": "application/json",
+          "body": "{",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/3",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://goodstream.one/embed/Bridge03\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Bridge03",
+                      "seekable": true,
+                      "label": "Goodstream 720p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "skip-protected-row",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"2\">Castellano 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"3\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"4\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://vidoza.net/embed-River201.html\",\"requiresAuth\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/2",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://example.org/unknown\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/3",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://goodstream.one/embed/Bridge03\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Bridge03",
+                      "seekable": true,
+                      "label": "Goodstream 720p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cease-on-rate-limit",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"2\">Castellano 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"3\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"4\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "no-wrong-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">S02E04 Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">S02E04 Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "stop-after-success-on-verification",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [
+        {
+          "url": "https://doramafox.es/episodes/river-2x3/",
+          "contentType": "text/html",
+          "body": "<li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"trailer\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"1\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"2\">Castellano 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"3\">Latino 720p</li><li class=\"dooplay_player_option\" data-post=\"803\" data-type=\"tv\" data-nume=\"4\">Latino 720p</li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/1",
+          "contentType": "application/json",
+          "body": "{\"embed_url\":\"https://goodstream.one/embed/Bridge03\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://doramafox.es/wp-json/dooplayer/v2/803/tv/2",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramaslatinox.steps.series.d.2-3.episodes.river-2x3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Bridge03",
+                      "seekable": true,
+                      "label": "Goodstream 720p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -32,6 +32,119 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "ordered-reader-array",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample/",
+        "part_key": "current/"
+      },
+      "responses": [
+        {
+          "url": "https://akazascans.org/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div id='chapterlist'><li><a href='/current/'>Chapter 1</a></li><li class='locked'><a href='/locked/'>Locked</a></li></div>"
+        },
+        {
+          "url": "https://akazascans.org/current/",
+          "contentType": "text/html",
+          "body": "<script>const images=[\"/ad.png\"];ts_reader.run({\"sources\":[{\"images\":[\"/z.png\",\"/a.png\"]}]});</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "language": "en",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "current/",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://akazascans.org/z.png"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://akazascans.org/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-ad-after-empty-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample/",
+        "part_key": "current/"
+      },
+      "responses": [
+        {
+          "url": "https://akazascans.org/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div id='chapterlist'><li><a href='/current/'>Chapter 1</a></li><li class='locked'><a href='/locked/'>Locked</a></li></div>"
+        },
+        {
+          "url": "https://akazascans.org/current/",
+          "contentType": "text/html",
+          "body": "<script>ts_reader.run({\"sources\":[]});const images=[\"/ad.png\"];</script>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "locked-row-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample/",
+        "part_key": "locked/"
+      },
+      "responses": [
+        {
+          "url": "https://akazascans.org/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div id='chapterlist'><li><a href='/current/'>Chapter 1</a></li><li class='locked'><a href='/locked/'>Locked</a></li></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "subscription-before-page-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample/",
+        "part_key": "current/"
+      },
+      "responses": [
+        {
+          "url": "https://akazascans.org/manga/sample/",
+          "contentType": "text/html",
+          "body": "<div id='chapterlist'><li><a href='/current/'>Chapter 1</a></li><li class='locked'><a href='/locked/'>Locked</a></li></div>"
+        },
+        {
+          "url": "https://akazascans.org/current/",
+          "contentType": "text/html",
+          "body": "<div id='readerarea'><div class='wmcp-paywall-wrapper'></div><img src='/preview'></div>"
+        }
+      ],
+      "expectError": "source.subscription"
     }
   ]
 }

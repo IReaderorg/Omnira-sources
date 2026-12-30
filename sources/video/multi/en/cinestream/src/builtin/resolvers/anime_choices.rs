@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX 13903aa1: the extractor callbacks of a single selected anime episode.
 //! A proposed extractor receives only its own public file identity, after review.
-use super::{anime_direct, anime_steps, anineko, mapped_anime, mediafire, registered as services};
+use super::{
+    anime_direct, anime_steps, anineko, film, mapped_anime, mediafire, registered as services,
+};
 use crate::renditions;
 use omnira_regional_video::routing::{CHOICES, ROUTING};
 use omnira_source_sdk::{
@@ -10,7 +12,6 @@ use omnira_source_sdk::{
     host::settings,
     templates::{media::Edition, playback::Links},
 };
-use serde_json::Value;
 
 const MAX_CHOICES: usize = 16;
 const MAX_TRACKS: usize = 64;
@@ -31,6 +32,9 @@ fn public_file(url: &str, episode: u32) -> Option<Track> {
     let file = url.rsplit('/').next()?;
     if super::anizone::preview(file) || !anime_direct::same_episode(file, Some(episode)) {
         return None;
+    }
+    if film::player_origin(url) {
+        return film::player(url, "anime");
     }
     if origin == mediafire::BASE {
         let key = mediafire::asset(url)?;
@@ -54,11 +58,8 @@ fn public_file(url: &str, episode: u32) -> Option<Track> {
         track.seekable = true;
         return Some(track);
     }
-    let service = services::km_route(url).or_else(|| {
-        [Service::FourShared, Service::Vidoza, Service::Videzz]
-            .into_iter()
-            .find(|site| site.origin() == origin)
-    })?;
+    let service = services::km_route(url)
+        .or_else(|| (Service::FourShared.origin() == origin).then_some(Service::FourShared))?;
     let track = service.proposed(url).ok()?;
     // Do not translate a share or download link into a different embed.
     let opaque = track.deferred_key.as_deref()?.rsplit('/').next()?;
@@ -72,35 +73,70 @@ impl Servers {
         episode: u32,
         name: Option<&str>,
         edition: Option<&str>,
-        expiry: Option<&Value>,
+        expiry: Option<u64>,
+        quality: Option<&str>,
     ) -> bool {
-        let Some(mut track) = public_file(url, episode) else {
+        let Some(track) = public_file(url, episode) else {
             use services::Service;
             let Some(origin) = renditions::candidate(url) else {
                 return false;
             };
             // A malformed or protected player page ending in .mp4 still is
             // not a file. Never send it into the direct-media branch.
-            return origin == mediafire::BASE
+            return film::player_origin(url)
+                || film::named_page(url)
+                || origin == mediafire::BASE
                 || [
                     Service::SendNow,
                     Service::VikingFile,
                     Service::KmCloud,
-                    Service::Vidoza,
-                    Service::Videzz,
                     Service::FourShared,
                 ]
                 .iter()
                 .any(|site| origin == site.origin());
         };
-        // An invalid expiry must not turn a player into unrestricted direct media.
-        track.expires_at = match expiry {
-            None | Some(Value::Null) => None,
-            Some(v) => match v.as_u64().filter(|n| (1..=253_402_300_799).contains(n)) {
-                Some(n) => Some(n),
-                None => return true,
-            },
-        };
+        self.insert(track, name, edition, expiry, quality);
+        true
+    }
+
+    // Only the HTTP release callback uses CSX's named file dispatch.
+    pub(super) fn release(
+        &mut self,
+        url: &str,
+        episode: u32,
+        edition: Option<&str>,
+        title: &str,
+    ) -> bool {
+        if film::named_page(url) {
+            if let Some(track) = film::named_file(url)
+                && anime_direct::same_episode(
+                    url.rsplit('/').next().unwrap_or_default(),
+                    Some(episode),
+                )
+            {
+                self.insert(track, None, edition, None, Some(title));
+            }
+            return true;
+        }
+        let quality = film::player_origin(url).then_some(title);
+        self.offer(url, episode, None, edition, None, quality)
+    }
+
+    fn insert(
+        &mut self,
+        mut track: Track,
+        name: Option<&str>,
+        edition: Option<&str>,
+        expiry: Option<u64>,
+        quality: Option<&str>,
+    ) {
+        if expiry.is_some_and(|s| !(1..=253_402_300_799).contains(&s)) {
+            return;
+        }
+        track.expires_at = expiry;
+        if let Some(height) = quality.and_then(omnira_regional_video::media::quality) {
+            track.label.push_str(&format!(" {height}p"));
+        }
         if let Some(name) = name.filter(|s| !s.eq_ignore_ascii_case(&track.label)) {
             track.label = format!("{name} / {}", track.label);
         }
@@ -111,7 +147,6 @@ impl Servers {
         } else if self.0.len() < MAX_CHOICES {
             self.0.push(track);
         }
-        true
     }
 
     pub(super) fn segments(
@@ -204,7 +239,7 @@ mod tests {
             "https://vidoza.net/embed-River001.html",
             "https://send.now/Quiet09",
         ] {
-            assert!(set.offer(url, 2, None, Some("sub"), Some(&Value::from(3000))));
+            assert!(set.offer(url, 2, None, Some("sub"), Some(3000), None));
         }
         set
     }
@@ -290,13 +325,13 @@ mod tests {
             "https://www.mediafire.com/file/Quiet09/ep3.mp4/file",
             "https://vidoza.net/embed-River001.html#part",
         ] {
-            servers.offer(raw, 2, None, None, None);
+            servers.offer(raw, 2, None, None, None, None);
         }
         let url = "https://www.mediafire.com/file/Quiet09/ep2.mp4/file";
-        assert!(servers.offer(url, 2, None, None, Some(&Value::from(0))));
+        assert!(servers.offer(url, 2, None, None, Some(0), None));
         assert!(servers.0.is_empty());
         for expires in [900, 400, 700] {
-            assert!(servers.offer(url, 2, None, None, Some(&Value::from(expires))));
+            assert!(servers.offer(url, 2, None, None, Some(expires), None));
         }
         let group = servers
             .segments(Err(Failure::Unavailable), false, false)
@@ -307,12 +342,51 @@ mod tests {
     }
 
     #[test]
+    fn player_identity_and_release_pages_require_the_selected_episode() {
+        let mut servers = Servers::default();
+        for url in [
+            "https://csst.online/embed/ep3",
+            "https://csst.online/ep2.mp4",
+            "https://sendvid.com/embed/Quiet009",
+            "https://csst.online/embed/Quiet009?extra=1",
+            "https://gdflix.io/drive/Unit32",
+        ] {
+            assert!(servers.offer(url, 2, None, None, None, None));
+        }
+        assert!(servers.0.is_empty());
+        for edition in ["sub", "dub"] {
+            assert!(servers.offer(
+                "https://csst.online/embed/Quiet009",
+                2,
+                None,
+                Some(edition),
+                None,
+                Some("1080p")
+            ));
+        }
+        assert!(servers.release("https://gdflix.io/drive/ep3", 2, Some("dual"), "720p"));
+        assert!(servers.release("https://gdflix.io/drive/Unit32", 2, Some("dual"), "720p"));
+        let [sub, dub, file] = servers.0.as_slice() else {
+            panic!("two cuts and one release")
+        };
+        assert_eq!(sub.label, "CSST 1080p");
+        assert_eq!(sub.deferred_key, dub.deferred_key);
+        assert_ne!(sub.key, dub.key);
+        assert_eq!(file.label, "GDFlix 720p");
+        assert_eq!(
+            file.deferred_key.as_deref(),
+            Some("extract/host/gdflix.io/csx1.drive.Unit32")
+        );
+    }
+
+    #[test]
     fn mirrors_do_not_displace_direct_tracks() {
         let mut offers = Servers::default();
         for index in 0..20 {
             offers.offer(
                 &format!("https://send.now/River{index}"),
                 2,
+                None,
                 None,
                 None,
                 None,

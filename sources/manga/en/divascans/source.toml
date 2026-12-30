@@ -1,0 +1,11 @@
+id = "org.omnira.en.divascans"
+name = "Diva Scans"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://divascans.org"]
+cover_origins = ["https://divascans.org"]
+description = "Diva Scans · en manga"

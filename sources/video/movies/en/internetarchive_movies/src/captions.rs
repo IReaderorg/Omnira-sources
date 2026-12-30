@@ -23,6 +23,16 @@ fn language(value: &str) -> Option<&str> {
     .then_some(value)
 }
 
+pub(super) fn file_language(file: &ArchiveFile) -> Option<&str> {
+    let value = file.language.as_ref()?;
+    let code = match value.as_array().map(Vec::as_slice) {
+        Some([one]) => one.as_str()?,
+        Some(_) => return None,
+        None => value.as_str()?,
+    };
+    language(code.trim())
+}
+
 fn tagged(path: &str) -> Option<(&str, &str)> {
     let (base, tag) = path.rsplit_once(['.', '_', '-'])?;
     if let Some((prefix, country)) = path.rsplit_once('-')
@@ -39,6 +49,7 @@ pub(super) fn by_part(
     id: &str,
     groups: &BTreeMap<String, Group<'_>>,
     subtitles: Group<'_>,
+    files: &[ArchiveFile],
 ) -> BTreeMap<String, Vec<Track>> {
     let mut result = BTreeMap::<String, Vec<Track>>::new();
     if subtitles.is_empty() {
@@ -59,6 +70,25 @@ pub(super) fn by_part(
         }
     }
 
+    // Filtering a restricted or unplayable episode may leave one playable
+    // movie. Its sibling's captions must not become that movie's sidecars.
+    for file in files {
+        if super::video_format(&file.name).is_none()
+            && !file.name.rsplit_once('.').is_some_and(|(_, ext)| {
+                matches!(
+                    ext.to_ascii_lowercase().as_str(),
+                    "mkv" | "mpg" | "avi" | "ogv" | "ogg"
+                )
+            })
+        {
+            continue;
+        }
+        if super::restricted(&file.private) {
+            aliases.insert(stem(&file.name), None);
+        } else {
+            aliases.entry(stem(&file.name)).or_insert(None);
+        }
+    }
     let mut keys = HashSet::new();
     for (i, (file, format)) in subtitles.into_iter().enumerate() {
         let base = stem(&file.name);
@@ -86,11 +116,7 @@ pub(super) fn by_part(
         if captions.len() == 8 {
             continue;
         }
-        let tag = file
-            .language
-            .as_ref()
-            .and_then(|v| v.as_str())
-            .and_then(language)
+        let tag = file_language(file)
             .or_else(|| {
                 labelled
                     .filter(|(name, _)| aliases.get(name) == Some(&Some(group)))

@@ -342,6 +342,66 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "unavailable-voice-does-not-hide-clear-sibling",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.coaninet.first.31.120.3"
+      },
+      "playbackProvider": "coaninet",
+      "grants": [
+        "https://coani.net"
+      ],
+      "responses": [
+        {
+          "url": "https://coani.net/api/public/film/season?slug=first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://coani.net/api/public/film/season/120/series",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120,\"locked\":true},\"video\":\"https://media.example.org/first.m3u8\"}},{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\",\"headers\":{\"required\":true}}},{\"data\":{\"number\":3,\"voice_type\":\"Голос\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/second.m3u8\"}},{\"data\":{\"number\":3,\"voice_type\":\"Голос\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/second.m3u8\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.coaninet.first.31.120.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Голос",
+                      "language": "uk",
+                      "format": "hls",
+                      "edition": "Голос",
+                      "url": "https://media.example.org/second.m3u8",
+                      "adaptive": true,
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

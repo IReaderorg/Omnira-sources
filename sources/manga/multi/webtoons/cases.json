@@ -267,10 +267,7 @@
         "op": "chapter_content",
         "chapter_key": "de/canvas/demo/list/8/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://www.webtoons.com/de/canvas/demo/list?title_no=8",

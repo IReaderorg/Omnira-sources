@@ -1,0 +1,11 @@
+id = "org.omnira.vi.minotruyen"
+name = "MinoTruyen"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://minotruyenv5.xyz", "https://api.cloudkk-v1.xyz"]
+cover_origins = ["https://minotruyenv5.xyz"]
+description = "MinoTruyen · vi manga"

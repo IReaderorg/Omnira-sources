@@ -40,10 +40,7 @@
         "op": "chapter_content",
         "chapter_key": "en/batch/3/demo/chapter/2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://wp.comicskingdom.com/wp-json/wp/v2/ck_feature/3?per_page=20&_fields=id%2Clink%2Ctitle%2Ccontent%2Cmeta%2Cyoast_head&ck_language=english&slug=demo",

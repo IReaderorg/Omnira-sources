@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.lxmangaorg",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.lxmangaorg",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example.html",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/truyen-tranh-hot",
+          "contentType": "text/html",
+          "body": "<div class=\"card\"><a class=\"comic-link\" href=\"/example.html\">Example</a></div><div class=\"card\"><a class=\"comic-link\" href=\"/example.html\">Example</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lxmanga.org/example.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-paged",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/moi-cap-nhat/page/2",
+          "contentType": "text/html",
+          "body": "<div class=\"card\"><a class=\"comic-link\" href=\"/example.html\">Example</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lxmanga.org/example.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/?s=A%20B",
+          "contentType": "text/html",
+          "body": "<div class=\"card\"><a class=\"comic-link\" href=\"/example.html\">Example</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lxmanga.org/example.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "completed",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "class",
+            "value": "Đã hoàn thành"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/da-hoan-thanh",
+          "contentType": "text/html",
+          "body": "<div class=\"card\"><a class=\"comic-link\" href=\"/example.html\">Example</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lxmanga.org/example.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lxmanga.org/example.html"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://lxmanga.org/example.html",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "chapter-backlink",
+      "request": {
+        "op": "search",
+        "query": "https://lxmanga.org/example/two.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lxmanga.org/example.html",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-form",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lxmanga.org/example.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\">"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "misbound-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lxmanga.org/example.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/other/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example.html",
+        "part_key": "example.html/episode/example/two.html"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        },
+        {
+          "url": "https://lxmanga.org/example/two.html",
+          "contentType": "text/html",
+          "body": "<form action=\"/wp-login.php\"></form><img alt=\"Trang truyện 1\" src=\"/b.png\"><img src=\"/ad.png\"><img alt=\"Trang truyện 2\" src=\"/a.png\">"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example.html",
+        "part_key": "example.html/episode/example/two.html"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        },
+        {
+          "url": "https://lxmanga.org/example/two.html",
+          "contentType": "text/html",
+          "body": "<p>None</p>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "foreign-media",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lxmanga.org/example.html/episode/example/two.html"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        },
+        {
+          "url": "https://lxmanga.org/example/two.html",
+          "contentType": "text/html",
+          "body": "<img alt=\"Trang truyện 1\" src=\"/b.png\"><img src=\"/ad.png\"><img alt=\"Trang truyện 2\" src=\"https://outside.invalid/a\">"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://lxmanga.org/example.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://lxmanga.org/example.html/episode/example/two.html",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example.html",
+        "part_key": "example.html/episode/example/two.html"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        },
+        {
+          "url": "https://lxmanga.org/example/two.html",
+          "contentType": "text/html",
+          "body": "<img alt=\"Trang truyện 1\" src=\"/b.png\"><img src=\"/ad.png\"><img alt=\"Trang truyện 2\" src=\"/a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example.html",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "example.html/episode/example/two.html",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://lxmanga.org/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://lxmanga.org/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://lxmanga.org/example.html/episode/example/two.html"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        },
+        {
+          "url": "https://lxmanga.org/example/two.html",
+          "contentType": "text/html",
+          "body": "<img alt=\"Trang truyện 1\" src=\"/b.png\"><img src=\"/ad.png\"><img alt=\"Trang truyện 2\" src=\"/a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://lxmanga.org/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://lxmanga.org/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "example.html",
+        "part_key": "example.html/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://lxmanga.org/example.html",
+          "contentType": "text/html",
+          "body": "<h1 class=\"comic-title\">Example</h1><meta name=\"post-id\" content=\"9\"><input id=\"chapters_list_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://lxmanga.org/wp-admin/admin-ajax.php",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"link\":\"/example/two.html\",\"title\":\"Two\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "body": "action=baka_ajax&type=get_chapters_list&id=9&chap=0&chapters_list_nonce=synthetic"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

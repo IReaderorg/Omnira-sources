@@ -230,7 +230,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.movipk.movie.d.quiet-river-2024"
+        "work_key": "links.v1.builtin.movipk.movie.d.film.quiet-river-2024"
       },
       "playbackProvider": "movipk",
       "grants": [
@@ -251,7 +251,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.movipk.movie.d.quiet-river-2024",
+          "key": "links.v1.builtin.movipk.movie.d.film.quiet-river-2024",
           "parts": [
             {
               "key": "selection",
@@ -272,6 +272,116 @@
           ]
         }
       }
+    },
+    {
+      "name": "private-parent-revokes-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movipk.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "movipk",
+      "grants": [
+        "https://www.movi.pk"
+      ],
+      "responses": [
+        {
+          "url": "https://www.movi.pk/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<section data-locked><div class=\"mvic-desc\"><h3>Quiet River S02</h3></div><div class=\"btn-group embed-selector\"><a class=\"lnk-lnk\" href=\"https://vidoza.net/embed-River_03.html\"><span class=\"lnk-dl\">Epi.03 720p</span></a></div><div class=\"btn-group embed-selector\"><a class=\"lnk-lnk\" href=\"https://videzz.net/River_03\"><span class=\"lnk-dl\">S02E03 1080p</span></a></div><div class=\"btn-group embed-selector\"><a class=\"lnk-lnk\" href=\"https://vidoza.net/Other_03\"><span class=\"lnk-dl\">S01E03</span></a></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "partial-fallback-rejects-locked-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movipk.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "movipk",
+      "grants": [
+        "https://www.movi.pk"
+      ],
+      "responses": [
+        {
+          "url": "https://www.movi.pk/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<div class=\"mvic-desc\"><h3>Quiet River S02</h3></div><div class=\"btn-group embed-selector\" data-locked><a class=\"lnk-lnk\" href=\"https://vidoza.net/embed-River_03.html\"><span class=\"lnk-dl\">Epi.03 720p</span></a></div><div class=\"btn-group embed-selector\"><a class=\"lnk-lnk\" href=\"https://videzz.net/River_03\"><span class=\"lnk-dl\">S02E03 1080p</span></a></div><div class=\"btn-group embed-selector\"><a class=\"lnk-lnk\" href=\"https://vidoza.net/Other_03\"><span class=\"lnk-dl\">S01E03</span></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.movipk.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Videzz 1080p",
+                      "seekable": true,
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River_03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-frame-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movipk.movie.d.film.quiet-river-2024"
+      },
+      "playbackProvider": "movipk",
+      "grants": [
+        "https://www.movi.pk"
+      ],
+      "responses": [
+        {
+          "url": "https://www.movi.pk/quiet-river-2024/",
+          "contentType": "text/html",
+          "body": "<div class=\"mvic-desc\"><h3>Quiet River 2024</h3></div><div id=\"player2\" data-locked><iframe data-src=\"https://vidoza.net/embed-Riverfilm.html\"></iframe><iframe src=\"https://extra.invalid/video\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "missing-film-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movipk.movie.d.quiet-river-2024"
+      },
+      "playbackProvider": "movipk",
+      "grants": [
+        "https://www.movi.pk"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

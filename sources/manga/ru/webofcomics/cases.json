@@ -86,6 +86,35 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "parallel-translations",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "6"
+      },
+      "responses": [
+        {
+          "url": "https://webofcomics.top/index.php?newsid=6",
+          "contentType": "text/html",
+          "body": "<div class=linkstocomics><a class=forfastnavigationALT href=\"/readcomics/book/7-first.html\">1. гл. 1 - Перевод: B</a><a class=\"forfastnavigation\" href=\"/readcomics/book/8-alt.html\">1. гл. 1</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "6/episode/8"
+            },
+            {
+              "key": "6/episode/7",
+              "scanlator": "B"
+            }
+          ]
+        }
+      }
     }
   ]
 }

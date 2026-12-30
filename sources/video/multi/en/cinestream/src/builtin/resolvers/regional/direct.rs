@@ -85,16 +85,23 @@ pub(super) fn audio(label: &str) -> (Option<&'static str>, Option<&'static str>)
     }
 }
 
+fn caption_label(label: &str) -> bool {
+    label.split(|c: char| !c.is_ascii_alphabetic()).any(|word| {
+        matches!(
+            word.to_ascii_lowercase().as_str(),
+            "cc" | "sdh" | "subtitle" | "subtitles" | "caption" | "captions"
+        )
+    })
+}
+
 fn subtitle_language(label: &str) -> Option<&'static str> {
-    let text = label.to_ascii_lowercase();
-    let words = text.split(|c: char| !c.is_ascii_alphabetic());
-    if !words
-        .clone()
-        .any(|word| matches!(word, "cc" | "sdh" | "subtitles" | "captions"))
-    {
+    if !caption_label(label) {
         return None;
     }
-    let mut languages = words.filter_map(language);
+    let text = label.to_ascii_lowercase();
+    let mut languages = text
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter_map(language);
     let first = languages.next()?;
     languages.all(|other| other == first).then_some(first)
 }
@@ -164,7 +171,9 @@ impl Scope {
                     }
                     "season" => (words.next().and_then(coordinate), None),
                     "episode" | "ep" => (None, words.next().and_then(coordinate)),
-                    tag if numbered(tag, "s") && tag.contains('e') => {
+                    tag if numbered(tag, "season") => (coordinate(&tag[6..]), None),
+                    tag if numbered(tag, "episode") => (None, coordinate(&tag[7..])),
+                    tag if numbered(tag, "s") && tag.contains(['e', 'x']) => {
                         let Some((s, e)) = pair(tag) else {
                             return false;
                         };
@@ -277,7 +286,10 @@ pub(super) fn routed(
             && let Some(group) = heading
             && let Some(asset) = crate::file_button::fastdl_key(href)
         {
-            if scope.permits(label, "") && mime.as_deref().is_none_or(|s| s == "text/html") {
+            if !caption_label(label)
+                && scope.permits(label, "")
+                && mime.as_deref().is_none_or(|s| s == "text/html")
+            {
                 let track = omnira_regional_video::routing::by_origin(
                     "listed-file",
                     "FastDLServer",
@@ -319,7 +331,7 @@ pub(super) fn routed(
             && mime.as_deref().is_none_or(|s| s == "text/html")
             && scope.permits(label, "")
             && scope.permits(label, asset)
-            && subtitle_language(label).is_none()
+            && !caption_label(label)
         {
             let (lang, edition) = audio(label);
             let hint = json!({"quality": label, "lang": lang, "edition": edition});
@@ -343,6 +355,7 @@ pub(super) fn routed(
         // extractMdrive is only a directory of named resolver choices.
         // An external resolver reference never grants direct delivery.
         if player
+            || super::super::film::named_page(&url)
             || site == super::DRIVE && scope == Scope::Film
             || matches!(site, super::MOD | super::TOP | super::hdhub::SITE)
                 && &url[..start] != site.origin
@@ -361,16 +374,18 @@ pub(super) fn routed(
         let mut item = json!({"url":url, "id":id.finish(), "type":mime});
         match extension.as_str() {
             "mp4" | "webm" | "m3u8" | "mpd" => {
-                if mime.as_deref().is_some_and(|v| {
-                    !matches!(
-                        v,
-                        "video/mp4"
-                            | "video/webm"
-                            | "application/dash+xml"
-                            | "application/vnd.apple.mpegurl"
-                            | "application/x-mpegurl"
-                    )
-                }) {
+                if caption_label(label)
+                    || mime.as_deref().is_some_and(|v| {
+                        !matches!(
+                            v,
+                            "video/mp4"
+                                | "video/webm"
+                                | "application/dash+xml"
+                                | "application/vnd.apple.mpegurl"
+                                | "application/x-mpegurl"
+                        )
+                    })
+                {
                     continue;
                 }
                 // Shared collection projects only a validated quality token

@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.meinecloud",
+  "cases": [
+    {
+      "name": "episode-through-visible-same-part-player",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River010.html\">S02E03</li><li data-link=\"https://vidoza.net/embed-River009.html\">S02E01</li><li data-link=\"https://dr0pstream.com/River009\">S02E01</li><li data-link=\"https://meinecloud.click/video/River_09\">S02E01</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"s.2.1.csx1.video.River_09","parts":[{"key":"selection","segments":[{"key":"handoff","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River009","seekable":true,"server":"Vidoza"}]}]}]}}
+    },
+    {
+      "name": "two-distinct-movie-players",
+      "request": {"op":"resolve","version":1,"work_key":"m.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River009.html\">English 720p</li><li data-link=\"https://vidoza.net/embed-River009.html\">English 720p</li><li data-link=\"https://vidoza.net/embed-River010.html\">1080p</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"m.csx1.video.River_09","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River009","seekable":true,"language":"en","label":"Vidoza 720p"},{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River010","seekable":true,"label":"Vidoza 1080p"}]}]}]}}
+    },
+    {
+      "name": "same-player-two-explicit-mirrors",
+      "request": {"op":"resolve","version":1,"work_key":"m.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River009.html\">Film</li><li data-link=\"https://vidoza.net/embed-River010.html\">Film</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"m.csx1.video.River_09","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River009","seekable":true,"label":"Vidoza"},{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River010","seekable":true,"label":"Vidoza 2"}]}]}]}}
+    },
+    {
+      "name": "excluded-rows-do-not-hide-public-alternative",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River010.html\">Premium</li><li data-link=\"https://vidoza.net/embed-River010.html\" data-drm=\"true\">Episode</li><li data-link=\"https://vidoza.net/embed-River009.html\">S02E01</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"s.2.1.csx1.video.River_09","parts":[{"key":"selection","segments":[{"key":"handoff","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River009","seekable":true,"server":"Vidoza"}]}]}]}}
+    },
+    {
+      "name": "unregistered-locked-and-self-mirrors-are-unavailable",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"https://dr0pstream.com/River009\">Film</li><li data-link=\"https://meinecloud.click/video/River_09\">Film</li><li data-link=\"https://vidoza.net/embed-River010.html\">Preview</li><li data-link=\"https://vidoza.net/embed-River009.html\" onclick=\"void(0)\">Film</li><li data-link=\"https://other.example.org/video.mp4\">Film</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-implicit-login",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<form><input type=\"password\"></form><ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River009.html\">Film</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-claim-on-hidden-controls",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<section hidden><ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River009.html\">Film</li></ul></section>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "query-and-unapproved-child-never-visited",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"https://vidoza.net/embed-River009.html?download=1\">Film</li><li data-link=\"https://vidoza.net.example.org/embed-River009.html\">Film</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "different-episode-target-refused-before-http",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.relay1.p.S02E03"},
+      "grants": ["https://meinecloud.click"],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "forged-relay-origin-refused-before-http",
+      "request": {"op":"resolve","version":1,"work_key":"m.relay1.p.external.example.org"},
+      "grants": ["https://meinecloud.click"],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-coordinates-before-http",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.0.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "explicit-secure-player-on-scheme-relative-link",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\"><li data-link=\"//vidoza.net/embed-River009.html\">Film</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"s.2.1.csx1.video.River_09","parts":[{"key":"selection","segments":[{"key":"handoff","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.River009","seekable":true,"server":"Vidoza"}]}]}]}}
+    },
+    {
+      "name": "no-account-or-adult-mirror-list",
+      "request": {"op":"resolve","version":1,"work_key":"s.2.1.csx1.video.River_09"},
+      "grants": ["https://meinecloud.click"],
+      "responses": [{"url":"https://meinecloud.click/video/River_09","contentType":"text/html","body":"<ul class=\"_player-mirrors\" data-nsfw=\"1\"><li data-link=\"https://vidoza.net/embed-River009.html\">Film</li></ul>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    }
+  ]
+}

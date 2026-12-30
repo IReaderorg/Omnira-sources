@@ -307,7 +307,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.huhu.s.tmdb.32.1.3"
+        "work_key": "links.v1.builtin.elsewhere.s.tmdb.32.1.3"
       },
       "playbackProvider": "elsewhere",
       "grants": [
@@ -660,6 +660,32 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "mismatched-tmdb-work",
+      "request": {"op":"resolve","version":1,"work_key":"series/32"},
+      "responses": [{"url":"https://mhub.mx/tmdb/item/series/tmdb:32.json?ids=imdb:32&language=de","contentType":"application/json","body":"{\"type\":\"series\",\"id\":\"32\",\"name\":\"Wald\",\"catalogs\":[{\"id\":\"season_1\",\"season\":1},{\"id\":\"season_2\",\"season\":2}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://mhub.mx/tmdb/catalog/video/season_1.json","contentType":"application/json","body":"{\"items\":[{\"id\":\"tmdb:44:1:3\",\"season\":1,\"episode\":3,\"name\":\"Tal\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "mismatched-tmdb-season",
+      "request": {"op":"resolve","version":1,"work_key":"series/32"},
+      "responses": [{"url":"https://mhub.mx/tmdb/item/series/tmdb:32.json?ids=imdb:32&language=de","contentType":"application/json","body":"{\"type\":\"series\",\"id\":\"32\",\"name\":\"Wald\",\"catalogs\":[{\"id\":\"season_1\",\"season\":1},{\"id\":\"season_2\",\"season\":2}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://mhub.mx/tmdb/catalog/video/season_1.json","contentType":"application/json","body":"{\"items\":[{\"id\":\"tmdb:32:2:3\",\"season\":1,\"episode\":3,\"name\":\"Tal\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "mismatched-tmdb-episode",
+      "request": {"op":"resolve","version":1,"work_key":"series/32"},
+      "responses": [{"url":"https://mhub.mx/tmdb/item/series/tmdb:32.json?ids=imdb:32&language=de","contentType":"application/json","body":"{\"type\":\"series\",\"id\":\"32\",\"name\":\"Wald\",\"catalogs\":[{\"id\":\"season_1\",\"season\":1},{\"id\":\"season_2\",\"season\":2}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://mhub.mx/tmdb/catalog/video/season_1.json","contentType":"application/json","body":"{\"items\":[{\"id\":\"tmdb:32:1:4\",\"season\":1,\"episode\":3,\"name\":\"Tal\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "one-bad-label-cannot-drop-a-clear-film",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.huhu.m.7"},
+      "playbackProvider": "huhu",
+      "grants": ["https://huhu.to"],
+      "responses": [{"url":"https://huhu.to/vod/source/video/tmdb:7.json","contentType":"application/json","body":"{\"id\":\"tmdb:7\",\"sources\":[{\"url\":\"https://cdn.example.org/film.mp4\",\"quality\":\"720p\",\"name\":\"Fuji (1080p)\",\"languages\":[\"de\"]},{\"url\":\"https://cdn.example.org/locked.m3u8\",\"name\":\"Kette\",\"requiresLogin\":true}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","label":"720p","language":"de"}]}]}]}}
     }
   ]
 }

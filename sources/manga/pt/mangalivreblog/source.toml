@@ -1,0 +1,11 @@
+id = "org.omnira.pt.mangalivreblog"
+name = "Manga Livre Blog"
+lang = "pt-BR"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangalivre.blog"]
+cover_origins = ["https://mangalivre.blog"]
+description = "Illustrated series from Manga Livre Blog."

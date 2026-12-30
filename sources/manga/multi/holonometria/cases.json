@@ -15,7 +15,7 @@
         "page": {
           "books": [
             {
-              "key": "en/alt/holonometria/manga/sample/",
+              "key": "en/alt/holonometria/manga/sample/~",
               "title": "Sample"
             }
           ],
@@ -61,6 +61,9 @@
           "contentType": "text/html"
         }
       ]
-    }
+    },
+    {"name":"selected-en","request":{"op":"resolve","version":1,"work_key":"en/alt/holonometria/manga/sample/~","part_key":"en/alt/holonometria/manga/sample/~/chapter/en/alt/holonometria/manga/sample/first/~"},"grants":["https://holoearth.com"],"responses":[{"url":"https://holoearth.com/en/alt/holonometria/manga/sample/","body":"<div class=\"manga-detail__list\"><div class=\"manga-detail__list-item\"><a href=\"first/\"><span class=\"manga-detail__list-title\">First</span></a></div></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}},{"url":"https://holoearth.com/en/alt/holonometria/manga/sample/first/","body":"<div class=\"manga-detail__swiper-wrapper\"><img src=\"/2.png\"><img src=\"/1.png\"></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"content","work":{"key":"en/alt/holonometria/manga/sample/~","language":"en","parts":[{"key":"en/alt/holonometria/manga/sample/~/chapter/en/alt/holonometria/manga/sample/first/~","language":"en","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://holoearth.com/2.png"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://holoearth.com/1.png"}]}]}]}}},
+    {"name":"selected-ja","request":{"op":"resolve","version":1,"work_key":"alt/holonometria/manga/sample/~","part_key":"alt/holonometria/manga/sample/~/chapter/alt/holonometria/manga/sample/first/~"},"grants":["https://holoearth.com"],"responses":[{"url":"https://holoearth.com/alt/holonometria/manga/sample/","body":"<div class=\"manga-detail__list\"><div class=\"manga-detail__list-item\"><a href=\"first/\"><span class=\"manga-detail__list-title\">First</span></a></div></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}},{"url":"https://holoearth.com/alt/holonometria/manga/sample/first/","body":"<div class=\"manga-detail__swiper-wrapper\"><img src=\"/2.png\"><img src=\"/1.png\"></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"content","work":{"key":"alt/holonometria/manga/sample/~","language":"ja","parts":[{"key":"alt/holonometria/manga/sample/~/chapter/alt/holonometria/manga/sample/first/~","language":"ja","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://holoearth.com/2.png"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://holoearth.com/1.png"}]}]}]}}},
+    {"name":"selected-id","request":{"op":"resolve","version":1,"work_key":"id/alt/holonometria/manga/sample/~","part_key":"id/alt/holonometria/manga/sample/~/chapter/id/alt/holonometria/manga/sample/first/~"},"grants":["https://holoearth.com"],"responses":[{"url":"https://holoearth.com/id/alt/holonometria/manga/sample/","body":"<div class=\"manga-detail__list\"><div class=\"manga-detail__list-item\"><a href=\"first/\"><span class=\"manga-detail__list-title\">First</span></a></div></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}},{"url":"https://holoearth.com/id/alt/holonometria/manga/sample/first/","body":"<div class=\"manga-detail__swiper-wrapper\"><img src=\"/2.png\"><img src=\"/1.png\"></div>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"content","work":{"key":"id/alt/holonometria/manga/sample/~","language":"id","parts":[{"key":"id/alt/holonometria/manga/sample/~/chapter/id/alt/holonometria/manga/sample/first/~","language":"id","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://holoearth.com/2.png"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://holoearth.com/1.png"}]}]}]}}}
   ]
 }

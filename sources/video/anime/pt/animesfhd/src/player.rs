@@ -70,15 +70,18 @@ fn options(json: &Value, series: u64, episode: u64, links: &mut Links) -> Result
             }
             Some("legendado") => {
                 row["edition"] = "Legendado".into();
-                if let Some(url) = ep["subtitle_url"].as_str().and_then(absolute)
-                    && matches!(format_from_url(&url), Some("vtt" | "srt"))
-                {
-                    row["subtitles"] = serde_json::json!([{
-                        "url":url,"lang":"pt-BR","label":"Português"
-                    }]);
-                }
             }
             _ => (),
+        }
+        // The episode's Portuguese sidecar applies to every non-dubbed
+        // native player, even when the optional audio label is absent.
+        if source["audio"] != "dublado"
+            && let Some(url) = ep["subtitle_url"].as_str().and_then(absolute)
+            && matches!(format_from_url(&url), Some("vtt" | "srt"))
+        {
+            row["subtitles"] = serde_json::json!([{
+                "url":url,"lang":"pt-BR","label":"Português"
+            }]);
         }
         videos.push(row);
     }

@@ -2,5 +2,10 @@ Public page behavior independently implemented from raghav@78d901576db210251c43a
 HDHub4u/src/main/kotlin/com/hdhub4u/{HDHub4uProvider,HDHub4uPages,HDHub4uSources}.kt
 No upstream code, domain feed, third-party search credentials, server
 exchanges or browser headers included. Search filters public recent
-listings locally. Only explicit watch controls for clear HLS are read.
+listings locally. Direct media remains limited to explicit clear HLS.
+HDHub4uSources.kt 234–239 delegates file links. Exact matching host names
+come from raghav JustPlay/src/main/kotlin/com/justplay/JustPlayExtractors.kt
+27, 749 and 784. The guest proposes opaque file identifiers to independently
+installed HubCloud IST, HubDrive PICS and HBLinks LOL extractors. Each needs
+a separate selection and grant. No external player or relay is fetched here.
 This is a standalone draft and does not implement a CineStream lookup.

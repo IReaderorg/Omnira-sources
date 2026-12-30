@@ -202,6 +202,78 @@
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-quality-distinct-servers",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://two.example.org/rio.mp4\">Ep. 3 Dublado 720p</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://one.example.org/rio.mp4\">Ep. 3 Dublado 720p</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://two.example.org/rio.mp4\">Ep. 3 Dublado 720p</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://wrong.example.org/rio.mp4\">Ep. 4 Dublado 720p</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","edition":"Dublado","label":"720p","format":"mp4","language":"pt-BR","url":"https://one.example.org/rio.mp4"},{"kind":"video","edition":"Dublado","label":"720p","format":"mp4","language":"pt-BR","url":"https://two.example.org/rio.mp4"}]}]}]}}
+    },
+    {
+      "name": "ambiguous-server-does-not-hide-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://one.example.org/rio.mp4\">Ep. 3 Dublado 720p</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://two.example.org/rio.mp4\">Ep. 3 Dublado 720p</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://one.example.org/other.mp4\">Ep. 3 Dublado 720p</button><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://one.example.org/rio.mp4\">Ep. 3 Dublado 720p</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","edition":"Dublado","label":"720p","format":"mp4","language":"pt-BR","url":"https://two.example.org/rio.mp4"}]}]}]}}
+    },
+    {
+      "name": "changed-episode-label",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-season=\"2\" data-ep=\"3\" data-url=\"https://wrong.example.org/rio.mp4\">Ep. 4 Dublado 720p</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "movie-mirrors",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.movie.p.0.0.filme.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/filme/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\"  data-url=\"https://two.example.org/rio.mp4\">Dublado 720p</button><button class=\"bd-play\"  data-url=\"https://one.example.org/rio.mp4\">Dublado 720p</button><button class=\"bd-play\" data-protected=\"true\" data-url=\"https://other.example.org/rio.mp4\">Dublado 720p</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.mendigoflix.movie.p.0.0.filme.rio","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","edition":"Dublado","label":"720p","format":"mp4","language":"pt-BR","url":"https://one.example.org/rio.mp4"},{"kind":"video","edition":"Dublado","label":"720p","format":"mp4","language":"pt-BR","url":"https://two.example.org/rio.mp4"}]}]}]}}
+    },
+    {
+      "name": "isolate-conflicting-coordinate-controls",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-url=\"https://cdn.example.org/s1e3.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button><button class=\"bd-play\" data-url=\"https://cdn.example.org/wrong.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 / Ep. 4 Dublado</button><button class=\"bd-play\" data-url=\"https://cdn.example.org/wrongseason.mp4\" data-season=\"2\" data-ep=\"3\">Temporada 1 Ep. 3 Dublado</button><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e3.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","language":"pt-BR","edition":"Dublado","url":"https://cdn.example.org/s2e3.mp4"}]}]}]}}
+    },
+    {
+      "name": "explicit-season-in-portuguese-label",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e3.mp4\" >Temporada 2 Episódio 3 Dublado</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","language":"pt-BR","edition":"Dublado","url":"https://cdn.example.org/s2e3.mp4"}]}]}]}}
+    },
+    {
+      "name": "cross-season-file-is-not-a-backup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-url=\"https://cdn.example.org/ambiguous.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button><button class=\"bd-play\" data-url=\"https://cdn.example.org/ambiguous.mp4\" data-season=\"1\" data-ep=\"3\">Ep. 3 Dublado</button><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e3.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","language":"pt-BR","edition":"Dublado","url":"https://cdn.example.org/s2e3.mp4"}]}]}]}}
+    },
+    {
+      "name": "one-url-cannot-be-two-editions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e3.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e3.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Legendado</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-file-cannot-fill-selected-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.mendigoflix.series.p.2.3.serie.rio"},
+      "playbackProvider": "mendigoflix",
+      "grants": ["https://mendigoflix.lol"],
+      "responses": [{"url":"https://mendigoflix.lol/serie/rio","contentType":"text/html","body":"<h1>Rio</h1><button class=\"bd-play\" data-url=\"https://cdn.example.org/s2e4.mp4\" data-season=\"2\" data-ep=\"3\">Ep. 3 Dublado</button>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
     }
   ]
 }

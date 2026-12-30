@@ -1,0 +1,11 @@
+id = "org.omnira.tr.dxdfansub"
+name = "DxD Fansub"
+lang = "tr"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dxdfansub.com","https://api.dxdfansub.com"]
+cover_origins = ["https://dxdfansub.com","https://api.dxdfansub.com"]
+description = "DxD Fansub · tr manga"

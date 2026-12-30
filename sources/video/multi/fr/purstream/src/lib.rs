@@ -44,7 +44,7 @@ fn coordinate(target:&str)->Option<(u32,Option<(u32,u32)>)> {
 fn access(row:&Value)->bool{
     row.is_object()
         && ["adult","isAdult","is_adult","nsfw","premium","isPremium","locked","requiresLogin","requiresAuth",
-            "subscription","drm","isDrm","is_drm","encrypted","protected","isTrailer","isPreview","isExternal"]
+            "subscription","private","paid","restricted","drm","isDrm","is_drm","encrypted","protected","isTrailer","isPreview","isExternal"]
             .iter().all(|&k|row[k].is_null() || row[k].as_bool()==Some(false))
         && ["cookie","headers","requestHeaders","authorization","referrer","referer","license","licenseUrl",
             "proxy","widevine","clearkey","iframe","embed","externalUrl"].iter().all(|&k|row[k].is_null())
@@ -148,6 +148,31 @@ fn height(label: &str) -> Option<u32> {
     }).or_else(|| media::quality(label))
 }
 
+// A mixed server response cannot vouch for a row without its own coordinates.
+// Keep fully identified alternatives while rejecting every conflicting row.
+fn identifies(row: &Value, id: u32, episode: Option<(u32, u32)>) -> Option<bool> {
+    let mut explicit = false;
+    for field in ["media_id", "movie_id", "mediaId"] {
+        if !row[field].is_null() {
+            if number(&row[field]) != Some(id) {
+                return None;
+            }
+            explicit = true;
+        }
+    }
+    for (field, expected) in [
+        ("season", episode.map(|v| v.0)),
+        ("episode", episode.map(|v| v.1)),
+    ] {
+        if row[field].is_null() {
+            explicit &= expected.is_none();
+        } else if expected.is_none() || number(&row[field]) != expected {
+            return None;
+        }
+    }
+    Some(explicit)
+}
+
 fn renditions(items:&Value, id:u32, episode:Option<(u32,u32)>, links:&mut Links)->Result<()>{
     if !access(items){return Err(Failure::Permission);}
     if ["media_id","movie_id","mediaId"].iter().any(|&k|items.get(k).is_some_and(|v|number(v)!=Some(id))) {
@@ -160,17 +185,14 @@ fn renditions(items:&Value, id:u32, episode:Option<(u32,u32)>, links:&mut Links)
         _=>{}
     }
     let sources=items["sources"].as_array().filter(|rows|rows.len()<=128).ok_or(Failure::InvalidResponse)?;
+    let mixed = sources.iter().any(|row| access(row) && identifies(row, id, episode).is_none());
     let mut seen=BTreeSet::new();
     let mut count=0;
     let mut keys = BTreeSet::new();
     for row in sources {
         if !access(row){continue;}
-        if ["media_id", "movie_id", "mediaId"].iter().any(|&key| {
-            row.get(key).is_some_and(|v| !v.is_null() && number(v) != Some(id))
-        }) || [("season", episode.map(|v| v.0)), ("episode", episode.map(|v| v.1))].into_iter()
-            .any(|(key, value)| row.get(key).is_some_and(|v| !v.is_null() && (value.is_none() || number(v) != value)))
-        {
-            return Err(Failure::Stale);
+        if mixed && identifies(row, id, episode) != Some(true) {
+            continue;
         }
         let Some(url)=field(&row["stream_url"],4096) else {continue};
         if url.contains(['?','@','#','|','\\']) || url.matches("://").count()!=1
@@ -198,10 +220,19 @@ fn renditions(items:&Value, id:u32, episode:Option<(u32,u32)>, links:&mut Links)
             url.hash(&mut digest);
             track.key.push_str(&format!("-{:x}", digest.finish()));
         }
-        if let Some(voice)=audio {track.label.push_str(&format!(" · {voice}"));}
+        if let Some(voice) = audio {
+            track.label.push_str(&format!(" · {voice}"));
+            track.edition = Some(voice.into());
+        }
         if links.add(track)?{count+=1;}
     }
-    if count==0 {return Err(Failure::Unavailable);}
+    if count == 0 {
+        return Err(if mixed {
+            Failure::Stale
+        } else {
+            Failure::Unavailable
+        });
+    }
     Ok(())
 }
 

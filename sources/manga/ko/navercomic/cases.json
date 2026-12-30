@@ -278,6 +278,324 @@
         }
       ],
       "expectError": "source.limit"
+    },
+    {
+      "name": "webtoon-search",
+      "request": {
+        "op": "search",
+        "query": "Rain",
+        "page": 1,
+        "filters": [
+          {
+            "id": "section",
+            "value": "Naver Webtoon"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/search/webtoon?keyword=Rain&page=1",
+          "contentType": "application/json",
+          "body": "{\"pageInfo\": {\"nextPage\": 0}, \"searchList\": [{\"titleId\": 7, \"titleName\": \"Rain\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.naver.com/webtoon/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "webtoon-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/7",
+        "part_key": "webtoon/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 0}, \"articleList\": [{\"no\": 9, \"subtitle\": \"Nine\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/webtoon/detail?titleId=7&no=9",
+          "contentType": "text/html",
+          "body": "<div class=\"toon_view_lst\"><img class=\"toon_image\" data-src=\"/2.png\"><img class=\"toon_image\" src=\"/1.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "webtoon/7",
+          "parts": [
+            {
+              "key": "webtoon/7/episode/9",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.naver.com/2.png"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.naver.com/1.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bestchallenge-search",
+      "request": {
+        "op": "search",
+        "query": "Rain",
+        "page": 1,
+        "filters": [
+          {
+            "id": "section",
+            "value": "Naver Webtoon Best Challenge"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/search/bestChallenge?keyword=Rain&page=1",
+          "contentType": "application/json",
+          "body": "{\"pageInfo\": {\"nextPage\": 0}, \"searchList\": [{\"titleId\": 7, \"titleName\": \"Rain\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.naver.com/bestChallenge/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "bestchallenge-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "bestChallenge/7",
+        "part_key": "bestChallenge/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 0}, \"articleList\": [{\"no\": 9, \"subtitle\": \"Nine\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/bestChallenge/detail?titleId=7&no=9",
+          "contentType": "text/html",
+          "body": "<div class=\"toon_view_lst\"><img class=\"toon_image\" data-src=\"/2.png\"><img class=\"toon_image\" src=\"/1.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "bestChallenge/7",
+          "parts": [
+            {
+              "key": "bestChallenge/7/episode/9",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.naver.com/2.png"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.naver.com/1.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "challenge-search",
+      "request": {
+        "op": "search",
+        "query": "Rain",
+        "page": 1,
+        "filters": [
+          {
+            "id": "section",
+            "value": "Naver Webtoon Challenge"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/search/challenge?keyword=Rain&page=1",
+          "contentType": "application/json",
+          "body": "{\"pageInfo\": {\"nextPage\": 0}, \"searchList\": [{\"titleId\": 7, \"titleName\": \"Rain\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.naver.com/challenge/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "challenge-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "challenge/7",
+        "part_key": "challenge/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 0}, \"articleList\": [{\"no\": 9, \"subtitle\": \"Nine\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/challenge/detail?titleId=7&no=9",
+          "contentType": "text/html",
+          "body": "<div class=\"toon_view_lst\"><img class=\"toon_image\" data-src=\"/2.png\"><img class=\"toon_image\" src=\"/1.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "challenge/7",
+          "parts": [
+            {
+              "key": "challenge/7/episode/9",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.naver.com/2.png"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.naver.com/1.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-challenge-section",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "challenge/7",
+        "part_key": "bestChallenge/7/episode/9"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-title-id",
+      "request": {
+        "op": "search",
+        "query": "https://comic.naver.com/challenge/list?titleId=7&titleId=10",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-viewer",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "challenge/7",
+        "part_key": "challenge/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/article/list?titleId=7&page=1",
+          "contentType": "application/json",
+          "body": "{\"titleId\": 7, \"pageInfo\": {\"nextPage\": 0}, \"articleList\": [{\"no\": 9, \"subtitle\": \"Nine\"}]}"
+        },
+        {
+          "url": "https://comic.naver.com/challenge/detail?titleId=7&no=9",
+          "contentType": "text/html",
+          "body": "<p>Unavailable</p>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "challenge-latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": [
+          {
+            "id": "section",
+            "value": "Naver Webtoon Challenge"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://comic.naver.com/api/challenge/list?order=UPDATE&page=1",
+          "contentType": "application/json",
+          "body": "{\"pageInfo\": {\"nextPage\": 0}, \"list\": [{\"titleId\": 7, \"titleName\": \"Rain\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.naver.com/challenge/7",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

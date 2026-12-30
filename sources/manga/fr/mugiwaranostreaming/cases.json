@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "source": "org.omnira.fr.mugiwaranostreaming",
+  "cases": [
+    {
+      "name": "catalogue-link-keeps-edition",
+      "request": {
+        "op": "search",
+        "query": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"slug\":\"sky\",\"anime\":\"Ciel\",\"options\":{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}},\"synopsis\":\"Bleu\"}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mugiwara-no-streaming.com/sky/scans/color",
+              "title": "Ciel: Couleur"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "original-link",
+      "request": {
+        "op": "search",
+        "query": "https://www.mugiwara-no-streaming.com/catalogue/sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"slug\":\"sky\",\"anime\":\"Ciel\",\"options\":{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}},\"synopsis\":\"Bleu\"}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mugiwara-no-streaming.com/sky/scans/original",
+              "title": "Ciel"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "mismatched-work",
+      "request": {
+        "op": "search",
+        "query": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"slug\":\"stone\",\"anime\":\"Ciel\",\"options\":{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}},\"synopsis\":\"Bleu\"}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-edition",
+      "request": {
+        "op": "search",
+        "query": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/out",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"slug\":\"sky\",\"anime\":\"Ciel\",\"options\":{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}},\"synopsis\":\"Bleu\"}</script>"
+        }
+      ],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "zero-special-french-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.mugiwara-no-streaming.com/sky/scans/color",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}}</script>"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/scans-direct?anime=sky&version=color",
+          "contentType": "application/json",
+          "body": "{\"tailles\":{\"1\":2,\"2\":2},\"enAnglais\":[2]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/1",
+              "title": "Chapitre 0",
+              "number": 0
+            },
+            {
+              "key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/2",
+              "title": "Lumière"
+            },
+            {
+              "key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/3",
+              "title": "Chapitre 1",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-padding-on-fresh-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}}</script>"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/scans-direct?anime=sky&version=color",
+          "contentType": "application/json",
+          "body": "{\"tailles\":{\"1\":2,\"2\":2},\"enAnglais\":[2]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/sky%20c/009.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/sky%20c/010.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/sky%20c/011.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prefer-single-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"SCANS_OPTIONS\":{\"slug\":\"color\",\"IMAGE_URL\":\"sky\"}}</script>"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/taille-proxy?slug=sky",
+          "contentType": "application/json",
+          "body": "{\"1\":1}"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/taille-proxy?slug=sky%20pp",
+          "contentType": "application/json",
+          "body": "{\"1\":2}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/sky%20pp/1/1.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/sky%20pp/1/2.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "direct-after-special",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}}</script>"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/scans-direct?anime=sky&version=color",
+          "contentType": "application/json",
+          "body": "{\"tailles\":{\"1\":2,\"2\":2},\"enAnglais\":[2]}"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/scans-direct?anime=sky&version=color&chapitre=1",
+          "contentType": "application/json",
+          "body": "{\"pages\":[\"z.jpg\",\"a.jpg\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://scans.mugiwara-no-streaming.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exclude-english-direct",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/4"
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"SCANS_OPTIONS\":{\"slug\":\"original\",\"pages\":{\"1\":\"sky/{1}.jpg\"},\"tailles\":{\"1\":1},\"versions\":[{\"slug\":\"color\",\"name\":\"Couleur\",\"pages\":{\"1\":\"sky c/{009}.jpg\",\"2\":\"bonus/{1}.jpg\"},\"tailles\":{\"1\":3,\"2\":1},\"CHAPITRE_SPECIAUX\":[\"1 -- Lumière\"],\"fromZero\":true,\"enDirect\":true}]}}</script>"
+        },
+        {
+          "url": "https://www.mugiwara-no-streaming.com/api/scans-direct?anime=sky&version=color",
+          "contentType": "application/json",
+          "body": "{\"tailles\":{\"1\":2,\"2\":2},\"enAnglais\":[2]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-cross-edition-fallback",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mugiwara-no-streaming.com/sky/scans/color/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.mugiwara-no-streaming.com/catalogue/sky/scans/color",
+          "contentType": "text/html",
+          "body": "<script id='__NEXT_DATA__' type='application/json'>{\"SCANS_OPTIONS\":{\"slug\":\"other\",\"pages\":{\"1\":\"x/{1}.jpg\"},\"tailles\":{\"1\":2}}}</script>"
+        }
+      ],
+      "expectError": "source.removed"
+    }
+  ]
+}

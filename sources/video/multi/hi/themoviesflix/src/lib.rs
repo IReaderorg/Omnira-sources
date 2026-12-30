@@ -58,10 +58,8 @@ impl Portal for Registration {
         let mut offers = film_controls::buttons::<Self>(body)?;
         // A legacy intermediary is an explicit post control for this film.
         // Never use the historical .talk origin or accept a host rewrite.
-        let control = format!(
-            "a.maxbutton-6.maxbutton.maxbutton-post-button-1[href]{}",
-            film_controls::PASSIVE,
-        );
+        let control =
+            film_controls::public_control("a.maxbutton-6.maxbutton.maxbutton-post-button-1[href]");
         for mut row in rows(body, &control, &[("", "href"), ("", "")], 32)? {
             let Some(url) = field(&row, 0) else { continue };
             if url

@@ -54,6 +54,86 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-trailing-comma",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://im.manga-chan.me/manga/example.html/episode/online/example.html"
+      },
+      "responses": [
+        {
+          "url": "https://im.manga-chan.me/manga/example.html",
+          "contentType": "text/html",
+          "body": "<table class=\"table_cha\"><tr><td>A</td></tr><tr><td>B</td></tr><tr><td><a href=\"/online/example.html\">Глава 2</a></td></tr></table>"
+        },
+        {
+          "url": "https://im.manga-chan.me/online/example.html",
+          "contentType": "text/html",
+          "body": "<script>var data={\"fullimg\": [\"/z\", \"/a\",]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "url": "https://im.manga-chan.me/z"
+          },
+          {
+            "url": "https://im.manga-chan.me/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://im.manga-chan.me/manga/example.html/episode/online/example.html"
+      },
+      "responses": [
+        {
+          "url": "https://im.manga-chan.me/manga/example.html",
+          "contentType": "text/html",
+          "body": "<table class=\"table_cha\"><tr><td>A</td></tr><tr><td>B</td></tr><tr><td><a href=\"/online/other.html\">Глава 2</a></td></tr></table>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-index-row",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://im.manga-chan.me/manga/example.html/episode/online/example.html"
+      },
+      "responses": [
+        {
+          "url": "https://im.manga-chan.me/manga/example.html",
+          "contentType": "text/html",
+          "body": "<table class=\"table_cha\"><tr><td>A</td></tr><tr><td>B</td></tr><tr><td><a href=\"https://outside.invalid/online/example.html\">Глава 2</a></td></tr></table>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://im.manga-chan.me/manga/example.html/episode/online/example.html"
+      },
+      "responses": [
+        {
+          "url": "https://im.manga-chan.me/manga/example.html",
+          "contentType": "text/html",
+          "body": "<table class=\"table_cha\"><tr><td>A</td></tr><tr><td>B</td></tr><tr><td><a href=\"/online/example.html\">Глава 2</a></td></tr></table>"
+        },
+        {
+          "url": "https://im.manga-chan.me/online/example.html",
+          "contentType": "text/html",
+          "body": "<script>var data={\"fullimg\":[]};</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
     }
   ]
 }

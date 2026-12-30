@@ -190,7 +190,15 @@ fn an_episode_cannot_fall_back_to_a_different_season_or_a_pack() {
     ] {
         assert!(heading(TITLE, text, target).is_none());
     }
+    assert_eq!(
+        heading(TITLE, "Quiet River (2021) S01", target),
+        Some(Scope::Season(1, 2))
+    );
     let scope = Scope::Season(1, 2);
+    assert!(scope.permits("Episode02", "/season01/S01x02.mp4"));
+    assert!(!scope.permits("Episode 2", "/season10/episode02.vtt"));
+    assert!(!scope.permits("Episode 2", "/season01/episode20.mp4"));
+    assert!(!Scope::Film.permits("Watch", "/episode3.mp4"));
     assert!(scope.permits("Episode 02", "/full.mp4"));
     for label in [
         "Combined",

@@ -308,6 +308,95 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "reviewed-selection-rechecks-actual-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dflixseries.ced1205ebe8865d5.b624bcd6c1f360d7.s.show.4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "playbackProvider": "dflixseries",
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/4",
+          "contentType": "text/html",
+          "body": "<div class=card><h5><a href='https://media.example.test/show/s01-e01.mp4'>Episode one</a></h5></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.dflixseries.ced1205ebe8865d5.b624bcd6c1f360d7.s.show.4",
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "season-revocation-stops-at-its-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dflixseries.ced1205ebe8865d5.b624bcd6c1f360d7.s.show.4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "playbackProvider": "dflixseries",
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a aria-disabled=\"true\" href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "revoked-episode-cannot-be-resolved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dflixseries.ced1205ebe8865d5.b624bcd6c1f360d7.s.show.4"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "playbackProvider": "dflixseries",
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/show/4",
+          "contentType": "text/html",
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+        },
+        {
+          "url": "https://movies.discoveryftp.net/s/season/4",
+          "contentType": "text/html",
+          "body": "<div class=card data-locked=\"true\"><h5><a href='https://media.example.test/show/s01-e01.mp4'>Episode one</a></h5></div>"
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

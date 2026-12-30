@@ -2,10 +2,11 @@
 //! Read only the public episode's DUB and SUB data literal. No eval,
 //! network requests, player scripts, session materials or header overrides.
 use europe_video::{Fail, Result, decode, https, identifier};
+use film_controls::{coordinate::excluded, frames::Frames};
 use omnira_regional_video::media;
 use omnira_source_sdk::content::Track;
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const ZILLA: &str = "https://player.zilla-networks.com";
 
@@ -116,6 +117,7 @@ pub fn list(body: &str) -> Result<Vec<Track>> {
         return Err(Fail::InvalidResponse);
     }
     let mut result = BTreeMap::<String, Track>::new();
+    let mut ambiguous = BTreeSet::new();
     for edition in ["SUB", "DUB"] {
         let Some(options) = table[edition].as_array() else {
             continue;
@@ -123,6 +125,7 @@ pub fn list(body: &str) -> Result<Vec<Track>> {
         if options.len() > 24 {
             return Err(Fail::InvalidResponse);
         }
+        let mut players = Frames::default();
         for row in options {
             if row.as_object().is_none_or(|item| item.len() != 2) {
                 continue;
@@ -130,7 +133,15 @@ pub fn list(body: &str) -> Result<Vec<Track>> {
             let Some(server) = row["server"].as_str().and_then(media::label) else {
                 continue;
             };
-            let Some((url, format)) = row["url"].as_str().and_then(rendition) else {
+            let Some(raw) = row["url"].as_str() else {
+                continue;
+            };
+            if excluded(server) {
+                continue;
+            }
+            let Some((url, format)) = rendition(raw) else {
+                // A remote player is only a proposal, never a catalog request.
+                players.push(raw, server, "anime");
                 continue;
             };
             let Some(mut track) = media::video(
@@ -149,11 +160,18 @@ pub fn list(body: &str) -> Result<Vec<Track>> {
                 .get(&track.key)
                 .is_some_and(|prior| prior.url != track.url)
             {
-                return Err(Fail::InvalidResponse);
+                ambiguous.insert(track.key.clone());
+                continue;
             }
             result.insert(track.key.clone(), track);
         }
+        for mut proposal in players.into_tracks() {
+            proposal.edition = Some(edition.into());
+            proposal.key = format!("{edition}.{}", proposal.key);
+            result.insert(proposal.key.clone(), proposal);
+        }
     }
+    result.retain(|key, _| !ambiguous.contains(key));
     Ok(result.into_values().collect())
 }
 
@@ -172,6 +190,18 @@ mod tests {
                 .iter()
                 .any(|t| t.url.as_deref()
                     == Some("https://player.zilla-networks.com/m3u8/testSUBurl"))
+        );
+    }
+
+    #[test]
+    fn retain_the_other_voice_when_a_host_has_conflicting_files() {
+        let body = r#"<script>const page={embeds:{SUB:[{server:"Mirror",url:"https://media.example.org/a.mp4"},{server:"Mirror",url:"https://media.example.org/b.mp4"}],DUB:[{server:"Goodstream",url:"https://goodstream.one/embed/Test08"}]}}</script>"#;
+        let tracks = list(body).expect("unambiguous dub");
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].edition.as_deref(), Some("DUB"));
+        assert_eq!(
+            tracks[0].deferred_key.as_deref(),
+            Some("extract/org.omnira.es.goodstream/e.Test08")
         );
     }
 

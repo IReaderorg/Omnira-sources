@@ -114,10 +114,8 @@ fn listed_files(html: &str, options: &mut Choices) -> Result<()> {
         }
         left -= rows.len();
         for row in &rows {
-            if let Some((url, name)) = advertised(row)
-                && !options.registered(url, name)
-            {
-                public::add::<Shahid4u>(&mut options.direct, url, name)?;
+            if let Some((url, name)) = advertised(row) {
+                options.offer(url, name, public::file::<Shahid4u>)?;
             }
         }
     }
@@ -229,21 +227,17 @@ impl Web for Shahid4u {
         let (_,slug) = decoded.split_once('/').ok_or(Failure::Permission)?;
         let page = format!("{}/watch/{slug}", Self::BASE);
         let document = web::fetch::<Self>(&page)?;
-        public::player::<Self>(&page, &document, &mut options.direct)?;
+        options.inline::<Self>(&page, &document)?;
         for row in web::rows(&document,
             &choices::controls("iframe[src], li[data-link], .servers-list [data-url], .server-list [data-url], a.watch-server[href], option[value]"),
-            &[("","src"),("","data-link"),("","data-url"),("","href"),("","data-quality"),
-              ("","data-drm"),("","data-headers"),("","data-encrypted"),("","data-license"),("","hidden"),
-              ("","value"),("",""),("","disabled"),("","data-preview"),("","class")],
+            &[("", "src"), ("", "data-link"), ("", "data-url"), ("", "href"),
+              ("", "value"), ("", "data-quality"), ("", "title"), ("", "")],
             64)?
         {
-            if row[5..10].iter().chain(&row[12..14]).any(Option::is_some)
-                || web::field(&row,14).is_some_and(|v|v.split_whitespace()
-                    .any(|c|matches!(c,"ad"|"preview"|"trailer"))) { continue; }
-            let label = web::field(&row,4).or_else(||web::field(&row,11));
-            let Some(file) = [0, 1, 2, 3, 10].into_iter().find_map(|n|web::field(&row,n)) else {continue};
-            if eligible(file, label) && !options.registered(file, label) {
-                public::add::<Self>(&mut options.direct, file, label)?;
+            let label = choices::hints(&row, 5);
+            let Some(file) = (0..5).find_map(|n| web::field(&row, n)) else { continue };
+            if eligible(file, Some(&label)) {
+                options.offer(file, Some(&label), public::file::<Self>)?;
             }
         }
         listed_files(&document, &mut options)?;

@@ -137,6 +137,58 @@
         }
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "only-main-plot-is-the-synopsis",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.zinmanga.art/manga/orbit"
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/manga/orbit",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Orbit</h1></div><div class=\"description-summary\"><div class=\"summary__content\"><h3>Credits</h3><p>Team</p><h3>Main Plot</h3><p>Orbit after dusk.</p></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.zinmanga.art/manga/orbit",
+          "title": "Orbit",
+          "description": "Orbit after dusk."
+        }
+      }
+    },
+    {
+      "name": "empty-plot-is-not-the-following-notes",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.zinmanga.art/manga/orbit"
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.art/manga/orbit",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Orbit</h1></div><div class=\"description-summary\"><div class=\"summary__content\"><h3>Main Plot</h3><p>N/A</p><h3>Notes</h3><p>Team</p></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.zinmanga.art/manga/orbit",
+          "title": "Orbit",
+          "description": null
+        }
+      }
     }
   ]
 }

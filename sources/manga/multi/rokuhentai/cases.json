@@ -2,5 +2,5 @@
  {"name":"thumb","request":{"op":"chapter_content","chapter_key":"demo|2|0|page-thumbnails/chapter/demo"},
  "responses":[{"method":"GET","url":"https://rokuhentai.com/demo","contentType":"text/html","body":"<div class='site-manga-info__info'><h6>Example</h6></div>"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://rokuhentai.com/_images/page-thumbnails/demo/0.jpg"},{"kind":"image_url","url":"https://rokuhentai.com/_images/page-thumbnails/demo/1.jpg"}]}},
- {"name":"oversized","request":{"op":"chapter_content","chapter_key":"demo|999|0|pages/chapter/demo"},"responses":[],"expect":{"kind":"error","message":"source.limit"}}
+ {"name":"oversized","request":{"op":"chapter_content","chapter_key":"demo|999|0|pages/chapter/demo"},"responses":[],"expectError": "source.limit"}
 ]}

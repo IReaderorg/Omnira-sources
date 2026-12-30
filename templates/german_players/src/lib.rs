@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Merge German catalog rows from one selected part. All network activity
 //! stays with the provider, the separately reviewed resolver or the player.
-use film_controls::services::public_player_for;
 pub use film_controls::services::public_player_origin as is_player;
+use film_controls::{PASSIVE, coordinate::excluded, services::public_player_for};
 use omnira_cloud_video::renditions;
-use omnira_regional_video::{media, routing};
+use omnira_regional_video::{media, routing, web};
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
@@ -130,6 +130,38 @@ pub fn selected(
         deadline(track, until);
     }
     routing::selected(request, edition, label, tracks)
+}
+
+/// A passive iframe is a reference to an installed player, never evidence
+/// that an arbitrary src is a movie file. Keep the exact registered path.
+pub fn frames(body: &str, selector: &str, edition: Edition<'_>) -> Result<Vec<Track>, Failure> {
+    if !routing::ROUTING.supported() {
+        return Err(Failure::Unsupported);
+    }
+    let mut offers = Selections::default();
+    let selector = format!(
+        "{selector}:not([srcdoc]):not(.ad):not([data-premium]):not([data-locked]){PASSIVE}"
+    );
+    for row in web::rows(
+        body,
+        &selector,
+        &[("", "src"), ("", "title"), ("", "aria-label")],
+        64,
+    )? {
+        let Some(url) = web::field(&row, 0).filter(|s| is_player(s) && !excluded(s)) else {
+            continue;
+        };
+        let hint = web::field(&row, 1)
+            .or_else(|| web::field(&row, 2))
+            .unwrap_or("");
+        if hint.len() <= 128 && !excluded(hint) {
+            offers.push(serde_json::json!({"url":url, "quality":hint}), edition);
+        }
+    }
+    if offers.pending.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    Ok(offers.pending)
 }
 
 #[cfg(test)]

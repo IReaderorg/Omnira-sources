@@ -325,10 +325,165 @@
         "version": 1,
         "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
       },
-      "playbackProvider": "lacartoons",
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "mobile-duplicate-and-conflicts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "serie/muestra"
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e8?t=4\">Capítulo 5</a></li><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li><li data-premium><a href=\"/visit/e4?t=4\">Capítulo 4</a></li><li><a href=\"/visit/e2?t=4&user_id=123\">Capítulo 2</a></li><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li><li><a href=\"/visit/e5?t=4\">Capítulo 5</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "serie/muestra",
+          "parts": [
+            {
+              "key": "s4e3",
+              "number": "3",
+              "collection_key": "s4",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "parent-restricts-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<section data-locked><div class=\"serie-video-informacion\"><iframe src=\"https://unlisted.example.org/embed/alt\"></iframe><iframe src=\"https://sendvid.com/embed/Example_3\"></iframe></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-link-and-open-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.lacartoons.com/visit/e3?t=4",
+          "contentType": "text/html",
+          "body": "<div class=\"serie-video-informacion\"><iframe src=\"https://sendvid.com/embed/Private\" data-locked></iframe><iframe src=\"https://unlisted.example.org/embed/alt\"></iframe><iframe src=\"https://sendvid.com/embed/Example_3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "lacartoons",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Example_3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-became-private",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lacartoons.s4e3.p.serie.muestra"
+      },
+      "playbackProvider": "lacartoons",
+      "grants": [
+        "https://www.lacartoons.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<ul class=\"listas-de-episodion\"><li class=\"locked\"><a href=\"/visit/e3?t=4\">Capítulo 3 - Mar</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

@@ -1,0 +1,7 @@
+YagamiProject
+Adapted from Keiyoushi extensions-source, revision 79b9d048914d49008d943dbc4aacd8e6dea07af5.
+src/ru/yagamiproject, YagamiProject.kt and Filters.kt, Apache License 2.0.
+The upstream contributors retain their rights. See the repository LICENSE.
+Modified for Omnira as an ABI 1 Rust guest. Public GET requests only.
+Consent, verification and sign-in prompts stop resolution.
+No upstream assets, cookies, account data or content are bundled.

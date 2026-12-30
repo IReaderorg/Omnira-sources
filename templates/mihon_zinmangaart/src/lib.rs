@@ -211,8 +211,14 @@ impl Reader for ZinMangaArt {
                 status = text(&row, ".summary-content")?;
             }
         }
-        let description = text(&doc, ".description-summary .summary__content h3 + *")?
-            .filter(|v| !matches!(v.as_str(), "No synopsis available" | "N/A"));
+        // Credits and notes share the summary block with the plot.
+        let headings = doc.select(".description-summary .summary__content h3:has(+ *)")?;
+        let description = headings
+            .into_iter()
+            .zip(doc.select(".description-summary .summary__content h3 + *")?)
+            .find(|(heading, _)| heading.text().to_ascii_lowercase().contains("main plot"))
+            .map(|(_, value)| value.text().trim().to_owned())
+            .filter(|v| !matches!(v.as_str(), "" | "No synopsis available" | "N/A"));
         Ok(BookDetails {
             key: key.into(),
             title: text(&doc, "div.post-title h1")?.ok_or(INVALID)?,

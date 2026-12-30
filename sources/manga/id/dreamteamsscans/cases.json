@@ -1,0 +1,562 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.dreamteamsscans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.dreamteamsscans",
+          "name": "DreamTeams Scans",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/search?type=COMIC&limit=20&page=1&sort=views&order=desc",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\"}],\"limit\":20,\"total\":21}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dreamteams.ink/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/comic/home-sections?sections=latest_comic_updates&updateLimit=240",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"latest_comic_updates\":[{\"series_title\":\"Sample\",\"series_slug\":\"sample\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dreamteams.ink/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/search?type=COMIC&limit=20&page=1&q=Sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\"}],\"limit\":20,\"total\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dreamteams.ink/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-filter",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "New"
+          },
+          {
+            "id": "color_format",
+            "value": "Full Color"
+          },
+          {
+            "id": "reading_format",
+            "value": "Page"
+          },
+          {
+            "id": "series_tag",
+            "value": "ST8"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/search?type=COMIC&limit=20&page=1&q=Sample&sort=new&color_format=FULL_COLOR&reading_format=PAGE&series_tag=ST8",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\"}],\"limit\":20,\"total\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dreamteams.ink/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://dreamteams.ink/comic/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://dreamteams.ink/comic/sample",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://dreamteams.ink/comic/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dreamteams.ink/comic/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://dreamteams.ink/comic/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://dreamteams.ink/comic/sample/episode/chapter-2",
+              "title": "Chapter 2 - Opening"
+            },
+            {
+              "key": "https://dreamteams.ink/comic/sample/episode/chapter-1",
+              "title": "Chapter 1 - Opening"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://dreamteams.ink/comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"pages\":[{\"image_url\":\"/pages/z.jpg\"},{\"image_url\":\"/pages/a.jpg\"}],\"is_scrambled\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.dreamteams.ink/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.dreamteams.ink/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "comic/sample",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/sample",
+          "kind": "manga",
+          "language": "id",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "comic/sample",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/sample",
+          "kind": "manga",
+          "language": "id",
+          "parts": [
+            {
+              "key": "comic/sample/episode/chapter-2",
+              "kind": "chapter",
+              "title": "Chapter 2 - Opening"
+            },
+            {
+              "key": "comic/sample/episode/chapter-1",
+              "kind": "chapter",
+              "title": "Chapter 1 - Opening"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"pages\":[{\"image_url\":\"/pages/z.jpg\"},{\"image_url\":\"/pages/a.jpg\"}],\"is_scrambled\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/sample",
+          "kind": "manga",
+          "language": "id",
+          "parts": [
+            {
+              "key": "comic/sample/episode/chapter-1",
+              "kind": "chapter",
+              "title": "Chapter 1 - Opening",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://api.dreamteams.ink/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://api.dreamteams.ink/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "other/episode/chapter-1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "scrambled",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"pages\":[{\"image_url\":\"/pages/z.jpg\"},{\"image_url\":\"/pages/a.jpg\"}],\"is_scrambled\":1}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-protection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"pages\":[{\"image_url\":\"/pages/z.jpg\"},{\"image_url\":\"/pages/a.jpg\",\"scramble_data\":\"restricted\"}],\"is_scrambled\":false}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "relocked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false},{\"slug\":\"chapter-3\",\"number\":3,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        },
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample/chapter/chapter-1",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"pages\":[{\"image_url\":\"/pages/z.jpg\"},{\"image_url\":\"/pages/a.jpg\"}],\"is_scrambled\":false,\"is_locked\":true}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/sample",
+        "part_key": "comic/sample/episode/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.dreamteams.ink/api/series/comic/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"units\":[{\"slug\":\"chapter-1\",\"number\":1,\"title\":\"Opening\",\"is_locked\":true},{\"slug\":\"chapter-2\",\"number\":2,\"title\":\"Opening\",\"is_locked\":false}],\"genres\":[{\"name\":\"Adventure\"}],\"synopsis\":\"Story\",\"comic_status\":\"ongoing\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

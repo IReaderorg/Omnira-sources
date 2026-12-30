@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "en/0/manga/demo/chapter/read/two"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://qtoon.org/manga/demo?lang=en",
@@ -47,6 +44,1190 @@
           "contentType": "text/html"
         }
       ]
+    },
+    {
+      "name": "series-en",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?lang=other",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "English"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=en",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"en\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"en\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pages-en",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "en/0/manga/demo",
+        "part_key": "en/0/manga/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=en",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"en\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"en\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/manga/demo?lang=en",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"en\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"en\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/read/one",
+          "body": "<div id=\"rdr-panels\"><img data-src=\"/b\"><img data-src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "en/0/manga/demo",
+          "language": "en",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "en",
+              "key": "en/0/manga/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-fr",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?lang=other",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=fr",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"fr\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"fr\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pages-fr",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "fr/0/manga/demo",
+        "part_key": "fr/0/manga/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=fr",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"fr\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"fr\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/manga/demo?lang=fr",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"fr\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"fr\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/read/one",
+          "body": "<div id=\"rdr-panels\"><img data-src=\"/b\"><img data-src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "fr/0/manga/demo",
+          "language": "fr",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "fr",
+              "key": "fr/0/manga/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-es",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?lang=other",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Español"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=es",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"es\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"es\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "es/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pages-es",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "es/0/manga/demo",
+        "part_key": "es/0/manga/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=es",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"es\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"es\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/manga/demo?lang=es",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"es\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"es\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/read/one",
+          "body": "<div id=\"rdr-panels\"><img data-src=\"/b\"><img data-src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "es/0/manga/demo",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "es",
+              "key": "es/0/manga/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-pt-br",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?lang=other",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Português"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=pt-BR",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"pt-BR\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"pt-BR\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pt-BR/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "pages-pt-br",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pt-BR/0/manga/demo",
+        "part_key": "pt-BR/0/manga/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=pt-BR",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"pt-BR\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"pt-BR\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/manga/demo?lang=pt-BR",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"pt-BR\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"pt-BR\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/read/one",
+          "body": "<div id=\"rdr-panels\"><img data-src=\"/b\"><img data-src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "pt-BR/0/manga/demo",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "pt-BR",
+              "key": "pt-BR/0/manga/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://qtoon.org/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reader-backlink",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/read/one?x=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Português"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/read/one",
+          "body": "<a class=\"rdr-back\" href=\"/manga/demo\">Back</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/manga/demo?lang=pt-BR",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"pt-BR\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"pt-BR\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pt-BR/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-language",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=fr",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"pt-BR\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"pt-BR\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-canonical",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Português"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=pt-BR",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://other.example/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"pt-BR\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"pt-BR\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-backlink",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/read/one",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/read/one",
+          "body": "<a class=\"rdr-back\" href=\"https://other.example/manga/demo\">Back</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "non-illustrated",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/novel/demo",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "untrusted-url",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org.example/read/one",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-slug",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-edition",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?lang=xx",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "conflicting-editions",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?lang=fr&lang=pt-BR",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "nested-authority",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/%2F%2Fother",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "infer-french",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?via=share&lang=fr#anchor",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=fr",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga/demo\"><ul id=\"episode-list\"><li data-langs=\"fr\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"fr\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reject-empty-canonical",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo?via=share&lang=fr#anchor",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/manga/demo?lang=fr",
+          "body": "<h1 class=\"title\">Example</h1><link rel=\"canonical\" href=\"https://qtoon.org/manga\"><ul id=\"episode-list\"><li data-langs=\"fr\" data-ep-num=\"1\"><h3 class=\"name\">One</h3><div class=\"ch-langs\"><a data-lang=\"fr\" href=\"/read/one\"></a></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "text-search-selected-edition",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=latest&q=A%20B&page=1",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/ignored\"><div class=\"cover-lang-flags\"><i class=\"fi-us\"></i></div><span class=\"mangaName\">Other</span></a></div><div class=\"manga-item\"><a href=\"/manga/demo\"><div class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></div><span class=\"mangaName\">Example</span></a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/manga/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-repeat-after-pasted-link",
+      "request": {
+        "op": "search",
+        "query": "https://qtoon.org/manga/demo",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "skip-sparse-keep-order",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=2",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/z\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">z</b></a></div><div class=\"manga-item\"><a href=\"/manga/no\"><span class=\"cover-lang-flags\"><i class=\"fi-es\"></i></span><b class=\"mangaName\">no</b></a></div><div class=\"manga-item\"><a href=\"/manga/a\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">a</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/manga/z",
+              "title": "z"
+            },
+            {
+              "key": "fr/0/manga/a",
+              "title": "a"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "cold-two-skips-previous-match",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=2",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/z\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">z</b></a></div><div class=\"manga-item\"><a href=\"/manga/no\"><span class=\"cover-lang-flags\"><i class=\"fi-es\"></i></span><b class=\"mangaName\">no</b></a></div><div class=\"manga-item\"><a href=\"/manga/a\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">a</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=3",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=4",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/b\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">b</b></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/manga/b",
+              "title": "b"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "first-hit-ends-logical-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=latest&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/z\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">z</b></a></div><div class=\"manga-item\"><a href=\"/manga/no\"><span class=\"cover-lang-flags\"><i class=\"fi-es\"></i></span><b class=\"mangaName\">no</b></a></div><div class=\"manga-item\"><a href=\"/manga/a\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">a</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/manga/z",
+              "title": "z"
+            },
+            {
+              "key": "fr/0/manga/a",
+              "title": "a"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-same-selection-each-hop",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Português"
+          },
+          {
+            "id": "sort",
+            "value": "Top rated"
+          },
+          {
+            "id": "genre",
+            "value": "sci-fi"
+          }
+        ],
+        "query": "A B"
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=rating&q=A%20B&genre=sci-fi&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/novel/novel\"><span class=\"cover-lang-flags\"><i class=\"fi-br\"></i></span><b class=\"mangaName\">novel</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=rating&q=A%20B&genre=sci-fi&page=2",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/br\"><span class=\"cover-lang-flags\"><i class=\"fi-br\"></i></span><b class=\"mangaName\">br</b></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pt-BR/0/manga/br",
+              "title": "br"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "short-untranslated-is-terminal",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=2",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/absent\"><span class=\"cover-lang-flags\"><i class=\"fi-es\"></i></span><b class=\"mangaName\">absent</b></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "cold-past-end",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/last\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">last</b></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "english-flag",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "English"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/first\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">first</b></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/0/manga/first",
+              "title": "first"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "missing-distant-continuation",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 9,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "sparse-budget",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=2",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=3",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=4",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=5",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=6",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=7",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=8",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.limit"
+    },
+    {
+      "name": "foreign-hit-after-empty",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"/manga/untranslated\"><span class=\"cover-lang-flags\"><i class=\"fi-us\"></i></span><b class=\"mangaName\">untranslated</b></a></div><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i><i class=manga-item></i></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://qtoon.org/browse?sort=popular&page=2",
+          "contentType": "text/html",
+          "body": "<div id=\"genre-media-flow\"><div class=\"manga-item\"><a href=\"https://foreign.example/manga/bad\"><span class=\"cover-lang-flags\"><i class=\"fi-fr\"></i></span><b class=\"mangaName\">bad</b></a></div></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

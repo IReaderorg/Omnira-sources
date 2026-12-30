@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "demo/chapter/5"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://buondua.com/demo",

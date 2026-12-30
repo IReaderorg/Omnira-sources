@@ -60,38 +60,32 @@ fn servers(id: &str) -> Result<Choices> {
     let doc = web::fetch::<QFilm>(&page)?;
     let choices = web::rows(
         &doc, &choices::controls("option[value], iframe[src]"),
-        &[("","value"), ("","src"), ("",""), ("","data-drm"),
-          ("","data-headers"), ("","data-license"), ("","data-preview"), ("","data-encrypted"),
-          ("","hidden"), ("","disabled"), ("","data-quality"), ("","title"), ("","class")],
+        &[("", "value"), ("", "src"), ("", "data-quality"), ("", "title"), ("", "")],
         64,
     )?;
     // Only a single clear, inline player may contribute its own captions.
     // Continue to the published server list even when that player is present.
-    let inline = !web::rows(&doc, "video", &[("", "id")], 2)?.is_empty();
-    if inline {
-        if !web::rows(&doc,
-            "video[data-headers], video[data-preview], video source[data-headers], video track[data-headers]",
-            &[("", "id")], 16)?.is_empty()
-        {
-            return Err(Failure::Permission);
-        }
-        web::html5(&page, &doc, QFilm::NAME, QFilm::PLAYER, &mut offers.direct)?;
+    if !web::rows(&doc,
+        "video[data-headers], video[data-preview], video source[data-headers], video track[data-headers]",
+        &[("", "id")], 16)?.is_empty()
+    {
+        return Err(Failure::Permission);
     }
+    offers.inline::<QFilm>(&page, &doc)?;
     for row in choices {
-        if row[3..10].iter().any(Option::is_some)
-            || web::field(&row, 12).is_some_and(|v| v.split_whitespace()
-                .any(|c|matches!(c, "ad"|"trailer"|"preview"))) { continue; }
         let Some(src) = web::field(&row, 0).or_else(||web::field(&row, 1)) else { continue };
-        let label = [10, 2, 11].into_iter().find_map(|i| web::field(&row, i));
-        if offers.registered(src, label) || !public_file(src) { continue; }
-        let mut mirror = DefaultHasher::new();
-        mirror.write(src.as_bytes());
-        let quality = [10, 2, 11].into_iter()
-            .filter_map(|n| web::field(&row, n)).find_map(media::quality);
-        if let Some(track) = media::video(src, None, QFilm::NAME, quality, None, None, &mirror.finish().to_string())
-        {
-            offers.direct.add(track)?;
-        }
+        let label = choices::hints(&row, 2);
+        offers.offer(src, Some(&label), |src, quality| {
+            if !public_file(src) {
+                return None;
+            }
+            let mut mirror = DefaultHasher::new();
+            mirror.write(src.as_bytes());
+            let quality = quality.or_else(|| {
+                [4, 3].into_iter().filter_map(|n| web::field(&row, n)).find_map(choices::quality)
+            });
+            media::video(src, None, QFilm::NAME, quality, None, None, &mirror.finish().to_string())
+        })?;
     }
     Ok(offers)
 }

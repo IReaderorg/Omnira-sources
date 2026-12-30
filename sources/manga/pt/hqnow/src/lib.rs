@@ -1,11 +1,12 @@
 //! Apache-2.0. Adapted from Keiyoushi extensions-source@79b9d048914d
 //! src/pt/hqnow (HQNow.kt, HQNowDto.kt).
-#[path = "../../../../../templates/mihon_romance/submission.rs"]
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
 #[path = "../../../../../templates/mihon_romance/shared.rs"]
 mod shared;
+#[path = "../../../../../templates/mihon_romance/submission.rs"]
+mod submission;
 
 const ID: &str = "org.omnira.pt.hqnow";
 const NAME: &str = "HQ Now!";

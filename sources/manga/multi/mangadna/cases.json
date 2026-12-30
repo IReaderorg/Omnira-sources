@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mangadna",
+  "cases": [
+    {
+      "name": "edition",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.mangadna",
+          "lang": "en",
+          "version": 3,
+          "name": "MangaDNA",
+          "nsfw": true,
+          "base_urls": [
+            "https://mangadna.com"
+          ]
+        }
+      }
+    },
+    {
+      "name": "page-segment-for-directory",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangadna.com/manga/page/2?orderby=trending",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/manga/ridge\">Ridge rAw</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/manga/river\">River</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangadna.com/manga/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

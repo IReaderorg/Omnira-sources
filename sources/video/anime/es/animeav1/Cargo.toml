@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 [dependencies]
 omnira_source_sdk.workspace = true
 europe_video = { path = "../../../../../templates/europe_video" }
+film_controls = { path = "../../../../../templates/film_controls" }
 omnira_regional_video = { path = "../../../../../templates/regional_video" }
 serde_json.workspace = true
 

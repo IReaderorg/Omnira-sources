@@ -224,6 +224,22 @@
       }
     },
     {
+      "name": "public-backup-after-denied-player-rows",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.dailymotion.movie.x9abc1"},
+      "playbackProvider":"dailymotion",
+      "grants":["https://www.dailymotion.com"],
+      "responses":[{
+        "url":"https://www.dailymotion.com/player/metadata/video/x9abc1",
+        "contentType":"application/json",
+        "body":"{\"id\":\"x9abc1\",\"qualities\":{\"auto\":[{\"url\":\"https://media.example.org/locked.m3u8\",\"private\":true},{\"drm\":true},{\"paid\":true},{\"requiresLogin\":true},{\"url\":\"https://media.example.org/public.m3u8\"}]},\"subtitles\":{\"data\":{\"es\":{\"label\":\"Español\",\"urls\":[null,\"\",\"http://invalid.example/a.vtt\",\"/relative.vtt\",\"https://captions.example.org/es.vtt\"]}}}}",
+        "expectRequest":{"cookie":false,"credential":"none"}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"selection","segments":[{"tracks":[
+        {"kind":"video","format":"hls","url":"https://media.example.org/public.m3u8"},
+        {"kind":"subtitle","language":"es","label":"Español","format":"vtt"}
+      ]}]}]}}
+    },
+    {
       "name": "wrong-video",
       "request": {
         "op": "resolve",

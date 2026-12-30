@@ -1,0 +1,11 @@
+id = "org.omnira.en.thepropertyofhate"
+name = "The Property of Hate"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://jolleycomics.com"]
+cover_origins = ["https://jolleycomics.com"]
+description = "The Property of Hate by Sarah Jolley. Chapters and on-demand comic pages."

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.mangadass",
+  "cases": [
+    {
+      "name": "english-show-raw-override",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangadass.com/manga/1?orderby=trending",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/manga/dune-raw\">Dune</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/manga/ridge\">Ridge rAw</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/manga/river\">River</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangadass.com/manga/dune-raw",
+              "title": "Dune"
+            },
+            {
+              "key": "https://mangadass.com/manga/ridge",
+              "title": "Ridge rAw"
+            },
+            {
+              "key": "https://mangadass.com/manga/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

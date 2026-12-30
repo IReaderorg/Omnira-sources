@@ -1,0 +1,11 @@
+id = "org.omnira.zh.bomtoon"
+name = "Bomtoon"
+lang = "zh"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://www.bomtoon.tw"]
+cover_origins = ["https://www.bomtoon.tw"]
+description = "Bomtoon · zh"

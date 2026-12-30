@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "multi/0/manga/demo/chapter/read/two"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://susunova.xyz/manga/demo",

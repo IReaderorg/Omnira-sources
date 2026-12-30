@@ -1,0 +1,11 @@
+id = "org.omnira.en.saturdaymorningbreakfastcomics"
+name = "Saturday Morning Breakfast Comics"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://smbc-comics.com"]
+cover_origins = []
+description = "SMBC by Zach Weinersmith. Annual strip collections, captions and aftercomics."

@@ -166,9 +166,13 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let data = detail(path)?;
+    let mut publication = Publication::default();
+    publication.title = data["title"].as_str().map(str::to_owned);
     let mut chapters = vec![];
-    for row in array(&detail(path)?["chapterlist"])? {
+    let mut dates = vec![];
+    for row in array(&data["chapterlist"])? {
         let id = required(&row["chapter_id"])?;
         work_path(id, "")?;
         let number = row["chapter_number"].as_str().filter(|s| !s.is_empty());
@@ -182,16 +186,18 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         if name.is_empty() {
             name = "Oneshot".into();
         }
-        chapters.push(chapter(
-            path,
-            id,
-            &name,
-            number.and_then(|s| s.parse().ok()),
-        )?);
+        let item = chapter(path, id, &name, number.and_then(|s| s.parse().ok()))?;
+        publication.credit(&item, row["scanlator"].as_str());
+        dates.push(row["created_at"].as_str().unwrap_or_default().to_owned());
+        chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
     })
 }
 

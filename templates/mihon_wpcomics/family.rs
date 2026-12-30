@@ -553,18 +553,22 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     Ok(rows)
 }
 
-// WPComics.imageOrNull skips empty placeholders. Preserve first occurrence order.
+// Most readers discard repeated URLs. LuotTruyen maps each numbered slot:
+// two slots sharing an image still have distinct positions in the chapter.
 fn images(doc: &Node, url: &str, selector: &str, attrs: &[&str]) -> Reply<Vec<String>> {
     let mut pages = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for item in doc.select(selector)? {
         let Some(raw) = attr(&item, attrs) else {
+            if SLUG == "luottruyen" {
+                return Err(INVALID.into());
+            }
             continue;
         };
         let image = absolute(url, &raw)?;
         if (SLUG == "nettruyens" && image.contains("/uploads/tmp/"))
             || (SLUG == "nettruyenviet" && image.contains("/assets/images/"))
-            || !seen.insert(image.clone())
+            || (SLUG != "luottruyen" && !seen.insert(image.clone()))
         {
             continue;
         }
@@ -594,7 +598,14 @@ fn net_chapter_id(raw: &str) -> Reply<&str> {
             continue;
         }
         let id = &value[..n];
-        if n > 20 || found.is_some_and(|previous| previous != id) {
+        // Never send an AJAX request for the numeric prefix of an expression.
+        let tail = value[n..].trim_start_matches([' ', '\t']);
+        if n > 20
+            || !(tail.is_empty()
+                || tail.starts_with([';', ',', '\r', '\n'])
+                || tail.starts_with("</script>"))
+            || found.is_some_and(|previous| previous != id)
+        {
             return Err(INVALID.into());
         }
         found = Some(id);
@@ -621,7 +632,7 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         _ => ATTRS,
     };
     let mut urls = images(&doc, &url, PAGES, attrs)?;
-    if urls.is_empty() && SLUG == "luottruyen" {
+    if urls.is_empty() && SLUG == "luottruyen" && doc.select_first(PAGES)?.is_none() {
         urls = images(
             &doc,
             &url,
@@ -657,6 +668,9 @@ mod cases {
         );
         assert!(net_chapter_id("CHAPTER_ID = 11; CHAPTER_ID = 12;").is_err());
         assert!(net_chapter_id("CHAPTER_ID = missing;").is_err());
+        for invalid in ["42 + 1;", "42.5;", "42suffix;", "42e10;"] {
+            assert!(net_chapter_id(&format!("CHAPTER_ID = {invalid}")).is_err());
+        }
     }
 }
 

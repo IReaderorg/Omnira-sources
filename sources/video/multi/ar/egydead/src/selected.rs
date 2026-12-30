@@ -13,10 +13,13 @@ use omnira_source_sdk::{
 fn controls(html: &str) -> Result<Vec<Row>> {
     // Public literal values only. Reject interactive, header-dependent and
     // protected players before parsing nested source or subtitle elements.
-    if !web::rows(html,
-        "[data-drm],[data-license],[data-headers],[data-encrypted],[data-cookie],[data-key],[data-referer],[data-premium],video[hidden],video.trailer,video.ad,video.preview",
-        &[("","id")], 16)?.is_empty()
-    {
+    let protected = concat!(
+        "[data-drm],[data-license],[data-headers],[data-encrypted],[data-cookie],[data-key],",
+        "[data-referer],[data-premium],[data-locked],[data-protected],[data-auth],[data-token],",
+        "[data-signed],[srcdoc],video[hidden],video.trailer,video.ad,video.preview,",
+        "video[data-preview],video[onclick]"
+    );
+    if !web::rows(html, protected, &[("", "id")], 16)?.is_empty() {
         return Err(Failure::Permission);
     }
     let players = web::rows(html, "video", &[("", "id")], 8)?;
@@ -26,24 +29,19 @@ fn controls(html: &str) -> Result<Vec<Row>> {
     let selector = concat!(
         "[data-link],[data-embed],[data-server-url],[data-iframe],iframe,video,video source,",
         "video track[kind='subtitles'],video track[kind='captions'],",
-        ".serversList a[href],.servers-list a[href],.server-list a[href],.serverList a[href],",
-        ".watch-servers a[href],.watch_servers a[href],.watchServers a[href],.watch-servers-list a[href],",
-        ".player-servers a[href],.playerServers a[href],#servers a[href],#serversList a[href],",
-        ".download-servers a[href],.download-servers-list a[href],.downloads-list a[href],",
-        ".donwload-servers-list a[href],.downloadsList a[href],#watch-servers a[href]"
+        ".serversList a,.servers-list a,.server-list a,.serverList a,",
+        ".watch-servers a,.watch_servers a,.watchServers a,.watch-servers-list a,",
+        ".player-servers a,.playerServers a,#servers a,#serversList a,",
+        ".download-servers a,.download-servers-list a,.downloads-list a,",
+        ".donwload-servers-list a,.downloadsList a,#watch-servers a"
     );
-    // All branches must pass the same clear-player predicate.
-    let selector = selector
-        .split(',')
-        .map(|item| {
-            format!("{item}:not([hidden]):not(.ad):not(.preview):not(.trailer):not([data-preview])")
-        })
-        .collect::<Vec<_>>()
-        .join(",");
+    // Apply visibility to each row once. Repeating the predicate on every
+    // branch exceeds the host's 512-byte selector budget.
     let mut files = vec![];
-    for row in web::rows(
+    let mut rejected = false;
+    for row in sites::player_rows(
         html,
-        &selector,
+        selector,
         &[
             ("", "data-server-url"),
             ("", "data-link"),
@@ -61,13 +59,26 @@ fn controls(html: &str) -> Result<Vec<Row>> {
             ("", "hreflang"),
             ("", "srclang"),
             ("", "onclick"),
+            ("", "hidden"),
+            ("", "data-preview"),
+            ("", "class"),
+            ("", "title"),
+            ("", "data-expiry"),
+            ("", "data-expires"),
+            ("", "data-expires-at"),
+            ("", "expires"),
         ],
         128,
     )? {
-        if row[15].is_some() {
+        if row[15..18].iter().any(Option::is_some)
+            || web::field(&row, 18).is_some_and(|classes| {
+                classes
+                    .split_ascii_whitespace()
+                    .any(|name| matches!(name, "ad" | "preview" | "trailer"))
+            })
+        {
             continue;
         }
-        let label = web::field(&row, 9).or_else(|| web::field(&row, 10));
         for raw in (0..9).filter_map(|i| web::field(&row, i)) {
             if raw.len() > 4096
                 || !(raw.starts_with("https://") || raw.starts_with('/'))
@@ -78,15 +89,27 @@ fn controls(html: &str) -> Result<Vec<Row>> {
             if files.len() == 128 {
                 return Err(Failure::InvalidResponse);
             }
-            files.push(vec![
+            let mut control = vec![
                 Some(raw.into()),
-                label.map(str::to_owned),
+                row[9].clone(),
                 row[11].clone(),
                 row[12].clone(),
                 row[13].clone(),
                 row[14].clone(),
-            ]);
+                row[10].clone(),
+                row[19].clone(),
+                None,
+            ];
+            control.extend_from_slice(&row[20..]);
+            if let Some(file) = sites::control(control) {
+                files.push(file);
+            } else {
+                rejected = true;
+            }
         }
+    }
+    if rejected && files.is_empty() {
+        return Err(Failure::Unavailable);
     }
     Ok(files)
 }

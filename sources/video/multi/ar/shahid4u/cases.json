@@ -360,6 +360,123 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "control-filters-apply-to-every-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<li hidden data-link=\"https://mirror0.example.org/r.mp4\">720p</li><li disabled data-link=\"https://mirror1.example.org/r.mp4\">720p</li><li data-drm data-link=\"https://mirror2.example.org/r.mp4\">720p</li><li data-license data-link=\"https://mirror3.example.org/r.mp4\">720p</li><li data-encrypted data-link=\"https://mirror4.example.org/r.mp4\">720p</li><li data-headers data-link=\"https://mirror5.example.org/r.mp4\">720p</li><li data-password data-link=\"https://mirror6.example.org/r.mp4\">720p</li><li data-premium data-link=\"https://mirror7.example.org/r.mp4\">720p</li><li data-key data-link=\"https://mirror8.example.org/r.mp4\">720p</li><li data-referer data-link=\"https://mirror9.example.org/r.mp4\">720p</li><li data-preview data-link=\"https://mirror10.example.org/r.mp4\">720p</li><li data-protected data-link=\"https://mirror11.example.org/r.mp4\">720p</li><li data-cookie data-link=\"https://mirror12.example.org/r.mp4\">720p</li><li class=\"ad\" data-link=\"https://mirror13.example.org/r.mp4\">720p</li><li class=\"trailer\" data-link=\"https://mirror14.example.org/r.mp4\">720p</li><li class=\"preview\" data-link=\"https://mirror15.example.org/r.mp4\">720p</li><iframe srcdoc=\"none\" src=\"https://alt.example.org/only.mp4\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "independent-clear-control-survives-rejected-neighbors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<li hidden data-link=\"https://mirror0.example.org/r.mp4\">720p</li><li disabled data-link=\"https://mirror1.example.org/r.mp4\">720p</li><li data-drm data-link=\"https://mirror2.example.org/r.mp4\">720p</li><li data-license data-link=\"https://mirror3.example.org/r.mp4\">720p</li><li data-encrypted data-link=\"https://mirror4.example.org/r.mp4\">720p</li><li data-headers data-link=\"https://mirror5.example.org/r.mp4\">720p</li><li data-password data-link=\"https://mirror6.example.org/r.mp4\">720p</li><li data-premium data-link=\"https://mirror7.example.org/r.mp4\">720p</li><li data-key data-link=\"https://mirror8.example.org/r.mp4\">720p</li><li data-referer data-link=\"https://mirror9.example.org/r.mp4\">720p</li><li data-preview data-link=\"https://mirror10.example.org/r.mp4\">720p</li><li data-protected data-link=\"https://mirror11.example.org/r.mp4\">720p</li><li data-cookie data-link=\"https://mirror12.example.org/r.mp4\">720p</li><li class=\"ad\" data-link=\"https://mirror13.example.org/r.mp4\">720p</li><li class=\"trailer\" data-link=\"https://mirror14.example.org/r.mp4\">720p</li><li class=\"preview\" data-link=\"https://mirror15.example.org/r.mp4\">720p</li><iframe srcdoc=\"none\" src=\"https://alt.example.org/only.mp4\"></iframe><li data-quality=\"720p\" data-link=\"https://mirror99.example.org/r.mp4\">720p</li>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Shahid4u",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "inline-dedup-and-rejected-players-do-not-lend-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.shahid4u.series.p.episode.river-1"
+      },
+      "playbackProvider": "shahid4u",
+      "grants": [
+        "https://shaheid4u.name"
+      ],
+      "responses": [
+        {
+          "url": "https://shaheid4u.name/watch/river-1",
+          "body": "<video src='https://videzz.net/fake.mp4'><track kind='captions' src='https://public.example.org/foreign.vtt' srclang='ar'></video><li data-link='https://media.example.org/r.mp4'>720p</li><script>const servers=[{\"name\":\"720p\",\"url\":\"https://media.example.org/r.mp4\"}]</script>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Shahid4u",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

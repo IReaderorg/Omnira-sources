@@ -20,6 +20,7 @@ const SUGGEST: &str = "https://v3.sg.media-imdb.com";
 struct IndStream;
 
 impl Site for IndStream {
+    const STREAM_SERVICES: bool = true;
     const SUBTITLE_IDS: omnira_regional_video::subtitles::Ids =
         omnira_regional_video::subtitles::Ids::Imdb;
     const ID: &'static str = "org.omnira.hi.indstream";

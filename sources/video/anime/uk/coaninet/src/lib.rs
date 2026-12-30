@@ -180,9 +180,13 @@ fn group(data: &Value, id: u32) -> Result<BTreeMap<u32, Vec<&Value>>> {
         let Some(n) = number(&row["number"]).filter(|n| *n <= 999_999) else {
             continue;
         };
-        rows.entry(n).or_default();
-        if allow(wrapper) && allow(row) && stream(row).is_some() {
-            rows.entry(n).or_default().push(row);
+        let voices = rows.entry(n).or_default();
+        if allow(wrapper)
+            && allow(row)
+            && (row["season"].is_null() || allow(&row["season"]))
+            && stream(row).is_some()
+        {
+            voices.push(row);
         }
     }
     Ok(rows)

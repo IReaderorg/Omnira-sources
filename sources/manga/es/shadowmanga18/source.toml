@@ -1,0 +1,11 @@
+id = "org.omnira.es.shadowmanga18"
+name = "Shadow Manga (+18)"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://shademanga.com","https://media.shademanga.com","https://cdn.shademanga.com"]
+cover_origins = ["https://shademanga.com","https://media.shademanga.com","https://cdn.shademanga.com"]
+description = "Illustrated series from Shadow Manga (+18)."

@@ -168,10 +168,7 @@
         "op": "chapter_content",
         "chapter_key": "en/single/chapter/1"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.unsupported"
-      },
+      "expectError": "source.unsupported",
       "responses": [
         {
           "url": "https://xkcd.com/archive/",

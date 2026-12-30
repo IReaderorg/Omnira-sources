@@ -47,22 +47,29 @@ fn visible(body: &str, target: &str, containers: &str, out: &mut Vec<Track>) -> 
 
 fn tab<'a>(target: &str, href: &'a str) -> Option<&'a str> {
     let (page, query) = href.split_once('?')?;
-    if page.starts_with("//") || web::path::<Registration>(page)? != target {
+    if !page.is_empty() && (page.starts_with("//") || web::path::<Registration>(page)? != target) {
         return None;
     }
-    let (key, id) = query.split_once('=')?;
-    if !matches!(key, "player" | "tab" | "server")
-        || !(1..=4).contains(&id.len())
-        || !id.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    Some(query)
+    web::steps::player_tab(query).then_some(query)
 }
 
 const PLAYER: &str = "div.gmr-embed-responsive";
 
-pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<Option<String>> {
+// Only these registrations enumerate ordinary public GET tabs.
+pub(super) const TABS: bool = matches!(
+    KEY.as_bytes(),
+    b"indomax"
+        | b"savefilm"
+        | b"ngefilm"
+        | b"dutamovie"
+        | b"sarangfilm"
+        | b"kawanfilm"
+        | b"filmkita"
+        | b"filmlokal"
+        | b"klikxxi"
+);
+
+pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<Vec<String>> {
     let ajax = web::rows(
         body,
         "div#muvipro_player_content_id[data-id]",
@@ -107,55 +114,79 @@ pub(super) fn collect(body: &str, target: &str, out: &mut Vec<Track>) -> Result<
             }
             false
         }
-        "ngefilm" | "dutamovie" | "sarangfilm" | "kawanfilm" | "filmkita" | "filmlokal"
-        | "klikxxi" => !ajax,
         "indomax" | "savefilm" => true,
-        _ => false,
+        _ => TABS && !ajax,
     };
     // Keep literal public controls even if another option on the page
     // requires an unsupported AJAX operation. Never issue that operation.
     visible(body, target, &containers, out)?;
+    let mut paths = Vec::new();
     if !tabs {
-        return Ok(None);
+        return Ok(paths);
     }
     for row in web::rows(
         body,
         concat!(
-            "ul.muvipro-player-tabs li:not(.active):not([hidden]) a[href]:not(.active)",
+            "ul.muvipro-player-tabs:not([hidden]) li:not(.active):not([hidden]):not([aria-hidden=true])",
+            ":not([data-locked]):not([data-premium]):not([data-protected]) a[href]:not(.active)",
             ":not([onclick]):not([hidden]):not([data-headers]):not([data-drm]):not([data-cookie])",
             ":not([data-license]):not([data-key]):not([data-encrypted]):not([data-premium])",
-            ":not([data-referer]):not([data-expires]):not([data-expiry]):not([data-expires-at])"
+            ":not([data-referer]):not([data-token]):not([data-locked]):not([data-referrer])",
+            ":not([aria-disabled=true]):not([disabled]):not([aria-hidden=true]):not([srcdoc])"
         ),
-        &[("", "href"), ("", "")],
+        &[
+            ("", "href"),
+            ("", ""),
+            ("", "expires"),
+            ("", "data-expires"),
+            ("", "data-expiry"),
+            ("", "data-expires-at"),
+            ("", "data-protected"),
+            ("", "data-auth"),
+            ("", "data-signed"),
+            ("", "data-secure-url"),
+            ("", "data-crypt"),
+            ("", "data-password"),
+        ],
         32,
     )? {
-        if web::field(&row, 1).is_some_and(excluded) {
+        if row.iter().skip(2).any(Option::is_some) || web::field(&row, 1).is_some_and(excluded) {
             continue;
         }
         if let Some(query) = web::field(&row, 0).and_then(|v| tab(target, v)) {
-            return Ok(Some(format!("{BASE}/{target}?{query}")));
+            let path = format!("{target}?{query}");
+            if !paths.contains(&path) {
+                paths.push(path);
+            }
         }
     }
-    Ok(None)
+    Ok(paths)
 }
 
-// A second public page is considered only for an explicitly selected item
-// at the same path. No fan-out or visits to third-party frames.
-pub(super) fn alternative(url: &str, target: &str, out: &mut Vec<Track>) -> Result<()> {
-    let body = web::fetch::<Registration>(url)?;
-    if web::rows(
-        &body,
-        "h1.entry-title, div.gmr-moviedata a",
-        &[("", "")],
-        96,
-    )?
-    .iter()
-    .any(|row| web::field(row, 0).is_some_and(excluded))
+pub(super) fn alternative(body: &str, target: &str, out: &mut Vec<Track>) -> Result<()> {
+    // A successful HTTP response can still be a different item's page.
+    for row in web::rows(
+        body,
+        "link[rel=canonical], meta[property='og:url']",
+        &[("", "href"), ("", "content")],
+        4,
+    )? {
+        let url = web::field(&row, 0)
+            .or_else(|| web::field(&row, 1))
+            .ok_or(Failure::Stale)?;
+        let base = url.split_once('?').map_or(url, |(path, _)| path);
+        if web::path::<Registration>(base) != Some(target) {
+            return Err(Failure::Stale);
+        }
+    }
+    if web::rows(body, "h1.entry-title, div.gmr-moviedata a", &[("", "")], 96)?
+        .iter()
+        .any(|row| web::field(row, 0).is_some_and(excluded))
     {
         return Err(Failure::Permission);
     }
     if let Some((_, season, episode)) = super::part_path(target) {
-        for row in web::rows(&body, "h1.entry-title", &[("", "")], 2)? {
+        for row in web::rows(body, "h1.entry-title", &[("", "")], 2)? {
             let name = web::field(&row, 0).unwrap_or_default();
             if web::ordinal(name, &["episode"]).is_some_and(|n| n != episode)
                 || web::ordinal(name, &["season"]).is_some_and(|n| Some(n) != season)
@@ -164,7 +195,7 @@ pub(super) fn alternative(url: &str, target: &str, out: &mut Vec<Track>) -> Resu
             }
         }
     }
-    visible(&body, target, PLAYER, out)
+    visible(body, target, PLAYER, out)
 }
 
 // KlikXXi lists the season on an ancestor, not on every link. Refuse
@@ -245,6 +276,7 @@ mod tests {
             tab(target, "/episode/river-episode-2/?server=1"),
             Some("server=1")
         );
+        assert_eq!(tab(target, "?player=3"), Some("player=3"));
         for url in [
             "/episode/river-episode-3/?server=1",
             "/episode/river-episode-2/?server=1&next=2",

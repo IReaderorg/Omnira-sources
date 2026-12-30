@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.toongodcc",
+  "cases": [
+    {
+      "name": "short-genre-pagination",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://toongod.cc/genre/drama/2/",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"list-item\"><div class=\"item-title\"><a href=\"/webtoon/orbit/\">Orbit</a></div></div></div><ul id=\"pagination\"><li class=\"next\"><a href=\"/next/\">Next</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toongod.cc/webtoon/orbit/",
+              "title": "Orbit"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    }
+  ]
+}

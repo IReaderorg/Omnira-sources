@@ -285,6 +285,18 @@ fn episode_key(season: u32, number: u32) -> String {
 }
 
 impl Numbers {
+    // Use coordinates observed together before entries() fills in an implied
+    // season or the playback scan discovers additional links.
+    pub(super) fn explicit_caption_parts(&self) -> BTreeSet<String> {
+        self.episodes
+            .iter()
+            .filter_map(|&(season, number)| {
+                let season = season?;
+                (season > 0 && number > 0).then(|| episode_key(season, number))
+            })
+            .collect()
+    }
+
     pub(super) fn caption_key(&self, video: &Video, imdb: &str) -> Option<(String, bool)> {
         let (season, number) = (video.season, video.episode);
         // Metadata can fill in the catalog, but never supply a missing
@@ -311,6 +323,27 @@ impl Numbers {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn separate_subtitle_lookups_require_both_numbers_on_the_same_row() {
+        let mut article = Numbers::default();
+        for label in [
+            "S01E02 720p",
+            "S01E02 1080p",
+            "Episode 3",
+            "S01E04-E05",
+            "Special 6",
+            "S01E07 ZIP",
+            "S01E00",
+            "Season 2 Episode 8",
+        ] {
+            article.observe(label).unwrap();
+        }
+        assert_eq!(
+            article.explicit_caption_parts(),
+            BTreeSet::from(["S01E02".into(), "S02E08".into()])
+        );
+    }
 
     #[test]
     fn distinct_seasons_keep_their_numbers_and_qualities_do_not_create_rows() {

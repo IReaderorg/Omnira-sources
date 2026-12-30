@@ -1,0 +1,538 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.mcomics",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.mcomics",
+          "lang": "ko",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "anonymous-popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/search/by-tags",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"2\",\"adultYn\":false},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"1\",\"adultYn\":true},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"3\",\"adultYn\":false},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"1\",\"adultYn\":false}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none",
+            "body": "{\"adult\":\"n\",\"isEnd\":\"n\",\"pageNum\":1,\"pageSize\":40,\"sort\":\"P\",\"tagIds\":[],\"type\":\"A\"}"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mcomics.co.kr/webtoonComic/3",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/search/by-tags",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"2\",\"adultYn\":false},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"1\",\"adultYn\":true},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"3\",\"adultYn\":false},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"1\",\"adultYn\":false}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none",
+            "body": "{\"adult\":\"n\",\"isEnd\":\"n\",\"pageNum\":2,\"pageSize\":40,\"sort\":\"U\",\"tagIds\":[],\"type\":\"A\"}"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mcomics.co.kr/webtoonComic/3",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/search",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"list\":[{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"2\",\"adultYn\":false},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"1\",\"adultYn\":true},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"3\",\"adultYn\":false},{\"mainId\":3,\"title\":\"Example\",\"menucode\":\"1\",\"adultYn\":false}]}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none",
+            "body": "{\"adult\":\"n\",\"isEnd\":\"n\",\"orders\":\"P\",\"pageNum\":1,\"pageSize\":40,\"title\":\"A B\",\"type\":\"A\"}"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.mcomics.co.kr/webtoonComic/3",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "non-adult",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.mcomics.co.kr/webtoonComic/3"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.mcomics.co.kr/webtoonComic/3",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "free-anonymous-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.mcomics.co.kr/webtoonComic/3",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.mcomics.co.kr/webtoonComic/3/episode/41",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "comic-edition",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mcomics.co.kr/cartoon/3/episode/41"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/5/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/file/41",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"sequent\":\"[\\\"/b.png\\\",\\\"/a.png\\\"]\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mcomics.co.kr/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mcomics.co.kr/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ineligible-1",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ineligible-2",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ineligible-3",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "age-gated-series",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.mcomics.co.kr/webtoonComic/3",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"y\",\"list\":[{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-adult-flag",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.mcomics.co.kr/webtoonComic/3",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":null,\"list\":[{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/41"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/file/41",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 401
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-anonymous-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/41"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/file/41",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/41"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/file/41",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"sequent\":\"[\\\"/b.png\\\",\\\"/a.png\\\"]\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoonComic/3",
+          "language": "ko",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "webtoonComic/3/episode/41",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://www.mcomics.co.kr/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://www.mcomics.co.kr/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.mcomics.co.kr/webtoonComic/3/episode/41"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/file/41",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"sequent\":\"[\\\"/b.png\\\",\\\"/a.png\\\"]\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.mcomics.co.kr/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.mcomics.co.kr/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoonComic/3",
+        "part_key": "webtoonComic/3/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unbound-detail",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.mcomics.co.kr/webtoonComic/3"
+      },
+      "responses": [
+        {
+          "url": "https://api.mcomics.co.kr/api/user/cartoon/detail/1/3",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"title\":\"Example\",\"mainId\":8,\"isAdult\":\"n\",\"list\":[{\"cartoonFileInfoId\":1,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"y\"},{\"cartoonFileInfoId\":2,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"n\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":3,\"title\":\"Two\",\"isAdult\":\"y\",\"isFree\":\"y\",\"isLogin\":\"n\"},{\"cartoonFileInfoId\":41,\"title\":\"Two\",\"isAdult\":\"n\",\"isFree\":\"y\",\"isLogin\":\"n\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

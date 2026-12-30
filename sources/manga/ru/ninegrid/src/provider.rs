@@ -131,9 +131,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let data = xhr_json(&format!("{API}/series/{path}/issues"))?;
     let mut chapters = vec![];
+    let mut publication = Publication::default();
+    let mut dates = vec![];
     for issue in array(&data["issues"])? {
         let label = required(&issue["number"])?;
         let lower = label.to_ascii_lowercase();
@@ -150,27 +152,38 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             if let Some(name) = issue["name"].as_str().filter(|s| !s.is_empty()) {
                 title.push_str(&format!(" — {name}"));
             }
-            if translations.len() > 1 {
-                let teams: Vec<_> = translation["teamNames"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .collect();
-                if !teams.is_empty() {
-                    title.push_str(&format!(" [{}]", teams.join(", ")));
-                }
+            let teams = translation["teamNames"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", ");
+            if translations.len() > 1 && !teams.is_empty() {
+                title.push_str(&format!(" [{teams}]"));
             }
             if chapters.len() >= 4096 {
                 return Err(LIMIT.into());
             }
-            chapters.push(chapter(path, id, &title, number)?);
+            let item = chapter(path, id, &title, number)?;
+            dates.push(
+                translation["createdAt"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            );
+            publication.credit(&item, Some(&teams));
+            chapters.push(item);
         }
     }
+    upload_dates(&mut chapters, &dates);
     chapters.reverse();
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

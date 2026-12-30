@@ -1,0 +1,11 @@
+id = "org.omnira.es.ravenmanga"
+name = "RavenManga"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://raventard.xyz"]
+cover_origins = ["https://raventard.xyz"]
+description = "Illustrated series from RavenManga."

@@ -8,6 +8,9 @@ use omnira_source_sdk::content::Track;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+#[path = "../../../../../../extractors/uk_csst/src/playerjs.rs"]
+mod playerjs;
+
 pub fn body(raw: &str) -> Result<String> {
     match raw.trim_start().as_bytes().first() {
         Some(b'<') => Ok(raw.to_owned()),
@@ -25,14 +28,8 @@ pub fn body(raw: &str) -> Result<String> {
     }
 }
 
-fn stream(raw: &str, name: &str) -> Option<Track> {
-    let raw = raw.trim();
-    let url = if raw.starts_with("//") {
-        format!("https:{raw}")
-    } else {
-        raw.to_owned()
-    };
-    let valid = https(&url)?;
+fn stream(raw: &str, name: &str, quality: Option<u32>) -> Option<Track> {
+    let valid = https(raw)?;
     let host = valid
         .strip_prefix("https://")?
         .split_once('/')?
@@ -47,27 +44,34 @@ fn stream(raw: &str, name: &str) -> Option<Track> {
         valid,
         None,
         server,
-        media::quality(name),
+        quality.or_else(|| media::quality(name)),
         None,
         None,
         media::label(&host)?,
     )
 }
 
-pub fn choice(row: &Row) -> Option<Track> {
+pub fn choices(row: &Row) -> Result<Vec<Track>> {
     for value in [field(row, 0), field(row, 2)].into_iter().flatten() {
-        let lower = value.to_lowercase();
-        if lower.contains("трейлер") || lower.contains("trailer") {
-            return None;
+        if !playerjs::public_label(value) {
+            return Ok(Vec::new());
         }
     }
-    stream(field(row, 1)?, field(row, 2).unwrap_or("Uakino"))
+    let Some(files) = field(row, 1) else {
+        return Ok(Vec::new());
+    };
+    let voice = field(row, 2).unwrap_or("Uakino");
+    Ok(playerjs::items(files, 16)?
+        .into_iter()
+        .filter_map(|(label, url)| stream(&url, voice, playerjs::height(label)))
+        .collect())
 }
 
 // Only literal files on the original movie page. No fetched player scripts
 // or decoding of opaque values, even when there is no clear alternative.
 pub fn film(html: &str) -> Result<Vec<Track>> {
     let mut items = BTreeMap::<String, Track>::new();
+    let mut captions = None;
     for script in html.split("<script").skip(1).take(96) {
         let Some((attrs, script)) = script.split_once('>') else {
             continue;
@@ -75,7 +79,13 @@ pub fn film(html: &str) -> Result<Vec<Track>> {
         let Some((script, _)) = script.split_once("</script>") else {
             continue;
         };
-        if attrs.contains("src=") || script.len() > 64 * 1024 || !script.contains("file") {
+        if attrs
+            .to_ascii_lowercase()
+            .split_whitespace()
+            .any(|s| s == "src" || s.starts_with("src="))
+            || script.len() > 64 * 1024
+            || !script.contains("file")
+        {
             continue;
         }
         let lower = script.to_lowercase();
@@ -93,46 +103,46 @@ pub fn film(html: &str) -> Result<Vec<Track>> {
         {
             continue;
         }
-        for (offset, _) in script.match_indices("file").take(32) {
-            if !script[..offset].trim_end().ends_with(['{', ',']) {
+        let Some((files, subs)) = playerjs::sources(script)? else {
+            continue;
+        };
+        let mut usable = false;
+        for (label, url) in playerjs::items(files, 16)? {
+            let Some(track) = stream(&url, label, playerjs::height(label)) else {
                 continue;
+            };
+            if items
+                .get(&track.key)
+                .is_some_and(|other| other.url != track.url)
+            {
+                return Err(Fail::InvalidResponse);
             }
-            let Some(raw) = script[offset + 4..].trim_start().strip_prefix(':') else {
-                continue;
-            };
-            let raw = raw.trim_start();
-            let Some(quote @ ('\'' | '"')) = raw.chars().next() else {
-                continue;
-            };
-            let Some((value, tail)) = raw[1..].split_once(quote) else {
-                continue;
-            };
-            if !tail.trim_start().starts_with([',', '}']) {
-                continue;
+            usable = true;
+            items.insert(track.key.clone(), track);
+            if items.len() > 16 {
+                return Err(Fail::InvalidResponse);
             }
-            for entry in value.split(',').take(16) {
-                let item = entry.trim();
-                let (label, url) = item
-                    .strip_prefix('[')
-                    .and_then(|s| s.split_once(']'))
-                    .unwrap_or(("Uakino", item));
-                let Some(track) = stream(url, label) else {
-                    continue;
-                };
-                if items
-                    .get(&track.key)
-                    .is_some_and(|other| other.url != track.url)
-                {
-                    return Err(Fail::InvalidResponse);
-                }
-                items.insert(track.key.clone(), track);
-                if items.len() > 16 {
-                    return Err(Fail::InvalidResponse);
-                }
+        }
+        // Never attach one player's subtitles to a different player.
+        if usable {
+            captions = Some(match captions {
+                None => subs,
+                Some(previous) if previous == subs => subs,
+                Some(_) => "",
+            });
+        }
+    }
+    let mut tracks: Vec<_> = items.into_values().collect();
+    if let Some(raw) = captions {
+        for (label, url) in playerjs::items(raw, 16)? {
+            if let Some(track) = playerjs::caption(label, &url)
+                && !tracks.iter().any(|t| t.key == track.key)
+            {
+                tracks.push(track);
             }
         }
     }
-    Ok(items.into_values().collect())
+    Ok(tracks)
 }
 
 #[cfg(test)]
@@ -150,8 +160,8 @@ mod tests {
                 .len(),
             2
         );
-        assert!(stream("https://example.org/player/123", "UA").is_none());
-        assert!(stream("http://example.org/video.m3u8", "UA").is_none());
+        assert!(stream("https://example.org/player/123", "UA", None).is_none());
+        assert!(stream("http://example.org/video.m3u8", "UA", None).is_none());
         assert!(body(r#"{"success":false,"response":"<p>Removed</p>"}"#).is_err());
     }
 }

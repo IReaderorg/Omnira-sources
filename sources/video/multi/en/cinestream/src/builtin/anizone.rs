@@ -2,6 +2,7 @@
 //! CSX CineStream v487 (13903aa1), ProviderRegistry.p_anizone and
 //! CineStreamExtractors.invokeAnizone. For the newer public item and player
 //! fields see BingeCloud/AniZoneApi.kt at f5c0330c (NOTICE).
+use super::resolvers::{episode_media, film};
 use omnira_source_sdk::{capabilities::Failure, host::utilities, templates::playback::Links};
 use serde_json::{Value, json};
 use std::hash::{DefaultHasher, Hasher};
@@ -206,13 +207,15 @@ fn player(page: &str, episode: u32, players: &[Row]) -> Result<(Value, String), 
         trailer,
         teaser,
         drm,
+        restrictions @ ..,
     ] = row.as_slice()
     else {
         return Err(Failure::InvalidResponse);
     };
-    if [title, kind, class, mime]
-        .iter()
-        .any(|v| v.as_deref().is_some_and(preview))
+    if restrictions.iter().any(Option::is_some)
+        || [title, kind, class, mime]
+            .iter()
+            .any(|v| v.as_deref().is_some_and(preview))
         || [trailer, teaser, drm].iter().any(|v| {
             v.as_deref()
                 .is_some_and(|flag| !matches!(flag, "0" | "false"))
@@ -220,7 +223,9 @@ fn player(page: &str, episode: u32, players: &[Row]) -> Result<(Value, String), 
     {
         return Err(Failure::Unavailable);
     }
-    let url = media_url(page, src).ok_or(Failure::Unavailable)?;
+    let url = media_url(page, src)
+        .filter(|url| episode_media(url, episode))
+        .ok_or(Failure::Unavailable)?;
     // CSX describes the untyped player as HLS. Do not infer a resolution.
     let mut stream = json!({"url":url, "server":"AniZone"});
     if let Some(mime) = mime.as_deref().filter(|s| !s.is_empty()) {
@@ -300,8 +305,8 @@ fn caption_fields(
     json!({"url":url, "id":id, "lang":lang, "label":label, "format":mime})
 }
 
-fn caption(page: &str, row: &Row) -> Option<Value> {
-    let [Some(src), kind, lang, label, mime] = row.as_slice() else {
+fn caption(page: &str, episode: u32, row: &Row) -> Option<Value> {
+    let [Some(src), kind, lang, label, mime, number] = row.as_slice() else {
         return None;
     };
     if kind.as_deref().is_some_and(|k| {
@@ -309,7 +314,13 @@ fn caption(page: &str, row: &Row) -> Option<Value> {
     }) {
         return None;
     }
-    let url = media_url(page, src)?;
+    if number
+        .as_deref()
+        .is_some_and(|v| super::coordinate(v) != Some(episode))
+    {
+        return None;
+    }
+    let url = media_url(page, src).filter(|url| episode_media(url, episode))?;
     Some(caption_fields(
         url,
         lang.as_deref(),
@@ -424,7 +435,7 @@ fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>
         .and_then(|s| s.strip_suffix(')'))
         .ok_or(Failure::InvalidResponse)?;
     let data = literal(raw).ok_or(Failure::InvalidResponse)?;
-    if !crate::renditions::direct(&data) || !data.is_object() {
+    if !film::public(&data) {
         return Err(Failure::Unavailable);
     }
     let mut row = vec![None; 9];
@@ -439,22 +450,32 @@ fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>
     }
     row[2] = data["type"].as_str().map(str::to_owned);
     row[3] = data["title"].as_str().map(str::to_owned);
-    let (stream, _) = player(page, episode, &[row])?;
+    let (mut stream, _) = player(page, episode, &[row])?;
+    stream["expiresAt"] = json!(film::deadline(&[&data])?);
     let captions = data["subtitles"]
         .as_array()
         .into_iter()
         .flatten()
         .take(64)
-        .filter(|s| crate::renditions::direct(s))
+        .filter(|s| film::public(s))
         .filter_map(|s| {
-            let file = media_url(page, s["file"].as_str()?)?;
-            Some(caption_fields(
+            if !s["episode"].is_null()
+                && s["episode"].as_u64() != Some(u64::from(episode))
+                && s["episode"].as_str().and_then(super::coordinate) != Some(episode)
+            {
+                return None;
+            }
+            let file =
+                media_url(page, s["file"].as_str()?).filter(|url| episode_media(url, episode))?;
+            let mut caption = caption_fields(
                 file,
                 crate::catalog::field(&s["language"]).or_else(|| crate::catalog::field(&s["lang"])),
                 crate::catalog::field(&s["title"]).or_else(|| crate::catalog::field(&s["label"])),
                 s["format"].as_str(),
                 s.get("id"),
-            ))
+            );
+            caption["expiresAt"] = json!(film::deadline(&[&data, s]).ok()?);
+            Some(caption)
         })
         .collect();
     Ok((stream, captions))
@@ -490,6 +511,8 @@ pub(super) fn resolve(title: &str, episode: u32, links: &mut Links) -> Result<()
             ("", "data-trailer"),
             ("", "data-preview"),
             ("", "data-drm"),
+            ("", "data-locked"),
+            ("", "data-protected"),
             ("", "x-data"),
         ],
         8,
@@ -497,7 +520,13 @@ pub(super) fn resolve(title: &str, episode: u32, links: &mut Links) -> Result<()
     .map_err(|_| Failure::InvalidResponse)?;
     let mut config = None;
     for row in &mut players {
-        if let Some(value) = row.pop().ok_or(Failure::InvalidResponse)?
+        let value = row.pop().ok_or(Failure::InvalidResponse)?;
+        // Keep all players for the uniqueness check, including restricted
+        // ones. Never promote an unnumbered sibling after filtering a row.
+        if row.len() != 11 {
+            return Err(Failure::InvalidResponse);
+        }
+        if let Some(value) = value
             && value.contains("vidstackPlayer(")
             && config.replace(value).is_some()
         {
@@ -507,7 +536,7 @@ pub(super) fn resolve(title: &str, episode: u32, links: &mut Links) -> Result<()
     if let Some(value) = config {
         if players.len() != 1
             || players.iter().any(|r| {
-                r.len() != 9
+                r.len() != 11
                     || r[0].is_some()
                     || r[6..].iter().any(Option::is_some)
                     || r[1]
@@ -524,19 +553,20 @@ pub(super) fn resolve(title: &str, episode: u32, links: &mut Links) -> Result<()
     let (stream, scope) = player(&page, episode, &players)?;
     let captions = utilities::html_rows(
         &html,
-        &scope,
+        &format!("{scope}:not(:is([data-locked],[data-protected],[data-drm],[data-headers],[data-token],[data-login],[data-cookie],[data-referer],[data-license]))"),
         &[
             ("", "src"),
             ("", "kind"),
             ("", "srclang"),
             ("", "label"),
             ("", "type"),
+            ("", "data-episode"),
         ],
         64,
     )
     .map_err(|_| Failure::InvalidResponse)?
     .iter()
-    .filter_map(|row| caption(&page, row))
+    .filter_map(|row| caption(&page, episode, row))
     .collect::<Vec<_>>();
     super::collect(&[stream], &captions, links)
 }
@@ -786,9 +816,15 @@ mod tests {
             Some("en".into()),
             Some("English".into()),
             None,
+            Some("017".into()),
         ];
-        assert_eq!(caption(page, &text).unwrap()["lang"], "en");
+        assert_eq!(caption(page, 17, &text).unwrap()["lang"], "en");
+        assert!(caption(page, 18, &text).is_none());
+        text[5] = None;
+        text[0] = Some("https://media.test/ep170.vtt".into());
+        assert!(caption(page, 17, &text).is_none());
+        text[0] = Some("https://media.test/ep17.vtt".into());
         text[1] = Some("metadata".into());
-        assert!(caption(page, &text).is_none());
+        assert!(caption(page, 17, &text).is_none());
     }
 }

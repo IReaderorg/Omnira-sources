@@ -1,6 +1,15 @@
 use super::*;
 
 #[test]
+fn responsive_pages_keep_fractional_density_and_first_equal_candidate() {
+    assert_eq!(html::srcset("/sharp 2.5x, /small 2x"), Some("/sharp"));
+    assert_eq!(html::srcset("/first 640w, /copy 640w"), Some("/first"));
+    assert_eq!(html::srcset("/one 1x, /bad 1e9x"), Some("/one"));
+    assert_eq!(html::srcset("/only"), Some("/only"));
+    assert_eq!(html::srcset(" , "), None);
+}
+
+#[test]
 fn foreign_and_ambiguous_paths_are_not_book_keys() {
     let origin = "https://fixture.example";
     for path in [

@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "demo/chapter/not-listed"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://manhwa18.net/manga/demo",

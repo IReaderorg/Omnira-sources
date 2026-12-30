@@ -1,0 +1,11 @@
+id = "org.omnira.es.hibonblscanlation"
+name = "Hibon BL Scanlation"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hibon-bl.blogspot.com", "https://blogger.googleusercontent.com"]
+cover_origins = ["https://hibon-bl.blogspot.com", "https://blogger.googleusercontent.com"]
+description = "Hibon BL Scanlation · es manga"

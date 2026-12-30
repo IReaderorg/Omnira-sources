@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "source": "org.omnira.it.juinjutsuteamreader",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"lang":"it","name":"Juin Jutsu Team Reader","id":"org.omnira.it.juinjutsuteamreader","nsfw":false,"supports_latest":true,"version":2}}
+    },
+    {
+      "name": "catalog-path",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/directory/1/","contentType":"text/html","body":"<div class=\"series_element\"><a title=\"Paper\" href=\"/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div><div class=\"next\"></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.juinjutsureader.ovh/series/paper/","title":"Paper","cover_url":"https://www.juinjutsureader.ovh/cover.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "scoped-search",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/search/","contentType":"text/html","body":"<div class=\"series_element\"><a title=\"Paper\" href=\"/series/paper/\">Paper</a><img src=\"/thumb_cover.jpg\"></div>","method":"POST","expectRequest":{"body":"search=A%20%26%20B","cookie":false,"credential":"none","headers":{"content-type":"application/x-www-form-urlencoded"}}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.juinjutsureader.ovh/series/paper/","title":"Paper","cover_url":"https://www.juinjutsureader.ovh/cover.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "chapters-oldest-first",
+      "request": {"op":"chapters","book_key":"https://www.juinjutsureader.ovh/series/paper/"},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"group_comic\"><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/3/\">4</a></div><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/1/5/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.juinjutsureader.ovh/read/paper/it/2/1/5/","title":"Chapter 1","number":1.5},{"key":"https://www.juinjutsureader.ovh/read/paper/it/2/2/","title":"Chapter 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "selected-chapter-in-source-order",
+      "request": {"op":"resolve","version":1,"work_key":"series/paper/","part_key":"read/paper/it/2/1/5/"},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"group_comic\"><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/3/\">4</a></div><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/1/5/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.juinjutsureader.ovh/read/paper/it/2/1/5/","contentType":"text/html","body":"<script>var pages = [{\"url\":\"/10.png\"},{\"url\":\"/2.png\"}];</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"series/paper/","kind":"manga","title":"Paper","language":"it","parts":[{"kind":"chapter","key":"read/paper/it/2/1/5/","title":"Chapter 1","number":"1.5","collection_key":"volume-2","segments":[{"kind":"image","key":"page-1","tracks":[{"key":"image-1","url":"https://www.juinjutsureader.ovh/10.png"}]},{"kind":"image","key":"page-2","tracks":[{"key":"image-2","url":"https://www.juinjutsureader.ovh/2.png"}]}]}]}}
+    },
+    {
+      "name": "reject-unknown-episode",
+      "request": {"op":"resolve","version":1,"work_key":"series/paper/","part_key":"read/paper/it/2/4/"},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"group_comic\"><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/2/\">Chapter 2</a></div><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/3/\">4</a></div><div class=\"element\"><a title=\"Read\" href=\"/read/paper/it/2/1/5/\">Chapter 1</a></div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "exclude-indexing-line-and-nested-labels",
+      "request": {"op":"book_details","book_key":"https://www.juinjutsureader.ovh/series/paper/"},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"thumbnail_comic\"><img src=\"/thumb_cover.jpg\"></div><div class=\"info_comic\"><div class=\"autore\"><b>Autore</b>: Ink</div><div class=\"trama\"><b>Trama</b>: A &amp; B<br>Capitoli Paper ITA, keyword</div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.juinjutsureader.ovh/series/paper/","title":"Paper","cover_url":"https://www.juinjutsureader.ovh/cover.jpg","author":"Ink","description":"A & B"}}
+    }
+  ]
+}

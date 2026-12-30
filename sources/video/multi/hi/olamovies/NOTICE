@@ -5,3 +5,5 @@ Multi2/src/main/kotlin/com/hungrysturdy/OlaMoviesProvider.kt
 Only clear user-facing #downloads controls are read. Excludes paid entries,
 Drive, browser interception, cross-site catalog matching, constructed episode
 ranges, account access and separate app-only player services.
+Exact public item links may be offered to separately installed, authorized
+extractors. No delegated site request uses the catalog permission.

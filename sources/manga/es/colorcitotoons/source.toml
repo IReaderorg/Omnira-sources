@@ -1,0 +1,11 @@
+id = "org.omnira.es.colorcitotoons"
+name = "Colorcito Toons"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://colorcitotoons.site"]
+cover_origins = ["https://colorcitotoons.site"]
+description = "Illustrated series from Colorcito Toons."

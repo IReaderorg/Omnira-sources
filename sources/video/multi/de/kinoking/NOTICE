@@ -1,0 +1,11 @@
+KinoKing — movie and series catalog
+Adapted from Bnyro and contributors, GermanProviders
+b18b9ef0730a2499cb7be9d4f1339539c643b7b2, KinoKing v2,
+KinoKing/src/main/kotlin/com/bnyro/{KinoKingPlugin,KinoKing,KinoKingExtractors}.kt.
+GPL-3.0-or-later. https://www.gnu.org/licenses/gpl-3.0.html
+
+Movie mirrors and episode providers huhu, fp, aw and kk. Only a selected
+episode lookup is sent. MeineCloud and public player services need their own
+installation and approval. The Dropstream (Supervideo) script path is excluded.
+No script execution, impersonation, accounts, download or redistribution.
+Use only authorized material. The code license does not grant viewing rights.

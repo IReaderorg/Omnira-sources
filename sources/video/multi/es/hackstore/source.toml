@@ -1,0 +1,11 @@
+id = "org.omnira.es.hackstore"
+name = "Hackstore"
+lang = "es"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://hackstore2.com"]
+cover_origins = []
+description = "Películas, series y anime con enlaces públicos a reproductores compatibles."

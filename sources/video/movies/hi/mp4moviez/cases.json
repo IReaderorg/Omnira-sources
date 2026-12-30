@@ -224,6 +224,141 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "private-parent-revokes-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mp4moviez.movie.h.104.quiet-river"
+      },
+      "grants": [
+        "https://www.mp4moviez.capital"
+      ],
+      "playbackProvider": "mp4moviez",
+      "responses": [
+        {
+          "url": "https://www.mp4moviez.capital/104/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<section data-locked><div class=\"moviename\">Quiet River</div><div style=\"text-align:left;\"><a href=\"/files/river.html\">Files</a></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "partial-fallback-rejects-locked-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mp4moviez.movie.h.104.quiet-river"
+      },
+      "grants": [
+        "https://www.mp4moviez.capital"
+      ],
+      "playbackProvider": "mp4moviez",
+      "responses": [
+        {
+          "url": "https://www.mp4moviez.capital/104/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<div class=\"moviename\">Quiet River</div><div style=\"text-align:left;\"><a href=\"/files/river.html\">Files</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.mp4moviez.capital/files/river.html",
+          "contentType": "text/html",
+          "body": "<div style=\"text-align:left;\"><a href=\"https://video.example.org/river-720p.mp4\" data-premium>720p</a></div><div style=\"text-align:left;\"><a href=\"https://video.example.org/river-1080p.mp4\">Hindi 1080p</a></div><div style=\"text-align:left;\"><a href=\"https://wrapper.example.org/r/1\">Other</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.mp4moviez.movie.h.104.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "language": "hi"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "contradictory-resolution-labels",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mp4moviez.movie.h.104.quiet-river"
+      },
+      "grants": [
+        "https://www.mp4moviez.capital"
+      ],
+      "playbackProvider": "mp4moviez",
+      "responses": [
+        {
+          "url": "https://www.mp4moviez.capital/104/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<div class=\"moviename\">Quiet River</div><div style=\"text-align:left;\"><a href=\"/files/river.html\">Files</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.mp4moviez.capital/files/river.html",
+          "contentType": "text/html",
+          "body": "<div style=\"text-align:left;\"><a href=\"https://video.example.org/river-720p.mp4\">1080p</a></div><div style=\"text-align:left;\"><a href=\"https://video.example.org/river-1080p.mp4\">1080p</a></div><div style=\"text-align:left;\"><a href=\"https://wrapper.example.org/r/1\">Other</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.mp4moviez.movie.h.104.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

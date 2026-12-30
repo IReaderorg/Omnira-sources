@@ -36,15 +36,44 @@
         "op": "chapter_content",
         "chapter_key": "the-girl-from-random-chatting/chapter/ch-2"
       },
+      "expectError": "source.permission",
+      "responses": [
+        {
+          "url": "https://thegirlfromrandomchatting.com/wp-json/mg/v1/chapters-list",
+          "body": "[{\"url\": \"https://thegirlfromrandomchatting.com/manga/ch-1/\", \"title\": \"Sample, Chapter 1\"}]",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "ordered-noscript",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "the-girl-from-random-chatting/chapter/ch-1"
+      },
       "expect": {
-        "kind": "error",
-        "message": "source.permission"
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://thegirlfromrandomchatting.com/02.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://thegirlfromrandomchatting.com/01.png"
+          }
+        ]
       },
       "responses": [
         {
           "url": "https://thegirlfromrandomchatting.com/wp-json/mg/v1/chapters-list",
           "body": "[{\"url\": \"https://thegirlfromrandomchatting.com/manga/ch-1/\", \"title\": \"Sample, Chapter 1\"}]",
           "contentType": "application/json"
+        },
+        {
+          "url": "https://thegirlfromrandomchatting.com/manga/ch-1",
+          "body": "<p><img src=\"/ignore.png\"><noscript><img src=\"/02.png\"></noscript></p><p><noscript><img src=\"/01.png\"></noscript></p>",
+          "contentType": "text/html"
         }
       ]
     }

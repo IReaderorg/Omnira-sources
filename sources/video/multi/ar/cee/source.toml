@@ -1,0 +1,11 @@
+id = "org.omnira.ar.cee"
+name = "Cee"
+lang = "ar"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://cee.buzz"]
+cover_origins = []
+description = "أفلام ومسلسلات مع خيارات الجودة والترجمة المتاحة."

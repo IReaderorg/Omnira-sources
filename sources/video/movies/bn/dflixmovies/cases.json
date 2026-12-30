@@ -193,6 +193,65 @@
         "https://movies.discoveryftp.net"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "reviewed-selection-rechecks-actual-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dflixmovies.7ba03f16e321540e.m.film.1"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "playbackProvider": "dflixmovies",
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/m/film/1",
+          "contentType": "text/html",
+          "body": "<div class='movie-detail-content'><h3>Example</h3></div><div></div><div class='col-md-12'><div><a href='https://media.example.test/film.mp4'>Video</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.dflixmovies.7ba03f16e321540e.m.film.1",
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-film-does-not-emit-a-clear-looking-url",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dflixmovies.7ba03f16e321540e.m.film.1"
+      },
+      "grants": [
+        "https://movies.discoveryftp.net"
+      ],
+      "playbackProvider": "dflixmovies",
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/m/film/1",
+          "contentType": "text/html",
+          "body": "<div class='movie-detail-content'><h3>Example</h3></div><div></div><div class='col-md-12'><div><a data-drm=\"true\" href='https://media.example.test/film.mp4'>Video</a></div></div>"
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

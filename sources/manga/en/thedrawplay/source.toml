@@ -1,0 +1,11 @@
+id = "org.omnira.en.thedrawplay"
+name = "The Draw Play"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.thedrawplay.com"]
+cover_origins = ["https://www.thedrawplay.com"]
+description = "The Draw Play by Dave Rappoccio. Annual strip collections and bonus panels."

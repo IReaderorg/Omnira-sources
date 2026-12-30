@@ -1,0 +1,9 @@
+Hackstore — independent Rust guest. SPDX-License-Identifier: GPL-3.0-or-later
+Public behavior reference by ByAyzen and Kraptor123/Cs-Karma at
+db9ac15d03dc645742e0dbba872d42f7a31b8a43, Hackstore v2
+Hackstore/src/main/kotlin/com/byayzen/{HackstorePlugin,Hackstore,Extractorlar}.kt
+No upstream source, session headers, scripts, assets or content included.
+Inactive pending third-party approval and reuse terms. Not the PlavioHD
+registration. Public REST metadata and separately approved extractor references
+only. No P2P, credential forwarding, header emulation, automatic downloads
+or permission to access or redistribute media.

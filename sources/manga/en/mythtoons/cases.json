@@ -8,6 +8,6 @@
    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://mythtoons.org/demo.jpg"}]}},
   {"name":"locked","request":{"op":"chapter_content","chapter_key":"x/chapter/y"},
    "responses":[{"url":"https://mythtoons.org/manga/x","contentType":"text/html","body":"<script>self.__next_f.push([1,\"1:{\\\"dataDetails\\\":{\\\"id\\\":\\\"x\\\",\\\"chapters\\\":[{\\\"id\\\":\\\"y\\\",\\\"isLocked\\\":true}]}}\"])</script>"}],
-   "expect":{"kind":"error","message":"source.permission"}}
+   "expectError": "source.permission"}
  ]
 }

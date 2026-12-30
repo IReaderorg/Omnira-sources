@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.moetruyen",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.vi.moetruyen","name":"MoeTruyen","lang":"vi","nsfw":true,"version":3,"supports_latest":true}}
+    },
+    {
+      "name": "popular-next",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://moetruyen.net/manga?sort=views_desc&page=1","body":"<article class=\"manga-card--list\"><a href=\"/manga/sample\"><img alt=\"Bìa Tập một\" data-src=\"/thumb.jpg\"><h3>Tập...</h3></a></article><nav aria-label=\"Phân trang truyện\"><a aria-label=\"Trang sau\" href=\"?page=2\">2</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Tập một","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "latest-terminal",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[]},
+      "responses": [{"url":"https://moetruyen.net/manga?page=2","body":"<article class=\"manga-card--list\"><a href=\"/manga/sample\"><img alt=\"Bìa Tập một\" data-src=\"/thumb.jpg\"><h3>Tập...</h3></a></article><nav aria-label=\"Phân trang truyện\"><a class=\"is-disabled\" aria-label=\"Trang sau\" href=\"?page=2\">2</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Tập một","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-escaped",
+      "request": {"op":"search","query":"Tap & Mot","page":2,"filters":[]},
+      "responses": [{"url":"https://moetruyen.net/manga?page=2&q=Tap%20%26%20Mot","body":"<article class=\"manga-card--list\"><a href=\"/manga/sample\"><img alt=\"Bìa Tập một\" data-src=\"/thumb.jpg\"><h3>Tập...</h3></a></article>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Tập một","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "series",
+      "request": {"op":"book_details","book_key":"https://moetruyen.net/manga/sample"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><p class=\"manga-detail-meta-line\"><span class=\"manga-detail-meta-label\">Tác giả:</span><a class=\"inline-link\">A</a><a class=\"inline-link\">B</a></p><span class=\"manga-status-pill\">Còn tiếp</span><div class=\"detail-cover\"><img src=\"/thumb.jpg\"></div><p data-description-content>Ví dụ</p><div class=\"manga-detail-genre-chips\"><a class=\"chip\">Test</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"title":"Tập một","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg","author":"A, B","status":"Ongoing","description":"Ví dụ","genres":["Test"]}}
+    },
+    {
+      "name": "next-chapter-page-only-from-same-work",
+      "request": {"op":"chapters","book_key":"https://moetruyen.net/manga/sample"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li></ul><nav aria-label=\"Phân trang chương\"><a aria-label=\"Trang chương sau\" href=\"?p=2\">2</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample?p=2","body":"<ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://moetruyen.net/manga/sample/episode/one","title":"Chương 1","number":1},{"key":"https://moetruyen.net/manga/sample/episode/two","title":"Chương 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "reject-cross-book-next",
+      "request": {"op":"chapters","book_key":"https://moetruyen.net/manga/sample"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li></ul><nav aria-label=\"Phân trang chương\"><a aria-label=\"Trang chương sau\" href=\"/manga/other?p=2\">2</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "fresh-index-before-reading",
+      "request": {"op":"chapter_content","chapter_key":"https://moetruyen.net/manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample/chapters/one","body":"<div data-reader-lazy-pages data-reader-total-pages=\"2\"><img class=\"page-media\" src=\"/0.js\" data-src=\"/files/z.jpg\"><img class=\"page-media\" src=\"/files/a.png\"><img class=\"page-media\" src=\"/files/a.png\"></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://moetruyen.net/files/z.jpg"},{"kind":"image_url","url":"https://moetruyen.net/files/a.png"}]}
+    },
+    {
+      "name": "illustrated-images-in-document-order",
+      "request": {"op":"resolve","version":1,"work_key":"manga/sample","part_key":"manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample/chapters/one","body":"<div data-reader-lazy-pages data-reader-total-pages=\"2\"><img class=\"page-media\" src=\"/0.js\" data-src=\"/files/z.jpg\"><img class=\"page-media\" src=\"/files/a.png\"><img class=\"page-media\" src=\"/files/a.png\"></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"manga/sample","title":"Tập một","kind":"manga","language":"vi","parts":[{"key":"manga/sample/episode/one","kind":"chapter","title":"Chương 1","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://moetruyen.net/files/z.jpg"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://moetruyen.net/files/a.png"}]}]}]}}
+    },
+    {
+      "name": "no-cross-work-read",
+      "request": {"op":"resolve","version":1,"work_key":"manga/other","part_key":"manga/sample/episode/one"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unavailable-locked-row",
+      "request": {"op":"resolve","version":1,"work_key":"manga/sample","part_key":"manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b><i class=\"chapter-lock-icon\"></i></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-comment-or-auth",
+      "request": {"op":"resolve","version":1,"work_key":"manga/sample","part_key":"manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample/chapters/one","body":"<p>Bạn phải bình luận</p>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-protected-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"manga/sample","part_key":"manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample/chapters/one","body":"<div data-reader-lazy-pages data-reader-imgx-access-url=\"/private\" data-reader-total-pages=\"2\"><img class=\"page-media\" src=\"/0.js\" data-src=\"/files/z.jpg\"><img class=\"page-media\" src=\"/files/a.png\"><img class=\"page-media\" src=\"/files/a.png\"></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "partial-reader-refused",
+      "request": {"op":"resolve","version":1,"work_key":"manga/sample","part_key":"manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample/chapters/one","body":"<div data-reader-lazy-pages data-reader-total-pages=\"3\"><img class=\"page-media\" src=\"/0.js\" data-src=\"/files/z.jpg\"><img class=\"page-media\" src=\"/files/a.png\"><img class=\"page-media\" src=\"/files/a.png\"></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "legacy-denies-unreviewed-image",
+      "request": {"op":"chapter_content","chapter_key":"https://moetruyen.net/manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample/chapters/one","body":"<img class=\"page-media\" src=\"https://outside.example.test/page.png\">","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "filter-ids-only-from-public-form",
+      "request": {"op":"search","query":"Tap & Mot","page":2,"filters":[{"id":"include","value":"hài"},{"id":"exclude","value":"Kịch"}]},
+      "responses": [{"url":"https://moetruyen.net/manga","contentType":"text/html","expectRequest":{"credential":"none","cookie":false},"body":"<form data-manga-catalog-form><div data-genre=\"20\" class=\"filter-option\"><span class=\"filter-name\">Hài</span></div><div data-genre=\"41\" class=\"filter-option\"><span class=\"filter-name\">Kịch</span></div></form>"},{"url":"https://moetruyen.net/manga?page=2&q=Tap%20%26%20Mot&include=20&exclude=41","body":"<article class=\"manga-card--list\"><a href=\"/manga/sample\"><img alt=\"Bìa Tập một\" data-src=\"/thumb.jpg\"><h3>Tập...</h3></a></article>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Tập một","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "reject-unknown-form-genre",
+      "request": {"op":"search","query":"Tap & Mot","page":2,"filters":[{"id":"include","value":"Unknown"}]},
+      "responses": [{"url":"https://moetruyen.net/manga","contentType":"text/html","expectRequest":{"credential":"none","cookie":false},"body":"<form data-manga-catalog-form><div data-genre=\"20\" class=\"filter-option\"><span class=\"filter-name\">Hài</span></div><div data-genre=\"41\" class=\"filter-option\"><span class=\"filter-name\">Kịch</span></div></form>"}],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "registered-link-to-series-only",
+      "request": {"op":"search","query":"https://truyen.moe/manga/sample/chapters/one?lang=vi#page","page":1,"filters":[]},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><p class=\"manga-detail-meta-line\"><span class=\"manga-detail-meta-label\">Tác giả:</span><a class=\"inline-link\">A</a><a class=\"inline-link\">B</a></p><span class=\"manga-status-pill\">Còn tiếp</span><div class=\"detail-cover\"><img src=\"/thumb.jpg\"></div><p data-description-content>Ví dụ</p><div class=\"manga-detail-genre-chips\"><a class=\"chip\">Test</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Tập một","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg","author":"A, B"}],"has_next_page":false}}
+    },
+    {
+      "name": "deny-link-origin-substitution",
+      "request": {"op":"search","query":"https://moetruyen.net.example.test/manga/sample","page":1,"filters":[]},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-incomplete-series-commit",
+      "request": {"op":"chapters","book_key":"https://moetruyen.net/manga/sample"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","contentType":"text/html","expectRequest":{"credential":"none","cookie":false},"body":"<h1 class=\"manga-detail-title\">Paper</h1><ul class=\"chapter-list\"></ul>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "bounded-continuation-before-reader",
+      "request": {"op":"resolve","version":1,"work_key":"manga/sample","part_key":"manga/sample/episode/one"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li></ul><nav aria-label=\"Phân trang chương\"><a aria-label=\"Trang chương sau\" href=\"?p=2\">2</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://moetruyen.net/manga/sample?p=2","body":"<ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b></a></li></ul><nav aria-label=\"Phân trang chương\"><a aria-label=\"Trang chương sau\" href=\"?p=3\">Next</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "local-upload-date-from-vietnamese-calendar",
+      "request": {"op":"chapters","book_key":"https://moetruyen.net/manga/sample"},
+      "responses": [{"url":"https://moetruyen.net/manga/sample","body":"<h1 class=\"manga-detail-title\">Tập một</h1><ul class=\"chapter-list\"><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/two\"><b class=\"chapter-num\">Chương 2</b></a></li><li class=\"chapter\"><a class=\"chapter-link\" href=\"/manga/sample/chapters/one\"><b class=\"chapter-num\">Chương 1</b><time class=\"chapter-time\" title=\"Cập nhật 01/02/2024\"></time></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://moetruyen.net/manga/sample/episode/one","title":"Chương 1","number":1,"date_upload":1706720400000},{"key":"https://moetruyen.net/manga/sample/episode/two","title":"Chương 2","number":2}],"has_next_page":false}}
+    },
+    {
+      "name": "full-title-attribute-overrides-cover-alt",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://moetruyen.net/manga?sort=views_desc&page=1","body":"<article class=\"manga-card--list\"><a href=\"/manga/sample\"><img alt=\"Bìa Tập một\" data-src=\"/thumb.jpg\"><h3 title=\"Authoritative...\">Tập...</h3></a></article><nav aria-label=\"Phân trang truyện\"><a aria-label=\"Trang sau\" href=\"?page=2\">2</a></nav>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Authoritative...","key":"https://moetruyen.net/manga/sample","cover_url":"https://moetruyen.net/thumb.jpg"}],"has_next_page":true}}
+    }
+  ]
+}

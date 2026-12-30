@@ -37,18 +37,27 @@ fn no_guessed_or_foreign_episode_or_cross_season_replacement() {
 
 #[test]
 fn only_plain_public_renditions_are_projected() {
+    let part = Episode {
+        key: "example-2x7".into(),
+        title: "Fixture".into(),
+        season: 2,
+        number: 7,
+        movie: false,
+    };
     let reply = json!({"data":{"watchServers":[
         {"url":"https://media.example.test/hi-720p.m3u8","name":"One"},
         {"url":"https://media.example.test/locked.mp4","isPremium":true},
         {"url":"https://media.example.test/encrypted.mp4","drm":true}],
         "videoPlayerUrls":["https://media.example.test/hi-720p.m3u8","https://other.example.test/frame"],
         "videoPlayerUrl":"https://media.example.test/video-1080p.mp4"}});
-    let streams = directs(&reply).unwrap();
+    let streams = directs(&reply, &part).unwrap();
     assert_eq!(streams.len(), 2);
+    assert_eq!(streams[0]["server"], "One");
     assert_eq!(streams[1]["quality"], "1080p");
     assert!(
         directs(
-            &json!({"data":{"requiresLogin": true,"videoPlayerUrl":"https://media.test/a.mp4"}})
+            &json!({"data":{"requiresLogin": true,"videoPlayerUrl":"https://media.test/a.mp4"}}),
+            &part
         )
         .is_err()
     );

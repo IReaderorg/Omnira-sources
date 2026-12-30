@@ -94,7 +94,11 @@ fn playlist(id: &str) -> Result<Vec<web::Row>> {
     let body = playlist::body(&response)?;
     rows(
         &body,
-        "div.playlists-videos li[data-file]:not([data-drm]):not([data-license]):not(.trailer)",
+        concat!(
+            "div.playlists-videos li[data-file]:not([data-drm]):not([data-license]):not(.trailer)",
+            ":not([data-headers]):not([data-cookie]):not([data-referer]):not([data-encrypted])",
+            ":not([data-premium]):not([data-key]):not([data-preview]):not([hidden])"
+        ),
         &[("", ""), ("", "data-file"), ("", "data-voice")],
         512,
     )
@@ -193,7 +197,7 @@ impl Web for Portal {
             let Some(id) = handle(path, label) else {
                 continue;
             };
-            if playlist::choice(&row).is_some()
+            if !playlist::choices(&row)?.is_empty()
                 && known.insert(id.clone())
                 && let Some(ep) =
                     web::episode::<Self>(&id, label, web::ordinal(label, &["серія", "Серія"]))
@@ -233,7 +237,7 @@ impl Web for Portal {
                 continue;
             }
             found = true;
-            if let Some(track) = playlist::choice(&row) {
+            for track in playlist::choices(&row)? {
                 links.add(track)?;
             }
         }

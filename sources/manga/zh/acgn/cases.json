@@ -1,0 +1,420 @@
+{
+  "version": 1,
+  "source": "org.omnira.zh.acgn",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.zh.acgn",
+          "lang": "zh",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua-cloud.htm",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/",
+          "contentType": "text/html",
+          "body": "<div class=\"tabs-panel\"><ul><li><div><a href=\"/manhua-cloud.htm\" title=\"Example\">Go</a></div></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "local-match",
+      "request": {
+        "op": "search",
+        "query": "EXAM",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/",
+          "contentType": "text/html",
+          "body": "<div class=\"tabs-panel\"><ul><li><div><a href=\"/manhua-cloud.htm\" title=\"Example\">Go</a></div></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-external-search",
+      "request": {
+        "op": "search",
+        "query": "missing",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/",
+          "contentType": "text/html",
+          "body": "<div class=\"tabs-panel\"><ul><li><div><a href=\"/manhua-cloud.htm\" title=\"Example\">Go</a></div></li></ul></div>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "letter",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "letter",
+            "value": "C"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/pinyin-c.htm?page=1",
+          "contentType": "text/html",
+          "body": "<div id=\"display\"><div class=\"content_block\"><div class=\"list_r\"><h2><a href=\"/manhua-cloud.htm\" title=\"Example\">Go</a></h2></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "interleaved-batches",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.acgn.cc/manhua-cloud.htm",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-9.htm\">Two</a></li><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm/episode/22"
+            },
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm/episode/9"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-backlink",
+      "request": {
+        "op": "search",
+        "query": "https://comic.acgn.cc/view-22.htm",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/view-22.htm",
+          "contentType": "text/html",
+          "body": "<div id=\"breadcrumb\"><a href=\"/manhua-cloud.htm\">Example</a></div>"
+        },
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.acgn.cc/manhua-cloud.htm",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<p>Gone</p>"
+        }
+      ],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "wrong-work",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.acgn.cc/manhua-cloud.htm",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-sun.htm\">Example</a></h3></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.acgn.cc/manhua-cloud.htm",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"https://outside.invalid/view-22.htm\">Two</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-media",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comic.acgn.cc/manhua-cloud.htm/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        },
+        {
+          "url": "https://comic.acgn.cc/view-22.htm",
+          "contentType": "text/html",
+          "body": "<div id=\"pic_list\"><img class=\"pic\" _src=\"/b.png\"><img class=\"pic\" _src=\"https://outside.invalid/a\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://comic.acgn.cc/manhua-cloud.htm"
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://comic.acgn.cc/manhua-cloud.htm",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.acgn.cc/manhua-cloud.htm",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://comic.acgn.cc/manhua-cloud.htm/episode/22",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua-cloud.htm",
+        "part_key": "manhua-cloud.htm/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        },
+        {
+          "url": "https://comic.acgn.cc/view-22.htm",
+          "contentType": "text/html",
+          "body": "<div id=\"pic_list\"><img class=\"pic\" _src=\"/b.png\"><img class=\"pic\" _src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manhua-cloud.htm",
+          "language": "zh",
+          "kind": "manhua",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manhua-cloud.htm/episode/22",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://comic.acgn.cc/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://comic.acgn.cc/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comic.acgn.cc/manhua-cloud.htm/episode/22"
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        },
+        {
+          "url": "https://comic.acgn.cc/view-22.htm",
+          "contentType": "text/html",
+          "body": "<div id=\"pic_list\"><img class=\"pic\" _src=\"/b.png\"><img class=\"pic\" _src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comic.acgn.cc/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comic.acgn.cc/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhua-cloud.htm",
+        "part_key": "manhua-cloud.htm/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://comic.acgn.cc/manhua-cloud.htm",
+          "contentType": "text/html",
+          "body": "<div class=\"list_navbox\"><h3><a href=\"/manhua-cloud.htm\">Example</a></h3></div><ul id=\"comic_chapter\"><li><a href=\"/view-22.htm\">Two</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

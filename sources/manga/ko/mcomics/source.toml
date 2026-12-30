@@ -1,0 +1,11 @@
+id = "org.omnira.ko.mcomics"
+name = "Mcomics"
+lang = "ko"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://www.mcomics.co.kr", "https://api.mcomics.co.kr"]
+cover_origins = ["https://www.mcomics.co.kr"]
+description = "Mcomics · ko manhwa"

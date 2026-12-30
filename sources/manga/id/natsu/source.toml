@@ -1,0 +1,11 @@
+id = "org.omnira.id.natsu"
+name = "Natsu"
+lang = "id"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://natsu.one"]
+cover_origins = ["https://natsu.one"]
+description = "Natsu · id manga"

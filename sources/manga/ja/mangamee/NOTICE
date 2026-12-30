@@ -1,0 +1,8 @@
+Adapted to Rust from Keiyoushi extensions-source, src/ja/mangamee.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/ja/mangamee
+Copyright the original contributors. Apache License 2.0, see repository LICENSE.
+Upstream registration 5152016637336953348 (ja). Omnira changes include ABI 1,
+bounded anonymous reading and explicit image origin review. No media rights are granted.
+Public web pages only, using Keiyoushi core NextJs.kt through mihon_flight.
+No app-only, purchased, or transformed pages. No client impersonation,
+interactive session, or license handling.

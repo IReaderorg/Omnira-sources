@@ -1,0 +1,474 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.anzmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.anzmanga",
+          "name": "AnzManga",
+          "lang": "es",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/filterList?page=1&sortBy=views&asc=false",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div class=\"media\"><div class=\"media-heading\"><a href=\"/manga/sample/\">Sample</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anzmanga25.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/latest-release?page=1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div class=\"mangalist\"><div class=\"manga-item\"><div class=\"media-heading\"><a href=\"/manga/sample/\">Sample</a></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anzmanga25.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/search?query=Sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"suggestions\":[{\"data\":\"sample\",\"value\":\"Sample\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anzmanga25.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.anzmanga25.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.anzmanga25.com/manga/sample",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://www.anzmanga25.com/manga/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.anzmanga25.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.anzmanga25.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.anzmanga25.com/manga/sample/episode/manga/sample/2",
+              "title": "Capítulo 2"
+            },
+            {
+              "key": "https://www.anzmanga25.com/manga/sample/episode/manga/sample/1",
+              "title": "Capítulo 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.anzmanga25.com/manga/sample/episode/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        },
+        {
+          "url": "https://www.anzmanga25.com/manga/sample/1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"all\"><img class=\"img-responsive\" data-src=\"/pages/z.jpg\"><img class=\"img-responsive\" data-src=\"/pages/a.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.anzmanga25.com/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.anzmanga25.com/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "manga/sample",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "es",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "manga/sample",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "key": "manga/sample/episode/manga/sample/2",
+              "kind": "chapter",
+              "title": "Capítulo 2"
+            },
+            {
+              "key": "manga/sample/episode/manga/sample/1",
+              "kind": "chapter",
+              "title": "Capítulo 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        },
+        {
+          "url": "https://www.anzmanga25.com/manga/sample/1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"all\"><img class=\"img-responsive\" data-src=\"/pages/z.jpg\"><img class=\"img-responsive\" data-src=\"/pages/a.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "key": "manga/sample/episode/manga/sample/1",
+              "kind": "chapter",
+              "title": "Capítulo 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://www.anzmanga25.com/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://www.anzmanga25.com/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/manga/sample/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        },
+        {
+          "url": "https://www.anzmanga25.com/manga/sample/1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        },
+        {
+          "url": "https://www.anzmanga25.com/manga/sample/1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "drive-mixed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        },
+        {
+          "url": "https://www.anzmanga25.com/manga/sample/1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"all\"><img class=\"img-responsive\" data-src=\"/pages/z.jpg\"><img class=\"img-responsive\" data-src=\"https://drive.google.com/uc?id=sample123456\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/1"
+      },
+      "responses": [
+        {
+          "url": "https://www.anzmanga25.com/manga/sample",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"listmanga-header\">Sample</h1><div class=\"row\"><div class=\"well\">Story</div></div><ul class=\"chapters\"><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/2\">Sample 2</a></div></li><li><div class=\"chapter-title-rtl\"><a href=\"/manga/sample/1\">Sample 1</a></div></li></ul>"
+        },
+        {
+          "url": "https://www.anzmanga25.com/manga/sample/1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"all\"><img class=\"img-responsive\" data-src=\"https://other.example.org/x\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

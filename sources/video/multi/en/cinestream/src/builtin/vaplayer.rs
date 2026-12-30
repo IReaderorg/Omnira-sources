@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX CineStream v487, invokeVaPlayer. Only the selected, public GET is
 //! supported. No third-party Referer or client headers are sent or replayed.
-use crate::renditions::direct;
+use super::resolvers::film;
 use omnira_source_sdk::{capabilities::Failure, templates::playback::Links};
 use serde_json::{Value, json};
 
@@ -42,7 +42,7 @@ impl Target<'_> {
     }
 }
 
-fn url(value: &Value) -> Option<&str> {
+fn url<'a>(target: &Target<'_>, value: &'a Value) -> Option<&'a str> {
     let raw = value.as_str()?;
     if raw.len() > 4096
         || raw.contains(['#', '\\'])
@@ -51,7 +51,14 @@ fn url(value: &Value) -> Option<&str> {
         return None;
     }
     let (host, path) = raw.strip_prefix("https://")?.split_once('/')?;
-    (!host.is_empty() && !host.contains(['@', '?', '%']) && !path.is_empty()).then_some(raw)
+    let path = path.split('?').next()?;
+    (!host.is_empty()
+        && !host.contains(['@', '?', '%'])
+        && !path.is_empty()
+        && !film::player_origin(raw)
+        && !film::named_page(raw)
+        && target.permits_media("", &path.replace("%20", " ")))
+    .then_some(raw)
 }
 
 fn rows<'a>(body: &'a Value, key: &str) -> impl Iterator<Item = &'a Value> {
@@ -73,21 +80,19 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
         }
     }
     let data = &body["data"];
-    if !data.is_object()
-        || !direct(body)
-        || !direct(data)
-        || [body, data]
-            .into_iter()
-            .any(|row| !row["error"].is_null() && row["error"].as_bool() != Some(false))
-    {
+    if !film::public(body) || !film::public(data) {
         return Err(Failure::Unavailable);
     }
-    if !target.matches(data) {
+    let filename = data["file_name"].as_str().filter(|s| s.len() <= 512);
+    if !target.matches(body)
+        || !target.matches(data)
+        || filename.is_some_and(|name| !target.permits_media(name, ""))
+    {
         return Err(Failure::Stale);
     }
-    let filename = data["file_name"].as_str().filter(|s| s.len() <= 512);
+    let until = film::deadline(&[body, data])?;
     let mut streams = Vec::new();
-    for raw in rows(data, "stream_urls").filter_map(url) {
+    for raw in rows(data, "stream_urls").filter_map(|v| url(target, v)) {
         let path = raw.split('?').next().unwrap_or_default();
         let leaf = path.rsplit('/').next().unwrap_or_default();
         // CSX passes stream_urls to its HLS handler. Retain recognized direct
@@ -95,7 +100,7 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
         // The common rendition owner extracts only quality tokens from
         // these inputs. Neither file name becomes a track ID or UI title.
         let mut stream = json!({
-            "url": raw, "server": "VaPlayer", "name": leaf, "title": filename
+            "url": raw, "server": "VaPlayer", "name": leaf, "title": filename, "expiresAt": until
         });
         if crate::renditions::playlist_endpoint(raw) {
             stream["format"] = json!("hls");
@@ -106,12 +111,25 @@ fn normalize(target: &Target<'_>, body: &Value) -> Result<(Vec<Value>, Vec<Value
         return Err(Failure::Unavailable);
     }
     let captions = rows(body, "default_subs")
-        .filter(|row| direct(row))
+        .filter(|row| film::public(row) && target.matches(row))
         .filter_map(|row| {
-            let raw = url(&row["url"])?;
+            let raw = url(target, &row["url"])?;
+            if row["label"]
+                .as_str()
+                .is_some_and(|s| s.len() > 512 || !target.permits_media(s, ""))
+            {
+                return None;
+            }
+            let expires = film::deadline(&[row]).ok()?.into_iter().chain(until).min();
             let label = |key: &str| row[key].as_str().filter(|s| !s.is_empty() && s.len() <= 48);
             let name = label("label").or_else(|| label("lang"));
-            Some(json!({"url":raw, "lang":label("lang"), "lang_code":label("code"), "label":name}))
+            Some(
+                json!({"url":raw, "lang":label("lang"), "lang_code":label("code"), "label":name,
+                "format":row["format"], "type":row["type"], "mimeType":row["mimeType"],
+                "contentType":row["contentType"], "isM3U8":row["isM3U8"],
+                "server":row["server"], "edition":row["edition"],
+                "expiresAt":expires}),
+            )
         })
         .collect();
     Ok((streams, captions))
@@ -172,6 +190,33 @@ mod tests {
     }
 
     #[test]
+    fn reject_foreign_media_and_keep_the_earliest_caption_deadline() {
+        let target = Target::parse("tt12:2:5").unwrap();
+        let mut body = json!({
+            "expiresAt": 2100000000,
+            "data":{"stream_urls":[
+                "https://cdn.test/s02e05/master.m3u8?v=1",
+                "https://cdn.test/s02e06/master.m3u8",
+                "https://gdflix.io/drive/ep5.mp4"
+            ]},
+            "default_subs":[
+                {"url":"https://cc.test/ep5.vtt","lang":"en","expires_at":2000000000},
+                {"url":"https://cc.test/ep50.vtt","lang":"de"},
+                {"url":"https://cc.test/fr.vtt","lang":"fr","season":1,"episode":5},
+                {"url":"https://cc.test/it.vtt","lang":"it","locked":true}
+            ]
+        });
+        let (streams, captions) = normalize(&target, &body).unwrap();
+        assert_eq!((streams.len(), captions.len()), (1, 1));
+        assert_eq!(streams[0]["expiresAt"], 2100000000);
+        assert_eq!(captions[0]["expiresAt"], 2000000000);
+        for name in ["sample.720p", "river.S02E50.720p"] {
+            body["data"]["file_name"] = json!(name);
+            assert_eq!(normalize(&target, &body).unwrap_err(), Failure::Stale);
+        }
+    }
+
+    #[test]
     fn episode_mirrors_keep_distinct_keys_across_reordering_and_url_renewal() {
         let target = Target::parse("tt12:1:1").unwrap();
         let resolve = |urls: &[&str]| {
@@ -179,7 +224,7 @@ mod tests {
                 "status_code": 200,
                 "data": {
                     "imdb_id": "tt12", "season": "01", "episode": 1,
-                    "file_name": "sample.720p", "stream_urls": urls
+                    "file_name": "river.720p", "stream_urls": urls
                 }
             });
             let (streams, captions) = normalize(&target, &body).unwrap();

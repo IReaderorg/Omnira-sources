@@ -309,6 +309,33 @@
       "expectError": "source.permission"
     },
     {
+      "name": "single-file-response-with-public-edition",
+      "request": {"op":"resolve","version":1,"work_key":"details/short_film"},
+      "responses": [{
+        "url":"https://archive.org/metadata/short_film",
+        "contentType":"application/json",
+        "body":"{\"metadata\":{\"identifier\":\"short_film\"},\"files\":{\"name\":\"film.720p.mp4\",\"language\":[\"fr\"],\"length\":\"180\"}}",
+        "expectRequest":{"credential":"none","cookie":false}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"movie","segments":[{"tracks":[
+        {"key":"v-film-720p-mp4","kind":"video","format":"mp4","label":"720p (mp4)","language":"fr","url":"https://archive.org/download/short_film/film.720p.mp4"}
+      ]}]}]}}
+    },
+    {
+      "name": "private-sibling-never-donates-captions",
+      "request": {"op":"resolve","version":1,"work_key":"details/public_part"},
+      "responses": [{
+        "url":"https://archive.org/metadata/public_part",
+        "contentType":"application/json",
+        "body":"{\"metadata\":{\"identifier\":\"public_part\"},\"files\":[{\"name\":\"Public.mp4\",\"language\":\"pt-BR\"},{\"name\":\"Hidden.mp4\",\"private\":true},{\"name\":\"Hidden.fr.srt\"},{\"name\":\"Public.en.vtt\"},{\"name\":\"Public.es.srt\",\"original\":\"Hidden.mp4\"}]}",
+        "expectRequest":{"credential":"none","cookie":false}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"movie","segments":[{"tracks":[
+        {"kind":"video","key":"v-public-mp4","language":"pt-BR"},
+        {"kind":"subtitle","key":"sub-public-en-vtt","language":"en"}
+      ]}]}]}}
+    },
+    {
       "name": "stale-identifier",
       "request": {
         "op": "resolve",

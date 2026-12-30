@@ -1,0 +1,624 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.selfmanga",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.selfmanga",
+          "name": "SelfManga",
+          "lang": "ru",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/api/catalog/search?offset=0&sortType=RATING",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"list\":[{\"name\":\"Sample\",\"elementId\":{\"linkName\":\"sample__A5ea4\"},\"picUrl\":\"/images/cover.jpg\"}],\"limit\":50,\"total\":51,\"offset\":0}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://1.selfmanga.live/sample__A5ea4",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/api/catalog/search?offset=0&sortType=DATE_UPDATE",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"list\":[{\"name\":\"Sample\",\"elementId\":{\"linkName\":\"sample__A5ea4\"},\"picUrl\":\"/images/cover.jpg\"}],\"limit\":50,\"total\":51,\"offset\":0}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://1.selfmanga.live/sample__A5ea4",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/api/catalog/search?offset=0&q=Sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"list\":[{\"name\":\"Sample\",\"elementId\":{\"linkName\":\"sample__A5ea4\"},\"picUrl\":\"/images/cover.jpg\"}],\"limit\":50,\"total\":51,\"offset\":0}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://1.selfmanga.live/sample__A5ea4",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://1.selfmanga.live/sample__A5ea4"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://1.selfmanga.live/sample__A5ea4",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://1.selfmanga.live/sample__A5ea4",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://1.selfmanga.live/sample__A5ea4",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://1.selfmanga.live/sample__A5ea4"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://1.selfmanga.live/sample__A5ea4/episode/vol1/2",
+              "title": "Глава 2"
+            },
+            {
+              "key": "https://1.selfmanga.live/sample__A5ea4/episode/vol1/1",
+              "title": "Глава 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://1.selfmanga.live/sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"https://1.selfmanga.live\",\"\",\"/pages/a.jpg\"]]);</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://1.selfmanga.live/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://1.selfmanga.live/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "sample__A5ea4",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sample__A5ea4",
+          "kind": "manga",
+          "language": "ru",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "sample__A5ea4",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sample__A5ea4",
+          "kind": "manga",
+          "language": "ru",
+          "parts": [
+            {
+              "key": "sample__A5ea4/episode/vol1/2",
+              "kind": "chapter",
+              "title": "Глава 2"
+            },
+            {
+              "key": "sample__A5ea4/episode/vol1/1",
+              "kind": "chapter",
+              "title": "Глава 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"https://1.selfmanga.live\",\"\",\"/pages/a.jpg\"]]);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sample__A5ea4",
+          "kind": "manga",
+          "language": "ru",
+          "parts": [
+            {
+              "key": "sample__A5ea4/episode/vol1/1",
+              "kind": "chapter",
+              "title": "Глава 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://1.selfmanga.live/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://1.selfmanga.live/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "other/episode/vol1/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 403,
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "private-session",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table><script>var user_hash = null;</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table><script>var blockedForAnonymous = true;</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rights",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table><div class=\"alert alert-warning\">Запрещена публикация произведения по копирайту</div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<form class=\"purchase-form\"></form><script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"https://1.selfmanga.live\",\"\",\"/pages/a.jpg\"]]);</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "premium",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1>требуется премиум</h1><script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"https://1.selfmanga.live\",\"\",\"/pages/a.jpg\"]]);</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "placeholder",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"\",\"\",\"/static/denied.jpg\"]]);</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-host",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"https://unapproved.example\",\"\",\"/pages/1.jpg\"]]);</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sample__A5ea4",
+        "part_key": "sample__A5ea4/episode/vol1/1"
+      },
+      "responses": [
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h1 class=\"cr-hero-names__main\">Sample</h1><table><tr class=\"item-row\"><td class=\"item-title\" data-num=\"20\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/2\">Глава 2</a></td><td class=\"date\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"30\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/3\">Глава 3</a></td><td class=\"date text-info\">01.02.2025</td></tr><tr class=\"item-row\"><td class=\"item-title\" data-num=\"10\"><a class=\"chapter-link\" href=\"/sample__A5ea4/vol1/1\">Глава 1</a></td><td class=\"date\">01.02.2025</td></tr></table>"
+        },
+        {
+          "url": "https://1.selfmanga.live/sample__A5ea4/vol1/1?mtr=true",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<script>var chapterInfo = {}; rm_h.readerInit([[\"https://1.selfmanga.live\",\"\",\"/pages/z.jpg\"],[\"unrecognized\"]]);</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

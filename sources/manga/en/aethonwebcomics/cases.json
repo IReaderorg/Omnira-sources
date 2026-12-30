@@ -14,7 +14,7 @@
       "name":"premium",
       "request":{"op":"chapter_content","chapter_key":"demo/chapter/paid"},
       "responses":[{"url":"https://aethonwebcomics.com/webcomics/demo/","contentType":"text/html","body":"<div data-webcomic-episode-page><div class='modfarm-webcomic-episode-card'><div class='modfarm-webcomic-episode-card-meta'>Premium</div></div></div>"}],
-      "expect":{"kind":"error","message":"source.permission"}
+      "expectError": "source.permission"
     }
   ]
 }

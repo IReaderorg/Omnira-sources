@@ -398,10 +398,12 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let title = detail(path)?["id"].as_u64().ok_or(BAD)?;
     let v = xhr_json(&format!("{API}/titles/{title}/branches"))?;
-    let mut records = vec![];
+    let mut chapters = vec![];
+    let mut dates = vec![];
     let branches = array(&v["data"]["branches"])?;
     if branches.len() > 8 {
         return Err(LIMIT.into());
@@ -415,7 +417,7 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             "{API}/branches/{id}/chapters?page=1&page_size=5000"
         ))?;
         for row in array(&data["data"]["items"])? {
-            if records.len() >= 4096 {
+            if chapters.len() >= 4096 {
                 return Err(LIMIT.into());
             }
             let chapter_id = row["id"].as_u64().ok_or(BAD)?;
@@ -442,17 +444,24 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
                 &label,
                 Some(number as f32),
             )?;
-            records.push((
-                number,
-                row["published_at"].as_str().unwrap_or_default().to_owned(),
-                entry,
-            ));
+            publication.credit(&entry, branch["name"].as_str());
+            dates.push(row["published_at"].as_str().unwrap_or_default().to_owned());
+            chapters.push(entry);
         }
     }
-    records.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-    Ok(ChapterPage {
-        chapters: records.into_iter().map(|row| row.2).collect(),
-        has_next_page: false,
+    upload_dates(&mut chapters, &dates);
+    chapters.sort_by(|a, b| {
+        b.number
+            .unwrap_or_default()
+            .total_cmp(&a.number.unwrap_or_default())
+            .then_with(|| b.date_upload.cmp(&a.date_upload))
+    });
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

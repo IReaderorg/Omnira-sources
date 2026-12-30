@@ -1,0 +1,13 @@
+IlGenioDelloStreaming
+SPDX-License-Identifier: GPL-3.0-or-later
+Adapted from DieGon, ItaliaInStreaming e0f50d150414d55522283cb274f043407eecafa6,
+IlGenioDelloStreaming v2, src/main/kotlin/it/dogior/hadEnough/
+IlGenioDelloStreamingPlugin.kt and IlGenioDelloStreaming.kt.
+Repository credits include doGior. GPL version 3 or later.
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Inactive draft. Upstream declares status 0. Public catalog pages and the
+explicit title search form only. The restricted catalog omits adult sections.
+No scripted players, proxy services, challenge automation or session data.
+Each registered mirror requires its own installed extractor and permissions.
+No media, playback rights or redistribution rights to content are included.

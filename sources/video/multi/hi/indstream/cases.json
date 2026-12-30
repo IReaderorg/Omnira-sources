@@ -187,6 +187,20 @@
       }
     },
     {
+      "name": "configured-services-keep-builtins-and-use-only-imdb-coordinates",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"series/tt0000001","services":[[1,"https://first.test"],[2,"https://second.test"]]},
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [{"url":"https://v3-cinemeta.strem.io/meta/series/tt0000001.json","contentType":"application/json","body":"{\"meta\":{\"id\":\"tt0000001\",\"type\":\"series\",\"name\":\"River\",\"moviedb_id\":17,\"videos\":[{\"id\":\"tt0000001:2:3\",\"name\":\"Water\",\"season\":2,\"episode\":3}]}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"series/tt0000001","parts":[{"key":"series.tt0000001.17.2.3","number":"3","segments":[{"key":"main","tracks":[{"deferred_key":"links.v1.builtin.bingr.series.tt0000001.17.2.3"},{"deferred_key":"links.v1.builtin.vidrift.series.tt0000001.17.2.3"},{"deferred_key":"links.v1.builtin.atlantic.series.tt0000001.17.2.3"},{"server":"first.test","deferred_key":"links.v1.svc.1.series.tt0000001.2.3","url":null,"cast":false,"download":false},{"server":"second.test","deferred_key":"links.v1.svc.2.series.tt0000001.2.3","url":null,"cast":false,"download":false}]}]}]}}
+    },
+    {
+      "name": "imdb-only-movie-offers-only-configured-slot",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"movie/tt0000001","services":[[2,"https://second.test"]]},
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [{"url":"https://v3-cinemeta.strem.io/meta/movie/tt0000001.json","contentType":"application/json","body":"{\"meta\":{\"id\":\"tt0000001\",\"type\":\"movie\",\"name\":\"River\",\"moviedb_id\":null}}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"key":"movie/tt0000001","parts":[{"key":"imdb.movie.tt0000001","segments":[{"key":"main","tracks":[{"server":"second.test","deferred_key":"links.v1.svc.2.movie.tt0000001","url":null,"cast":false,"download":false}]}]}]}}
+    },
+    {
       "name": "unknown-service-id-no-guess",
       "request": {
         "op": "resolve",
@@ -420,6 +434,22 @@
       }
     },
     {
+      "name": "vidrift-public-low-rendition-falls-back-on-selected-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.vidrift.series.tt0000001.17.2.3"},
+      "playbackProvider": "vidrift",
+      "grants": ["https://embed.vidrift.net"],
+      "responses": [{"url":"https://embed.vidrift.net/embed/tv/17/2/3","body":"<script>var embedMeta = {\"tmdbId\":17,\"season\":2,\"episode\":3,\"orionStreams\":[{\"url\":\"/media/low.mp4\",\"rungs\":[{\"height\":480}]}],\"evionUrl\":\"/media/master.m3u8\"}</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Vidrift","url":"https://embed.vidrift.net/media/master.m3u8"}]}]}]}}
+    },
+    {
+      "name": "vidrift-protected-rendition-cannot-enable-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.vidrift.movie.tt0000001.17"},
+      "playbackProvider": "vidrift",
+      "grants": ["https://embed.vidrift.net"],
+      "responses": [{"url":"https://embed.vidrift.net/embed/movie/17","body":"<script>var embedMeta = {\"tmdbId\":17,\"orionStreams\":[{\"url\":\"/media/main.mp4\",\"requiresToken\":true}],\"evionUrl\":\"/media/master.m3u8\"}</script>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
       "name": "different-season-no-stream",
       "request": {
         "op": "resolve",
@@ -493,6 +523,14 @@
           ]
         }
       }
+    },
+    {
+      "name": "atlantic-movie-direct-qualities-and-attached-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.atlantic.movie.tt0000001.17"},
+      "playbackProvider": "atlantic",
+      "grants": ["https://stream.hls.lol"],
+      "responses": [{"url":"https://stream.hls.lol/mbox?tmdbId=17&type=movie","contentType":"application/json","body":"{\"tmdbId\":17,\"tracks\":[{\"url\":\"https://media.test/master\",\"kind\":\"hls\",\"lang\":\"Hindi\",\"quality\":\"1080p\",\"codec\":\"h265\",\"closed_captions\":{\"source\":\"https://caption.test/hi.vtt\",\"label\":\"Hindi\"}},{\"url\":\"https://media.test/download.mp4\",\"quality\":720,\"lang\":\"Tamil\",\"size\":120000},{\"url\":\"https://media.test/other.mp4\",\"requiresCookie\":true,\"subs\":[{\"file\":\"https://caption.test/other.srt\"}]}],\"subtitle\":{\"file\":\"https://caption.test/en.srt\",\"lang\":\"eng\"},\"subtitles\":\"https://caption.test/paid.srt?signature=excluded\"}","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","server":"Atlantic","language":"hi","codec":"HEVC","label":"1080p · HEVC · HI"},{"kind":"video","format":"mp4","server":"Atlantic","language":"ta","size":120000,"label":"720p · TA"},{"kind":"subtitle","language":"en","format":"srt","url":"https://caption.test/en.srt"},{"kind":"subtitle","language":"hi","format":"vtt","url":"https://caption.test/hi.vtt"}]}]}]}}
     },
     {
       "name": "drm-stays-closed",

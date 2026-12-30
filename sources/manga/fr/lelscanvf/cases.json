@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "manga/sample/chapter/missing"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://www.lelscanfr.com/manga/sample",

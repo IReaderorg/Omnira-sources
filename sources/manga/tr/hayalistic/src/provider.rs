@@ -113,7 +113,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let data = json(&format!(
         "{SITE}/api/series/{}/chapters?page={n}&limit=50",
         slug(path)?
@@ -130,17 +131,17 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             name.push_str(&format!(" — {extra}"));
         }
         dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
-        chapters.push(chapter(
-            path,
-            id,
-            &name,
-            row["number"].as_f64().map(|n| n as f32),
-        )?);
+        let item = chapter(path, id, &name, row["number"].as_f64().map(|n| n as f32))?;
+        publication.credit(&item, row["volume"]["name"].as_str());
+        chapters.push(item);
     }
     upload_dates(&mut chapters, &dates);
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: data["hasMore"] == true,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: data["hasMore"] == true,
+        },
+        publication,
     })
 }
 

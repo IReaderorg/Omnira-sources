@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! ServerRegistry subset. The catalog response must bind both IDs. Reuse
-//! those coordinates on selection without a background lookup or an ID guess.
+//! ServerRegistry subset. Built-ins require both IDs. An explicitly approved
+//! add-on uses only the IMDb coordinates, never a title match or an ID guess.
 use super::{Failure, Page, Request, Result, Value, catalogue::{Work, public}, number, numeric, playback, text};
 use omnira_source_sdk::{
     content::{MetadataValue, Track},
@@ -87,8 +87,12 @@ fn coordinates(id: &str, row: &Value) -> Option<(u32,u32)> {
     Some((s,e))
 }
 
-fn index_rows(req: &Request, work: Work<'_>, row: &Value) -> Result<Page> {
-    let tmdb = numeric(&row["moviedb_id"]).ok_or(Failure::Unavailable)?;
+fn index_rows(req: &Request, work: Work<'_>, row: &Value, services: &[(u8,String)]) -> Result<Page> {
+    let tmdb = numeric(&row["moviedb_id"]);
+    if tmdb.is_none() && (services.is_empty() || !row["moviedb_id"].is_null()) {
+        return Err(Failure::Unavailable);
+    }
+    let builtins = if tmdb.is_some() { &Provider::ALL[..] } else { &[] };
     let title = text(&row["name"],512).ok_or(Failure::InvalidResponse)?;
     let mut choices = BTreeMap::new();
     if work.kind == "movie" {
@@ -109,22 +113,34 @@ fn index_rows(req: &Request, work: Work<'_>, row: &Value) -> Result<Page> {
     let mut page: Page = edition.work(&req.work_key,title,vec![]).into();
     let mut after = req.cursor.as_deref();
     for (slot,label) in choices {
-        let choice = Selection { work,tmdb,slot };
-        let key = choice.key();
+        let target = match slot {
+            Some((s,e)) => format!("series.{}.{s}.{e}",work.id),
+            None => format!("movie.{}",work.id),
+        };
+        let key = match tmdb {
+            Some(tmdb) => Selection { work,tmdb,slot }.key(),
+            None => format!("imdb.{target}"),
+        };
         if let Some(prev) = after {
             if prev == key { after = None; }
             continue;
         }
-        // Each part carries three explicit server choices.
+        // Always keep all server choices for a part together.
         if page.work.parts.len() == 32 {
             page.next_cursor = page.work.parts.last().map(|p| p.key.clone());
             break;
         }
-        let mut tracks = Vec::with_capacity(Provider::ALL.len());
-        for provider in Provider::ALL {
+        let mut tracks = Vec::with_capacity(builtins.len() + services.len());
+        for &provider in builtins {
             let name = provider.key();
             let mut track = Track::playback_server(name,"video",provider.name(),
                 &format!("builtin.{name}.{key}"))?;
+            track.seekable = true;
+            tracks.push(track);
+        }
+        for (number, name) in services {
+            let mut track = Track::playback_server(&format!("service-{number}"), "video", name,
+                &format!("svc.{number}.{target}"))?;
             track.seekable = true;
             tracks.push(track);
         }
@@ -145,7 +161,7 @@ fn index_rows(req: &Request, work: Work<'_>, row: &Value) -> Result<Page> {
         return Err(Failure::Stale);
     }
     if page.work.parts.is_empty() { return Err(Failure::Unavailable); }
-    for provider in Provider::ALL {
+    for &provider in builtins {
         page.work.metadata.insert(
             format!("omnira.playback.provider.{}",provider.key()),
             MetadataValue {
@@ -159,7 +175,8 @@ fn index_rows(req: &Request, work: Work<'_>, row: &Value) -> Result<Page> {
 
 pub(super) fn index(request: &Request) -> Result<Page> {
     let work = Work::parse(&request.work_key)?;
-    let mut page = index_rows(request, work, &work.load()?)?;
+    let services = omnira_regional_video::services::configured();
+    let mut page = index_rows(request, work, &work.load()?, &services)?;
     omnira_regional_video::subtitles::imdb(&mut page.work, work.id)?;
     Ok(page)
 }
@@ -189,12 +206,40 @@ mod tests {
         ]});
         let req = Request { work_key: "series/tt0000001".into(), ..Default::default() };
         let work = Work::parse(&req.work_key).unwrap();
-        let page = index_rows(&req,work,&raw).unwrap();
+        let page = index_rows(&req,work,&raw,&[]).unwrap();
         assert_eq!(page.work.parts.len(),1);
         assert_eq!(page.work.parts[0].key,"series.tt0000001.42.2.7");
         let tracks = &page.work.parts[0].segments[0].tracks;
         assert!(tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
-        assert!(matches!(index_rows(&req,work,&json!({"name":"River"})),Err(Failure::Unavailable)));
+        assert!(matches!(index_rows(&req,work,&json!({"name":"River"}),&[]),Err(Failure::Unavailable)));
+    }
+
+    #[test]
+    fn pagination_keeps_one_complete_set_of_choices_per_episode() {
+        let items: Vec<_> = (1..=33).rev().map(|n| json!({
+            "id": format!("tt0000001:2:{n}"), "season":2, "episode":n
+        })).collect();
+        let row = json!({"name":"River","moviedb_id":17,"videos":items});
+        let services = [(2, "media.test".to_owned())];
+        let mut request = Request { work_key: "series/tt0000001".into(), ..Default::default() };
+        let work = Work::parse(&request.work_key).expect("series");
+        let first = index_rows(&request,work,&row,&services).expect("first page");
+        assert_eq!(first.work.parts.len(),32);
+        assert_eq!(first.next_cursor.as_deref(),Some("series.tt0000001.17.2.32"));
+        request.cursor = first.next_cursor;
+        let last = index_rows(&request,work,&row,&services).expect("last page");
+        assert!(last.next_cursor.is_none());
+        assert_eq!(last.work.parts.len(),1);
+        let episode = &last.work.parts[0];
+        assert_eq!(episode.number.as_deref(),Some("33"));
+        let tracks = &episode.segments[0].tracks;
+        assert_eq!(tracks.len(),4);
+        assert_eq!(tracks[3].deferred_key.as_deref(),Some("links.v1.svc.2.series.tt0000001.2.33"));
+        assert!(tracks.iter().all(|t| t.url.is_none() && !t.download && !t.cast));
+        let plain = index_rows(&request,work,&row,&[]).expect("service removed");
+        let same = &plain.work.parts[0];
+        assert_eq!(same.key,episode.key);
+        assert_eq!(same.segments[0].tracks.len(),3);
     }
 
     #[test]

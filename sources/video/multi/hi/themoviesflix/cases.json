@@ -232,7 +232,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.themoviesflix.movie.d.quiet-river-2024"
+        "work_key": "links.v1.builtin.themoviesflix.movie.d.film.quiet-river-2024"
       },
       "playbackProvider": "themoviesflix",
       "grants": [
@@ -262,7 +262,7 @@
         "kind": "content",
         "version": 1,
         "work": {
-          "key": "links.v1.builtin.themoviesflix.movie.d.quiet-river-2024",
+          "key": "links.v1.builtin.themoviesflix.movie.d.film.quiet-river-2024",
           "parts": [
             {
               "key": "selection",
@@ -283,6 +283,117 @@
           ]
         }
       }
+    },
+    {
+      "name": "private-parent-revokes-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.themoviesflix.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "themoviesflix",
+      "grants": [
+        "https://themoviesflix.wine"
+      ],
+      "responses": [
+        {
+          "url": "https://themoviesflix.wine/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<section data-locked><h1>Quiet River S02</h1><div class=\"thecontent clearfix\"><p>Season 02 Episode 03</p><p><a class=\"wo\" href=\"https://gdflix.io/file/River03\">English 720p</a><a class=\"hsl\" href=\"https://hubcloud.mov/drive/River03\">Dual Audio 1080p</a></p><h3>EP 04</h3><a href=\"https://hubcloud.mov.evil.invalid/drive/Fake04\">Other</a></div></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "partial-fallback-rejects-locked-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.themoviesflix.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "themoviesflix",
+      "grants": [
+        "https://themoviesflix.wine"
+      ],
+      "responses": [
+        {
+          "url": "https://themoviesflix.wine/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S02</h1><div class=\"thecontent clearfix\"><p>Season 02 Episode 03</p><p><a class=\"wo\" data-premium href=\"https://gdflix.io/file/River03\">English 720p</a><a class=\"hsl\" href=\"https://hubcloud.mov/drive/River03\">Dual Audio 1080p</a></p><h3>EP 04</h3><a href=\"https://hubcloud.mov.evil.invalid/drive/Fake04\">Other</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.themoviesflix.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 1080p",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.drive.River03",
+                      "seekable": true,
+                      "edition": "Multi Audio"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-directory-never-requested",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.themoviesflix.movie.d.film.quiet-river-2024"
+      },
+      "playbackProvider": "themoviesflix",
+      "grants": [
+        "https://themoviesflix.wine"
+      ],
+      "responses": [
+        {
+          "url": "https://themoviesflix.wine/quiet-river-2024/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River 2024</h1><div class=\"thecontent clearfix\"><a data-locked class=\"maxbutton-6 maxbutton maxbutton-post-button-1\" href=\"https://themoviesflix.wine/River2024/\">720p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "missing-film-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.themoviesflix.movie.d.quiet-river-2024"
+      },
+      "playbackProvider": "themoviesflix",
+      "grants": [
+        "https://themoviesflix.wine"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }

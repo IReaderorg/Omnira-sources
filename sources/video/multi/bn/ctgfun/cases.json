@@ -198,6 +198,46 @@
           "title": "Example"
         }
       }
+    },
+    {
+      "name": "disabled-file-is-not-an-available-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "disk9/TV%20SERIES/Example/"
+      },
+      "grants": [
+        "https://movie.ctgfun.com"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.ctgfun.com/disk9/TV%20SERIES/Example/",
+          "contentType": "text/html",
+          "body": "<table><tr><td><a aria-disabled=\"true\" href='Story.S01E02.mp4'>Story</a></td></tr></table>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-row-cannot-send-its-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "disk9/TV%20SERIES/Example/"
+      },
+      "grants": [
+        "https://movie.ctgfun.com"
+      ],
+      "responses": [
+        {
+          "url": "https://movie.ctgfun.com/disk9/TV%20SERIES/Example/",
+          "contentType": "text/html",
+          "body": "<table><tr data-license=\"required\"><td><a href='Story.S01E02.mp4'>Story</a></td></tr></table>"
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

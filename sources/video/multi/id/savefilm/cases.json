@@ -3,6 +3,17 @@
   "source": "org.omnira.id.savefilm",
   "cases": [
     {
+      "name": "movie-keep-first-file-and-stop-on-denial",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.savefilm.steps.movie.d.quiet-river"},
+      "grants": ["https://new13.savefilm21info.com"],
+      "playbackProvider": "savefilm",
+      "responses": [
+        {"url":"https://new13.savefilm21info.com/quiet-river/","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River</h1><div class=\"gmr-embed-responsive\"><video><source label=\"720p English\" src=\"https://media.test/one.mp4\" type=\"video/mp4\"></video></div><ul class=\"muvipro-player-tabs\"><li><a href=\"?player=2\">Play</a></li><li><a href=\"?player=3\">Play</a></li></ul>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://new13.savefilm21info.com/quiet-river/?player=2","contentType":"text/html","body":"Denied","status":403,"expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.savefilm.steps.movie.d.quiet-river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","label":"720p","language":"en","server":"Savefilm","url":"https://media.test/one.mp4"}]}]}]}}
+    },
+    {
       "name": "public-search",
       "request": {
         "op": "search",
@@ -102,7 +113,7 @@
                       "kind": "video",
                       "key": "savefilm",
                       "server": "Savefilm",
-                      "deferred_key": "links.v1.builtin.savefilm.series.d.episode.quiet-river-season-2-episode-3"
+                      "deferred_key": "links.v1.builtin.savefilm.steps.series.d.episode.quiet-river-season-2-episode-3"
                     }
                   ]
                 }

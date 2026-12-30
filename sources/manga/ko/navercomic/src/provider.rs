@@ -93,13 +93,16 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         if !matches!(action, "list" | "detail") {
             return Err(DENIED.into());
         }
-        let title = params
+        let mut titles = params
             .split('#')
             .next()
             .ok_or(DENIED)?
             .split('&')
-            .find_map(|pair| pair.strip_prefix("titleId="))
-            .ok_or(DENIED)?;
+            .filter_map(|pair| pair.strip_prefix("titleId="));
+        let title = titles.next().ok_or(DENIED)?;
+        if titles.next().is_some() {
+            return Err(DENIED.into());
+        }
         let path = format!("{section}/{}", decimal(title)?);
         validate(&path)?;
         return Ok(one_book(details(&path)?));
@@ -126,7 +129,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let order = if mode == "latest" { "UPDATE" } else { "VIEW" };
         (format!("{kind}/list?order={order}&page={n}"), "list")
     };
-    let data = json(&format!("{SITE}/api/{route}"))?;
+    let data = xhr_json(&format!("{SITE}/api/{route}"))?;
     let books = array(&data[list])?
         .iter()
         .map(|r| row_book(r, kind))
@@ -145,7 +148,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let (kind, id) = path.split_once('/').ok_or(DENIED)?;
-    let row = json(&format!("{SITE}/api/article/list/info?titleId={id}"))?;
+    let row = xhr_json(&format!("{SITE}/api/article/list/info?titleId={id}"))?;
     let item = row_book(&row, kind)?;
     if item.key != format!("{SITE}/{path}") {
         return Err(DENIED.into());
@@ -186,7 +189,7 @@ fn published(label: &str) -> Option<String> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let (_, id) = path.split_once('/').ok_or(DENIED)?;
-    let data = json(&format!("{SITE}/api/article/list?titleId={id}&page={n}"))?;
+    let data = xhr_json(&format!("{SITE}/api/article/list?titleId={id}&page={n}"))?;
     if data["titleId"].as_u64().ok_or(BAD)?.to_string() != id {
         return Err(DENIED.into());
     }
@@ -236,6 +239,9 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
             .flatten()
             .filter(|s| !s.is_empty());
         urls.push(image(SITE, &lazy.or_else(|| node.attr("src")).ok_or(BAD)?)?);
+    }
+    if urls.is_empty() {
+        return Err(UNSUPPORTED.into());
     }
     Ok(Images::Direct(urls))
 }

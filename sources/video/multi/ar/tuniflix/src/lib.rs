@@ -75,6 +75,16 @@ impl Web for Registration {
     const LANG: &'static str = "ar";
     const BASE: &'static str = "https://tuniflix.site";
     const INFO: &'static str = "تصفّح الأفلام والمسلسلات واختر الموسم والحلقة وخادمًا عامًا متاحًا.";
+    const STEPS: Option<web::steps::Handler> = Some(player::stepped);
+
+    fn needs_steps(target: &str) -> bool {
+        player::landing(target).is_some()
+    }
+
+    fn step_path(target: &str, path: &str) -> bool {
+        player::landing(target).as_deref() == Some(path) || player::wrapper(path)
+    }
+
     const LISTS: &'static [(&'static str, &'static str)] = &[
         ("movies", "أفلام"),
         ("series", "مسلسلات"),
@@ -189,6 +199,7 @@ impl Site for Catalog {
     const INFO: &'static str = Registration::INFO;
     const LISTS: &'static [(&'static str, &'static str)] = Registration::LISTS;
     const HTML: bool = true;
+    const PLAYBACK_STEPS: bool = true;
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
 

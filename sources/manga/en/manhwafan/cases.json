@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manhwafan",
+  "cases": [
+    {
+      "name": "legacy-slug-keeps-stable-part-and-original-image-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/orbit",
+        "part_key": "manga/orbit/one"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwafan.com/manga/orbit",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Orbit</h1></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.manhwafan.com/api/comics/orbit/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":1,\"chapters\":[{\"chapter_name\":\"Part one\",\"chapter_slug\":\"one\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.manhwafan.com/manga/orbit/one/",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img src=\"/b.webp\"><img src=\"/a.webp\"><img src=\"/b.webp\"></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/orbit",
+          "kind": "manga",
+          "language": "en",
+          "title": "Orbit",
+          "parts": [
+            {
+              "key": "manga/orbit/one",
+              "kind": "chapter",
+              "title": "Part one",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://www.manhwafan.com/b.webp"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://www.manhwafan.com/a.webp"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-3",
+                  "tracks": [
+                    {
+                      "key": "image-3",
+                      "url": "https://www.manhwafan.com/b.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removed-chapter-cannot-be-read",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/orbit",
+        "part_key": "manga/orbit/one"
+      },
+      "responses": [
+        {
+          "url": "https://www.manhwafan.com/manga/orbit",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Orbit</h1></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.manhwafan.com/api/comics/orbit/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":1,\"chapters\":[{\"chapter_name\":\"Part two\",\"chapter_slug\":\"two\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

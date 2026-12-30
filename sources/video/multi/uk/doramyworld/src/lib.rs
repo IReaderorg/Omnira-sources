@@ -126,28 +126,40 @@ fn choice(raw: &str, label: &str, id: &str) -> Option<Track> {
 }
 
 fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<Pair, Entry>> {
-    let doc = Node::parse(html).map_err(|_| Fail::InvalidResponse)?;
     let mut options = BTreeMap::<Pair, Entry>::new();
-    let mut labels = BTreeMap::<String, String>::new();
-    let voices = doc
-        .select("button.player-voice-btn:not([disabled]):not([data-drm]):not([data-license])")
-        .map_err(|_| Fail::InvalidResponse)?;
-    if voices.len() > 32 {
-        return Err(Fail::InvalidResponse);
-    }
+    let mut labels = BTreeMap::new();
+    // The upstream default translation key is the original button index.
+    // Removing a disabled row first would bind the next voice to its files.
+    let voices = rows(
+        html,
+        "button.player-voice-btn",
+        &[
+            ("", "data-translation"),
+            ("", ""),
+            ("", "data-src"),
+            ("", "disabled"),
+            ("", "data-drm"),
+            ("", "data-license"),
+            ("", "data-headers"),
+            ("", "data-cookie"),
+            ("", "data-encrypted"),
+            ("", "data-premium"),
+            ("", "data-key"),
+            ("", "data-referer"),
+        ],
+        32,
+    )?;
     for (index, voice) in voices.into_iter().enumerate() {
-        let key = voice
-            .attr("data-translation")
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| index.to_string());
-        let title = voice.text();
-        if media::label(&key).is_none() || labels.insert(key.clone(), title.clone()).is_some() {
+        let key = web::field(&voice, 0).map_or_else(|| index.to_string(), str::to_owned);
+        let title = web::field(&voice, 1).unwrap_or(Doramy::NAME);
+        let clear = voice[3..].iter().all(Option::is_none);
+        let label = clear.then(|| title.to_owned());
+        if media::label(&key).is_none() || labels.insert(key.clone(), label).is_some() {
             return Err(Fail::InvalidResponse);
         }
         if movie
-            && let Some(track) = voice
-                .attr("data-src")
-                .and_then(|url| choice(&url, &title, &key))
+            && clear
+            && let Some(track) = web::field(&voice, 2).and_then(|url| choice(url, title, &key))
         {
             options
                 .entry(FILM)
@@ -159,8 +171,13 @@ fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<P
     if movie {
         return Ok(options);
     }
+    let doc = Node::parse(html).map_err(|_| Fail::InvalidResponse)?;
+    const CLEAR: &str = concat!(
+        ":not([disabled]):not([data-drm]):not([data-license]):not([data-premium])",
+        ":not([data-headers]):not([data-cookie]):not([data-encrypted]):not([data-key]):not([data-referer])"
+    );
     let groups = doc
-        .select("div.player-episodes:not([data-drm]):not([data-license])")
+        .select(&format!("div.player-episodes{CLEAR}"))
         .map_err(|_| Fail::InvalidResponse)?;
     if groups.len() > 128 {
         return Err(Fail::InvalidResponse);
@@ -174,7 +191,11 @@ fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<P
         let Some(id) = media::label(&key) else {
             continue;
         };
-        let label = labels.get(id).map(String::as_str).unwrap_or(Doramy::NAME);
+        let label = match labels.get(id) {
+            Some(Some(name)) => name.as_str(),
+            Some(None) => continue,
+            None => Doramy::NAME,
+        };
         let season = group
             .attr("data-season")
             .unwrap_or_else(|| "0".into())
@@ -183,7 +204,8 @@ fn buttons(html: &str, movie: bool, selected: Option<Pair>) -> Result<BTreeMap<P
             .filter(|n| *n < 999_999)
             .ok_or(Fail::InvalidResponse)?
             + 1;
-        let episodes = group.select("button.player-episode-btn[data-src]:not([disabled]):not([data-drm]):not([data-license])")
+        let episodes = group
+            .select(&format!("button.player-episode-btn[data-src]{CLEAR}"))
             .map_err(|_| Fail::InvalidResponse)?;
         count += episodes.len();
         if count > 1024 {

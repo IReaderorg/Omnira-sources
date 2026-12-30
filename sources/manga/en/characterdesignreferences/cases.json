@@ -2,5 +2,5 @@
  {"name":"gallery","request":{"op":"chapter_content","chapter_key":"winners1/demo/chapter/gallery"},
  "responses":[{"method":"GET","url":"https://characterdesignreferences.com/winners1/demo?format=json","contentType":"application/json","body":"{\"item\":{\"body\":\"<div class='sqs-block-gallery'><img data-image='/demo.jpg'></div><div class='sqs-block-gallery'><div class='sqs-gallery-block-slideshow'><img data-image='/excluded.jpg'></div></div>\"}}"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://characterdesignreferences.com/demo.jpg"}]}},
- {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"other/demo/chapter/gallery"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+ {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"other/demo/chapter/gallery"},"responses":[],"expectError": "source.permission"}
 ]}

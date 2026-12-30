@@ -114,6 +114,14 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "selected-edition-clear-mirror",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworldsub.steps.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworldsub",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"other\" data-episode-num=\"4\">4</a></div></div><div class=\"server\" data-name=\"11\" data-premium=\"true\"><div class=\"episode\"><a data-id=\"locked\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"alt3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"Other\",\"grabber\":\"https://embed.example.org/other\"}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=alt3","contentType":"application/json","body":"{\"id\":\"alt3\",\"target\":\"AnimeWorld\",\"name\":\"720p\",\"grabber\":\"https://cdn.example.org/vento/alt3.m3u8\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeworldsub.steps.anime.p.watch.vento.7.3.part3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"ja","edition":"Sub ITA","label":"720p","url":"https://cdn.example.org/vento/alt3.m3u8"}]}]}]}}
     }
   ]
 }

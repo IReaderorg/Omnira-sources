@@ -1,0 +1,11 @@
+id = "org.omnira.de.kellerkino"
+name = "Kellerkino"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie"]
+nsfw = false
+origins = ["https://www.kellerkino.com"]
+cover_origins = []
+description = "Filme mit separat freizugebenden Wiedergabequellen."

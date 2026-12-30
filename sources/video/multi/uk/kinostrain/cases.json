@@ -256,6 +256,102 @@
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "film-provider-map-requires-public-access",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kinostrain.movie.sun"
+      },
+      "playbackProvider": "kinostrain",
+      "grants": [
+        "https://kinostrain.com"
+      ],
+      "responses": [
+        {
+          "url": "https://kinostrain.com/movie-sun",
+          "contentType": "text/html",
+          "body": "<script id=\"__NUXT_DATA__\" type=\"application/json\">[{\"content-film\":1},{\"slug\":\"sun\",\"seasons\":2},[3],{\"playerData\":4},{\"1\":5},{\"ua\":6,\"premium\":true},[7],{\"link\":\"https://media.example.org/movie.m3u8\",\"name\":\"UA\"}]</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-access-reference-is-never-clear",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kinostrain.series.rain.2.3"
+      },
+      "playbackProvider": "kinostrain",
+      "grants": [
+        "https://kinostrain.com"
+      ],
+      "responses": [
+        {
+          "url": "https://kinostrain.com/rain/season-2",
+          "contentType": "text/html",
+          "body": "<script id=\"__NUXT_DATA__\" type=\"application/json\">[{\"content-abc\":1},{\"data\":2},{\"slug\":\"rain\",\"isAdult\":10000,\"seasons\":3},[4],{\"number\":5,\"episodes\":6,\"playerData\":7},2,[8],{\"3\":9},{\"number\":10,\"name\":\"Clouds\"},{\"ua\":11},3,[12,13],{\"name\":\"Voice UA\",\"link\":14},{\"link\":\"https://frame.example.org/embed/clip\"},\"https://cdn.example.org/show.m3u8\"]</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "malformed-voice-does-not-replace-a-clear-sibling",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kinostrain.series.rain.2.3"
+      },
+      "playbackProvider": "kinostrain",
+      "grants": [
+        "https://kinostrain.com"
+      ],
+      "responses": [
+        {
+          "url": "https://kinostrain.com/rain/season-2",
+          "contentType": "text/html",
+          "body": "<script id=\"__NUXT_DATA__\" type=\"application/json\">[{\"content-abc\":1},{\"data\":2},{\"slug\":\"rain\",\"seasons\":3},[4],{\"number\":5,\"episodes\":6,\"playerData\":7},2,[8],{\"3\":9},{\"number\":10,\"name\":\"Clouds\"},{\"ua\":11},3,[12,13],{\"name\":\"Voice UA\",\"link\":14},{\"link\":\"https://other.example.org/r.m3u8\",\"name\":\"Unavailable\",\"drm\":99999},\"https://cdn.example.org/show.m3u8\"]</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.kinostrain.series.rain.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "server": "Voice UA"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,630 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.kiryuu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.id.kiryuu",
+          "lang": "id",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-minus-novels",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?type=search_form&action=get_nonce",
+          "contentType": "text/html",
+          "body": "<input name=\"search_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?action=advanced_search",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/manga/cloud/\"><img></a><a href=\"/manga/prose/\"><img></a></div>",
+          "method": "POST",
+          "expectRequest": {
+            "body": "--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"nonce\"\r\n\r\nsynthetic\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"inclusion\"\r\n\r\nOR\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"exclusion\"\r\n\r\nOR\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"page\"\r\n\r\n1\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"genre\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"genre_exclude\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"author\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"artist\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"project\"\r\n\r\n0\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"status\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"order\"\r\n\r\ndesc\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"orderby\"\r\n\r\npopular\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"query\"\r\n\r\n\r\n--OmniraSearchForm--\r\n",
+            "cookie": false,
+            "headers": {
+              "content-type": "multipart/form-data; boundary=OmniraSearchForm"
+            }
+          }
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&slug%5B%5D=prose&per_page=3&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"prose\",\"title\":{\"rendered\":\"Prose\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Novel\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}},{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v8.kiryuu.to/manga/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?type=search_form&action=get_nonce",
+          "contentType": "text/html",
+          "body": "<input name=\"search_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?action=advanced_search",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/manga/cloud/\"><img></a><a href=\"/manga/prose/\"><img></a></div>",
+          "method": "POST",
+          "expectRequest": {
+            "body": "--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"nonce\"\r\n\r\nsynthetic\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"inclusion\"\r\n\r\nOR\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"exclusion\"\r\n\r\nOR\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"page\"\r\n\r\n1\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"genre\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"genre_exclude\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"author\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"artist\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"project\"\r\n\r\n0\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"status\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"order\"\r\n\r\ndesc\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"orderby\"\r\n\r\npopular\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"query\"\r\n\r\nA B\r\n--OmniraSearchForm--\r\n",
+            "cookie": false,
+            "headers": {
+              "content-type": "multipart/form-data; boundary=OmniraSearchForm"
+            }
+          }
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&slug%5B%5D=prose&per_page=3&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"prose\",\"title\":{\"rendered\":\"Prose\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Novel\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}},{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v8.kiryuu.to/manga/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?type=search_form&action=get_nonce",
+          "contentType": "text/html",
+          "body": "<input name=\"search_nonce\" value=\"synthetic\">"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?action=advanced_search",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/manga/cloud/\"><img></a><a href=\"/manga/prose/\"><img></a></div>",
+          "method": "POST",
+          "expectRequest": {
+            "body": "--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"nonce\"\r\n\r\nsynthetic\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"inclusion\"\r\n\r\nOR\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"exclusion\"\r\n\r\nOR\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"page\"\r\n\r\n2\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"genre\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"genre_exclude\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"author\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"artist\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"project\"\r\n\r\n0\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"status\"\r\n\r\n[]\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"order\"\r\n\r\ndesc\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"orderby\"\r\n\r\nupdated\r\n--OmniraSearchForm\r\nContent-Disposition: form-data; name=\"query\"\r\n\r\n\r\n--OmniraSearchForm--\r\n",
+            "cookie": false,
+            "headers": {
+              "content-type": "multipart/form-data; boundary=OmniraSearchForm"
+            }
+          }
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&slug%5B%5D=prose&per_page=3&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"prose\",\"title\":{\"rendered\":\"Prose\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Novel\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}},{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v8.kiryuu.to/manga/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "embedded-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://v8.kiryuu.to/manga/cloud"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://v8.kiryuu.to/manga/cloud",
+          "title": "Example",
+          "description": "Story",
+          "author": "Author",
+          "status": "Ongoing"
+        }
+      }
+    },
+    {
+      "name": "series-link",
+      "request": {
+        "op": "search",
+        "query": "https://v8.kiryuu.to/manga/cloud/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v8.kiryuu.to/manga/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://v8.kiryuu.to/manga/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://v8.kiryuu.to/manga/cloud/episode/cloud-2/",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<section data-image-data><img src=\"/b.png\"><img src=\"/a.png\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/cloud",
+          "language": "id",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/cloud/episode/cloud-2/",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://v8.kiryuu.to/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://v8.kiryuu.to/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v8.kiryuu.to/manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<section data-image-data><img src=\"/b.png\"><img src=\"/a.png\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://v8.kiryuu.to/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://v8.kiryuu.to/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-index-match",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-visible-images",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<section data-image-data></section>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "foreign-link",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://v8.kiryuu.to/manga/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"https://outside.invalid/\"><span>Two</span><time></time></a></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v8.kiryuu.to/manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<section data-image-data><img src=\"https://outside.invalid/a\"></section>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "search-form-absent",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?type=search_form&action=get_nonce",
+          "contentType": "text/html",
+          "body": "<p>No form</p>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-series",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://v8.kiryuu.to/manga/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"other\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "novel-denied",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://v8.kiryuu.to/manga/cloud"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Story\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Novel\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "locked-link",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a class=\"locked\" href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "warning",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<section data-image-data><form action=\"/wp-login.php\"></form><img src=\"/b.png\"></section>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "hidden-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div hidden><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/cloud",
+        "part_key": "manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<div class=\"locked\"><section data-image-data><img src=\"/b.png\"><img src=\"/a.png\"></section></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-relative-src",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v8.kiryuu.to/manga/cloud/episode/cloud-2/"
+      },
+      "responses": [
+        {
+          "url": "https://v8.kiryuu.to/wp-json/wp/v2/manga?slug%5B%5D=cloud&_embed",
+          "contentType": "application/json",
+          "body": "[{\"id\":7,\"slug\":\"cloud\",\"title\":{\"rendered\":\"Example\"},\"content\":{\"rendered\":\"<p>Story</p>\"},\"_embedded\":{\"wp:term\":[[{\"name\":\"Manga\",\"taxonomy\":\"type\"}],[{\"name\":\"Author\",\"taxonomy\":\"series-author\"}],[{\"name\":\"Ongoing\",\"taxonomy\":\"status\"}]]}}]"
+        },
+        {
+          "url": "https://v8.kiryuu.to/wp-admin/admin-ajax.php?manga_id=7&page=1&action=chapter_list",
+          "contentType": "text/html",
+          "body": "<div><a href=\"/cloud-2/\"><span>Two</span><time></time></a></div>"
+        },
+        {
+          "url": "https://v8.kiryuu.to/cloud-2/",
+          "contentType": "text/html",
+          "body": "<section data-image-data><img src=\"b.png\"><img src=\"/a.png\"></section>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://v8.kiryuu.to/cloud-2/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://v8.kiryuu.to/a.png"
+          }
+        ]
+      }
+    }
+  ]
+}

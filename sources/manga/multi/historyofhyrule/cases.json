@@ -52,10 +52,7 @@
         "op": "chapter_content",
         "chapter_key": "publications/sample//chapter/other"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://historyofhyrule.com/publications/sample/index.html",

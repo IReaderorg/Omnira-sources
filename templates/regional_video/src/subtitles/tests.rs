@@ -96,6 +96,54 @@ fn kitsu_needs_a_specific_prefix_to_use_a_series_resource() {
 }
 
 #[test]
+fn caption_limits_apply_to_the_requested_episode_and_each_valid_translation() {
+    let target = "kitsu:42:4";
+    let tracks = lookup(
+        "https://svc.test/manifest.json",
+        &["https://svc.test".to_owned()],
+        "anime",
+        target,
+        |url| {
+            Ok(if url.ends_with("/manifest.json") {
+                json!({"resources":["subtitles"],"types":["series"],"idPrefixes":["kitsu"]})
+            } else {
+                assert_eq!(url, "https://svc.test/subtitles/series/kitsu:42:4.json");
+                json!({
+                    "videoId":target,"expiresAt":4102444900_u64,
+                    "behaviorHints":{"expires_at":4102444800_u64},
+                    "subtitles":[
+                        {"lang":"en","url":"https://svc.test/en.vtt","behaviorHints":{"video_id":"kitsu:42:5"}},
+                        {"lang":"en","url":"https://svc.test/en.vtt","id":"translation-1","videoId":target},
+                        {"lang":"es","url":"https://svc.test/es.srt","expires_at":4102444700_u64},
+                        {"lang":"de","url":"https://svc.test/de.srt","behaviorHints":{"server":"mirror"}},
+                        {"lang":"fr","url":"https://svc.test/fr.srt","behaviorHints":{"expiresAt":"bad"}}
+                    ]
+                })
+            }.to_string())
+        },
+    ).expect("valid translations");
+    assert_eq!(tracks.len(), 2);
+    assert_eq!(tracks[0].expires_at, Some(4102444800));
+    assert_eq!(tracks[1].expires_at, Some(4102444700));
+}
+
+#[test]
+fn subtitle_envelopes_cannot_silently_drop_conflicting_scope_or_lifetime() {
+    let id = "tt123:1:2";
+    for value in [
+        json!({"videoId":id, "video_id":"tt123:1:3"}),
+        json!({"behaviorHints":{"videoId":"tt123:2:2"}}),
+        json!({"server":"mirror"}),
+        json!({"behaviorHints":{"filename":"another.mkv"}}),
+        json!({"behaviorHints":{"edition":"dubbed"}}),
+        json!({"expiresAt":0}),
+        json!({"expiresAt":null,"expires_at":4102444800_u64}),
+    ] {
+        assert!(caption_scope(&value, id, None).is_err());
+    }
+}
+
+#[test]
 fn selected_service_cannot_add_an_origin_a_stream_or_an_unrelated_cut() {
     let origins = [
         "https://svc.test".to_owned(),

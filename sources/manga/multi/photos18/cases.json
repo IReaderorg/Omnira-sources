@@ -1,5 +1,5 @@
 {"version":1,"source":"org.omnira.multi.photos18","cases":[
  {"name":"foreign","request":{"op":"chapter_content","chapter_key":"zh-hans/1/chapter/gallery"},
  "responses":[{"url":"https://www.photos18.com/zh-hans/1","contentType":"text/html","body":"<div id='content'><img src='https://invalid.example/a'></div>"}],
- "expect":{"kind":"error","message":"source.permission"}}
+ "expectError": "source.permission"}
 ]}

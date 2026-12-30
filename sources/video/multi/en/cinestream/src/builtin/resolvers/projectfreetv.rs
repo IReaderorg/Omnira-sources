@@ -2,7 +2,7 @@
 //! CSX CineStream v487, ProviderRegistry.p_projectfreetv (13903aa1).
 //! Only anonymous browse/watch replies and exact IMDb matches. A selected
 //! public player may be offered separately; no follow-up by CineStream.
-use super::{ImdbTarget, coordinate, film};
+use super::{ImdbTarget, coordinate, film, film::public as usable};
 use crate::{catalog, renditions};
 use omnira_source_sdk::{
     capabilities::Failure, content::Track, host::settings, simple::encode_query_component,
@@ -112,31 +112,6 @@ fn number(value: &Value) -> Option<u32> {
     })
 }
 
-fn usable(data: &Value) -> bool {
-    data.is_object()
-        && renditions::direct(data)
-        && data["behaviorHints"]
-            .get("notWebReady")
-            .is_none_or(|x| x == false)
-        && [
-            "error",
-            "locked",
-            "premium",
-            "requiresLogin",
-            "vipLocked",
-            "token",
-            "authorization",
-            "embed",
-            "external",
-            "auth",
-            "referrer",
-            "password",
-        ]
-        .iter()
-        .all(|key| data[*key].is_null() || data[*key] == false)
-        && data.get("success").is_none_or(|x| x == true)
-}
-
 fn identifier(value: &Value) -> Option<&str> {
     value.as_str().filter(|s| {
         (1..=64).contains(&s.len())
@@ -154,7 +129,9 @@ fn matches_work(
     stamp: u16,
     listing: bool,
 ) -> bool {
-    if (listing || !item["imdb_id"].is_null()) && item["imdb_id"].as_str() != Some(target.imdb) {
+    if (listing || !item["imdb_id"].is_null()) && item["imdb_id"].as_str() != Some(target.imdb)
+        || !item["imdb"].is_null() && item["imdb"] != target.imdb
+    {
         return false;
     }
     if !item["year"].is_null() && date(&item["year"]) != Some(stamp) {
@@ -198,7 +175,7 @@ fn selected<'a>(
     target: &ImdbTarget<'_>,
     title: &str,
     stamp: u16,
-) -> Result<&'a str, Failure> {
+) -> Result<(&'a str, Option<u64>), Failure> {
     if !usable(response) {
         return Err(Failure::Unavailable);
     }
@@ -214,13 +191,18 @@ fn selected<'a>(
     if !matches_work(item, target, title, stamp, true) {
         return Err(Failure::Stale);
     }
-    identifier(&item["_id"]).ok_or(Failure::InvalidResponse)
+    let key = identifier(&item["_id"]).ok_or(Failure::InvalidResponse)?;
+    Ok((key, film::deadline(&[response, item])?))
 }
 
 // A nested subtitle can inherit its parent's coordinates but never override
 // them. In particular, don't attach a neighbouring episode's timed text.
 fn belongs(row: &Value, target: &ImdbTarget<'_>, nested: bool) -> bool {
-    if !usable(row) || (!row["imdb_id"].is_null() && row["imdb_id"] != target.imdb) {
+    if !usable(row)
+        || ["imdb", "imdb_id"]
+            .iter()
+            .any(|key| !row[*key].is_null() && row[*key] != target.imdb)
+    {
         return false;
     }
     let episode = &row["e"];
@@ -342,6 +324,11 @@ fn proposals(
         .filter(|rows| rows.len() <= 1024)
         .ok_or(Failure::InvalidResponse)?;
     let mut choices = film::Choices::default();
+    let kind = if target.episode.is_some() {
+        "series"
+    } else {
+        "movie"
+    };
     streams.retain_mut(|s| {
         if !belongs(s, target, false) {
             return false;
@@ -351,18 +338,16 @@ fn proposals(
         };
         if let Some(url) = s["stream"].as_str()
             && (s["url"].is_null() || s["url"] == url)
+            && choices.dispatch(url, kind, &[s, &watch])
         {
-            choices.consider(url, &[s, &watch]);
+            return false;
         }
         if let Some(expiry) = until {
             s["expiresAt"] = Value::from(expiry);
         }
         rendition(s, target)
     });
-    if !streams.is_empty() {
-        super::collect(streams, &[], links)?;
-    }
-    choices.finish(!streams.is_empty())
+    choices.collect_files(streams, links)
 }
 
 fn read(url: &str) -> Result<Value, Failure> {
@@ -383,8 +368,16 @@ pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<film::Ch
         .filter(|s| public_title(s))
         .ok_or(Failure::Permission)?;
     let results = read(&search(&title, stamp, target.episode))?;
-    let key = selected(&results, &target, &title, stamp)?;
-    let watch = read(&format!("{ORIGIN}/data/watch/?_id={key}"))?;
+    let (key, limit) = selected(&results, &target, &title, stamp)?;
+    let mut watch = read(&format!("{ORIGIN}/data/watch/?_id={key}"))?;
+    // The selected listing bounds the watch page, its direct files, their
+    // sidecars and every deferred player. Never extend an earlier deadline.
+    if let Some(limit) = limit
+        && watch.is_object()
+    {
+        let end = film::deadline(&[&watch])?.map_or(limit, |end| end.min(limit));
+        watch["expiresAt"] = Value::from(end);
+    }
     proposals(watch, key, &target, &title, stamp, links)
 }
 
@@ -403,6 +396,40 @@ mod tests {
         links: &mut Links,
     ) -> Result<(), Failure> {
         film::direct(proposals(watch, id, target, title, stamp, links)?)
+    }
+
+    #[test]
+    fn rejected_files_do_not_cancel_an_exact_episode_handoff() {
+        let (id, stamp) = target("series", "tt9107001:2:3:y2023").unwrap();
+        let body = json!({"_id":"show-2","tv":1,"streams":[
+            {"e":3, "stream":"https://movie.example.org/main.mp4", "mimeType":"text/html"},
+            {"e":3, "stream":"https://sendvid.com/embed/River009", "lang":"fr"},
+            {"e":3, "stream":"https://sendvid.com/embed/River009", "expires_at":2000000000},
+            {"e":3, "stream":"https://gdflix.io/drive/Unit32", "quality":"720p"},
+            {"e":3, "stream":"https://gdflix.io/drive/Unit99", "requiresLogin":true},
+            {"e":3, "stream":"https://csst.online/embed/Other003"},
+            {"e":3, "stream":"https://gdflix.io/drive/Other003", "protected":true},
+            {"e":3, "stream":"https://sendvid.com/wrong.mp4"},
+            {"e":4, "stream":"https://sendvid.com/embed/Other004"}
+        ]});
+        let mut links = Links::default();
+        let picks = proposals(body, "show-2", &id, "North", stamp, &mut links).unwrap();
+        assert!(!picks.direct);
+        let [gd, send] = picks.tracks.as_slice() else {
+            panic!("two reviewed mirrors")
+        };
+        assert_eq!(
+            gd.deferred_key.as_deref(),
+            Some("extract/host/gdflix.io/csx1.drive.Unit32")
+        );
+        assert_eq!(gd.label, "GDFlix 720p");
+        assert_eq!(
+            send.deferred_key.as_deref(),
+            Some("extract/org.omnira.es.sendvid/e.River009")
+        );
+        assert_eq!(send.expires_at, Some(2_000_000_000));
+        assert_eq!(send.language.as_deref(), Some("fr"));
+        assert!(film::direct(picks).is_err());
     }
 
     #[test]
@@ -495,10 +522,14 @@ mod tests {
     fn a_first_result_is_not_proof_of_the_selected_series() {
         let (id, stamp) = target("series", "tt9107001:2:3:y2023").unwrap();
         let hit = json!({"_id":"show-2","imdb_id":"tt9107001","title":"North - Season 2","tv":1,"year":2023});
-        let select =
-            |rows: Value| selected(&json!({"movies":rows}), &id, "North", stamp).map(str::to_owned);
+        let select = |rows: Value| {
+            selected(&json!({"movies":rows}), &id, "North", stamp).map(|(key, _)| key.to_owned())
+        };
         assert_eq!(select(json!([hit])).unwrap(), "show-2");
         assert_eq!(select(json!([hit, hit])), Err(Failure::Unavailable));
+        let mut restricted = hit.clone();
+        restricted["expiresAt"] = json!("bad");
+        assert_eq!(select(json!([restricted])), Err(Failure::InvalidResponse));
         for (field, bad) in [
             ("imdb_id", json!("tt999")),
             ("imdb_id", Value::Null),

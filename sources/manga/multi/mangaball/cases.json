@@ -7,6 +7,6 @@
     {"method":"POST","url":"https://mangaball.net/api/v1/chapter/chapter-listing-by-title-id","contentType":"application/json","body":"{\"data\":[{\"id\":\"b\",\"lang\":\"es-419\",\"number\":1},{\"id\":\"c\",\"lang\":\"en\"}]}"},
     {"url":"https://mangaball.net/api/v1/chapter-detail?chapter_id=b","contentType":"application/json","body":"{\"data\":{\"chapter\":{\"title_id\":\"a\",\"pages\":[\"/b.jpg\",\"/a.jpg\"]}}}"}],
    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://mangaball.net/b.jpg"},{"kind":"image_url","url":"https://mangaball.net/a.jpg"}]}},
-  {"name":"language","request":{"op":"chapter_content","chapter_key":"xx/demo/chapter/b"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+  {"name":"language","request":{"op":"chapter_content","chapter_key":"xx/demo/chapter/b"},"responses":[],"expectError": "source.permission"}
  ]
 }

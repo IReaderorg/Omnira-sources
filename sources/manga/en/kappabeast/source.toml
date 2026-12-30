@@ -1,0 +1,11 @@
+id = "org.omnira.en.kappabeast"
+name = "Kappa Beast"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga", "manhwa", "manhua"]
+nsfw = true
+origins = ["https://kappabeast.com", "https://strapi.kappabeast.com"]
+cover_origins = ["https://strapi.kappabeast.com"]
+description = "Kappa Beast. Public comics with original page links and reviewed media hosts."

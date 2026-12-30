@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.raw18",
+  "cases": [
+    {
+      "name": "first-summary-and-published-author",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://raw18.moe/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://raw18.moe/manga/sample",
+          "contentType": "text/html",
+          "body": "<h1 class='title-detail'>River</h1><li class='author'><p class='col-xs-8'>Writer</p></li><div class='detail-content'><p>First</p></div><div class='detail-content'><p>Other</p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://raw18.moe/manga/sample",
+          "title": "River",
+          "description": "First",
+          "author": "Writer"
+        }
+      }
+    }
+  ]
+}

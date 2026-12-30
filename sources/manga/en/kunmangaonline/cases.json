@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.kunmangaonline",
+  "cases": [
+    {
+      "name": "legacy-path-chapter-does-not-gain-slash",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.kunmanga.online/manga/orbit",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.kunmanga.online/api/comics/orbit/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":1,\"chapters\":[{\"chapter_name\":\"Part one\",\"chapter_slug\":\"one\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.kunmanga.online/manga/orbit/one",
+              "title": "Part one"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "changed-chapter-count-requires-refresh",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.kunmanga.online/manga/orbit",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.kunmanga.online/api/comics/orbit/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":2,\"chapters\":[{\"chapter_name\":\"Part two\",\"chapter_slug\":\"two\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.kunmanga.online/api/comics/orbit/chapters?per_page=100&order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":3,\"chapters\":[{\"chapter_name\":\"Part one\",\"chapter_slug\":\"one\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    }
+  ]
+}

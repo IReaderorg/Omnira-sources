@@ -1,0 +1,497 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.mangamori",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.mangamori",
+          "lang": "vi",
+          "nsfw": false,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/",
+          "contentType": "text/html",
+          "body": "<a class=\"group block h-full\" href=\"/truyen/example\"><h3>Example</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangamori.dev/truyen/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/api/search?q=A%20B",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"example\",\"title\":\"Example\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangamori.dev/truyen/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangamori.dev/truyen/example"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangamori.dev/truyen/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "both-editions",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangamori.dev/truyen/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangamori.dev/truyen/example/episode/vi/2.5"
+            },
+            {
+              "key": "https://mangamori.dev/truyen/example/episode/raw/2.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "raw",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangamori.dev/truyen/example/episode/raw/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5?mode=raw",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangamori.dev/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangamori.dev/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-translation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "scrambled",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":1,\"imageUrl\":\"/b.png\"},{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":true}]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "protected-map",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]},\"encryptedMap\":\"unavailable\",\"mapNonce\":null}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "duplicate-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false}]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen/example",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "truyen/example/episode/vi/2.5",
+              "title": "Ch. 2.5 (VietSub)",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://mangamori.dev/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://mangamori.dev/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangamori.dev/truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangamori.dev/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangamori.dev/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-in-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5,\"isLocked\":true}],\"rawChapters\":[{\"chapterNumber\":2.5,\"isLocked\":true}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"chapterNumber\":5,\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]},\"encryptedMap\":null,\"mapNonce\":null}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "omitted-optional-fields",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen/example",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "truyen/example/episode/vi/2.5",
+              "title": "Ch. 2.5 (VietSub)",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://mangamori.dev/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://mangamori.dev/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "nonce-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/example",
+        "part_key": "truyen/example/episode/vi/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://mangamori.dev/truyen/example",
+          "contentType": "text/html",
+          "body": "<h1>Example</h1><script id=\"__NEXT_DATA__\">{\"chapters\":[{\"chapterNumber\":2.5}],\"rawChapters\":[{\"chapterNumber\":2.5}]}</script>"
+        },
+        {
+          "url": "https://mangamori.dev/truyen/example/2.5",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapter\":{\"pages\":[{\"pageOrder\":2,\"imageUrl\":\"/a.png\",\"isScrambled\":false},{\"pageOrder\":1,\"imageUrl\":\"/b.png\"}]},\"mapNonce\":\"unavailable\"}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    }
+  ]
+}

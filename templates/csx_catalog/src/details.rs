@@ -51,6 +51,46 @@ pub(super) struct CaptionIds {
     pub(super) parts: BTreeSet<String>,
 }
 
+fn article_imdb(link: &str) -> Option<&str> {
+    let id = imdb(link)?;
+    let (_, path) = link.split_once("/title/")?;
+    (path.strip_suffix('/').unwrap_or(path) == id && id.bytes().any(|b| matches!(b, b'1'..=b'9')))
+        .then_some(id)
+}
+
+// These profiles have no metadata-service grant. Accept only an explicit
+// title reference inside the article, never visit that link or search by name.
+fn article_captions(
+    profile: Profile,
+    doc: &Node,
+    entries: &Entries,
+    coordinates: &Numbers,
+) -> Option<CaptionIds> {
+    let selector = match profile {
+        Profile::Bolly => r#"div.imdb_left > a[href*="imdb.com/title/"]"#,
+        Profile::Drive => r#"main > p > a[href*="imdb.com/title/"]"#,
+        Profile::Mod => r#"div.thecontent > p > a[href*="imdb.com/title/"]"#,
+        Profile::Vega => return None,
+    };
+    let node = first(doc, selector).ok()??;
+    if profile != Profile::Bolly && !node.text().trim().eq_ignore_ascii_case("IMDb") {
+        return None;
+    }
+    let href = node.attr("href")?;
+    let id = article_imdb(&href)?;
+    if doc.select(r#"a[href*="imdb.com/title/"]"#).ok()?.len() != 1 {
+        return None;
+    }
+    let parts = match entries {
+        Entries::Film(key) => BTreeSet::from([key.clone()]),
+        Entries::Series(_) => coordinates.explicit_caption_parts(),
+    };
+    Some(CaptionIds {
+        imdb: id.to_owned(),
+        parts,
+    })
+}
+
 impl Meta {
     // A details card can tolerate absent fields; a third-party lookup cannot.
     // Only accept the unique article link verified by the Cinemeta response.
@@ -279,13 +319,15 @@ pub(super) fn parse<S: Site>(
     } else {
         Entries::Film("film".into())
     };
-    let binding = if captions {
+    let binding = if !captions {
+        None
+    } else if profile == Profile::Vega {
         meta.as_ref().and_then(|m| {
             let links = doc.select(r#"main a[href*="imdb.com/title/"]"#).ok()?;
             m.caption_ids(links.iter().map(|node| node.attr("href")), &coordinates)
         })
     } else {
-        None
+        article_captions(profile, doc, &entries, &coordinates)
     };
     Ok((
         ListingDetails {
@@ -307,6 +349,27 @@ pub(super) fn parse<S: Site>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn article_subtitles_need_the_canonical_title_path() {
+        assert_eq!(
+            article_imdb("https://www.imdb.com/title/tt1234567/"),
+            Some("tt1234567")
+        );
+        assert_eq!(
+            article_imdb("https://imdb.com/title/tt12345678"),
+            Some("tt12345678")
+        );
+        for unrelated in [
+            "http://www.imdb.com/title/tt1234567/",
+            "https://notimdb.com/title/tt1234567/",
+            "https://www.imdb.com/title/tt0000000/",
+            "https://www.imdb.com/title/tt1234567/episodes/",
+            "https://www.imdb.com/title/tt1234567/?ref=other",
+        ] {
+            assert_eq!(article_imdb(unrelated), None);
+        }
+    }
 
     #[test]
     fn captions_require_a_single_exact_record_for_each_episode() {

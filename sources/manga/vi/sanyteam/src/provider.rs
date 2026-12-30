@@ -132,10 +132,25 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
+    let mut dates = vec![];
     let mut chapters = vec![];
     if n == 1 {
         let doc = document(&format!("{SITE}/{path}"))?;
+        publication.title = field(&doc, ".infox h1.entry-title")?;
+        let mut group = None;
+        for span in doc.select(".spe span")? {
+            if field(&span, "b")?.as_deref() == Some("Nhóm Dịch") {
+                group = Some(
+                    span.text()
+                        .trim_start_matches("Nhóm Dịch")
+                        .trim_start_matches([' ', ':'])
+                        .to_owned(),
+                );
+                break;
+            }
+        }
         for row in doc.select("#chapter_list li")? {
             let link = row.select_first(".lchx a")?.ok_or(BAD)?;
             let number = field(&row, ".eps chapter")?.and_then(|s| {
@@ -144,12 +159,24 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                     .parse()
                     .ok()
             });
-            chapters.push(chapter(path, &href(&link)?, &link.text(), number)?);
+            let item = chapter(path, &href(&link)?, &link.text(), number)?;
+            publication.credit(&item, group.as_deref());
+            dates.push(
+                field(&row, ".date")?
+                    .and_then(|date| day_first(&date.replace('/', ".")))
+                    .map(|date| format!("{date}T00:00:00+07:00"))
+                    .unwrap_or_default(),
+            );
+            chapters.push(item);
         }
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
     })
 }
 

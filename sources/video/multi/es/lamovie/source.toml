@@ -1,0 +1,11 @@
+id = "org.omnira.es.lamovie"
+name = "LaMovie"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["movie", "series", "anime"]
+nsfw = false
+origins = ["https://lamovie.org"]
+cover_origins = []
+description = "Películas, series y anime. Elige un episodio y revisa los permisos de cada reproductor por separado."

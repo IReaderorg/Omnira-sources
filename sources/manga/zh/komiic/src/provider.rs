@@ -1,6 +1,24 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::templates::catalog::Select;
 
+#[derive(Default)]
+pub struct Preferences;
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![choices(
+            "CHAPTER_FILTER",
+            "choice",
+            "章節列表顯示",
+            Some("all"),
+            &[
+                ("all", "同時顯示卷和章節"),
+                ("chapter", "僅顯示章節"),
+                ("book", "僅顯示卷"),
+            ],
+        )]
+    }
+}
+
 const SORT: Select<'static> = Select {
     id: "sort",
     label: "排序",
@@ -198,13 +216,19 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let filter = settings::get("CHAPTER_FILTER");
+    let mut publication = Publication::default();
     let data = work(path, true)?;
     let mut rows = vec![];
     for row in array(&data["chaptersByComicId"])? {
         let id = required(&row["id"])?;
         work_path(id, "")?;
         let kind = required(&row["type"])?;
+        if matches!(filter.as_deref(), Some("chapter" | "book")) && filter.as_deref() != Some(kind)
+        {
+            continue;
+        }
         let serial = required(&row["serial"])?;
         let number = serial.parse::<f32>().ok().filter(|v| v.is_finite());
         let title = match kind {
@@ -212,19 +236,33 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             "chapter" => format!("第 {serial} 話"),
             _ => serial.to_string(),
         };
+        let item = chapter(path, &format!("{path}/chapter/{id}"), &title, number)?;
+        if let Some(size) = row["size"].as_u64() {
+            // Upstream uses the edition label for the page count.
+            publication.credit(&item, Some(&format!("{size}P")));
+        }
         rows.push((
             kind,
             number,
-            chapter(path, &format!("{path}/chapter/{id}"), &title, number)?,
+            item,
+            row["dateCreated"].as_str().unwrap_or_default().to_owned(),
         ));
     }
     rows.sort_by(|a, b| {
         b.0.cmp(a.0)
             .then_with(|| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal))
     });
-    Ok(ChapterPage {
-        chapters: rows.into_iter().map(|(_, _, item)| item).collect(),
-        has_next_page: false,
+    let (mut chapters, dates): (Vec<_>, Vec<_>) = rows
+        .into_iter()
+        .map(|(_, _, item, date)| (item, date))
+        .unzip();
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
     })
 }
 

@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.manhwa18cc",
+  "cases": [
+    {
+      "name": "edition",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ko.manhwa18cc",
+          "lang": "ko",
+          "version": 3,
+          "name": "Manhwa18.cc",
+          "nsfw": true,
+          "base_urls": [
+            "https://manhwa18.cc"
+          ]
+        }
+      }
+    },
+    {
+      "name": "korean-raw-directory-keeps-unmarked-title",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.cc/raw/2?orderby=trending",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/webtoon/river\">River</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwa18.cc/webtoon/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "korean-search-keeps-only-raw-rows",
+      "request": {
+        "op": "search",
+        "query": "Orbit",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.cc/search?q=Orbit&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/webtoon/river\">River</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/webtoon/ridge\">Ridge rAw</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/webtoon/dune-raw\">Dune</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwa18.cc/webtoon/ridge",
+              "title": "Ridge rAw"
+            },
+            {
+              "key": "https://manhwa18.cc/webtoon/dune-raw",
+              "title": "Dune"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "korean-selected-chapter-keeps-language-and-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/dune-raw",
+        "part_key": "webtoon/dune-raw/first"
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.cc/webtoon/dune-raw",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1><span>18+</span> Dune</h1></div><ul class=\"row-content-chapter\"><li><a href=\"/webtoon/dune-raw/first\">Opening</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://manhwa18.cc/webtoon/dune-raw/first",
+          "contentType": "text/html",
+          "body": "<div class=\"read-content\"><img data-src=\"/b.png\" src=\"/holder.png\"><img src=\"/a.png\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/dune-raw",
+          "kind": "manga",
+          "language": "ko",
+          "title": "Dune",
+          "parts": [
+            {
+              "key": "webtoon/dune-raw/first",
+              "kind": "chapter",
+              "title": "Opening",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://manhwa18.cc/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://manhwa18.cc/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

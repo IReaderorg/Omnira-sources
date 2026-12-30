@@ -2,5 +2,5 @@
  {"name":"malformed","request":{"op":"chapter_content","chapter_key":"1/chapter/1"},
  "responses":[{"url":"https://hentaiforce.net/view/1","contentType":"text/html","body":"<div id='gallery-main-info'><h1>Demo</h1></div>"},
  {"url":"https://hentaiforce.net/view/1/1","contentType":"text/html","body":"<script>readerPages = JSON.parse(atob(\"x===\"))</script>"}],
- "expect":{"kind":"error","message":"source.invalid_response"}}
+ "expectError": "source.invalid_response"}
 ]}

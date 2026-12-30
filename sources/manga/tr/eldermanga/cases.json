@@ -103,6 +103,35 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "quoted-status-and-categories",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://eldermanga.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"slug\":2,\"name\":3,\"status\":4,\"resolvedCategories\":5},\"sample\",\"River\",\"2\",[6],{\"title\":7},\"Macera\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://eldermanga.com/manga/sample",
+          "title": "River",
+          "status": "Completed",
+          "genres": [
+            "Macera"
+          ]
+        }
+      }
     }
   ]
 }

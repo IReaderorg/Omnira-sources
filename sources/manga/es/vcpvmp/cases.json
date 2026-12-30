@@ -54,6 +54,329 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "vmp-popular-page-two",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": [
+          {
+            "id": "site",
+            "value": "VMP"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://vermangasporno.com/manga-hentai-xxx/page/2",
+          "contentType": "text/html",
+          "body": "<section class=\"pp-section\"><article class=\"pp-card\"><a class=\"pp-card-link\" href=\"https://vermangasporno.com/story\"><h3 class=\"pp-card-title\">Seaside</h3><img data-src=\"/cover.png\"></a></article></section><a class=\"next page-numbers\">Next</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vercomicsporno.com/vmp/story",
+              "title": "Seaside",
+              "cover_url": "https://vermangasporno.com/cover.png"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "vcp-search-same-slug",
+      "request": {
+        "op": "search",
+        "query": "Lake",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "VCP"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://vercomicsporno.com/sex-comixxx/page/1?s=Lake",
+          "contentType": "text/html",
+          "body": "<section class=\"pp-section\"><article class=\"pp-card\"><a class=\"pp-card-link\" href=\"https://vercomicsporno.com/story\"><h3 class=\"pp-card-title\">Lake</h3><img data-src=\"/cover.png\"></a></article></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vercomicsporno.com/vcp/story",
+              "title": "Lake",
+              "cover_url": "https://vercomicsporno.com/cover.png"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "vmp-genre-has-its-own-path",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "VMP"
+          },
+          {
+            "id": "genre",
+            "value": "Unusual Pupils"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://vermangasporno.com/tags/unusual-pupils-xxx/page/1",
+          "contentType": "text/html",
+          "body": "<section class=\"pp-section\"><article class=\"pp-card\"><a class=\"pp-card-link\" href=\"/story\"><h3 class=\"pp-card-title\">Seaside</h3><img data-src=\"/cover.png\"></a></article></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://vercomicsporno.com/vmp/story",
+              "title": "Seaside",
+              "cover_url": "https://vermangasporno.com/cover.png"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "vmp-genre-cannot-bind-to-vcp",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "VCP"
+          },
+          {
+            "id": "genre",
+            "value": "Unusual Pupils"
+          }
+        ]
+      },
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "vmp-details-keep-the-legacy-work-key",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://vercomicsporno.com/vmp/story"
+      },
+      "responses": [
+        {
+          "url": "https://vermangasporno.com/story",
+          "contentType": "text/html",
+          "body": "<title>Seaside</title><article class=\"pp-single\"><div class=\"pp-taglist\"><a class=\"pp-tag\">#sky</a></div><div class=\"pp-comic-content\"><img data-src=\"/third.png\" src=\"/preview.png\"><img src=\"/first.png\"></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://vercomicsporno.com/vmp/story",
+          "title": "Seaside",
+          "genres": [
+            "Sky"
+          ],
+          "status": "Completed"
+        }
+      }
+    },
+    {
+      "name": "vcp-same-slug-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://vercomicsporno.com/vcp/story",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://vercomicsporno.com/story",
+          "contentType": "text/html",
+          "body": "<title>Lake</title><article class=\"pp-single\"><div class=\"pp-taglist\"><a class=\"pp-tag\">#sky</a></div><div class=\"pp-comic-content\"><img data-src=\"/third.png\" src=\"/preview.png\"><img src=\"/first.png\"></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://vercomicsporno.com/vcp/story/episode/1",
+              "title": "Lake"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "vmp-resolve-reuses-the-reviewed-document",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "vmp/story",
+        "part_key": "vmp/story/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://vermangasporno.com/story",
+          "contentType": "text/html",
+          "body": "<title>Seaside</title><article class=\"pp-single\"><div class=\"pp-taglist\"><a class=\"pp-tag\">#sky</a></div><div class=\"pp-comic-content\"><img data-src=\"/third.png\" src=\"/preview.png\"><img src=\"/first.png\"></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "vmp/story",
+          "kind": "manga",
+          "language": "es",
+          "title": "Seaside",
+          "parts": [
+            {
+              "key": "vmp/story/episode/1",
+              "kind": "chapter",
+              "title": "Seaside",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://vermangasporno.com/third.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://vermangasporno.com/first.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vcp-content-reuses-the-reviewed-document",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://vercomicsporno.com/vcp/story/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://vercomicsporno.com/story",
+          "contentType": "text/html",
+          "body": "<title>Lake</title><article class=\"pp-single\"><div class=\"pp-taglist\"><a class=\"pp-tag\">#sky</a></div><div class=\"pp-comic-content\"><img data-src=\"/third.png\" src=\"/preview.png\"><img src=\"/first.png\"></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://vercomicsporno.com/third.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://vercomicsporno.com/first.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "same-slug-does-not-authorize-a-different-site",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "vmp/story",
+        "part_key": "vcp/story/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-catalog-result-cannot-rebind",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "VMP"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://vermangasporno.com/manga-hentai-xxx/page/1",
+          "contentType": "text/html",
+          "body": "<section class=\"pp-section\"><article class=\"pp-card\"><a class=\"pp-card-link\" href=\"https://vercomicsporno.com/story\"><h3 class=\"pp-card-title\">Lake</h3><img data-src=\"/cover.png\"></a></article></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

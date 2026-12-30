@@ -27,6 +27,26 @@ fn attr<'a>(line:&'a str,name:&str)->Option<&'a str>{
     Some(val.trim())
 }
 
+// The upstream playlist mixes VOD and live HLS. Only an explicit film group
+// and a positive EXTINF duration identify a finite adaptive title here.
+fn film_hls(fields: &str) -> bool {
+    let Some((metadata, _)) = fields.rsplit_once(',') else {
+        return false;
+    };
+    let duration = metadata
+        .split_ascii_whitespace()
+        .next()
+        .and_then(|value| value.parse::<u32>().ok());
+    duration.is_some_and(|seconds| seconds > 0)
+        && metadata.matches(" group-title=").count() == 1
+        && attr(metadata, "group-title").is_some_and(|group| {
+            matches!(
+                group.to_ascii_lowercase().as_str(),
+                "movies" | "films" | "أفلام" | "أفلام عربية"
+            )
+        })
+}
+
 // Stable non-authorizing identity, independent of feed order and host
 // architecture. No link or signed parameter is exported in a work key.
 fn id(chunks:&[&str]) -> String {
@@ -54,11 +74,11 @@ fn parse(body:&str)->Result<Vec<Item<'_>>> {
             continue;
         }
         let Some(fields)=info.take() else {continue};
-        // Never treat HLS, TV, Kodi options, external embeds, or a
-        // conditional URL as a seekable public film.
-        if !row.starts_with("https://") || !row.ends_with(".mp4")
+        // A playback directive between the label and URL consumes the row.
+        if !row.starts_with("https://")
+            || !(row.ends_with(".mp4") || row.ends_with(".m3u8") && film_hls(fields))
             || row.contains(['|','?','#','@','%','\\']) || row.matches("://").count()!=1
-            || row[8..].split('/').any(|v|matches!(v,"."|".."|"embed"|"proxy"|"trailer"|"live"|"ads"|""))
+            || row[8..].split('/').any(|v|matches!(v.to_ascii_lowercase().as_str(),"."|".."|"embed"|"proxy"|"trailer"|"preview"|"live"|"drm"|"ads"|""))
             || omnira_regional_video::media::video(row,None,CleanWatch::NAME,None,None,None,"").is_none()
         {continue;}
         let Some((metadata,title))=fields.rsplit_once(',') else {continue};
@@ -158,6 +178,20 @@ omnira_source_sdk::export_extended_source!(Guest<Feed<CleanWatch>, 3>);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adaptive_movies_require_a_single_finite_film_classification() {
+        assert!(film_hls(r#"8100 group-title="Movies",One"#));
+        for fields in [
+            r#"-1 group-title="Movies",One"#,
+            r#"0 group-title="Movies",One"#,
+            r#"8000 group-title="Channels",One"#,
+            r#"8000 group-title="Movies" group-title="TV",One"#,
+            "8000,One",
+        ] {
+            assert!(!film_hls(fields));
+        }
+    }
 
     #[test]
     fn playlist_options_and_live_channels_never_become_movies() {

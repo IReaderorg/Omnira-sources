@@ -3,6 +3,70 @@
   "source": "org.omnira.en.bingecloud",
   "cases": [
     {
+      "name": "only-aired-same-title-part-two",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/22"},
+      "grants": ["https://graphql.anilist.co"],
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River\"},\"format\":\"TV\",\"status\":\"FINISHED\",\"episodes\":2,\"relations\":{\"edges\":[{\"relationType\":\"SEQUEL\",\"node\":{\"id\":23,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River Part 2\"},\"format\":\"TV\",\"status\":\"RELEASING\",\"episodes\":7,\"nextAiringEpisode\":{\"episode\":2}}}]}}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"anime","key":"anime/22","title":"River","metadata":{"omnira.playback.provider.anizone":{"version":1,"values":{"origin":"https://anizone.to","title":"River"}},"omnira.playback.provider.anizone-part2":{"version":1,"values":{"origin":"https://anizone.to","title":"River Part 2"}}},"parts":[{"key":"s1-e1","kind":"episode","segments":[{"tracks":[{"key":"anizone","kind":"video","server":"AniZone","deferred_key":"links.v1.builtin.anizone.anime.22.1","cast":false,"download":false}]}]},{"key":"s1-e2","kind":"episode","segments":[{"tracks":[{"key":"anizone","kind":"video","server":"AniZone","deferred_key":"links.v1.builtin.anizone.anime.22.2","cast":false,"download":false}]}]},{"key":"part2-23-e1","kind":"episode","number":"3","segments":[{"tracks":[{"key":"anizone","kind":"video","server":"AniZone","deferred_key":"links.v1.builtin.anizone.anime.22.3","cast":false,"download":false},{"key":"anizone-part2","kind":"video","server":"AniZone · Part 2","deferred_key":"links.v1.builtin.anizone-part2.anime.23.1","cast":false,"download":false}]}]}]}}
+    },
+    {
+      "name": "combined-choice-not-found",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone.anime.22.3"},
+      "playbackProvider": "anizone",
+      "playbackTitle": "River",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=River","contentType":"text/html","body":"<div class=\"truncate\"><a href=\"/anime/river\">River</a></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://anizone.to/anime/river/3","contentType":"text/html","body":"<media-player src=\"https://media.test/two.mp4\" data-episode=\"2\"></media-player>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "user-chooses-split-site-episode-one",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone-part2.anime.23.1"},
+      "playbackProvider": "anizone-part2",
+      "playbackTitle": "River Part 2",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=River+Part+2","contentType":"text/html","body":"<div class=\"truncate\"><a href=\"/anime/river-2\">River Part 2</a></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://anizone.to/anime/river-2/1","contentType":"text/html","body":"<media-player src=\"https://media.test/one.m3u8\" data-episode=\"1\"><track kind=\"subtitles\" src=\"https://words.test/english.vtt\" srclang=\"en\" label=\"English\"><track kind=\"subtitles\" src=\"https://words.test/spanish.vtt\" srclang=\"es\" label=\"Español\"></media-player>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.anizone-part2.anime.23.1","parts":[{"key":"selection","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"hls","server":"AniZone","adaptive":true,"url":"https://media.test/one.m3u8","cast":false,"download":false},{"kind":"subtitle","format":"vtt","language":"en","url":"https://words.test/english.vtt","cast":false,"download":false},{"kind":"subtitle","format":"vtt","language":"es","url":"https://words.test/spanish.vtt","cast":false,"download":false}]}]}]}}
+    },
+    {
+      "name": "service-rate-limit-does-not-fetch-the-other-choice",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone-part2.anime.23.1"},
+      "playbackProvider": "anizone-part2",
+      "playbackTitle": "River Part 2",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=River+Part+2","method":"GET","status":429,"contentType":"text/html","body":"","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "optional-relation-error-retains-base",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/22"},
+      "grants": ["https://graphql.anilist.co"],
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River\"},\"format\":\"TV\",\"status\":\"FINISHED\",\"episodes\":2,\"relations\":{\"edges\":[{\"relationType\":\"SEQUEL\",\"node\":{\"id\":23,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River Part 2\"},\"format\":\"TV\",\"status\":\"RELEASING\",\"episodes\":7,\"nextAiringEpisode\":{\"episode\":2}}}]}}},\"errors\":[{\"path\":[\"Media\",\"relations\",\"edges\",1]}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"anime","key":"anime/22","parts":[{"key":"s1-e1","kind":"episode","segments":[{"tracks":[{"key":"anizone","kind":"video","server":"AniZone","deferred_key":"links.v1.builtin.anizone.anime.22.1","cast":false,"download":false}]}]},{"key":"s1-e2","kind":"episode","segments":[{"tracks":[{"key":"anizone","kind":"video","server":"AniZone","deferred_key":"links.v1.builtin.anizone.anime.22.2","cast":false,"download":false}]}]}]}}
+    },
+    {
+      "name": "work-error-is-not-a-partial-success",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/22"},
+      "grants": ["https://graphql.anilist.co"],
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River\"},\"format\":\"TV\",\"status\":\"FINISHED\",\"episodes\":2,\"relations\":{\"edges\":[{\"relationType\":\"SEQUEL\",\"node\":{\"id\":23,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River Part 2\"},\"format\":\"TV\",\"status\":\"RELEASING\",\"episodes\":7,\"nextAiringEpisode\":{\"episode\":2}}}]}}},\"errors\":[{\"path\":[\"Media\",\"isAdult\"]}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "confirmed-anime-film-keeps-old-key",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/22"},
+      "grants": ["https://graphql.anilist.co"],
+      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":22,\"type\":\"ANIME\",\"isAdult\":false,\"title\":{\"english\":\"River\"},\"format\":\"MOVIE\",\"status\":\"FINISHED\",\"episodes\":null}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"anime","key":"anime/22","title":"River","parts":[{"key":"s1-e1","kind":"movie","title":"River","segments":[]}],"collections":[]}}
+    },
+    {
+      "name": "selected-english-title-uses-no-other-lookup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone-english.anime.22.1"},
+      "playbackProvider": "anizone-english",
+      "playbackTitle": "Example",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=Example","contentType":"text/html","body":"<div class=\"truncate\"><a href=\"/anime/example\">Example</a></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://anizone.to/anime/example/1","contentType":"text/html","body":"<media-player src=\"https://media.test/river.mp4\" data-episode=\"1\"></media-player>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.anizone-english.anime.22.1","parts":[{"key":"selection","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"mp4","server":"AniZone","adaptive":false,"url":"https://media.test/river.mp4","cast":false,"download":false}]}]}]}}
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"
@@ -106,6 +170,13 @@
                 "origin": "https://anizone.to",
                 "title": "Fixture Anime"
               }
+            },
+            "omnira.playback.provider.anizone-english": {
+              "version": 1,
+              "values": {
+                "origin": "https://anizone.to",
+                "title": "Example"
+              }
             }
           },
           "parts": [
@@ -120,6 +191,13 @@
                       "kind": "video",
                       "url": null,
                       "deferred_key": "links.v1.builtin.anizone.anime.22.1"
+                    },
+                    {
+                      "key": "anizone-english",
+                      "kind": "video",
+                      "url": null,
+                      "server": "AniZone · English title",
+                      "deferred_key": "links.v1.builtin.anizone-english.anime.22.1"
                     }
                   ]
                 }

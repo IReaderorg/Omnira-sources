@@ -10,7 +10,6 @@ use super::{
 use crate::{catalog, renditions};
 use omnira_source_sdk::simple::encode_query_component;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
 use std::hash::{DefaultHasher, Hasher};
 
 pub(super) const SITE: Site = Site {
@@ -62,25 +61,7 @@ fn detail(title: &str, cards: &[Row]) -> Result<String, Failure> {
 }
 
 fn public(row: &Value) -> bool {
-    row.is_object()
-        && renditions::direct(row)
-        && row.get("success").is_none_or(|ok| ok == true)
-        && [
-            "locked",
-            "premium",
-            "requiresLogin",
-            "error",
-            "token",
-            "password",
-            "auth",
-            "cookie",
-            "challenge",
-            "trailer",
-            "referrer",
-            "external",
-        ]
-        .iter()
-        .all(|key| row[*key].is_null() || row[*key] == false)
+    film::public(row)
         && ["season", "episode", "e"]
             .iter()
             .all(|key| row[*key].is_null())
@@ -108,16 +89,16 @@ fn files(
     if target.episode.is_some() || !bound(raw) {
         return Err(Failure::Stale);
     }
-    let mut picked = Vec::new();
-    let mut seen = BTreeSet::new();
-    for group in ["current", "popup"] {
+    let mut groups = [Vec::new(), Vec::new()];
+    let mut malformed = false;
+    for (group, picked) in ["current", "popup"].into_iter().zip(&mut groups) {
         if raw[group].is_null() {
             continue;
         }
-        let values = raw[group]
-            .as_array()
-            .filter(|rows| rows.len() <= 128)
-            .ok_or(Failure::InvalidResponse)?;
+        let Some(values) = raw[group].as_array().filter(|rows| rows.len() <= 128) else {
+            malformed = true;
+            continue;
+        };
         for row in values {
             if !public(row) || !bound(row) {
                 continue;
@@ -138,6 +119,8 @@ fn files(
                 continue;
             };
             if !matches!(ext.to_ascii_lowercase().as_str(), "mp4" | "m3u8")
+                || film::player_origin(&url)
+                || film::named_page(&url)
                 || !Scope::Film.permits("", path)
                 || path.split('/').any(|p| matches!(p, "." | ".."))
             {
@@ -150,20 +133,30 @@ fn files(
             stable.write(origin.as_bytes());
             stable.write_u8(0);
             stable.write(path.as_bytes());
-            if !seen.insert(url.clone()) {
-                continue;
-            }
             picked.push(json!({
                 "url": url,
                 "id": stable.finish(),
                 "server": SITE.name,
                 "quality": row["res"],
+                "format": row["format"],
+                "mimeType": row["mimeType"],
+                "contentType": row["contentType"],
+                "type": row["type"],
+                "isM3U8": row["isM3U8"],
                 "name": path.rsplit('/').next(),
                 "expiresAt": expires,
             }));
         }
     }
-    collect(&picked, &[], links)
+    // Keep both switcher groups inside the shared 128-row projection.
+    // Validate the file and its format before coalescing URL renewals.
+    let [mut current, popup] = groups;
+    current.truncate(128 - popup.len().min(64));
+    current.extend(popup.into_iter().take(128 - current.len()));
+    match collect(&current, &[], links) {
+        Err(Failure::Unavailable) if malformed => Err(Failure::InvalidResponse),
+        result => result,
+    }
 }
 
 pub(super) fn resolve(
@@ -252,6 +245,22 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn unusable_current_entries_never_crowd_out_the_popup() {
+        let id = ImdbTarget::parse("tt9100205").unwrap();
+        let mut links = Links::default();
+        let bad = json!({"url":"/films/river.mp4","format":"hls","res":"1080p"});
+        let body = json!({
+            "video_id":12,
+            "current":vec![bad; 128],
+            "popup":[{"url":"/films/river.mp4","format":"mp4","res":"720p"}]
+        });
+        files(&body, &id, "12", &mut links).unwrap();
+        let result = links.segment(Edition::movie(), "renditions").unwrap();
+        assert_eq!(result.tracks.len(), 1);
+        assert_eq!(result.tracks[0].label, "720p");
     }
 
     #[test]

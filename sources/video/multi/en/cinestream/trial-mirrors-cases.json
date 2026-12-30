@@ -2221,6 +2221,985 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "projectfreetv-scoped-series-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.projectfreetv.series.tt9107001.2.3.y2023"
+      },
+      "grants": [
+        "https://projectfreetv.sx"
+      ],
+      "playbackProvider": "projectfreetv",
+      "playbackTitle": "North & South",
+      "responses": [
+        {
+          "url": "https://projectfreetv.sx/data/browse/?lang=3&keyword=North+%26+South+-+season+2&year=2023&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=1",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"show-2\",\"imdb_id\":\"tt9107001\",\"title\":\"North & South - Season 2\",\"tv\":1,\"year\":2023}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://projectfreetv.sx/data/watch/?_id=show-2",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"show-2\",\"tv\":1,\"expiresAt\":2100000000,\"streams\":[{\"e\":2,\"stream\":\"https://sendvid.com/embed/Other002\"},{\"e\":3,\"stream\":\"https://csst.online/embed/Other003\"},{\"e\":3,\"stream\":\"https://gdflix.io/drive/Unit32\",\"quality\":\"1080p\",\"lang\":\"fr\"},{\"e\":3,\"stream\":\"https://sendvid.com/embed/River009\",\"quality\":\"720p\",\"lang\":\"it\",\"edition\":\"Dubbed\",\"expires_at\":2000000000},{\"e\":3,\"stream\":\"https://sendvid.com/embed/River009\"},{\"e\":3,\"stream\":\"https://gdflix.io/drive/Other003\",\"headers\":{}},{\"e\":3,\"stream\":\"https://sendvid.com/embed/Other004?extra=1\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.projectfreetv.series.tt9107001.2.3.y2023",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 1080p FR",
+                      "deferred_key": "extract/host/gdflix.io/csx1.drive.Unit32",
+                      "language": "fr",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Sendvid 720p IT Dubbed",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River009",
+                      "language": "it",
+                      "edition": "Dubbed",
+                      "expires_at": 2000000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "primesrc-anime-keeps-extractor-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.primesrc.anime.tt9107006.1.5"
+      },
+      "playbackProvider": "primesrc",
+      "grants": [
+        "https://primesrc.me"
+      ],
+      "responses": [
+        {
+          "url": "https://primesrc.me/api/v1/s?imdb=tt9107006&season=1&episode=5&type=tv",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"key\":\"a1\",\"name\":\"Alpha\",\"quality\":\"1080p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a1",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://csst.online/embed/River009\",\"season\":1,\"episode\":5}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.primesrc.anime.tt9107006.1.5",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "CSST 1080p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "primesrc-no-series-player-for-anime",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.primesrc.anime.tt9107006.1.5"
+      },
+      "playbackProvider": "primesrc",
+      "grants": [
+        "https://primesrc.me"
+      ],
+      "responses": [
+        {
+          "url": "https://primesrc.me/api/v1/s?imdb=tt9107006&season=1&episode=5&type=tv",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"key\":\"a1\",\"name\":\"Alpha\",\"quality\":\"1080p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a1",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://sendvid.com/embed/River009\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "projectfreetv-no-disguised-player-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.projectfreetv.movie.tt9107002.y2020"
+      },
+      "playbackProvider": "projectfreetv",
+      "grants": [
+        "https://projectfreetv.sx"
+      ],
+      "responses": [
+        {
+          "url": "https://projectfreetv.sx/data/browse/?lang=3&keyword=Still+%26+Blue&year=2020&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=1",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"film\",\"imdb_id\":\"tt9107002\",\"title\":\"Still & Blue\",\"tv\":0,\"year\":2020}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://projectfreetv.sx/data/watch/?_id=film",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"stream\":\"https://sendvid.com/wrong.mp4\"},{\"stream\":\"https://csst.online/wrong.mp4\"},{\"stream\":\"https://gdflix.io/drive/wrong.mp4\"},{\"stream\":\"https://gdflix.io/drive/Unit09?extra=1\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "Still & Blue",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "primesrc-rejected-direct-keeps-reviewed-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004"
+      },
+      "playbackProvider": "primesrc",
+      "grants": [
+        "https://primesrc.me"
+      ],
+      "responses": [
+        {
+          "url": "https://primesrc.me/api/v1/s?imdb=tt9107004&type=movie",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"key\":\"a1\",\"quality\":\"1080p\"},{\"key\":\"a2\",\"lang\":\"fr\"},{\"key\":\"a3\",\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a1",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://videzz.net/embed-UnitCase2.html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a2",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://media.example.org/main.mp4\",\"mimeType\":\"text/html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a3",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://gdflix.io/drive/Unit32\",\"requiresLogin\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Videzz 1080p",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.UnitCase2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "projectfreetv-rejected-direct-keeps-reviewed-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.projectfreetv.movie.tt9107002.y2020"
+      },
+      "playbackProvider": "projectfreetv",
+      "grants": [
+        "https://projectfreetv.sx"
+      ],
+      "responses": [
+        {
+          "url": "https://projectfreetv.sx/data/browse/?lang=3&keyword=Still+%26+Blue&year=2020&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=1",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"film\",\"imdb_id\":\"tt9107002\",\"title\":\"Still & Blue\",\"tv\":0,\"year\":2020}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://projectfreetv.sx/data/watch/?_id=film",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"stream\":\"https://media.example.org/main.m3u8\",\"isM3U8\":false},{\"stream\":\"https://vidoza.net/embed-UnitCase1.html\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.projectfreetv.movie.tt9107002.y2020",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.UnitCase1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Still & Blue"
+    },
+    {
+      "name": "reanime-public-anime-editions-and-deadline",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "reanime",
+      "grants": [
+        "https://reanime.to"
+      ],
+      "responses": [
+        {
+          "url": "https://reanime.to/api/flix/7300/2",
+          "status": 200,
+          "body": "{\"success\":true,\"anilistId\":7300,\"expires_at\":2100000000,\"servers\":[{\"serverName\":\"North\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/Quiet009\",\"expiresAt\":2300000000,\"quality\":\"1080p\"},{\"serverName\":\"South\",\"dataType\":\"dub\",\"dataLink\":\"https://csst.online/embed/Quiet009\",\"expiresAt\":2200000000,\"expires_at\":2000000000},{\"serverName\":\"Other\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/Quiet008\",\"episodeNumber\":3},{\"serverName\":\"Bad\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/Quiet007\",\"expires_at\":\"invalid\",\"expiresAt\":2300000000},{\"serverName\":\"Denied\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/Quiet006\",\"protected\":true},{\"serverName\":\"Preview\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/Quiet005\",\"drm\":true},{\"serverName\":\"TV\",\"dataType\":\"dub\",\"dataLink\":\"https://sendvid.com/embed/Quiet009\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "North / CSST 1080p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.Quiet009",
+                      "edition": "sub",
+                      "key": "sub.csst-Quiet009",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "video",
+                      "label": "South / CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.Quiet009",
+                      "edition": "dub",
+                      "key": "dub.csst-Quiet009",
+                      "expires_at": 2000000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reanime-no-masquerading-or-cross-episode-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.reanime.anime.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "reanime",
+      "grants": [
+        "https://reanime.to"
+      ],
+      "responses": [
+        {
+          "url": "https://reanime.to/api/flix/7300/2",
+          "status": 200,
+          "body": "{\"success\":true,\"servers\":[{\"serverName\":\"Other\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/ep3\"},{\"serverName\":\"Query\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/embed/Quiet009?extra=1\"},{\"serverName\":\"Fake\",\"dataType\":\"sub\",\"dataLink\":\"https://csst.online/ep2.mp4\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "anikoto-selected-anime-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.dub.West"
+      },
+      "playbackProvider": "anikoto",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anikototv.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anikototv.to/filter?keyword=River+Light&type=&year%5B%5D=2025&ep_min=&ep_max=&sort=default",
+          "contentType": "text/html",
+          "body": "<div class=\"tip ani\" data-tip=\"42\" title=\"River Light\"></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/episode/list/42?vrf=",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<ul class=\\\"ep-range\\\"><li><a data-num=\\\"2\\\" data-ids=\\\"123,45\\\"></a></li></ul>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server/list?servers=123,45",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<div class=\\\"servers\\\"><div class=\\\"type\\\" data-type=\\\"sub\\\"><ul><li data-link-id=\\\"21\\\">North</li></ul></div><div class=\\\"type\\\" data-type=\\\"dub\\\"><ul><li data-link-id=\\\"29\\\">West</li></ul></div></div>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server?get=29",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"expiresAt\":2100000000,\"result\":{\"url\":\"https://csst.online/embed/Quiet009\",\"expires_at\":2200000000}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.dub.West",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "West / CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.Quiet009",
+                      "edition": "dub",
+                      "key": "dub.csst-Quiet009",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anikoto-deny-protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikoto.steps.anime.kitsu.42.2.y2025.dub.West"
+      },
+      "playbackProvider": "anikoto",
+      "playbackTitle": "River Light",
+      "grants": [
+        "https://anikototv.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anikototv.to/filter?keyword=River+Light&type=&year%5B%5D=2025&ep_min=&ep_max=&sort=default",
+          "contentType": "text/html",
+          "body": "<div class=\"tip ani\" data-tip=\"42\" title=\"River Light\"></div>",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/episode/list/42?vrf=",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<ul class=\\\"ep-range\\\"><li><a data-num=\\\"2\\\" data-ids=\\\"123,45\\\"></a></li></ul>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server/list?servers=123,45",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":\"<div class=\\\"servers\\\"><div class=\\\"type\\\" data-type=\\\"sub\\\"><ul><li data-link-id=\\\"21\\\">North</li></ul></div><div class=\\\"type\\\" data-type=\\\"dub\\\"><ul><li data-link-id=\\\"29\\\">West</li></ul></div></div>\"}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikototv.to/ajax/server?get=29",
+          "contentType": "application/json",
+          "body": "{\"status\":200,\"result\":{\"url\":\"https://csst.online/embed/Quiet009\",\"requiresLogin\":true}}",
+          "status": 200,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "tosho-named-release-and-public-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.903"
+      },
+      "playbackProvider": "animetoshohttp",
+      "grants": [
+        "https://animetosho.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://animetosho.xyz/episode/903",
+          "status": 200,
+          "body": "<div class=\"home_list_entry\"><div class=\"link\"><a title=\"Episode 2 720p [Dual Audio]\">Release</a></div><div class=\"links\"><a href=\"https://gdflix.io/drive/Unit32\">Public</a><a href=\"https://gdflix.io/drive/Unit33\">Magnet</a><a href=\"https://gdflix.io/drive/ep3\">Public</a><a href=\"https://csst.online/embed/Quiet009\">Public</a><a data-token=\"blocked\" href=\"https://gdflix.io/drive/Unit34\">Other</a></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animetoshohttp.anime.kitsu.42.2.anizipeid.903",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 720p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.drive.Unit32",
+                      "edition": "dual"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "CSST 720p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.Quiet009",
+                      "edition": "dual",
+                      "key": "dual.csst-Quiet009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anineko-anime-player-keeps-caption-boundary",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anineko.steps.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anineko",
+      "grants": [
+        "https://anineko.to"
+      ],
+      "playbackTitle": "River Light",
+      "responses": [
+        {
+          "url": "https://anineko.to/ajax/search?q=River+Light",
+          "status": 200,
+          "body": "{\"success\":true,\"results\":[{\"title\":\"River Light\",\"url\":\"/show/river-light\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anineko.to/show/river-light/ep-2",
+          "status": 200,
+          "body": "<button class=\"server-video\" data-episode=\"2\" data-video=\"https://a.example.org/ep2.mp4?c1_file=https://cc.example.org/de.vtt&amp;c1_label=de&amp;c2_file=https://cc.example.org/es.vtt&amp;c2_label=es\">North<span>SUB</span></button><button class=\"server-video\" data-episode=\"2\" data-video=\"https://b.example.org/ep2.m3u8?c1_file=https://cc.example.org/de.vtt&amp;c1_label=de\">West<span>DUB</span></button><button class=\"server-video\" data-episode=\"2\" data-video=\"https://csst.online/embed/Quiet009\">South<span>SUB</span></button><button class=\"server-video\" data-episode=\"3\" data-video=\"https://send.now/River03\">West<span>SUB</span></button><button class=\"server-video\" data-locked=\"true\" data-episode=\"2\" data-video=\"https://csst.online/embed/Other003\">East<span>SUB</span></button>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "links.v1.builtin.anineko.steps.anime.kitsu.42.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Anineko / North",
+                      "url": "https://a.example.org/ep2.mp4",
+                      "format": "mp4",
+                      "label": "MP4",
+                      "edition": "sub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Anineko / West",
+                      "url": "https://b.example.org/ep2.m3u8",
+                      "format": "hls",
+                      "label": "HLS",
+                      "edition": "dub",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "de",
+                      "format": "vtt",
+                      "url": "https://cc.example.org/de.vtt"
+                    }
+                  ]
+                },
+                {
+                  "key": "mirrors",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Anineko / South / CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.Quiet009",
+                      "edition": "sub",
+                      "key": "sub.csst-Quiet009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "primesrc-same-url-distinct-audio-after-rejected-row",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004"
+      },
+      "playbackProvider": "primesrc",
+      "grants": [
+        "https://primesrc.me"
+      ],
+      "responses": [
+        {
+          "url": "https://primesrc.me/api/v1/s?imdb=tt9107004&type=movie",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"key\":\"a1\"},{\"key\":\"a2\",\"lang\":\"de\",\"quality\":\"720p\"},{\"key\":\"a3\",\"lang\":\"it\",\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a1",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://media.example.org/main.m3u8\",\"mimeType\":\"text/html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a2",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://media.example.org/main.m3u8\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a3",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://media.example.org/main.m3u8\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "language": "de"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "language": "it"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "primesrc-late-outage-stops-with-previous-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004"
+      },
+      "playbackProvider": "primesrc",
+      "grants": [
+        "https://primesrc.me"
+      ],
+      "responses": [
+        {
+          "url": "https://primesrc.me/api/v1/s?imdb=tt9107004&type=movie",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"key\":\"a1\",\"quality\":\"1080p\"},{\"key\":\"a2\",\"lang\":\"fr\"},{\"key\":\"a3\",\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a1",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://videzz.net/embed-UnitCase2.html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a2",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 503
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Videzz 1080p",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.UnitCase2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "primesrc-late-denial-stays-terminal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.primesrc.steps.movie.many.tt9107004"
+      },
+      "playbackProvider": "primesrc",
+      "grants": [
+        "https://primesrc.me"
+      ],
+      "responses": [
+        {
+          "url": "https://primesrc.me/api/v1/s?imdb=tt9107004&type=movie",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"key\":\"a1\",\"quality\":\"1080p\"},{\"key\":\"a2\",\"lang\":\"fr\"},{\"key\":\"a3\",\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a1",
+          "contentType": "application/json",
+          "body": "{\"link\":\"https://videzz.net/embed-UnitCase2.html\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://primesrc.me/api/v1/l?key=a2",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "projectfreetv-browse-limit-binds-file-cue-and-mirror",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.projectfreetv.movie.tt9107002.y2020"
+      },
+      "playbackProvider": "projectfreetv",
+      "grants": [
+        "https://projectfreetv.sx"
+      ],
+      "responses": [
+        {
+          "url": "https://projectfreetv.sx/data/browse/?lang=3&keyword=Still+%26+Blue&year=2020&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=1",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"film\",\"imdb_id\":\"tt9107002\",\"title\":\"Still & Blue\",\"tv\":0,\"year\":2020,\"expires_at\":2000000000}],\"expiresAt\":2200000000}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://projectfreetv.sx/data/watch/?_id=film",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"film\",\"tv\":0,\"expiresAt\":2100000000,\"streams\":[{\"stream\":\"https://media.example.org/movie.mp4\",\"lang\":\"it\",\"subtitles\":[{\"lang\":\"it\",\"url\":\"https://cc.example.org/it.vtt\"}]},{\"stream\":\"https://gdflix.io/drive/River009\",\"quality\":\"720p\"},{\"stream\":\"https://gdflix.io/drive/Other009\",\"imdb\":\"tt1234567\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "Still & Blue",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.projectfreetv.movie.tt9107002.y2020",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "language": "it",
+                      "expires_at": 2000000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "it",
+                      "expires_at": 2000000000
+                    },
+                    {
+                      "kind": "video",
+                      "label": "GDFlix 720p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.drive.River009",
+                      "expires_at": 2000000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "projectfreetv-malformed-browse-limit-stops-watch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.projectfreetv.movie.tt9107002.y2020"
+      },
+      "playbackProvider": "projectfreetv",
+      "grants": [
+        "https://projectfreetv.sx"
+      ],
+      "responses": [
+        {
+          "url": "https://projectfreetv.sx/data/browse/?lang=3&keyword=Still+%26+Blue&year=2020&networks=&rating=&votes=&genre=&country=&cast=&directors=&type=&order_by=&page=1&limit=1",
+          "contentType": "application/json",
+          "body": "{\"movies\":[{\"_id\":\"film\",\"imdb_id\":\"tt9107002\",\"title\":\"Still & Blue\",\"tv\":0,\"year\":2020,\"expires_at\":\"bad\"}],\"expiresAt\":2200000000}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "Still & Blue",
+      "expectError": "source.invalid_response"
     }
   ]
 }

@@ -194,7 +194,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let v = series(path)?;
     let mut chapters = vec![];
     for row in array(&v["chapters"])? {
@@ -204,16 +205,21 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         if v["is_ai_translated"] == true || row["is_ai_translated"] == true {
             name.push_str(" AI");
         }
-        chapters.push(chapter(
+        let item = chapter(
             path,
             slug,
             &name,
             row["sort_number"].as_f64().map(|n| n as f32),
-        )?);
+        )?;
+        publication.credit(&item, v["source_credit"]["name"].as_str());
+        chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

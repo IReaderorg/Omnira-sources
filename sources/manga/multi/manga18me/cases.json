@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.manga18me",
+  "cases": [
+    {
+      "name": "edition",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.multi.manga18me",
+          "lang": "multi",
+          "version": 3,
+          "name": "Manga18.me",
+          "nsfw": true,
+          "base_urls": [
+            "https://manga18.me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "genre-before-category",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Drama"
+          },
+          {
+            "id": "category",
+            "value": "Raw"
+          },
+          {
+            "id": "sort",
+            "value": "Rating"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manga18.me/genre/drama/2?orderby=rating",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/manga/ridge\">Ridge rAw</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/manga/river\">River</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manga18.me/manga/ridge",
+              "title": "Ridge rAw"
+            },
+            {
+              "key": "https://manga18.me/manga/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

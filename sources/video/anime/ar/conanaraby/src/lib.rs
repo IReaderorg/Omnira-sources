@@ -4,6 +4,7 @@
 #[path = "../../../../multi/ar/arabictoons/src/players.rs"]
 pub mod players;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use omnira_regional_video::{
     Guest, routing,
     web::{self, Episode, Hosted, Result, Web},
@@ -195,7 +196,7 @@ impl Web for Registration {
             return Err(Failure::Permission);
         }
         let page = web::fetch::<Self>(&format!("{}/{target}", Self::BASE))?;
-        let tracks = players::offers(target, &page, edition, video_url)?;
+        let tracks = players::offers(target, &page, edition, Some(public_control))?;
         routing::selected(req, edition, Self::NAME, tracks)
     }
 }
@@ -215,6 +216,43 @@ fn title(row: &web::Row) -> Option<String> {
         return web::field(row, 2).map(str::to_owned);
     }
     Some(name.trim().to_owned())
+}
+
+fn public_control(node: &omnira_source_sdk::host::html::Node) -> Option<String> {
+    if let Some(frame) = node.attr("src") {
+        return video_url(&frame);
+    }
+    button(&node.attr("data-embed-id")?)
+}
+
+// ConanAraby.loadLinks also writes the local player URL into a public
+// server button. Accept only that URL or a single, empty src-only iframe.
+// Neither arbitrary HTML nor external player pages are opened.
+fn button(raw: &str) -> Option<String> {
+    if raw.len() > 12 * 1024 {
+        return None;
+    }
+    let encoded = match raw.split_once(':') {
+        Some((name, encoded)) => {
+            omnira_regional_video::media::label(name)?;
+            encoded
+        }
+        None => raw,
+    };
+    let decoded = String::from_utf8(STANDARD.decode(encoded.trim()).ok()?).ok()?;
+    let value = decoded.trim();
+    if let Some(frame) = value.strip_prefix("<iframe src=") {
+        let inner = frame.strip_suffix("></iframe>")?;
+        let quote @ ('\'' | '"') = inner.chars().next()? else {
+            return None;
+        };
+        let src = inner[1..].strip_suffix(quote)?;
+        if src.contains(['<', '>', '"', '\'']) {
+            return None;
+        }
+        return video_url(&src.replace("&amp;", "&"));
+    }
+    video_url(value)
 }
 
 // Decode one public query field only. The iframe itself is never opened.
@@ -245,6 +283,27 @@ fn video_url(frame: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn serialized_buttons_only_carry_the_local_public_wrapper() {
+        let url = "/player?video_url=https%3A%2F%2Fmedia.example.org%2Friver.mp4";
+        let encoded = |s: &str| format!("Server A:{}", STANDARD.encode(s));
+        assert_eq!(button(&encoded(url)), video_url(url));
+        assert_eq!(
+            button(&encoded(&format!("<iframe src='{url}'></iframe>"))),
+            video_url(url)
+        );
+        for denied in [
+            format!("https://other.example.org{url}"),
+            format!("<iframe src='{url}' data-drm='yes'></iframe>"),
+            format!("<iframe src='{url}'></iframe><script></script>"),
+            format!("{url}&account=required"),
+            "https://media.example.org/river.mp4".to_owned(),
+        ] {
+            assert!(button(&encoded(&denied)).is_none());
+        }
+    }
+
     #[test]
     fn public_watch_link_only_and_no_cross_site_frame() {
         let media = "https://media.example.test/first.m3u8";

@@ -1,0 +1,17 @@
+[package]
+name = "source_ja_mangamee"
+version = "1.0.0"
+edition.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+mihon_flight = { path = "../../../../templates/mihon_flight" }
+omnira_source_sdk.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

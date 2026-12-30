@@ -102,7 +102,7 @@
                       "kind": "video",
                       "key": "dutamovie",
                       "server": "Dutamovie",
-                      "deferred_key": "links.v1.builtin.dutamovie.series.d.episode.quiet-river-season-2-episode-3"
+                      "deferred_key": "links.v1.builtin.dutamovie.steps.series.d.episode.quiet-river-season-2-episode-3"
                     }
                   ]
                 }

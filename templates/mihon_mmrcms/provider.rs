@@ -1,4 +1,4 @@
-//! Keiyoushi MMRCMS.kt with Onma, Utsukushii, Read Comics Online and Scan VF.
+//! Keiyoushi MMRCMS.kt with Onma, Utsukushii, Read Comics Online, Scan VF and AnzManga.
 use crate::{PROFILE, SITE, reader::*};
 use omnira_source_sdk::simple::encode_query_component;
 
@@ -94,12 +94,21 @@ fn prefix() -> &'static str {
     }
 }
 
+fn work_key(path: &str) -> &str {
+    if PROFILE == "anzmanga" {
+        path.trim_end_matches('/')
+    } else {
+        path
+    }
+}
+
 pub fn validate(path: &str) -> ResultOf<()> {
     let id = path
         .strip_prefix(prefix())
         .ok_or(DENIED)?
         .trim_end_matches('/');
-    if id.is_empty()
+    if path != work_key(path)
+        || id.is_empty()
         || id.len() > 240
         || !id.chars().all(|c| c.is_alphanumeric() || "-_.".contains(c))
         || id.starts_with('.')
@@ -146,6 +155,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     let mut books = vec![];
     let comic = PROFILE == "readcomicsonline";
     if let Some(path) = q.strip_prefix(&format!("{SITE}/")) {
+        let path = work_key(path);
         validate(path)?;
         if n == 1 {
             let row = details(path)?;
@@ -170,11 +180,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         let start = (n as usize - 1) * 24;
         for row in hits.iter().skip(start).take(24) {
             let path = format!("{}{}", prefix(), required(&row["data"])?);
-            validate(&path)?;
+            let path = work_key(&path);
+            validate(path)?;
             books.push(book(
-                &path,
+                path,
                 required(&row["value"])?,
-                thumbnail(&path, None).as_deref(),
+                thumbnail(path, None).as_deref(),
             )?);
         }
         return Ok(BookPage {
@@ -191,7 +202,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         ("readcomicsonline", _) => format!("comic-list?sort=views&page={n}"),
         (_, "latest") => format!("latest-release?page={n}"),
         ("utsukushii", "popular") => format!("manga-list?page={n}"),
-        ("scanvf", "search") => format!("filterList?page={n}"),
+        ("scanvf" | "anzmanga", "search") => format!("filterList?page={n}"),
         (_, "search") => return Err(UNSUPPORTED.into()),
         _ => format!("filterList?page={n}&sortBy=views&asc=false"),
     };
@@ -241,8 +252,9 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             let a = row.select_first(anchor)?.ok_or(BAD)?;
             (local(&a)?, a.text())
         };
-        validate(&path)?;
-        books.push(book(&path, &title, thumbnail(&path, img).as_deref())?);
+        let path = work_key(&path);
+        validate(path)?;
+        books.push(book(path, &title, thumbnail(path, img).as_deref())?);
     }
     Ok(BookPage {
         books,
@@ -347,6 +359,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let (selector, replacement) = match PROFILE {
             "readcomicsonline" => (".overflow-hidden.border-ink-600 > a", ""),
             "scanvf" => ("ul.chapters > li:not(.btn) .chapter-title-rtl", "Chapitre"),
+            "anzmanga" => ("ul.chapters > li:not(.btn) .chapter-title-rtl", "Capítulo"),
             _ => ("ul.chapters > li:not(.btn) .chapter-title-rtl", "Chapter"),
         };
         for row in doc.select(selector)? {
@@ -360,6 +373,13 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             } else {
                 (local(&row.select_first("a")?.ok_or(BAD)?)?, row.text())
             };
+            if PROFILE == "anzmanga"
+                && (!id.starts_with(&format!("{path}/"))
+                    || path.len() + id.len() + "/episode/".len() > 256
+                    || local_path(&format!("/{id}"))? != id)
+            {
+                return Err(DENIED.into());
+            }
             let label = label.replacen(&name, replacement, 1);
             let cleaned = match label.split_once(':') {
                 Some((a, b)) if a.trim() == b.trim() => a.trim(),
@@ -383,7 +403,13 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     };
     let mut urls = vec![];
     for img in doc.select(selector)? {
-        urls.push(image(SITE, &src(&img).ok_or(BAD)?)?);
+        let url = image(SITE, &src(&img).ok_or(BAD)?)?;
+        // AnzManga also lists Drive files. Never substitute another host or
+        // return a partial chapter when any page needs a separate grant.
+        if PROFILE == "anzmanga" && origin(&url)? != SITE {
+            return Err(DENIED.into());
+        }
+        urls.push(url);
     }
     Ok(Images::Direct(urls))
 }

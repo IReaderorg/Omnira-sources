@@ -114,41 +114,27 @@ fn button(raw: &str) -> Option<&str> {
 fn playable_media(page: &str, body: &str) -> Result<Choices> {
     let mut options = Choices::default();
     // Explicit server buttons may offer another rendition beside the primary player.
-    public::player::<EgyBest>(page, body, &mut options.direct)?;
+    options.inline::<EgyBest>(page, body)?;
     for row in web::rows(
         body,
         &choices::controls("li[onclick], a[onclick], button[onclick], iframe[src]"),
         &[
             ("", "onclick"),
             ("", "src"),
+            ("", "data-quality"),
+            ("", "title"),
             ("", ""),
-            ("", "data-drm"),
-            ("", "data-license"),
-            ("", "data-encrypted"),
-            ("", "data-headers"),
-            ("", "hidden"),
-            ("", "class"),
         ],
         64,
     )? {
-        if row[3..8].iter().any(Option::is_some)
-            || web::field(&row, 8).is_some_and(|v| {
-                v.split_whitespace()
-                    .any(|c| matches!(c, "ad" | "trailer" | "preview"))
-            })
-        {
-            continue;
-        }
         let Some(url) = web::field(&row, 0)
             .and_then(button)
             .or_else(|| web::field(&row, 1))
         else {
             continue;
         };
-        let label = web::field(&row, 2);
-        if !options.registered(url, label) {
-            public::add::<EgyBest>(&mut options.direct, url, label)?;
-        }
+        let label = choices::hints(&row, 2);
+        options.offer(url, Some(&label), public::file::<EgyBest>)?;
     }
     Ok(options)
 }

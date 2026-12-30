@@ -2,5 +2,5 @@
  {"name":"flight","request":{"op":"chapter_content","chapter_key":"zh/album/2/chapter/1"},
  "responses":[{"method":"GET","url":"https://galleryepic.com/zh/album/2","contentType":"text/html","body":"<script>self.__next_f.push([1,\"1:{\\\"images\\\":[\\\"b\\\",\\\"a\\\"],\\\"cover\\\":\\\"c\\\"}\\n\"])</script>"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://static.galleryepic.xyz/image/b"},{"kind":"image_url","url":"https://static.galleryepic.xyz/image/a"}]}},
- {"name":"invalid","request":{"op":"chapter_content","chapter_key":"zh/cosplay/no/chapter/1"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+ {"name":"invalid","request":{"op":"chapter_content","chapter_key":"zh/cosplay/no/chapter/1"},"responses":[],"expectError": "source.permission"}
 ]}

@@ -111,6 +111,154 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "second-page-credit",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/wind",
+        "cursor": "2"
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind/chapters?order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":2,\"items\":[{\"slug\":\"one\",\"number\":1,\"access\":{\"gated\":false},\"isSelfTranslated\":true,\"publishedAt\":\"2024-01-01T00:00:00Z\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/wind",
+          "kind": "manga",
+          "language": "th",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/wind/episode/one",
+              "title": "ตอนที่ 1",
+              "scanlator": "แปลเอง",
+              "number": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "open-translation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/wind",
+        "part_key": "comic/wind/episode/one"
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind",
+          "contentType": "application/json",
+          "body": "{\"comic\": {\"title\": \"Wind\", \"slug\": \"wind\", \"genres\": []}, \"chapters\": {\"totalPages\": 2, \"items\": [{\"slug\": \"two\", \"number\": 2, \"access\": {\"gated\": true}}]}}"
+        },
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind/chapters?order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":2,\"items\":[{\"slug\":\"one\",\"number\":1,\"access\":{\"gated\":false},\"isSelfTranslated\":true,\"publishedAt\":\"2024-01-01T00:00:00Z\"}]}"
+        },
+        {
+          "url": "https://comicgo.to/api/v1/chapters/one/pages",
+          "contentType": "application/json",
+          "body": "{\"pages\": [{\"src\": \"/b\"}, {\"src\": \"/a\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/wind",
+          "kind": "manga",
+          "language": "th",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/wind/episode/one",
+              "title": "ตอนที่ 1",
+              "scanlator": "แปลเอง",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://comicgo.to/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://comicgo.to/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "second-page-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comicgo.to/comic/wind",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind/chapters?order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":2,\"items\":[{\"slug\":\"one\",\"number\":1,\"access\":{\"gated\":false},\"isSelfTranslated\":true,\"publishedAt\":\"2024-01-01T00:00:00Z\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://comicgo.to/comic/wind/episode/one",
+              "title": "ตอนที่ 1",
+              "date_upload": 1704067200000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "gated-first-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/wind",
+        "part_key": "comic/wind/episode/two"
+      },
+      "responses": [
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind",
+          "contentType": "application/json",
+          "body": "{\"comic\": {\"title\": \"Wind\", \"slug\": \"wind\", \"genres\": []}, \"chapters\": {\"totalPages\": 2, \"items\": [{\"slug\": \"two\", \"number\": 2, \"access\": {\"gated\": true}}]}}"
+        },
+        {
+          "url": "https://comicgo.to/api/v1/comics/wind/chapters?order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":2,\"items\":[{\"slug\":\"one\",\"number\":1,\"access\":{\"gated\":false},\"isSelfTranslated\":true,\"publishedAt\":\"2024-01-01T00:00:00Z\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

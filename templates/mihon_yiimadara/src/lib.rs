@@ -275,6 +275,25 @@ pub fn chapter_rows(s: &Site, key: &str, manga: bool) -> ResultOf<Vec<ChapterIte
     indexed_rows(s, key, manga, None)
 }
 
+fn series_title(doc: &Node, manga: bool) -> ResultOf<Option<String>> {
+    if manga {
+        return text(doc, "h1.main-info-title, .post-title h1, .manga-detail .info h1");
+    }
+    let Some(heading) = doc.select_first(".post-title h1")? else {
+        return Ok(None);
+    };
+    let title = heading.text();
+    let mut title = title.trim();
+    // YiiMadara embeds an age badge in some headings. Keep literal title text.
+    if let Some(name) = title.strip_prefix("18+").or_else(|| title.strip_suffix("18+"))
+        && !name.trim().is_empty()
+        && heading.select("h1 > *")?.iter().any(|n| n.text().trim() == "18+")
+    {
+        title = name.trim();
+    }
+    Ok((!title.is_empty()).then(|| title.to_owned()))
+}
+
 pub fn indexed_rows(
     s: &Site,
     key: &str,
@@ -284,12 +303,7 @@ pub fn indexed_rows(
     let response = s.request(HostHttpRequest::get(key))?;
     let doc = document(&response.body)?;
     if let Some(info) = info {
-        let heading = if manga {
-            "h1.main-info-title, .post-title h1, .manga-detail .info h1"
-        } else {
-            ".post-title h1"
-        };
-        if let Some(title) = text(&doc, heading)? {
+        if let Some(title) = series_title(&doc, manga)? {
             let mut other = None;
             for row in doc.select(".main-info-list li, .post-content_item, .info-item")? {
                 if text(&row, ".summary-heading, b, h5, span.sh")?
@@ -333,16 +347,14 @@ pub fn indexed_rows(
 
 pub fn details(s: &Site, key: &str, manga: bool) -> ResultOf<BookDetails> {
     let doc = s.get(key)?;
-    let (heading, poster, synopsis, rows) = if manga {
+    let (poster, synopsis, rows) = if manga {
         (
-            "h1.main-info-title, .post-title h1, .manga-detail .info h1",
             "img.img-cover, .summary_image img, .manga-detail .poster img",
             ".short-desc-content, .dsct, .description-summary",
             ".main-info-list li, .post-content_item, .info-item",
         )
     } else {
         (
-            ".post-title h1",
             ".summary_image img",
             ".dsct, .ss-manga, .post-content_item .entry-content",
             ".post-content_item, .minfo",
@@ -356,9 +368,18 @@ pub fn details(s: &Site, key: &str, manga: bool) -> ResultOf<BookDetails> {
         let label = label.trim().to_lowercase();
         let mut items = values(&row, "a")?;
         if items.is_empty() {
-            let raw =
-                text(&row, ".summary-content, i, h4, span:not(.sh)")?.unwrap_or_else(|| row.text());
+            let selector = if manga {
+                ".summary-content, h5 + *, span.sh + *, i, h4, span:not(.sh)"
+            } else {
+                ".summary-content, i, h4, span:not(.sh)"
+            };
+            let raw = text(&row, selector)?.unwrap_or_else(|| row.text());
             items.extend(raw.split(',').map(|v| v.trim().to_owned()));
+        } else if manga {
+            // YiiManga puts the comma separator inside a span in each link.
+            for name in &mut items {
+                name.truncate(name.trim_end_matches(',').trim_end().len());
+            }
         }
         items.retain(|v| !matches!(v.as_str(), "" | "N/A" | "Updating"));
         if label.starts_with("auth") || label.starts_with("autor") || label.starts_with("artist") {
@@ -377,7 +398,7 @@ pub fn details(s: &Site, key: &str, manga: bool) -> ResultOf<BookDetails> {
     }
     Ok(BookDetails {
         key: key.into(),
-        title: text(&doc, heading)?.ok_or(INVALID)?,
+        title: series_title(&doc, manga)?.ok_or(INVALID)?,
         author: (!people.is_empty()).then(|| people.join(", ")),
         genres,
         status,

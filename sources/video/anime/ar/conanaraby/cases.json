@@ -302,6 +302,77 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-server-button-bound-to-selected-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><button title=\"720p\" data-expires=\"1900000000\" data-embed-id=\"Server 1:PGlmcmFtZSBzcmM9Ii9wbGF5ZXI/dmlkZW9fdXJsPWh0dHBzJTNBJTJGJTJGbWVkaWEuZXhhbXBsZS5vcmclMkZyaXZlci1lMi5tM3U4JmFtcDtjb250cm9scz0xIj48L2lmcmFtZT4=\">720p</button><button title=\"720p\"  data-embed-id=\"L3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRnJpdmVyLWUyLm0zdTg=\">720p</button><button title=\"720p\"  data-embed-id=\"Server 1:L3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRnJpdmVyLWUzLm0zdTg=\">720p</button><button title=\"720p\" data-drm=\"true\" data-embed-id=\"Server 1:L3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRm90aGVyLWUyLm0zdTg=\">720p</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "كونان بالعربي",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 1900000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "server-button-never-fetches-or-reinterprets-foreign-content",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.conanaraby.anime.d.watch.ep-2"
+      },
+      "playbackProvider": "conanaraby",
+      "grants": [
+        "https://conanaraby.com"
+      ],
+      "responses": [
+        {
+          "url": "https://conanaraby.com/watch/ep-2/",
+          "body": "<h1>Episode 2</h1><button title=\"720p\"  data-embed-id=\"Server 1:aHR0cHM6Ly9vdXRzaWRlLmV4YW1wbGUub3JnL3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRnJpdmVyLWUyLm0zdTg=\">720p</button><button title=\"720p\"  data-embed-id=\"Server 1:aHR0cHM6Ly9tZWRpYS5leGFtcGxlLm9yZy9yaXZlci1lMi5tcDQ=\">720p</button><button title=\"720p\"  data-embed-id=\"Server 1:PGlmcmFtZSBzcmM9Ii9wbGF5ZXI/dmlkZW9fdXJsPWh0dHBzJTNBJTJGJTJGbWVkaWEuZXhhbXBsZS5vcmclMkZyaXZlci1lMi5tM3U4IiBkYXRhLWhlYWRlcnM9InllcyI+PC9pZnJhbWU+\">720p</button><button title=\"720p\"  data-embed-id=\"Server 1:L3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRnJpdmVyLWUyLm0zdTgmb3RoZXI9MQ==\">720p</button><button title=\"720p\" disabled data-embed-id=\"Server 1:L3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRnJpdmVyLWUyLm0zdTg=\">720p</button><button title=\"720p\"  data-embed-id=\"Server 1:L3BsYXllcj92aWRlb191cmw9aHR0cHMlM0ElMkYlMkZtZWRpYS5leGFtcGxlLm9yZyUyRnJpdmVyLWU3Lm0zdTg=\">720p</button><button data-embed-id=\"not-base64!\">bad</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

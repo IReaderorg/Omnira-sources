@@ -174,6 +174,18 @@ fn controls(scope: Scope, items: &[Row]) -> Vec<Row> {
     out
 }
 
+// The host accepts 512 bytes per selector. Keep boundaries in the same
+// DOM scan as the anchors so a rejected button cannot move to another cut.
+fn control_selector(scope: Scope) -> String {
+    let (boundaries, external) = if scope == Scope::Film {
+        ("", "div.mod a[data-wpel-link=external]")
+    } else {
+        ("h3,h4,h5,p,hr,", "a[data-wpel-link=external]")
+    };
+    let local = ":is(section.left-wrapper,.entry-content) a:is([href$='.m3u8'],[href$='.vtt'],[href$='.srt'])";
+    format!("{boundaries}:is({external},{local}){}", steps::CLEAR)
+}
+
 pub(super) fn resolve(
     kind: &str,
     target: &ImdbTarget<'_>,
@@ -191,17 +203,7 @@ pub(super) fn resolve(
     )?;
     let titles = rows(&body, "h1.page-title, h2.kno-ecr-pt", &[("", "")])?;
     let scope = title_scope(title, text(&titles)?, target.episode).ok_or(Failure::Stale)?;
-    let clear = steps::CLEAR;
-    let mut selector = if scope == Scope::Film {
-        format!("div.mod a[data-wpel-link=external]{clear}")
-    } else {
-        format!("h3, h4, h5, p, hr, a[data-wpel-link=external]{clear}")
-    };
-    for root in ["section.left-wrapper", ".entry-content"] {
-        for ext in ["m3u8", "vtt", "srt"] {
-            selector.push_str(&format!(", {root} a[href$='.{ext}']{clear}"));
-        }
-    }
+    let selector = control_selector(scope);
     let items = rows(
         &body,
         &selector,
@@ -239,6 +241,15 @@ mod tests {
             None,
             None,
         ]
+    }
+
+    #[test]
+    fn all_control_scopes_fit_the_host_selector_budget() {
+        for scope in [Scope::Film, Scope::Season(2, 3), Scope::Episode(2, 3)] {
+            let selector = control_selector(scope);
+            assert!(selector.len() <= 512);
+            assert_eq!(selector.matches(steps::CLEAR).count(), 1);
+        }
     }
 
     #[test]

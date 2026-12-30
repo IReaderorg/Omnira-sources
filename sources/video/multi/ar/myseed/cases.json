@@ -530,6 +530,237 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "literal-server-and-source-quality-without-wrapper",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.myseed.series.d.quiet-river-s2e3"
+      },
+      "grants": [
+        "https://m.myseed.tv"
+      ],
+      "playbackProvider": "myseed",
+      "responses": [
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S2E3</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/watch/",
+          "contentType": "text/html",
+          "body": "<video><source src=\"https://edge.example.test/s2e3.m3u8\" res=\"720\"><track kind=\"captions\" srclang=\"ar\" src=\"https://sub.example.test/cue.vtt\"></video><button data-server=\"/s2e3.mp4\" data-qu=\"480\" type=\"button\">Main</button><button data-server=\"b\" data-source=\"https://sendvid.com/embed/River888\" data-qu=\"1080\" type=\"button\">Public</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.myseed.series.d.quiet-river-s2e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Sendvid",
+                      "key": "sendvid-e-River888",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.River888",
+                      "cast": false,
+                      "download": false,
+                      "label": "Sendvid 1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-html-mp4-is-never-a-stream",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.myseed.series.d.quiet-river-s2e3"
+      },
+      "grants": [
+        "https://m.myseed.tv"
+      ],
+      "playbackProvider": "myseed",
+      "responses": [
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S2E3</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/watch/",
+          "contentType": "text/html",
+          "body": "<video src=\"/video/123.mp4\"></video><button data-server=\"a\" data-url=\"https://m.myseed.tv/video/456.MP4\">720p</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "numeric-video-route-is-host-specific",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.myseed.movie.d.quiet-river-2026"
+      },
+      "grants": [
+        "https://m.myseed.tv"
+      ],
+      "playbackProvider": "myseed",
+      "responses": [
+        {
+          "url": "https://m.myseed.tv/quiet-river-2026/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://m.myseed.tv/quiet-river-2026/watch/",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/video/123.mp4\"><source src=\"https://media.example.test/video/123.mp4\" res=\"1080\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.myseed.movie.d.quiet-river-2026",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "url": "https://media.example.test/video/123.mp4",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-or-locked-server-attributes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.myseed.series.d.quiet-river-s2e3"
+      },
+      "grants": [
+        "https://m.myseed.tv"
+      ],
+      "playbackProvider": "myseed",
+      "responses": [
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S2E3</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/watch/",
+          "contentType": "text/html",
+          "body": "<button data-server=\"/s2e4.mp4\" data-url=\"/s2e3.mp4\">HD</button><a data-server=\"a\" href=\"/s2e3.mp4\" data-source=\"/s2e4.mp4\">Other</a><button data-server=\"/s2e3.mp4\" data-auth=\"required\">Locked</button><button data-server=\"123\">720p</button>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "disabled-player-never-lends-its-source",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.myseed.series.d.quiet-river-s2e3"
+      },
+      "grants": [
+        "https://m.myseed.tv"
+      ],
+      "playbackProvider": "myseed",
+      "responses": [
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River S2E3</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://m.myseed.tv/quiet-river-s2e3/watch/",
+          "contentType": "text/html",
+          "body": "<video disabled><source src=\"/s2e3.mp4\"></video>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

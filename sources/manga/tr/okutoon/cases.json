@@ -86,6 +86,32 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "translation-credit",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain"
+      },
+      "responses": [
+        {
+          "url": "https://okutoon.net/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"rain\",\"title\":\"Rain\",\"is_ai_translated\":true,\"chapters\":[{\"title\":\"First\",\"sort_number\":1,\"slug\":\"first\"}],\"source_credit\":{\"name\":\"Rain\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "rain/episode/first",
+              "scanlator": "Rain"
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "org.omnira.zh.acgn"
+name = "ACGN"
+lang = "zh"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhua"]
+nsfw = false
+origins = ["https://comic.acgn.cc"]
+cover_origins = ["https://comic.acgn.cc"]
+description = "ACGN · zh manhua"

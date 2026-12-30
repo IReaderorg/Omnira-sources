@@ -3,6 +3,18 @@
   "source": "org.omnira.id.filmlokal",
   "cases": [
     {
+      "name": "movie-distinct-tab-renditions-before-review",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.filmlokal.steps.movie.d.quiet-river"},
+      "grants": ["https://jorivet.com"],
+      "playbackProvider": "filmlokal",
+      "responses": [
+        {"url":"https://jorivet.com/quiet-river/","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River</h1><ul class=\"muvipro-player-tabs\"><li><a href=\"?tab=2\">Play</a></li><li><a href=\"?tab=3\">Play</a></li></ul>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://jorivet.com/quiet-river/?tab=2","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River</h1><div class=\"gmr-embed-responsive\"><video><source label=\"1080p English\" src=\"https://media.test/high.mp4\" type=\"video/mp4\"></video></div>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://jorivet.com/quiet-river/?tab=3","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River</h1><div class=\"gmr-embed-responsive\"><video><source label=\"720p Tamil\" src=\"https://media.test/low.mp4\" type=\"video/mp4\"><track kind=\"subtitles\" srclang=\"ta\" src=\"https://media.test/ta.srt\"></video></div>","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.filmlokal.steps.movie.d.quiet-river","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","label":"1080p","language":"en","url":"https://media.test/high.mp4"},{"kind":"video","format":"mp4","label":"720p","language":"ta","url":"https://media.test/low.mp4"},{"kind":"subtitle","format":"srt","language":"ta"}]}]}]}}
+    },
+    {
       "name": "public-search",
       "request": {
         "op": "search",
@@ -101,7 +113,7 @@
                       "kind": "video",
                       "key": "filmlokal",
                       "server": "Filmlokal",
-                      "deferred_key": "links.v1.builtin.filmlokal.movie.d.quiet-river"
+                      "deferred_key": "links.v1.builtin.filmlokal.steps.movie.d.quiet-river"
                     }
                   ]
                 }

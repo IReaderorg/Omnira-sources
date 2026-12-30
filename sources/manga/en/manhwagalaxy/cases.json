@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manhwagalaxy",
+  "cases": [
+    {
+      "name": "list-item-selects-first-span-and-src",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manhwa/orbit",
+        "part_key": "manhwa/orbit/first"
+      },
+      "responses": [
+        {
+          "url": "https://manhwagalaxy.com/manhwa/orbit/",
+          "contentType": "text/html",
+          "body": "<div class=\"manga-detail\"><div class=\"info\"><h1>Orbit</h1></div></div><ul class=\"list-items\"><li class=\"item\"><a href=\"/manhwa/orbit/first/\"><span>Opening</span><span> </span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://manhwagalaxy.com/manhwa/orbit/first/",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><img data-src=\"/other.png\" src=\"/start.png\"><img src=\"/end.png\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manhwa/orbit",
+          "kind": "manga",
+          "language": "en",
+          "title": "Orbit",
+          "parts": [
+            {
+              "key": "manhwa/orbit/first",
+              "kind": "chapter",
+              "title": "Opening",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://manhwagalaxy.com/start.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://manhwagalaxy.com/end.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

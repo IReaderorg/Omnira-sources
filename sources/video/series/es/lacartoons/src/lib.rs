@@ -104,7 +104,7 @@ fn episode_url(raw: &str) -> Option<(String, u32)> {
         }
         if name == "t" {
             season = Some(positive(value)?);
-        } else if (name != "id" && !name.ends_with("_id")) || positive(value).is_none() {
+        } else if name != "id" || positive(value).is_none() {
             return None;
         }
     }
@@ -122,7 +122,7 @@ fn chapter(raw: &str) -> Option<u32> {
     if !suffix.is_empty() && !suffix.starts_with(['-', '–', ':']) {
         return None;
     }
-    if let Some(after) = suffix.strip_prefix('-')
+    if let Some(after) = suffix.strip_prefix(['-', '–'])
         && after.trim_start().starts_with(|c: char| c.is_ascii_digit())
     {
         return None;
@@ -135,7 +135,7 @@ fn episodes(path: &str) -> Result<Vec<Episode>> {
     let mut entries = Vec::new();
     for row in rows(
         &html,
-        "ul.listas-de-episodion li a",
+        &storm_players::available("ul.listas-de-episodion li a[href]:not([onclick])"),
         &[("", "href"), ("", "")],
         1024,
     )? {
@@ -154,7 +154,12 @@ fn episodes(path: &str) -> Result<Vec<Episode>> {
         entries.push(Episode {
             season,
             number,
-            title: title.into(),
+            title: title
+                .split_once("- ")
+                .map(|(_, rest)| rest.trim())
+                .filter(|s| !s.is_empty())
+                .unwrap_or(title)
+                .into(),
             page,
         });
     }
@@ -278,6 +283,7 @@ mod tests {
             "/visit/a",
             "/visit/a?t=2&t=1",
             "/visit/a?t=2&next=3",
+            "/watch/a?user_id=8&t=1",
             "//other/visit/a?t=2",
         ] {
             assert!(episode_url(url).is_none());
@@ -286,6 +292,7 @@ mod tests {
             "01",
             "Tráiler 3",
             "Capitulo 1-2",
+            "Capitulo 3–4",
             "Capítulo 3a",
             "Capitulo 0",
         ] {

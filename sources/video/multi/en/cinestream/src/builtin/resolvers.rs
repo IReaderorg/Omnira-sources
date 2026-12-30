@@ -59,6 +59,23 @@ fn collect_episode(
     Ok(())
 }
 
+// AniZone supplies an absolute episode, with no TV season crosswalk.
+// A generic player file can inherit that episode, a conflicting one cannot.
+pub(super) fn episode_media(url: &str, episode: u32) -> bool {
+    if film::player_origin(url) || film::named_page(url) {
+        return false;
+    }
+    let file = url
+        .split('?')
+        .next()
+        .unwrap_or_default()
+        .rsplit('/')
+        .next()
+        .unwrap_or_default();
+    let stem = file.rsplit_once('.').map_or(file, |(name, _)| name);
+    stem.eq_ignore_ascii_case("episode") || anime_direct::same_episode(file, Some(episode))
+}
+
 pub(crate) struct Offers<'a> {
     project: Option<projectfreetv::Lookup<'a>>,
     regional_title: Option<String>,
@@ -319,7 +336,6 @@ pub(super) fn resolve(
         }
         "tokyoinsider" if kind == "anime" => tokyoinsider::resolve(&title()?, id, links),
         "anineko" if kind == "anime" => anineko::resolve(&title()?, id, links),
-        "just4anime" if kind == "anime" => just4anime::resolve(id, links),
         _ => Err(Failure::Unsupported),
     }
 }

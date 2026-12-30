@@ -1,0 +1,11 @@
+id = "org.omnira.en.clowncorps"
+name = "Clown Corps"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://clowncorps.net"]
+cover_origins = ["https://clowncorps.net"]
+description = "Clown Corps by Joe Chouinard. Public archive and optional author notes."

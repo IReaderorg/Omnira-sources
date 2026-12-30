@@ -141,7 +141,8 @@ impl Portal for Registration {
 
     fn controls(body: &str) -> Result<Vec<Row>> {
         let mut selection = None;
-        for row in rows(body, "script:not([src])", &[("", "")], 128)? {
+        let public = film_controls::public_control("script:not([src])");
+        for row in rows(body, &public, &[("", "")], 128)? {
             let Some(script) = field(&row, 0) else {
                 continue;
             };
@@ -194,7 +195,7 @@ struct Entry {
     title: String,
     link: String,
     r#type: String,
-    qualities: Vec<Quality>,
+    qualities: Vec<serde_json::Value>,
 }
 
 #[derive(Default, Deserialize)]
@@ -241,7 +242,12 @@ fn media_rows(input: &str) -> Result<Vec<Row>> {
             out.push(vec![Some(entry.link), Some(entry.title)]);
             continue;
         }
-        for choice in entry.qualities {
+        for raw in entry.qualities {
+            // A restricted or malformed alternate cannot authorize a URL,
+            // nor should it discard a sibling with independent public fields.
+            let Ok(choice) = serde_json::from_value::<Quality>(raw) else {
+                continue;
+            };
             let hint = format!("{} {} {}", entry.title, choice.quality, choice.text);
             if Slot::parse(&hint) == Some(slot) {
                 out.push(vec![Some(choice.link), Some(hint)]);

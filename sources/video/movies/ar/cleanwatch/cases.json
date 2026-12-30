@@ -158,6 +158,109 @@
           ]
         }
       }
+    },
+    {
+      "name": "finite-hls-film-excludes-channels-and-playback-options",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:90 group-title=\"Channels\",River News\nhttps://media.example.org/tv.m3u8\n#EXTINF:-1 group-title=\"Films\",River unknown\nhttps://media.example.org/maybe.m3u8\n#EXTINF:120 group-title=\"Films\",River options\n#EXTVLCOPT:http-referrer=blocked\nhttps://media.example.org/block.m3u8\n#EXTINF:4800 group-title=\"Films\",River 720p\nhttps://media.example.org/river.m3u8\n",
+          "contentType": "text/plain",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "River 720p",
+              "key": "https://raw.githubusercontent.com/movie/1de2042a20d558ba"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "approved-finite-film-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cleanwatch.movie.p.movie.1de2042a20d558ba"
+      },
+      "playbackProvider": "cleanwatch",
+      "grants": [
+        "https://raw.githubusercontent.com"
+      ],
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:90 group-title=\"Channels\",River News\nhttps://media.example.org/tv.m3u8\n#EXTINF:-1 group-title=\"Films\",River unknown\nhttps://media.example.org/maybe.m3u8\n#EXTINF:120 group-title=\"Films\",River options\n#EXTVLCOPT:http-referrer=blocked\nhttps://media.example.org/block.m3u8\n#EXTINF:4800 group-title=\"Films\",River 720p\nhttps://media.example.org/river.m3u8\n",
+          "contentType": "text/plain",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "server": "CleanWatch",
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "channel-reclassification-cannot-reuse-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cleanwatch.movie.p.movie.1de2042a20d558ba"
+      },
+      "playbackProvider": "cleanwatch",
+      "grants": [
+        "https://raw.githubusercontent.com"
+      ],
+      "responses": [
+        {
+          "url": "https://raw.githubusercontent.com/med1245/cartoonyrepo/refs/heads/master/cleanwatch_playlist.m3u",
+          "body": "#EXTM3U\n#EXTINF:90 group-title=\"Channels\",River News\nhttps://media.example.org/tv.m3u8\n#EXTINF:-1 group-title=\"Films\",River unknown\nhttps://media.example.org/maybe.m3u8\n#EXTINF:120 group-title=\"Films\",River options\n#EXTVLCOPT:http-referrer=blocked\nhttps://media.example.org/block.m3u8\n#EXTINF:4800 group-title=\"Channels\",River 720p\nhttps://media.example.org/river.m3u8\n",
+          "contentType": "text/plain",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

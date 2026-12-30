@@ -47,7 +47,7 @@ pub fn permitted(value: &Value) -> bool {
         && [
             "headers", "requestHeaders", "proxyHeaders", "license", "licenseUrl",
             "widevine", "cookies", "cookie", "authorization", "referer", "referrer",
-            "iframe", "externalUrl", "expiresAt", "expires_at",
+            "iframe", "externalUrl", "expiresAt", "expires_at", "token", "accessToken",
         ]
         .iter()
         .all(|field| value[*field].is_null())

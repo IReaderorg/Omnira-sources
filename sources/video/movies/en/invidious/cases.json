@@ -231,6 +231,22 @@
       }
     },
     {
+      "name": "stale-dash-keeps-the-selected-muxed-file",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.invidious.movie.A_test-1234"},
+      "playbackProvider":"invidious",
+      "grants":["https://inv.nadeko.net"],
+      "responses":[{
+        "url":"https://inv.nadeko.net/api/v1/videos/A_test-1234?fields=videoId,formatStreams,hlsUrl,dashUrl,captions,isLive,paid,premium,isFamilyFriendly,error",
+        "contentType":"application/json",
+        "body":"{\"videoId\":\"A_test-1234\",\"dashUrl\":\"/api/manifest/dash/id/B_test-1234?local=true\",\"formatStreams\":[{\"url\":\"/media/right.mp4\",\"qualityLabel\":\"720p\"}],\"captions\":[{\"languageCode\":\"fr\",\"url\":\"/api/v1/captions/B_test-1234\"},{\"languageCode\":\"en\",\"url\":\"/api/v1/captions/A_test-1234?label=English\"}]}",
+        "expectRequest":{"cookie":false,"credential":"none"}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"selection","segments":[{"tracks":[
+        {"kind":"video","label":"720p","format":"mp4"},
+        {"kind":"subtitle","language":"en","format":"vtt"}
+      ]}]}]}}
+    },
+    {
       "name": "age-gate",
       "request": {
         "op": "resolve",

@@ -47,7 +47,11 @@ fn text(root: &Node, selector: &str) -> ResultOf<Option<String>> {
 
 fn target(node: &Node, listing: &str) -> ResultOf<String> {
     let route = path(&SITE, listing, &node.attr("href").ok_or(INVALID)?)?;
-    if !route.starts_with(listing) || edition(&route) != edition(listing) {
+    if !route.starts_with(listing)
+        || edition(&route) != edition(listing)
+        || route.ends_with('~')
+        || route.contains("//")
+    {
         return Err(DENIED.into());
     }
     Ok(route)
@@ -165,16 +169,36 @@ fn catalog(listing: &str) -> ResultOf<Vec<Entry>> {
 }
 
 fn entry(key: &str) -> ResultOf<Entry> {
+    let path = key.strip_suffix('~').unwrap_or(key);
     let listing = EN
         .iter()
         .chain(ZH)
         .chain(JA)
-        .find(|s| key.starts_with(**s))
+        .find(|s| path.starts_with(**s))
         .ok_or(DENIED)?;
-    catalog(listing)?
+    let mut entry = catalog(listing)?
         .into_iter()
-        .find(|e| e.details.key == key)
-        .ok_or_else(|| DENIED.into())
+        .find(|e| e.details.key == path)
+        .ok_or(DENIED)?;
+    // A directory key needs a final nonempty component for the illustrated
+    // host. Keep the old slash form readable through ABI 1.
+    if key != path {
+        if !path.ends_with('/') {
+            return Err(DENIED.into());
+        }
+        entry.details.key = key.into();
+        for chapter in &mut entry.chapters {
+            let (_, route) = chapter.key.split_once("/chapter/").ok_or(INVALID)?;
+            chapter.key = chapter_key(key, route);
+            if chapter.key.ends_with('/') {
+                chapter.key.push('~');
+            }
+            if chapter.key.len() > 256 {
+                return Err(LIMIT.into());
+            }
+        }
+    }
+    Ok(entry)
 }
 
 impl Reader for Provider {
@@ -199,7 +223,10 @@ impl Reader for Provider {
             let query = q.to_lowercase();
             for listing in listings {
                 for item in catalog(listing)? {
-                    let book = item.details;
+                    let mut book = item.details;
+                    if book.key.ends_with('/') {
+                        book.key.push('~');
+                    }
                     if book.title.to_lowercase().contains(&query) {
                         books.push(BookItem {
                             key: book.key,
@@ -229,21 +256,37 @@ impl Reader for Provider {
         if !entry(work)?.chapters.iter().any(|row| row.key == key) {
             return Err(DENIED.into());
         }
-        let route = key.split_once("/chapter/").ok_or(DENIED)?.1;
-        let doc = Node::parse(&get(&format!("{}/{route}", SITE.base()))?)?;
-        let mut images = vec![];
-        for img in doc.select("img[src*='/img_comic_']")? {
-            let raw = img.attr("src").ok_or(INVALID)?;
-            let Some(n) = raw
-                .rsplit_once("/img_comic_")
-                .and_then(|(_, s)| s.split_once('.'))
-                .and_then(|(s, _)| s.parse::<u32>().ok())
-            else {
-                continue;
-            };
-            images.push((n, absolute(&SITE, route, &raw)?));
-        }
-        images.sort_by_key(|(n, _)| *n);
-        Ok(images.into_iter().map(|(_, url)| url).collect())
+        read_pages(key)
     }
+
+    fn listed_pages(
+        &self,
+        _work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(read_pages(&chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn read_pages(key: &str) -> ResultOf<Vec<String>> {
+    let route = key.split_once("/chapter/").ok_or(DENIED)?.1;
+    let route = route.strip_suffix('~').unwrap_or(route);
+    let doc = Node::parse(&get(&format!("{}/{route}", SITE.base()))?)?;
+    let mut images = vec![];
+    for img in doc.select("img[src*='/img_comic_']")? {
+        let raw = img.attr("src").ok_or(INVALID)?;
+        let Some(n) = raw
+            .rsplit_once("/img_comic_")
+            .and_then(|(_, s)| s.split_once('.'))
+            .and_then(|(s, _)| s.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        images.push((n, absolute(&SITE, route, &raw)?));
+    }
+    images.sort_by_key(|(n, _)| *n);
+    Ok(images.into_iter().map(|(_, url)| url).collect())
 }

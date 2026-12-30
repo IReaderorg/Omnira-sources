@@ -585,6 +585,40 @@ pub(crate) fn html5_scoped(
     html5_bound(page, body, name, player, scope).map(|(_, tracks)| tracks)
 }
 
+/// A selected episode can also be advertised in a guest's literal stream
+/// list. Do not reintroduce files contradicted by public player controls.
+pub struct EpisodeMedia {
+    pub tracks: Vec<Track>,
+    pub conflicts: BTreeSet<String>,
+}
+
+type LocalEvidence = fn(&str) -> Option<crate::episode::Coordinates>;
+
+fn media_scope(
+    scope: crate::episode::Coordinates,
+    label: &str,
+    local: Option<LocalEvidence>,
+) -> Option<crate::episode::Coordinates> {
+    let bound = crate::episode::include(scope, label)?;
+    match local {
+        Some(parse) => crate::episode::merge(bound, parse(label)?),
+        None => Some(bound),
+    }
+}
+
+/// Bind before deduplication. Guest evidence may narrow the shared episode
+/// checks, never replace them. Only the selected public player is inspected.
+pub fn html5_for_episode(
+    page: &str,
+    body: &str,
+    name: &str,
+    player: &str,
+    number: u32,
+    local: LocalEvidence,
+) -> Result<EpisodeMedia> {
+    html5_media(page, body, name, player, (None, Some(number)), Some(local)).map(|(_, media)| media)
+}
+
 fn html5_bound(
     page: &str,
     body: &str,
@@ -592,8 +626,18 @@ fn html5_bound(
     player: &str,
     scope: crate::episode::Coordinates,
 ) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
-    use crate::episode;
+    html5_media(page, body, name, player, scope, None)
+        .map(|(observed, media)| (observed, media.tracks))
+}
 
+fn html5_media(
+    page: &str,
+    body: &str,
+    name: &str,
+    player: &str,
+    scope: crate::episode::Coordinates,
+    local: Option<LocalEvidence>,
+) -> Result<(crate::episode::Coordinates, EpisodeMedia)> {
     let safe = format!("{player}{PUBLIC_MEDIA}");
     let mut sources = rows(body, &safe, MEDIA_FIELDS, 16)?;
     let [parent] = sources.as_slice() else {
@@ -605,8 +649,10 @@ fn html5_bound(
     }
     let scope = labels
         .into_iter()
-        .try_fold(scope, episode::include)
-        .ok_or(Failure::Stale)?;
+        .try_fold(scope, |pos, label| media_scope(pos, label, local));
+    if scope.is_none() && local.is_none() {
+        return Err(Failure::Stale);
+    }
     sources.extend(rows(
         body,
         &format!("{safe} source{PUBLIC_MEDIA}"),
@@ -623,18 +669,19 @@ fn html5_bound(
         return Err(Failure::InvalidResponse);
     }
     sources.extend(captions);
-    media_controls(page, name, scope, &sources)
+    media_controls(page, name, scope, &sources, local)
 }
 
 fn media_controls(
     page: &str,
     name: &str,
-    scope: crate::episode::Coordinates,
+    scope: Option<crate::episode::Coordinates>,
     sources: &[Row],
-) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
+    local: Option<LocalEvidence>,
+) -> Result<(crate::episode::Coordinates, EpisodeMedia)> {
     use crate::episode;
 
-    let mut chosen = scope;
+    let mut conflicts = BTreeSet::new();
     let mut candidates = Vec::new();
     for row in sources {
         let mut values = [0, 8, 9]
@@ -652,10 +699,14 @@ fn media_controls(
         if !crate::players::public_hint(label) || !crate::players::public_hint(title) {
             continue;
         }
-        let Some(bound) = [label, title, episode::filename(&url)]
-            .into_iter()
-            .try_fold(scope, episode::include)
-        else {
+        let Some(bound) = scope.and_then(|initial| {
+            [label, title, episode::filename(&url)]
+                .into_iter()
+                .try_fold(initial, |pos, value| media_scope(pos, value, local))
+        }) else {
+            if local.is_some() {
+                conflicts.insert(url);
+            }
             continue;
         };
         let mime = field(row, 1);
@@ -684,10 +735,23 @@ fn media_controls(
             _ => None,
         };
         if let Some(track) = track {
-            if track.kind == "video" {
-                chosen = episode::merge(chosen, bound).ok_or(Failure::Unavailable)?;
-            }
             candidates.push((track, bound));
+        }
+    }
+    // Check every occurrence before choosing an episode or collapsing keys.
+    // Invalid parents contribute exclusions only, including for literal files.
+    if !conflicts.is_empty() {
+        candidates.retain(|(track, _)| {
+            track
+                .url
+                .as_ref()
+                .is_some_and(|url| !conflicts.contains(url))
+        });
+    }
+    let mut chosen = scope.unwrap_or_default();
+    for (track, bound) in &candidates {
+        if track.kind == "video" {
+            chosen = episode::merge(chosen, *bound).ok_or(Failure::Unavailable)?;
         }
     }
     let mut tracks = Vec::new();
@@ -696,7 +760,7 @@ fn media_controls(
             add_control(&mut tracks, track);
         }
     }
-    Ok((chosen, tracks))
+    Ok((chosen, EpisodeMedia { tracks, conflicts }))
 }
 
 /// Some sites render direct file options in player controls instead of

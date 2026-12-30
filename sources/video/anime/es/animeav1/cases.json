@@ -202,10 +202,183 @@
         "version": 1,
         "work_key": "links.v1.builtin.animeav1.anime.p.media.mist.3"
       },
-      "playbackProvider": "animeav1",
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "episode-with-reviewed-server-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeav1.anime.p.media.mist.3"
+      },
+      "playbackProvider": "animeav1",
+      "grants": [
+        "https://animeav1.com"
+      ],
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist/3",
+          "contentType": "text/html",
+          "body": "<script>const page={embeds:{SUB:[{server:\"Goodstream\",url:\"https://goodstream.one/embed/Other03\"},{server:\"Goodstream\",url:\"https://goodstream.one/embed/Other03\"},{server:\"Premium\",url:\"https://goodstream.one/embed/Locked03\"}],DUB:[{server:\"PlayerZilla\",url:\"https://player.zilla-networks.com/play/Sample03\"},{server:\"Remote\",url:\"https://not-approved.invalid/embed/Alt3\"}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animeav1.anime.p.media.mist.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "edition": "DUB",
+                      "server": "PlayerZilla",
+                      "url": "https://player.zilla-networks.com/m3u8/Sample03"
+                    },
+                    {
+                      "kind": "video",
+                      "edition": "SUB",
+                      "server": "Goodstream",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Other03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ambiguous-host-does-not-hide-approved-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeav1.anime.p.media.mist.3"
+      },
+      "playbackProvider": "animeav1",
+      "grants": [
+        "https://animeav1.com"
+      ],
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist/3",
+          "contentType": "text/html",
+          "body": "<script>const page={embeds:{DUB:[{server:\"PlayerZilla\",url:\"https://player.zilla-networks.com/play/Sample03\"}],SUB:[{server:\"Mirror\",url:\"https://media.example.org/service1.mp4\"},{server:\"Mirror\",url:\"https://media.example.org/service2.mp4\"}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animeav1.anime.p.media.mist.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "edition": "DUB",
+                      "server": "PlayerZilla",
+                      "url": "https://player.zilla-networks.com/m3u8/Sample03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "do-not-route-protected-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeav1.anime.p.media.mist.3"
+      },
+      "playbackProvider": "animeav1",
+      "grants": [
+        "https://animeav1.com"
+      ],
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist/3",
+          "contentType": "text/html",
+          "body": "<script>const page={embeds:{DUB:[{server:\"PlayerZilla Premium\",url:\"https://player.zilla-networks.com/play/Sample03\"}],SUB:[{server:\"Remote\",url:\"https://frame.example.org/embed/3\"}]}}</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "handle-for-wrong-kind",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animeav1.movie.p.media.mist.3"
+      },
+      "playbackProvider": "animeav1",
+      "grants": [
+        "https://animeav1.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "private-episode-not-offered",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "media/mist"
+      },
+      "responses": [
+        {
+          "url": "https://animeav1.com/media/mist",
+          "contentType": "text/html",
+          "body": "<main><section class=\"from-mute\"><article><a href=\"/media/mist/3\">Episodio 3</a></article><article><a href=\"/media/other/6\">Episodio 6</a></article><article data-locked><a href=\"/media/mist/4\">Episodio 4</a></article></section></main>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "media/mist",
+          "parts": [
+            {
+              "key": "p.media.mist.3",
+              "title": "Episodio 3"
+            }
+          ]
+        }
+      }
     }
   ]
 }

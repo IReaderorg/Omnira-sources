@@ -50,8 +50,8 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "manga/rain/",
-        "part_key": "manga/rain//episode/absent"
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/absent"
       },
       "responses": [
         {
@@ -67,10 +67,170 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "manga/rain/",
+        "work_key": "manga/rain",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "separate-translation-volumes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":\"old\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Eski Versiyon\"}},{\"id\":\"new\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Yeni Versiyon\"}}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "manga/rain/episode/old",
+              "scanlator": "Eski Versiyon"
+            },
+            {
+              "key": "manga/rain/episode/new",
+              "scanlator": "Yeni Versiyon"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-old-asset",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/old",
+        "asset_key": "image-1"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":\"old\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Eski Versiyon\"}},{\"id\":\"new\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Yeni Versiyon\"}}],\"hasMore\":false}"
+        },
+        {
+          "url": "https://hayalistic.online/series/rain/chapter/id-old?_rsc",
+          "contentType": "text/html",
+          "body": "0:{\"imagePageIds\":[2,1],\"images\":[\"/old/b.jpg\",\"/old/a.jpg\"]}\n"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "manga/rain/episode/old",
+              "scanlator": "Eski Versiyon",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://hayalistic.online/old/b.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-new-asset",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/new",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":\"old\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Eski Versiyon\"}},{\"id\":\"new\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Yeni Versiyon\"}}],\"hasMore\":false}"
+        },
+        {
+          "url": "https://hayalistic.online/series/rain/chapter/id-new?_rsc",
+          "contentType": "text/html",
+          "body": "0:{\"imagePageIds\":[2,1],\"images\":[\"/new/b.jpg\",\"/new/a.jpg\"]}\n"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "manga/rain/episode/new",
+              "scanlator": "Yeni Versiyon",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://hayalistic.online/new/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removed-translation-does-not-fall-back",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/episode/old",
+        "asset_key": "image-1"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"id\":\"new\",\"displayNumber\":\"1\",\"number\":1,\"volume\":{\"name\":\"Yeni Versiyon\"}}],\"hasMore\":false}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "legacy-parent-keeps-chapter-identity",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hayalistic.online/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": \"first\", \"displayNumber\": \"1\", \"number\": 1}], \"hasMore\": false}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hayalistic.online/manga/rain//episode/first",
+              "title": "1",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

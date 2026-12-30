@@ -1,0 +1,828 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.lamovie",
+  "cases": [
+    {
+      "name": "latest-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/listing/movies?page=2&orderBy=latest&order=desc&postType=movies&postsPerPage=20",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"},{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"},{\"_id\":601,\"slug\":\"mar-2\",\"type\":\"movies\",\"title\":\"Mar\",\"premium\":true},{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"}],\"pagination\":{\"current_page\":2,\"last_page\":3}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lamovie.org/peliculas/mar",
+              "title": "Mar"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-multiple-types",
+      "request": {
+        "op": "search",
+        "query": "El mar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/search?q=El+mar&postType=any&postsPerPage=26",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"},{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"},{\"_id\":35,\"slug\":\"nube\",\"type\":\"animes\",\"title\":\"Nube\"},{\"_id\":601,\"slug\":\"../../other\",\"type\":\"movies\",\"title\":\"Mar\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lamovie.org/peliculas/mar",
+              "title": "Mar"
+            },
+            {
+              "key": "https://lamovie.org/series/rio",
+              "title": "El río"
+            },
+            {
+              "key": "https://lamovie.org/animes/nube",
+              "title": "Nube"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "canonical-movie",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lamovie.org/peliculas/mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://lamovie.org/peliculas/mar",
+          "title": "Mar"
+        }
+      }
+    },
+    {
+      "name": "stale-slug",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peliculas/mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "denied-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rio"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/tvshows?slug=rio&postType=tvshows",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\",\"requiresLogin\":true}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "movie-awaits-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "peliculas/mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "peliculas/mar",
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.lamovie.movie.601.mar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "first-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rio"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/tvshows?slug=rio&postType=tvshows",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":85,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/rio",
+          "parts": [
+            {
+              "key": "episode-85",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "next_cursor": "34.2.1"
+      }
+    },
+    {
+      "name": "next-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rio",
+        "cursor": "34.2.1"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/tvshows?slug=rio&postType=tvshows",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=2&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":95,\"season_number\":2,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/rio",
+          "parts": [
+            {
+              "key": "episode-95",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.lamovie.series.34.2.1.2.95"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-work-cursor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rio",
+        "cursor": "38.2.1"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/tvshows?slug=rio&postType=tvshows",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "anime-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "animes/nube"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/animes?slug=nube&postType=animes",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":35,\"slug\":\"nube\",\"type\":\"animes\",\"title\":\"Nube\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=35&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":87,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "animes/nube",
+          "parts": [
+            {
+              "key": "episode-87",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.lamovie.anime.35.1.1.2.87"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "next_cursor": "35.2.1"
+      }
+    },
+    {
+      "name": "movie-options",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.movie.601.mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=601&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":601,\"embeds\":[{\"url\":\"https://goodstream.one/embed/Harbor1\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\"},{\"url\":\"https://goodstream.one/embed/Locked\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\",\"premium\":true},{\"url\":\"https://else.invalid/embed/Other\",\"server\":\"Unknown\"},{\"url\":\"https://goodstream.one/embed/Harbor1\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\"},{\"url\":\"https://goodstream.one/embed/Harbor2\",\"server\":\"Goodstream\",\"lang\":\"Castellano\",\"quality\":\"1080p\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lamovie.movie.601.mar",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Harbor1",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Harbor2",
+                      "language": "es-ES",
+                      "edition": "Castellano"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "season-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":85,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=85&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":85,\"embeds\":[{\"url\":\"https://goodstream.one/embed/Harbor1\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lamovie.series.34.1.1.2.85",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Harbor1",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.anime.35.1.1.2.87"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=35&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":87,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=87&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":87,\"embeds\":[{\"url\":\"https://else.invalid/embed/Other\",\"server\":\"Unknown\"},{\"url\":\"https://goodstream.one/embed/Harbor2\",\"server\":\"Goodstream\",\"lang\":\"Castellano\",\"quality\":\"1080p\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.lamovie.anime.35.1.1.2.87",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Harbor2",
+                      "language": "es-ES",
+                      "edition": "Castellano"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-now-locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":85,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\",\"locked\":true}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "wrong-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":90,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+      },
+      "responses": [],
+      "grants": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-alias-rewrite",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.movie.601.mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=601&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":601,\"embeds\":[{\"url\":\"https://else.invalid/embed/Other\",\"server\":\"Unknown\"},{\"url\":\"https://goodstream.one/embed/Locked\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\",\"premium\":true}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "noncanonical-player-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.movie.0601.mar"
+      },
+      "responses": [],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "expired-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":85,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=85&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":90,\"embeds\":[{\"url\":\"https://goodstream.one/embed/Harbor1\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-player-entitlement",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.series.34.1.1.2.85"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/episodes/list?_id=34&season=1&page=1&postsPerPage=200",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":85,\"season_number\":1,\"episode_number\":2,\"title\":\"Lago\"}],\"seasons\":[\"1\",\"2\"]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=85&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":85,\"embeds\":[{\"url\":\"https://goodstream.one/embed/Harbor1\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\"}],\"drm\":true}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "credit-only-trailer-listing",
+      "request": {
+        "op": "search",
+        "query": "El mar",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/search?q=El+mar&postType=any&postsPerPage=26",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"posts\":[{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\",\"trailer\":\"https://trailers.example.org/intro\"},{\"_id\":34,\"slug\":\"rio\",\"type\":\"tvshows\",\"title\":\"El río\"},{\"_id\":35,\"slug\":\"nube\",\"type\":\"animes\",\"title\":\"Nube\"},{\"_id\":601,\"slug\":\"../../other\",\"type\":\"movies\",\"title\":\"Mar\"},{\"_id\":601,\"slug\":\"solo\",\"type\":\"movies\",\"title\":\"Solo\",\"trailer\":true}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lamovie.org/peliculas/mar",
+              "title": "Mar"
+            },
+            {
+              "key": "https://lamovie.org/series/rio",
+              "title": "El río"
+            },
+            {
+              "key": "https://lamovie.org/animes/nube",
+              "title": "Nube"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "catalog-trailer-is-never-played",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lamovie.org/peliculas/mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\",\"trailer\":\"https://trailers.example.org/intro\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://lamovie.org/peliculas/mar",
+          "title": "Mar"
+        }
+      }
+    },
+    {
+      "name": "actual-preview-denied",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://lamovie.org/peliculas/mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\",\"trailer\":\"https://trailers.example.org/intro\",\"isTrailer\":true}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "embed-trailer-denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.lamovie.movie.601.mar"
+      },
+      "responses": [
+        {
+          "url": "https://lamovie.org/wp-api/v1/single/movies?slug=mar&postType=movies",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"_id\":601,\"slug\":\"mar\",\"type\":\"movies\",\"title\":\"Mar\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://lamovie.org/wp-api/v1/player?postId=601&demo=0",
+          "contentType": "application/json",
+          "body": "{\"error\":false,\"data\":{\"postId\":601,\"embeds\":[{\"url\":\"https://goodstream.one/embed/Harbor1\",\"server\":\"Goodstream\",\"lang\":\"Latino\",\"quality\":\"720p\",\"trailer\":\"https://trailers.example.org/intro\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "lamovie",
+      "grants": [
+        "https://lamovie.org"
+      ],
+      "expectError": "source.unavailable"
+    }
+  ]
+}

@@ -361,6 +361,91 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-embed-master-keep-independent-clear-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/embed?id=.m3u8\",\"qualities\":{\"qhd\":\"https://media.example.org/uk/qhd.m3u8\",\"fhd\":\"https://media.example.org/uk/hd.m3u8\",\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.unimay.signal.81.223.2",
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "uk",
+                      "label": "QHD",
+                      "adaptive": true,
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "uk",
+                      "label": "Full HD",
+                      "adaptive": true,
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "protected-master-also-denies-named-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.unimay.signal.81.223.2"
+      },
+      "playbackProvider": "unimay",
+      "grants": [
+        "https://api.unimay.media"
+      ],
+      "responses": [
+        {
+          "url": "https://api.unimay.media/v1/release?code=signal",
+          "contentType": "application/json",
+          "body": "{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"},\"drm\":true}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unsupported"
     }
   ]
 }

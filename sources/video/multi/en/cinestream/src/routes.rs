@@ -638,9 +638,8 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
     }
     if let Route::Provider("just4anime") = route
         && kind == "anime"
-        && let Some(grouped) = id.strip_prefix("many:")
     {
-        return builtin::resolvers::just4anime::grouped(request, grouped);
+        return builtin::resolvers::just4anime::selected(request, &id);
     }
     if let Route::Provider(name) = route
         && kind == "anime"

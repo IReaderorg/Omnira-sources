@@ -40,10 +40,7 @@
         "op": "chapter_content",
         "chapter_key": "en/chapter/demo"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.limit"
-      },
+      "expectError": "source.limit",
       "responses": [
         {
           "url": "https://mayochuu.xyz/api//chapters",
@@ -95,10 +92,7 @@
         "op": "chapter_content",
         "chapter_key": "ja/chapter/demo"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.limit"
-      },
+      "expectError": "source.limit",
       "responses": [
         {
           "url": "https://mayochuu.xyz/api/raw/chapters",

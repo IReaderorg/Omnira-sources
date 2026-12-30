@@ -104,7 +104,7 @@ pub(super) fn offers(
     target: &str,
     body: &str,
     edition: Edition<'_>,
-    local_file: fn(&str) -> Option<String>,
+    local_file: Option<fn(&Node) -> Option<String>>,
 ) -> Result<Vec<Track>> {
     let root = Node::parse(body).map_err(|_| Failure::InvalidResponse)?;
     let mut selected = episode::explicit(target).ok_or(Failure::Stale)?;
@@ -117,12 +117,25 @@ pub(super) fn offers(
     let page = format!("{}/{target}", Registration::BASE);
     let mut out = candidates(&root, body, &page, &mut selected)?;
     let public = format!("iframe[src]{}", controls::CLEAR);
-    for frame in bounded(&root, &public, 32)? {
-        let Some(src) = frame.attr("src") else { continue };
+    let mut frames = bounded(&root, &public, 32)?;
+    if local_file.is_some() && body.contains("data-embed-id") {
+        let buttons = format!("[data-embed-id]:not([src]){}", controls::CLEAR);
+        frames.extend(bounded(&root, &buttons, 32)?);
+    }
+    for frame in frames {
         let Some(end) = reference::expiry(&frame, None) else { continue };
-        let title = frame.attr("title").unwrap_or_default();
+        let mut title = frame.attr("title").unwrap_or_default();
         let Some(mut bound) = bind(selected, &frame) else { continue };
-        let mut track = if let Some(raw) = local_file(&src) {
+        if frame.attr("src").is_none() {
+            let Some(data) = frame.attr("data-embed-id") else { continue };
+            let name = data.split_once(':').map_or("", |(prefix, _)| prefix);
+            let text = frame.text();
+            if excluded(name) || excluded(&text) { continue; }
+            let Some(key) = episode::include(bound, name).and_then(|v| episode::include(v, &text)) else { continue };
+            bound = key;
+            if title.is_empty() { title = text; }
+        }
+        let mut track = if let Some(raw) = local_file.and_then(|read| read(&frame)) {
             let Some(mut file) = file(&raw, &title) else { continue };
             let Some(key) = episode::include(bound, episode::filename(&raw)) else { continue };
             bound = key;
@@ -139,6 +152,7 @@ pub(super) fn offers(
             }
             file
         } else {
+            let Some(src) = frame.attr("src") else { continue };
             if !routing::ROUTING.supported() || excluded(&src) { continue; }
             let Some(mut candidate) = reference::frame_for(src.trim(), edition) else { continue };
             media::describe_choice(&mut candidate, &title, "Multi Audio");

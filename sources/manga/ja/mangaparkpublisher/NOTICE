@@ -1,0 +1,8 @@
+Adapted to Rust from Keiyoushi extensions-source, src/ja/mangaparkpublisher.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/ja/mangaparkpublisher
+Copyright the original contributors. Apache License 2.0, see repository LICENSE.
+Upstream registration 2905661176145448719 (ja). Omnira changes include ABI 1,
+bounded anonymous reading and explicit image origin review. No media rights are granted.
+The publisher’s free badges restrict selection. Only untransformed image
+responses are supported, per the passthrough behavior of the upstream core.
+No access to protected responses or purchase flow is included.

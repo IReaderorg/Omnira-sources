@@ -1,0 +1,11 @@
+id = "org.omnira.vi.ariverse"
+name = "Ariverse"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://arigl.xyz", "https://be.arigl.xyz", "https://img.arigl.xyz"]
+cover_origins = ["https://arigl.xyz", "https://img.arigl.xyz"]
+description = "Ariverse · vi manga"

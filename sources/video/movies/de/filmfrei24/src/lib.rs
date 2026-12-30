@@ -6,7 +6,9 @@ use europe_video::{
     identifier, text, video,
 };
 use omnira_cloud_video::renditions;
+use omnira_regional_video::media;
 use omnira_source_sdk::{
+    content::Track,
     protocol::{BookDetails, BookItem, BookPage},
     simple::encode_query_component,
     templates::{media::Edition, playback::Links},
@@ -40,6 +42,10 @@ struct Film {
     card: Option<String>,
     genres: Option<Vec<String>>,
     adult: Option<bool>,
+    #[serde(default)]
+    quality: Value,
+    #[serde(default)]
+    lang: Value,
 }
 
 fn valid(id: &str) -> bool {
@@ -66,6 +72,30 @@ fn cover(s: &str) -> Option<String> {
 }
 
 impl Film {
+    fn stream(&self, reply: &Value) -> Result<Track> {
+        let (url, format) = direct(reply)?;
+        let mut track = video("main", "FilmFrei24", url, format)?;
+        // The title lookup was matched to this row. A catalogue hint isn't
+        // evidence of pixel dimensions, a separate dub or a caption file.
+        if let Some(height) = self
+            .quality
+            .as_str()
+            .map(str::trim)
+            .filter(|s| s.len() <= 8 && s.bytes().all(|b| b.is_ascii_alphanumeric()))
+            .and_then(media::quality)
+        {
+            track.label = format!("FilmFrei24 · {height}p");
+        }
+        if let Some(lang) = self.lang.as_str().and_then(media::language)
+            && let Some(primary) = lang.split(['-', '_']).next()
+            && (2..=3).contains(&primary.len())
+            && primary.bytes().all(|b| b.is_ascii_alphabetic())
+        {
+            track.language = Some(lang.to_owned());
+        }
+        Ok(track)
+    }
+
     fn available(&self) -> bool {
         self.t == "f"
             && self.soon == 0
@@ -226,6 +256,7 @@ fn page(data: &Catalog, section: &str, query: Option<&str>, n: u32) -> BookPage 
 }
 
 impl Service for FilmFrei {
+    const VERSION: u32 = 4;
     const ID: &'static str = "org.omnira.de.filmfrei24";
     const NAME: &'static str = "FilmFrei24";
     const LANGUAGE: &'static str = "de";
@@ -254,6 +285,8 @@ impl Service for FilmFrei {
         "films.votes",
         "films.card",
         "films.adult",
+        "films.quality",
+        "films.lang",
     ];
     const ORIGINS: &'static [&'static str] = &[ROOT];
     const PROVIDER: &'static str = "filmfrei24";
@@ -306,9 +339,8 @@ impl Service for FilmFrei {
         if series {
             return Err(Fail::Permission);
         }
-        let (_, reply) = selection(id)?;
-        let (url, format) = direct(&reply)?;
-        links.add(video("main", "FilmFrei24", url, format)?)?;
+        let (film, reply) = selection(id)?;
+        links.add(film.stream(&reply)?)?;
         Ok(())
     }
 }
@@ -334,6 +366,31 @@ mod tests {
         );
         assert!(movie("film/../other").is_err());
         assert!(movie("film/test?x").is_err());
+    }
+
+    #[test]
+    fn optional_hints_cannot_change_the_file_or_select_another_language() {
+        let mut film: Film =
+            decode(r#"{"id":"k","t":"f","title":"Test","soon":0,"quality":"720p","lang":"de-AT"}"#)
+                .expect("synthetic film");
+        let reply = json!({"ready":true,"src":"https://vod.example.org/test.mp4"});
+        let track = film.stream(&reply).expect("matched direct film");
+        assert_eq!(track.language.as_deref(), Some("de-AT"));
+        assert_eq!(track.label, "FilmFrei24 · 720p");
+        assert!(track.width.is_none() && track.height.is_none());
+        for hint in [
+            json!("de/fr"),
+            json!("720p / 1080p"),
+            json!({"text":"1080p"}),
+        ] {
+            film.quality = hint.clone();
+            film.lang = hint;
+            let other = film.stream(&reply).expect("retain the public file");
+            assert_eq!(other.key, track.key);
+            assert_eq!(other.url, track.url);
+            assert_eq!(other.label, "FilmFrei24");
+            assert!(other.language.is_none());
+        }
     }
 
     #[test]

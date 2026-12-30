@@ -44,10 +44,7 @@
         "op": "chapter_content",
         "chapter_key": "peppercarrot/fr/chapter/missing"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://www.peppercarrot.com/fr/webcomics/peppercarrot.html",

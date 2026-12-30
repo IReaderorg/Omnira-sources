@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.zinmanganet",
+  "cases": [
+    {
+      "name": "legacy-slug-needs-one-trailing-slash",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.zinmanga.net/manga/orbit",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.zinmanga.net/api/comics/orbit/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":1,\"chapters\":[{\"chapter_name\":\"Part one\",\"chapter_slug\":\"one\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.zinmanga.net/manga/orbit/one/",
+              "title": "Part one"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

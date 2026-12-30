@@ -102,7 +102,7 @@
                       "kind": "video",
                       "key": "sarangfilm",
                       "server": "Sarangfilm",
-                      "deferred_key": "links.v1.builtin.sarangfilm.series.d.episode.quiet-river-season-2-episode-3"
+                      "deferred_key": "links.v1.builtin.sarangfilm.steps.series.d.episode.quiet-river-season-2-episode-3"
                     }
                   ]
                 }

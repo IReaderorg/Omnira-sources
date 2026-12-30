@@ -1,0 +1,5 @@
+Rust adaptation of src/en/thedrawplay by the Keiyoushi extensions-source contributors.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/en/thedrawplay
+Apache License 2.0. See the repository LICENSE. Upstream registration 4143405086510283343 (en).
+Omnira changes the runtime, scopes requests and maps the archive and reading order to ABI 1.
+No artwork, account data or rights to redistribute the comics are included.

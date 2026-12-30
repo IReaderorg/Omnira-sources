@@ -63,10 +63,7 @@
         "op": "chapter_content",
         "chapter_key": "en/4/chapter/volume"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://same.yui.pw/api/v6/book/4",

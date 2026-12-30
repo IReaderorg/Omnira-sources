@@ -91,6 +91,61 @@
           }
         ]
       }
+    },
+    {
+      "name": "foreign-series-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.ykmh.net/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.ykmh.net/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-body\"><li><a href=\"/manhua/other/12.html\">十二</a></li></ul>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protocol-relative-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.ykmh.net/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.ykmh.net/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-body\"><li><a href=\"/manhua/flower/12.html\">十二</a></li></ul>"
+        },
+        {
+          "url": "https://m.ykmh.net/manhua/flower/12.html",
+          "contentType": "text/html",
+          "body": "<body><script>var chapterImages = [\"//outside.invalid/b\"];var chapterPath = \"\";</script></body>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-public-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.ykmh.net/manhua/flower//episode/manhua/flower/12.html"
+      },
+      "responses": [
+        {
+          "url": "https://m.ykmh.net/manhua/flower/",
+          "contentType": "text/html",
+          "body": "<ul class=\"chapter-body\"><li><a href=\"/manhua/flower/12.html\">十二</a></li></ul>"
+        },
+        {
+          "url": "https://m.ykmh.net/manhua/flower/12.html",
+          "contentType": "text/html",
+          "body": "<body><script>var chapterImages = [];</script></body>"
+        }
+      ],
+      "expectError": "source.unsupported"
     }
   ]
 }

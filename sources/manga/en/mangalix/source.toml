@@ -1,0 +1,11 @@
+id = "org.omnira.en.mangalix"
+name = "MangaLix"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga", "manhwa", "manhua"]
+nsfw = true
+origins = ["https://mangalix.com"]
+cover_origins = ["https://mangalix.com"]
+description = "MangaLix. Search the public comic index and review each external image origin."

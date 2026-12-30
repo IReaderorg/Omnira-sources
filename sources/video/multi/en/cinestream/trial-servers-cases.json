@@ -1296,6 +1296,1828 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdhub4u.steps.series.tt9100101.2.3"
+      },
+      "playbackProvider": "hdhub4u",
+      "grants": [
+        "https://new17.hdhub4u.cl"
+      ],
+      "responses": [
+        {
+          "url": "https://new17.hdhub4u.cl/",
+          "contentType": "text/html",
+          "body": "<ul class=\"recent-movies\"><li class=\"thumb\"><figure><a href=\"/river-road/\"><img class=\"nx-poster\" alt=\"River Road (2023) Season 2\"></a></figure></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new17.hdhub4u.cl/river-road/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h1 class=\"page-title\">River Road (2023) Season 2</h1><div class=\"entry-content\"><h3>Episode 03 720p</h3><p><a href=\"/media/S02E03.m3u8\">Watch</a></p><p><a href=\"/media/S02E03.vtt\" hreflang=\"en\">English subtitles</a></p><a data-wpel-link=\"external\" href=\"https://vcloud.fit/file/River003\">V-Cloud</a><hr><a data-wpel-link=\"external\" href=\"https://vcloud.fit/file/Break003\">Later</a><h3>Episode 30</h3><a href=\"/media/S02E30.m3u8\">Watch</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "River Road (2023)",
+      "name": "hdhub4u-episode-mirror-and-local-caption",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.hdhub4u.steps.series.tt9100101.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "url": "https://new17.hdhub4u.cl/media/S02E03.m3u8"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt",
+                      "url": "https://new17.hdhub4u.cl/media/S02E03.vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "VCloud 720p",
+                      "deferred_key": "extract/host/vcloud.fit/csx1.file.River003"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdhub4u.steps.movie.tt9100101"
+      },
+      "playbackProvider": "hdhub4u",
+      "grants": [
+        "https://new17.hdhub4u.cl"
+      ],
+      "responses": [
+        {
+          "url": "https://new17.hdhub4u.cl/",
+          "contentType": "text/html",
+          "body": "<ul class=\"recent-movies\"><li class=\"thumb\"><figure><a href=\"/river-road/\"><img class=\"nx-poster\" alt=\"River Road (2023)\"></a></figure></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new17.hdhub4u.cl/river-road/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h1 class=\"page-title\">River Road (2023)</h1><div class=\"mod\"><a data-wpel-link=\"external\" href=\"https://hubcloud.in/file/Quiet009\">1080p</a><a data-wpel-link=\"external\" data-token=\"blocked\" href=\"https://hubcloud.in/file/Other009\">1080p</a></div><a data-wpel-link=\"external\" href=\"https://hubcloud.in/file/Other008\">Outside</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "River Road (2023)",
+      "name": "hdhub4u-film-only-public-controls",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.hdhub4u.steps.movie.tt9100101",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 1080p",
+                      "deferred_key": "extract/host/hubcloud.in/csx1.file.Quiet009"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdhub4u.steps.series.tt9100101.2.3"
+      },
+      "playbackProvider": "hdhub4u",
+      "grants": [
+        "https://new17.hdhub4u.cl"
+      ],
+      "responses": [
+        {
+          "url": "https://new17.hdhub4u.cl/",
+          "contentType": "text/html",
+          "body": "<ul class=\"recent-movies\"><li class=\"thumb\"><figure><a href=\"/river-road/\"><img class=\"nx-poster\" alt=\"River Road (2023) Season 2\"></a></figure></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new17.hdhub4u.cl/river-road/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h1 class=\"page-title\">River Road (2023) Season 2</h1><section class=\"left-wrapper\"><h4>Episode 03</h4><a href=\"/media/S02E03.m3u8\" data-protected=\"true\">Watch</a><hr><a href=\"/media/S02E03.m3u8\">Watch</a></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "River Road (2023)",
+      "name": "hdhub4u-no-inherited-episode",
+      "expectError": "source.unavailable"
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.moviesmod.steps.movie.tt9100101"
+      },
+      "playbackProvider": "moviesmod",
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div id=\"content_box\"><article><a href=\"/river-road/\">River Road</a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://moviesleech.rest/river-road/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent\"><h4>River Road 1080p Hindi Dubbed</h4><p><a href=\"/selected/\">Download</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://moviesleech.rest/selected/",
+          "contentType": "text/html",
+          "body": "<p><a class=\"maxbutton\" href=\"/media/river.mp4\">Watch</a></p><a class=\"maxbutton-1\" href=\"https://driveleech.net/file/Unit03\">Mirror</a><a class=\"maxbutton-5\" href=\"https://vcloud.fit/file/Unit04\">Mirror</a><a class=\"maxbutton\" href=\"/media/outside.mp4\">Other</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "name": "moviesmod-film-public-variants",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.moviesmod.steps.movie.tt9100101",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "language": "hi",
+                      "edition": "Dubbed",
+                      "url": "https://moviesleech.rest/media/river.mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "DriveLeech 1080p HI Dubbed",
+                      "deferred_key": "extract/host/driveleech.net/csx1.file.Unit03",
+                      "language": "hi",
+                      "edition": "Dubbed"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "VCloud 1080p HI Dubbed",
+                      "deferred_key": "extract/host/vcloud.fit/csx1.file.Unit04",
+                      "language": "hi",
+                      "edition": "Dubbed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.moviesmod.steps.movie.tt9100101"
+      },
+      "playbackProvider": "moviesmod",
+      "grants": [
+        "https://moviesleech.rest"
+      ],
+      "responses": [
+        {
+          "url": "https://moviesleech.rest/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div id=\"content_box\"><article><a href=\"/river-road/\">River Road</a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://moviesleech.rest/river-road/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent\"><h4>River Road 1080p Hindi Dubbed</h4><p><a href=\"/selected/\">Download</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://moviesleech.rest/selected/",
+          "contentType": "text/html",
+          "body": "<p><a class=\"maxbutton\" data-locked=\"true\" href=\"/media/wrong.mp4\">Watch</a></p><a class=\"maxbutton-1\" href=\"https://driveleech.net/file/Unit03\">720p</a><a class=\"maxbutton-5\" onclick=\"blocked\" href=\"https://vcloud.fit/file/Unit04\">Watch</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "name": "moviesmod-film-restricted-and-conflicting-buttons",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "rogmovies-reject-conflicting-season-before-lookup",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"
+      },
+      "grants": [
+        "https://rogmovies.vip"
+      ],
+      "playbackProvider": "rogmovies",
+      "responses": [
+        {
+          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "contentType": "application/json",
+          "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://rogmovies.vip/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-20/\">Single Episodes</a><a href=\"/other/\">Single Season 3</a><a href=\"/block/\" data-token=\"blocked\">V-Cloud</a><a href=\"/season-2/\">Single Episodes</a></p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://rogmovies.vip/season-2/",
+          "contentType": "text/html",
+          "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "webm",
+                      "server": "RogMovies",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bollyflix-compact-season-and-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3"
+      },
+      "grants": [
+        "https://new.bollyflix.ng"
+      ],
+      "playbackProvider": "bollyflix",
+      "responses": [
+        {
+          "url": "https://new.bollyflix.ng/search/tt9100101",
+          "contentType": "text/html",
+          "body": "<div><article><a href=\"/title/\">Item</a></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new.bollyflix.ng/title/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"thecontent clearfix\"><h4>Season02 1080p</h4><p><a href=\"/s20/\">Episodes</a><a href=\"/season2-episode4/\">Episodes</a><a href=\"/s2/\">Episodes</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new.bollyflix.ng/s2/",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"https://media.example.org/episode03.mp4\">Episode03 Hindi Dubbed</a></h3><h3><a href=\"https://media.example.org/episode30.mp4\">Episode03</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.bollyflix.steps.series.tt9100101.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "language": "hi",
+                      "edition": "Dubbed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "skymovies-selected-compact-cues-and-mirror-denials",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.skymovies.series.tt9100101.2.3"
+      },
+      "grants": [
+        "https://new6.skymovieshd.clinic"
+      ],
+      "playbackProvider": "skymovies",
+      "playbackTitle": "Quiet River (2021)",
+      "responses": [
+        {
+          "url": "https://new6.skymovieshd.clinic/search.php?search=Quiet+River+%282021%29&cat=All",
+          "contentType": "text/html",
+          "body": "<div class=\"L\"><a href=\"/movie/other.html\">Quiet River (2021) S02E30</a></div><div class=\"L\"><a href=\"/movie/quiet-river.html\">Quiet River (2021) Season 2</a></div><div class=\"L\"><a href=\"/movie/earlier.html\">Quiet River (2021) S01E03</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.skymovieshd.clinic/movie/quiet-river.html",
+          "contentType": "text/html",
+          "body": "<title>Quiet River (2021) Season 2</title><a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"Bolly\"><a href=\"https://media.example.org/episode03.mp4\">Episode03 720p</a><a href=\"https://media.example.org/episode30.mp4\">Episode 3</a><a href=\"https://cc.example.org/season20/ep03.vtt\" hreflang=\"fr\">Episode 03</a><a href=\"https://cc.example.org/season2/episode03.srt\" hreflang=\"en\">Episode03 English CC</a><a href=\"https://gdflix.io/drive/Unit03\" data-premium=\"true\">Episode 3</a><a href=\"https://vcloud.fit/file/Other03\">Episode 3 Subtitles</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.skymovies.series.tt9100101.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://media.example.org/episode03.mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "srt",
+                      "language": "en",
+                      "url": "https://cc.example.org/season2/episode03.srt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hdhub4u.steps.series.tt9100101.2.3"
+      },
+      "playbackProvider": "hdhub4u",
+      "grants": [
+        "https://new17.hdhub4u.cl"
+      ],
+      "responses": [
+        {
+          "url": "https://new17.hdhub4u.cl/",
+          "contentType": "text/html",
+          "body": "<ul class=\"recent-movies\"><li class=\"thumb\"><figure><a href=\"/river-road/\"><img class=\"nx-poster\" alt=\"River Road (2023) S02\"></a></figure></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new17.hdhub4u.cl/river-road/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h1 class=\"page-title\">River Road (2023) S02</h1><div class=\"entry-content\"><h3>Episode03 720p</h3><p><a href=\"/media/S02E03.m3u8\">Watch</a></p><p><a href=\"/media/S02E03.vtt\" hreflang=\"en\">English subtitles</a></p><a data-wpel-link=\"external\" href=\"https://vcloud.fit/file/River003\">V-Cloud</a><hr><a data-wpel-link=\"external\" href=\"https://vcloud.fit/file/Break003\">Later</a><h3>Episode 30</h3><a href=\"/media/S02E30.m3u8\">Watch</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "River Road (2023)",
+      "name": "hdhub4u-compact-season-still-requires-exact-episode",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.hdhub4u.steps.series.tt9100101.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "url": "https://new17.hdhub4u.cl/media/S02E03.m3u8"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt",
+                      "url": "https://new17.hdhub4u.cl/media/S02E03.vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "VCloud 720p",
+                      "deferred_key": "extract/host/vcloud.fit/csx1.file.River003"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "just4anime-pinned-dub-public-frame-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "body": "{\"data\":{\"type\":\"dub\",\"episode\":{\"number\":2,\"id\":\"x2\"},\"isDub\":true,\"provider\":\"beta\",\"iframe\":[{\"url\":\"https://csst.online/embed/River003\",\"quality\":\"1080p\",\"expires_at\":2100000000},{\"url\":\"https://csst.online/embed/River003\",\"expiresAt\":2200000000},{\"url\":\"https://csst.online/embed/Other009\",\"requiresLogin\":true},{\"url\":\"https://csst.online/embed/ep3\"},{\"url\":\"https://csst.online/embed/Other001\",\"episodeNumber\":3},{\"url\":\"https://csst.online/embed/Other002\",\"isDub\":false},{\"url\":\"https://csst.online/embed/Other003\",\"category\":\"sub\"},{\"url\":\"https://csst.online/embed/Other004\",\"episodeId\":\"x3\"},{\"url\":\"https://csst.online/embed/Other005\",\"headers\":{}},{\"url\":\"https://csst.online/embed/Other006?extra=1\"},{\"url\":\"https://sendvid.com/embed/Other009\"}],\"subtitles\":[{\"url\":\"https://cc.example.org/en.vtt\",\"lang\":\"en\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "beta / CSST 1080p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River003",
+                      "edition": "dub",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "just4anime-no-unreviewed-or-disguised-frames",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "body": "{\"data\":{\"type\":\"dub\",\"episode\":{\"number\":2,\"id\":\"x2\"},\"isDub\":true,\"provider\":\"beta\",\"iframe\":[{\"url\":\"https://csst.online/embed/Wrong003\",\"protected\":true},{\"url\":\"https://csst.online/embed/Wrong004\",\"expires_at\":\"bad\"},{\"url\":\"https://player.example.org/embed/river\"},{\"url\":\"https://video.example.org/ep2.mp4\"}],\"sources\":[{\"url\":\"https://csst.online/ep2.mp4\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "just4anime-pinned-frame-never-replaces-direct-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "body": "{\"data\":{\"type\":\"dub\",\"episode\":{\"number\":2,\"id\":\"x2\"},\"isDub\":true,\"provider\":\"beta\",\"iframe\":[{\"url\":\"https://csst.online/embed/Quiet009\"}],\"sources\":[{\"url\":\"https://video.example.org/ep2.mp4\"}],\"subtitles\":[{\"url\":\"https://cc.example.org/ep3.vtt\",\"lang\":\"fr\"},{\"url\":\"https://cc.example.org/ep2.vtt\",\"lang\":\"en\"},{\"url\":\"https://cc.example.org/de.vtt\",\"lang\":\"de\",\"isDub\":false}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "edition": "dub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "just4anime-scoped-mirrors-and-direct-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"servers\":[{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"v2\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\",\"h-sub\"],\"expiresAt\":2000000000},{\"code\":\"extras\",\"hasEpisode\":true,\"types\":[\"sub\"]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=sub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"sub\",\"provider\":\"alpha\",\"sources\":[{\"url\":\"https://alpha.example.org/ep2.mp4\",\"quality\":\"720p\",\"server\":\"east\"}],\"subtitles\":[{\"url\":\"https://alpha.example.org/en.vtt\",\"lang\":\"en\"}],\"iframe\":[{\"url\":\"https://csst.online/embed/River009\",\"quality\":\"720p\",\"expiresAt\":2100000000}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=alpha&num=2&type=hsub",
+          "status": 404,
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"animeId\":7300,\"episode\":{\"number\":2,\"id\":\"v2\"},\"type\":\"dub\",\"provider\":\"beta\",\"subtitles\":[{\"url\":\"https://beta.example.org/fr.vtt\",\"lang\":\"fr\"}],\"iframe\":[{\"url\":\"https://gdflix.io/drive/Unit32\",\"quality\":\"1080p\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.just4anime.steps.anime.many.kitsu.42.2.anilist.7300",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "alpha.sub",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "edition": "sub",
+                      "expires_at": 2000000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "expires_at": 2000000000
+                    }
+                  ]
+                },
+                {
+                  "key": "mirrors",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "alpha / CSST 720p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River009",
+                      "edition": "sub",
+                      "expires_at": 2000000000
+                    },
+                    {
+                      "kind": "video",
+                      "label": "beta / GDFlix 1080p",
+                      "deferred_key": "extract/host/gdflix.io/csx1.drive.Unit32",
+                      "edition": "dub"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "just4anime-frame-stale-returned-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "body": "{\"data\":{\"type\":\"dub\",\"episode\":{\"number\":2,\"id\":\"other\"},\"iframe\":[{\"url\":\"https://csst.online/embed/River003\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "just4anime-malformed-sibling-keeps-explicit-pair",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"early\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"bad id\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/sources/7300?provider=beta&num=2&type=dub",
+          "status": 200,
+          "body": "{\"data\":{\"type\":\"dub\",\"episode\":{\"number\":2,\"id\":\"x2\"},\"isDub\":true,\"provider\":\"beta\",\"iframe\":[{\"url\":\"https://csst.online/embed/River003\",\"quality\":\"1080p\",\"expires_at\":2100000000},{\"url\":\"https://csst.online/embed/River003\",\"expiresAt\":2200000000},{\"url\":\"https://csst.online/embed/Other009\",\"requiresLogin\":true},{\"url\":\"https://csst.online/embed/ep3\"},{\"url\":\"https://csst.online/embed/Other001\",\"episodeNumber\":3},{\"url\":\"https://csst.online/embed/Other002\",\"isDub\":false},{\"url\":\"https://csst.online/embed/Other003\",\"category\":\"sub\"},{\"url\":\"https://csst.online/embed/Other004\",\"episodeId\":\"x3\"},{\"url\":\"https://csst.online/embed/Other005\",\"headers\":{}},{\"url\":\"https://csst.online/embed/Other006?extra=1\"},{\"url\":\"https://sendvid.com/embed/Other009\"}],\"subtitles\":[{\"url\":\"https://cc.example.org/en.vtt\",\"lang\":\"en\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "beta / CSST 1080p",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River003",
+                      "edition": "dub",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "just4anime-conflicting-episode-ids-stop-before-source",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.just4anime.anime.kitsu.42.2.anilist.7300.server.beta.dub"
+      },
+      "playbackProvider": "just4anime",
+      "grants": [
+        "https://api.just4anime.online"
+      ],
+      "responses": [
+        {
+          "url": "https://api.just4anime.online/api/v1/meta/availability/7300/servers",
+          "status": 200,
+          "body": "{\"success\":true,\"data\":{\"animeId\":\"7300\",\"servers\":[{\"code\":\"early\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"bad id\"},{\"code\":\"alpha\",\"hasEpisode\":true,\"types\":[\"sub\"]},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"x2\"},{\"code\":\"beta\",\"hasEpisode\":true,\"types\":[\"dub\"],\"episodeId\":\"y2\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "vaplayer-episode-bound-media-and-default-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":1,\"episode\":\"2\",\"stream_urls\":[\"https://video.example.org/s02e02/master.m3u8\",\"https://video.example.org/season-1/episode-20.mp4\",\"https://gdflix.io/drive/ep2.mp4\",\"https://video.example.org/season-01/episode-02/master.m3u8?v=8\"],\"file_name\":\"River.S01E02.720p\",\"expiresAt\":2100000000},\"default_subs\":[{\"url\":\"https://cc.example.org/s01e03.vtt\",\"code\":\"fr\"},{\"url\":\"https://cc.example.org/s01e02.vtt\",\"lang\":\"English\",\"code\":\"en\",\"expiresAt\":2000000000},{\"url\":\"https://cc.example.org/it.vtt\",\"code\":\"it\",\"episode\":1,\"season\":1},{\"url\":\"https://cc.example.org/hi.vtt\",\"code\":\"hi\",\"imdb_id\":\"tt9100001\"},{\"url\":\"https://cc.example.org/de.vtt\",\"code\":\"de\",\"locked\":true},{\"url\":\"https://cc.example.org/jp.vtt\",\"lang\":\"ja\",\"server\":\"Other\"},{\"url\":\"https://cc.example.org/es.vtt\",\"code\":\"es\",\"format\":\"srt\"},{\"url\":\"https://cc.example.org/pt.vtt\",\"code\":\"pt\",\"expires_at\":\"bad\"},{\"url\":\"https://cc.example.org/ta.vtt\",\"code\":\"ta\",\"label\":\"Episode 20\"},{\"url\":\"https://cc.example.org/ko.vtt\",\"code\":\"ko\",\"edition\":\"dub\"}],\"expires_at\":2200000000}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.vaplayer.series.tt9100002.1.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "adaptive": true,
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "label": "English",
+                      "format": "vtt",
+                      "expires_at": 2000000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      }
+    },
+    {
+      "name": "vaplayer-reject-conflicting-file-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.series.tt9100002.1.2"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100002&type=tv&season=1&episode=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"imdb_id\":\"tt9100002\",\"season\":1,\"episode\":\"2\",\"stream_urls\":[\"https://video.example.org/s02e02/master.m3u8\",\"https://video.example.org/season-1/episode-20.mp4\",\"https://gdflix.io/drive/ep2.mp4\",\"https://video.example.org/season-01/episode-02/master.m3u8?v=8\"],\"file_name\":\"River.S01E03.720p\",\"expiresAt\":2100000000},\"default_subs\":[{\"url\":\"https://cc.example.org/s01e03.vtt\",\"code\":\"fr\"},{\"url\":\"https://cc.example.org/s01e02.vtt\",\"lang\":\"English\",\"code\":\"en\",\"expiresAt\":2000000000},{\"url\":\"https://cc.example.org/it.vtt\",\"code\":\"it\",\"episode\":1,\"season\":1},{\"url\":\"https://cc.example.org/hi.vtt\",\"code\":\"hi\",\"imdb_id\":\"tt9100001\"},{\"url\":\"https://cc.example.org/de.vtt\",\"code\":\"de\",\"locked\":true},{\"url\":\"https://cc.example.org/jp.vtt\",\"lang\":\"ja\",\"server\":\"Other\"},{\"url\":\"https://cc.example.org/es.vtt\",\"code\":\"es\",\"format\":\"srt\"},{\"url\":\"https://cc.example.org/pt.vtt\",\"code\":\"pt\",\"expires_at\":\"bad\"},{\"url\":\"https://cc.example.org/ta.vtt\",\"code\":\"ta\",\"label\":\"Episode 20\"},{\"url\":\"https://cc.example.org/ko.vtt\",\"code\":\"ko\",\"edition\":\"dub\"}],\"expires_at\":2200000000}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      },
+      "expectError": "source.stale"
+    },
+    {
+      "name": "vaplayer-no-episode-media-on-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.movie.tt9100001"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100001&type=movie",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"stream_urls\":[\"https://video.example.org/season-1/ep2.mp4\",\"https://video.example.org/ep20/master.m3u8\"]}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      },
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "vaplayer-protected-response-no-callback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.vaplayer.movie.tt9100001"
+      },
+      "grants": [
+        "https://streamdata.vaplayer.ru"
+      ],
+      "responses": [
+        {
+          "url": "https://streamdata.vaplayer.ru/api.php?imdb=tt9100001&type=movie",
+          "contentType": "application/json",
+          "body": "{\"protected\":true,\"data\":{\"stream_urls\":[\"https://video.example.org/film.mp4\"]}}",
+          "expectRequest": {
+            "headers": {
+              "accept": "application/json"
+            },
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "vaplayer",
+      "playbackContext": {
+        "accept": "json",
+        "referrer": "same-origin"
+      },
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movies4u-keep-season-edition-on-later-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3"
+      },
+      "playbackProvider": "movies4u",
+      "grants": [
+        "https://new6.movies4u.garden"
+      ],
+      "responses": [
+        {
+          "url": "https://new6.movies4u.garden/?s=Quiet+River+season+2",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"/quiet-river/\">Quiet River (2021)</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/quiet-river/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://www.imdb.com/title/tt9100201/\">IMDb Rating</a></p><h3>Season 2 Hindi Dubbed 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/selected/\">Episode list</a></div><h3>Season 2 English audio 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/another/\">Episode list</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/selected/",
+          "contentType": "text/html",
+          "body": "<h5>Episode 30</h5><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"https://media.example.org/first.mp4\">1080p</a></div><h5>Episode 3</h5><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"https://hubcloud.mov/file/Example01\">Watch 720p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/another/",
+          "contentType": "text/html",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 720p HI Dubbed",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01",
+                      "language": "hi",
+                      "edition": "Dubbed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "movies4u-no-following-after-first-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3"
+      },
+      "playbackProvider": "movies4u",
+      "grants": [
+        "https://new6.movies4u.garden"
+      ],
+      "responses": [
+        {
+          "url": "https://new6.movies4u.garden/?s=Quiet+River+season+2",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"/quiet-river/\">Quiet River (2021)</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/quiet-river/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://www.imdb.com/title/tt9100201/\">IMDb Rating</a></p><h3>Season 2 Hindi Dubbed 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/selected/\">Episode list</a></div><h3>Season 2 English audio 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/another/\">Episode list</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/selected/",
+          "contentType": "text/html",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.permission"
+    },
+    {
+      "name": "movies4u-reject-same-index-with-different-audio",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3"
+      },
+      "playbackProvider": "movies4u",
+      "grants": [
+        "https://new6.movies4u.garden"
+      ],
+      "responses": [
+        {
+          "url": "https://new6.movies4u.garden/?s=Quiet+River+season+2",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"/quiet-river/\">Quiet River (2021)</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/quiet-river/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://www.imdb.com/title/tt9100201/\">IMDb Rating</a></p><h3>Season 2 Hindi Dubbed 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/selected/\">Episode list</a></div><h3>Season 2 English audio 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/selected/\">Episode list</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "movies4u-nearest-audio-keeps-unrelated-subtitle-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3"
+      },
+      "playbackProvider": "movies4u",
+      "grants": [
+        "https://new6.movies4u.garden"
+      ],
+      "responses": [
+        {
+          "url": "https://new6.movies4u.garden/?s=Quiet+River+season+2",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"/quiet-river/\">Quiet River (2021)</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/quiet-river/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://www.imdb.com/title/tt9100201/\">IMDb Rating</a></p><h3>Season 2 Hindi Dubbed 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/selected/\">Episode list</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/selected/",
+          "contentType": "text/html",
+          "body": "<h5>Episode 03 English audio 1080p</h5><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"https://media.example.org/ep3.mp4\">Play</a><a class=\"btn\" href=\"https://cc.example.org/ep3.vtt\">Hindi Subtitles</a><a class=\"btn\" href=\"https://gdflix.io/drive/movie.mp4\">Watch</a><a class=\"btn\" href=\"https://gdflix.io/drive/sub.vtt\">Korean subtitles</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "language": "en",
+                      "label": "1080p",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "hi",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "movies4u-episode-override-on-registered-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3"
+      },
+      "playbackProvider": "movies4u",
+      "grants": [
+        "https://new6.movies4u.garden"
+      ],
+      "responses": [
+        {
+          "url": "https://new6.movies4u.garden/?s=Quiet+River+season+2",
+          "contentType": "text/html",
+          "body": "<article><h3><a href=\"/quiet-river/\">Quiet River (2021)</a></h3></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/quiet-river/",
+          "contentType": "text/html",
+          "body": "<p><a href=\"https://www.imdb.com/title/tt9100201/\">IMDb Rating</a></p><h3>Season 2 Hindi Dubbed 720p</h3><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"/selected/\">Episode list</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://new6.movies4u.garden/selected/",
+          "contentType": "text/html",
+          "body": "<h5>Episode 30</h5><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"https://media.example.org/first.mp4\">1080p</a></div><h5>Episode 3 Tamil Dubbed 1080p</h5><div class=\"downloads-btns-div\"><a class=\"btn\" href=\"https://hubcloud.mov/file/Example01\">Watch</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.movies4u.steps.series.tt9100201.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "HubCloud 1080p TA Dubbed",
+                      "deferred_key": "extract/host/hubcloud.mov/csx1.file.Example01",
+                      "language": "ta",
+                      "edition": "Dubbed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anizone.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anizone",
+      "playbackTitle": "Moon",
+      "grants": [
+        "https://anizone.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anizone.to/anime?search=Moon",
+          "contentType": "text/html",
+          "body": "<div class=\"truncate\"><a href=\"/anime/moon\">Moon</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anizone.to/anime/moon/2",
+          "contentType": "text/html",
+          "body": "<media-player data-episode=\"02\" src=\"https://media.example.org/ep2.m3u8\"><track src=\"https://cc.example.org/ep2.vtt\" srclang=\"en\" label=\"English\" data-episode=\"2\"><track src=\"https://cc.example.org/ep3.vtt\" srclang=\"fr\"><track data-episode=\"3\" src=\"https://cc.example.org/de.vtt\" srclang=\"de\"><track src=\"https://cc.example.org/it.vtt\" srclang=\"it\" data-headers=\"custom\"></media-player>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "name": "anizone-selected-public-track",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.anizone.anime.kitsu.42.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "AniZone",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en",
+                      "label": "English"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anizone.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anizone",
+      "playbackTitle": "Moon",
+      "grants": [
+        "https://anizone.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anizone.to/anime?search=Moon",
+          "contentType": "text/html",
+          "body": "<div class=\"truncate\"><a href=\"/anime/moon\">Moon</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anizone.to/anime/moon/2",
+          "contentType": "text/html",
+          "body": "<media-player data-episode=\"02\" src=\"https://media.example.org/ep20.m3u8\"><track src=\"https://cc.example.org/ep2.vtt\" srclang=\"en\" label=\"English\" data-episode=\"2\"><track src=\"https://cc.example.org/ep3.vtt\" srclang=\"fr\"><track data-episode=\"3\" src=\"https://cc.example.org/de.vtt\" srclang=\"de\"><track src=\"https://cc.example.org/it.vtt\" srclang=\"it\" data-headers=\"custom\"></media-player>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "name": "anizone-no-other-episode-in-player",
+      "expectError": "source.unavailable"
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anizone.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anizone",
+      "playbackTitle": "Moon",
+      "grants": [
+        "https://anizone.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anizone.to/anime?search=Moon",
+          "contentType": "text/html",
+          "body": "<div class=\"truncate\"><a href=\"/anime/moon\">Moon</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anizone.to/anime/moon/2",
+          "contentType": "text/html",
+          "body": "<media-player data-protected=\"true\" data-episode=\"02\" src=\"https://media.example.org/ep2.m3u8\"><track src=\"https://cc.example.org/ep2.vtt\" srclang=\"en\" label=\"English\" data-episode=\"2\"><track src=\"https://cc.example.org/ep3.vtt\" srclang=\"fr\"><track data-episode=\"3\" src=\"https://cc.example.org/de.vtt\" srclang=\"de\"><track src=\"https://cc.example.org/it.vtt\" srclang=\"it\" data-headers=\"custom\"></media-player>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "name": "anizone-no-protected-player",
+      "expectError": "source.unavailable"
+    },
+    {
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anizone.anime.kitsu.42.2"
+      },
+      "playbackProvider": "anizone",
+      "playbackTitle": "Moon",
+      "grants": [
+        "https://anizone.to"
+      ],
+      "responses": [
+        {
+          "url": "https://anizone.to/anime?search=Moon",
+          "contentType": "text/html",
+          "body": "<div class=\"truncate\"><a href=\"/anime/moon\">Moon</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anizone.to/anime/moon/2",
+          "contentType": "text/html",
+          "body": "<div x-data=\"vidstackPlayer(JSON.parse('{\\u0022src\\u0022:\\u0022https://media.example.org/ep2.m3u8\\u0022,\\u0022episode\\u0022:2,\\u0022expiresAt\\u0022:2100000000,\\u0022subtitles\\u0022:[{\\u0022file\\u0022:\\u0022https://cc.example.org/ep2.vtt\\u0022,\\u0022title\\u0022:\\u0022English\\u0022,\\u0022lang\\u0022:\\u0022en\\u0022,\\u0022expires_at\\u0022:2000000000},{\\u0022file\\u0022:\\u0022https://cc.example.org/fr.vtt\\u0022,\\u0022episode\\u0022:30,\\u0022lang\\u0022:\\u0022fr\\u0022},{\\u0022file\\u0022:\\u0022https://cc.example.org/de.vtt\\u0022,\\u0022protected\\u0022:true,\\u0022lang\\u0022:\\u0022de\\u0022},{\\u0022file\\u0022:\\u0022https://cc.example.org/ep3.vtt\\u0022,\\u0022lang\\u0022:\\u0022it\\u0022}]}'))\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "name": "anizone-scoped-config-captions-retain-expiry",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.anizone.anime.kitsu.42.2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "AniZone",
+                      "adaptive": true,
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "expires_at": 2000000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fibwatch-valid-popup-after-bad-current",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fibwatch.steps.movie.tt9100205"
+      },
+      "playbackProvider": "fibwatch",
+      "grants": [
+        "https://fibwatch.art"
+      ],
+      "responses": [
+        {
+          "url": "https://fibwatch.art/search?keyword=Quiet+River&page_id=1",
+          "contentType": "text/html",
+          "body": "<div class=\"video-thumb\"><a href=\"/unrelated/\"><img alt=\"Other\"></a></div><div class=\"video-thumb\"><a href=\"/selected/\"><img alt=\"Quiet River\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100205/\">IMDb</a><input id=\"video-id\" value=\"12\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/ajax/resolution_switcher.php?video_id=12",
+          "contentType": "application/json",
+          "body": "{\"video_id\":12,\"current\":[{\"url\":\"/films/river.mp4\",\"res\":\"1080p\",\"format\":\"hls\"},{\"url\":\"https://gdflix.io/drive/skip.mp4\"},{\"url\":\"/films/skip.mp4\",\"protected\":true}],\"popup\":[{\"url\":\"/films/river.mp4\",\"res\":\"720p\",\"format\":\"mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.fibwatch.steps.movie.tt9100205",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Fibwatch",
+                      "label": "720p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "fibwatch-preserve-current-when-popup-is-malformed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fibwatch.steps.movie.tt9100205"
+      },
+      "playbackProvider": "fibwatch",
+      "grants": [
+        "https://fibwatch.art"
+      ],
+      "responses": [
+        {
+          "url": "https://fibwatch.art/search?keyword=Quiet+River&page_id=1",
+          "contentType": "text/html",
+          "body": "<div class=\"video-thumb\"><a href=\"/unrelated/\"><img alt=\"Other\"></a></div><div class=\"video-thumb\"><a href=\"/selected/\"><img alt=\"Quiet River\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100205/\">IMDb</a><input id=\"video-id\" value=\"12\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/ajax/resolution_switcher.php?video_id=12",
+          "contentType": "application/json",
+          "body": "{\"video_id\":12,\"current\":[{\"url\":\"/films/river.mp4\",\"res\":\"1080p\"}],\"popup\":{}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.fibwatch.steps.movie.tt9100205",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Fibwatch",
+                      "label": "1080p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "fibwatch-retain-declared-variants-and-renewal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fibwatch.steps.movie.tt9100205"
+      },
+      "playbackProvider": "fibwatch",
+      "grants": [
+        "https://fibwatch.art"
+      ],
+      "responses": [
+        {
+          "url": "https://fibwatch.art/search?keyword=Quiet+River&page_id=1",
+          "contentType": "text/html",
+          "body": "<div class=\"video-thumb\"><a href=\"/unrelated/\"><img alt=\"Other\"></a></div><div class=\"video-thumb\"><a href=\"/selected/\"><img alt=\"Quiet River\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100205/\">IMDb</a><input id=\"video-id\" value=\"12\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/ajax/resolution_switcher.php?video_id=12",
+          "contentType": "application/json",
+          "body": "{\"video_id\":12,\"current\":[{\"url\":\"/films/river.mp4\",\"res\":\"720p\",\"expiresAt\":2000000000}],\"popup\":[{\"url\":\"/films/river.mp4\",\"res\":\"720p\",\"expiresAt\":2100000000}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.fibwatch.steps.movie.tt9100205",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Fibwatch",
+                      "label": "720p",
+                      "format": "mp4",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackTitle": "Quiet River (2021)"
+    },
+    {
+      "name": "fibwatch-reject-protected-switcher",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.fibwatch.steps.movie.tt9100205"
+      },
+      "playbackProvider": "fibwatch",
+      "grants": [
+        "https://fibwatch.art"
+      ],
+      "responses": [
+        {
+          "url": "https://fibwatch.art/search?keyword=Quiet+River&page_id=1",
+          "contentType": "text/html",
+          "body": "<div class=\"video-thumb\"><a href=\"/unrelated/\"><img alt=\"Other\"></a></div><div class=\"video-thumb\"><a href=\"/selected/\"><img alt=\"Quiet River\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/selected/",
+          "contentType": "text/html",
+          "body": "<a href=\"https://www.imdb.com/title/tt9100205/\">IMDb</a><input id=\"video-id\" value=\"12\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fibwatch.art/ajax/resolution_switcher.php?video_id=12",
+          "contentType": "application/json",
+          "body": "{\"video_id\":12,\"current\":[{\"url\":\"/films/river.mp4\",\"res\":\"720p\"}],\"protected\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackTitle": "Quiet River (2021)",
+      "expectError": "source.unavailable"
     }
   ]
 }

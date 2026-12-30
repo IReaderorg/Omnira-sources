@@ -92,10 +92,7 @@
         "op": "chapter_content",
         "chapter_key": "image/demo/chapter/gallery"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://hentai-img.com/image/demo/",

@@ -1,7 +1,9 @@
 //! Project Suki book and translation table reader. See NOTICE.
 use mihon_illustrated::*;
 use omnira_source_sdk::{
-    host::html::Node, simple::encode_query_component as enc, templates::catalog::Select,
+    host::{html::Node, utilities::html_rows},
+    simple::encode_query_component as enc,
+    templates::catalog::Select,
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -213,13 +215,18 @@ fn infer(rows: &mut [Row]) {
 fn table(d: &Node, key: &str, now: Option<i64>) -> ResultOf<Vec<ChapterItem>> {
     let mut out = vec![];
     let mut seen = BTreeSet::new();
+    // html_rows keeps the table context while selecting cells. Its field limit
+    // bounds the header width. Project only the named columns for data rows.
+    let selectors: Vec<_> = (1..=12).map(|i| format!("td:nth-child({i})")).collect();
+    let headings: Vec<_> = selectors.iter().map(|s| (s.as_str(), "")).collect();
     for t in d.select("table")? {
+        let html = t.outer_html();
         let mut columns = None;
-        for tr in t.select("thead tr")? {
-            let cells = tr
-                .select("td")?
-                .iter()
-                .map(|n| n.text().to_lowercase())
+        for row in html_rows(&html, "thead tr", &headings, 128)? {
+            let cells = row
+                .into_iter()
+                .map_while(|cell| cell)
+                .map(|s| s.to_lowercase())
                 .collect::<Vec<_>>();
             let find = |names: &[&str]| cells.iter().position(|s| names.contains(&s.as_str()));
             if let (Some(ch), Some(group), Some(date)) = (
@@ -235,18 +242,31 @@ fn table(d: &Node, key: &str, now: Option<i64>) -> ResultOf<Vec<ChapterItem>> {
             continue;
         };
         let mut groups: BTreeMap<String, Vec<Row>> = BTreeMap::new();
-        for tr in t.select("tbody tr")? {
-            let cells = tr.select("td")?;
-            if cells.len() != count {
-                continue;
-            }
-            let Some(href) = cells[ch]
-                .select_first("a[href]")?
-                .and_then(|a| a.attr("href"))
+        let last = format!("td:nth-child({count}):last-child");
+        let link = format!("{} a[href]", selectors[ch]);
+        let mut fields = vec![
+            (last.as_str(), ""),
+            (link.as_str(), "href"),
+            (selectors[ch].as_str(), ""),
+            (selectors[g].as_str(), ""),
+            (selectors[date].as_str(), ""),
+        ];
+        if let Some(language) = l {
+            fields.push((selectors[language].as_str(), ""));
+        }
+        for row in html_rows(&html, "tbody tr", &fields, 8192)? {
+            let [
+                Some(_),
+                Some(href),
+                Some(title),
+                Some(group),
+                Some(raw),
+                rest @ ..,
+            ] = row.as_slice()
             else {
                 continue;
             };
-            let p = links::path(&SITE, &format!("book/{key}"), &href)?;
+            let p = links::path(&SITE, &format!("book/{key}"), href)?;
             let Some(rest) = p.strip_prefix(&format!("read/{key}/")) else {
                 continue;
             };
@@ -256,22 +276,22 @@ fn table(d: &Node, key: &str, now: Option<i64>) -> ResultOf<Vec<ChapterItem>> {
             if start.is_empty() || start.contains('/') || !seen.insert(id(slug)?.to_string()) {
                 continue;
             }
-            let group = cells[g].text();
-            let lang = l
-                .map(|i| cells[i].text().to_lowercase())
+            let group = group.clone();
+            let lang = rest
+                .first()
+                .and_then(Option::as_deref)
+                .map(str::to_lowercase)
                 .unwrap_or_default();
-            let title = cells[ch].text();
-            let num = number(&title);
-            let raw = cells[date].text();
+            let num = number(title);
             let date_upload =
-                time::month_day_year(&raw).or_else(|| now.and_then(|v| time::age(v, &raw)));
+                time::month_day_year(raw).or_else(|| now.and_then(|v| time::age(v, raw)));
             let suffix = [group.as_str(), lang.as_str()]
                 .into_iter()
                 .filter(|v| !v.is_empty())
                 .collect::<Vec<_>>()
                 .join(" | ");
             let title = if suffix.is_empty() {
-                title
+                title.clone()
             } else {
                 format!("{title} [{suffix}]")
             };

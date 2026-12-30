@@ -1,0 +1,11 @@
+id = "org.omnira.ja.mangaparkpublisher"
+name = "Manga-Park"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://manga-park.com"]
+cover_origins = ["https://manga-park.com"]
+description = "マンガParkのランキングと曜日連載。無料表示があり、配信画像の加工が不要な話のみ対応。"

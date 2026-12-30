@@ -41,15 +41,41 @@ pub(super) fn feed(
     lang: &str,
     page: u32,
     limit: u32,
+    illustrated: bool,
 ) -> Result<(ChapterPage, usize), String> {
     let start = offset(page, limit)?;
+    let language = if lang == ALL {
+        String::new()
+    } else {
+        format!("&translatedLanguage%5B%5D={lang}")
+    };
     let response = request(&format!(
-        "/manga/{id}/feed?limit={limit}&offset={start}&translatedLanguage%5B%5D={lang}&contentRating%5B%5D=safe&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc&includeExternalUrl=0&includeUnavailable=0&includeFuturePublishAt=0&includes%5B%5D=scanlation_group"
+        "/manga/{id}/feed?limit={limit}&offset={start}{language}&contentRating%5B%5D=safe&order%5Bvolume%5D=asc&order%5Bchapter%5D=asc&includeExternalUrl=0&includeUnavailable=0&includeFuturePublishAt=0&includes%5B%5D=scanlation_group"
     ))?;
     let (rows, has_next_page) = collection(&response, start, limit)?;
     let mut chapters = Vec::new();
     for row in rows {
-        if let Some(item) = chapter(row, id, lang)? {
+        let actual = if lang == ALL {
+            let code = row["attributes"]["translatedLanguage"]
+                .as_str()
+                .ok_or(INVALID)?;
+            if !LANGUAGES.contains(&code) {
+                continue;
+            }
+            code
+        } else {
+            lang
+        };
+        if let Some(mut item) = chapter(row, id, actual)? {
+            if lang == ALL {
+                item.title = format!("[{actual}] {}", item.title);
+                // The legacy reader retains its canonical chapter URL. The
+                // illustrated reader also pins the translation on selection.
+                if illustrated {
+                    item.key.push('/');
+                    item.key.push_str(actual);
+                }
+            }
             chapters.push(item);
         }
     }

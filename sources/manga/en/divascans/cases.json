@@ -1,0 +1,564 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.divascans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.divascans",
+          "lang": "en",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "comics-only",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/api/series?sort=popular&contentMode=comics&page=1&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"NOVEL\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"}],\"meta\":{\"hasMore\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://divascans.org/series/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/api/series?sort=updated&contentMode=comics&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"NOVEL\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"}],\"meta\":{\"hasMore\":true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://divascans.org/series/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": [
+          {
+            "id": "type",
+            "value": "Manhwa"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/api/series?limit=24&contentMode=comics&q=A%20B&type=Manhwa&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"NOVEL\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"}],\"meta\":{\"hasMore\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://divascans.org/series/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://divascans.org/series/comic/cloud"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://divascans.org/series/comic/cloud",
+          "title": "Example",
+          "description": "Story"
+        }
+      }
+    },
+    {
+      "name": "only-open",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://divascans.org/series/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://divascans.org/series/comic/cloud/episode/part2",
+              "title": "Chapter 2.5"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chosen-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"/b.png\"},{\"id\":\"b\",\"imageUrl\":\"https://divascans.org/a.png\"}]}}\n"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/comic/cloud",
+          "language": "en",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "series/comic/cloud/episode/part2",
+              "title": "Chapter 2.5",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://divascans.org/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://divascans.org/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://divascans.org/series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"/b.png\"},{\"id\":\"b\",\"imageUrl\":\"https://divascans.org/a.png\"}]}}\n"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://divascans.org/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://divascans.org/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fragment-refused",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"/b.png\"},{\"id\":\"b\",\"imageUrl\":\"https://divascans.org/a.png\",\"fragmentMap\":\"unavailable\"}]}}\n"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "no-locked-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/locked"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[],\"totalPages\":1}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "page-two",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[],\"totalPages\":2}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&page=2&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":2}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"/b.png\"},{\"id\":\"b\",\"imageUrl\":\"https://divascans.org/a.png\"}]}}\n"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/comic/cloud",
+          "language": "en",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "series/comic/cloud/episode/part2",
+              "title": "Chapter 2.5",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://divascans.org/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://divascans.org/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-work",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://divascans.org/series/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"other\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-number",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://divascans.org/series/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0},{\"id\":\"second\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "wrong-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"other\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"/b.png\"},{\"id\":\"b\",\"imageUrl\":\"https://divascans.org/a.png\"}]}}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-after-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"/b.png\"},{\"id\":\"b\",\"imageUrl\":\"https://divascans.org/a.png\"}],\"isLocked\":true}}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-page-data",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[]}}\n"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "stale-paid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/comic/cloud",
+        "part_key": "series/comic/cloud/episode/paid"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-legacy",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://divascans.org/series/comic/cloud/episode/part2"
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        },
+        {
+          "url": "https://divascans.org/series/comic/cloud/chapter/2.5?_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"chapter\":{\"id\":\"part2\",\"pages\":[{\"id\":\"a\",\"imageUrl\":\"https://outside.invalid/x\"}]}}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-kind",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://divascans.org/series/comic/cloud",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"NOVEL\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "link",
+      "request": {
+        "op": "search",
+        "query": "https://divascans.org/series/comic/cloud",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://divascans.org/series/comic/cloud?sort=desc&_rsc",
+          "contentType": "text/plain",
+          "body": "1:{\"series\":{\"id\":\"s1\",\"slug\":\"old\",\"urlSlug\":\"cloud\",\"title\":\"Example\",\"type\":\"MANHWA\",\"description\":\"<p>Story</p>\",\"genres\":[{\"name\":\"Adventure\"}],\"status\":\"ONGOING\"},\"chapters\":[{\"id\":\"locked\",\"number\":4,\"title\":\"2.5\",\"isLocked\":true,\"coinPrice\":0},{\"id\":\"paid\",\"number\":3,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":5},{\"id\":\"part2\",\"number\":2.5,\"title\":\"2.5\",\"isLocked\":false,\"coinPrice\":0}],\"totalPages\":1}\n"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://divascans.org/series/comic/cloud",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unsafe-slug",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://divascans.org/series/comic/../api",
+        "page": 1
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

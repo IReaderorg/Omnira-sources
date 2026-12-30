@@ -189,6 +189,218 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "show-resolvable-episode-without-requesting-hosters",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/quiet-river-season-2.html"
+      },
+      "responses": [
+        {
+          "url": "https://new6.skymovieshd.clinic/movie/quiet-river-season-2.html",
+          "contentType": "text/html",
+          "body": "<title>Quiet River Season 2 || SkyMoviesHD</title><div class=\"Bolly\"><a href=\"https://hubcloud.club/drive/Quiet033\">S02E03 Hindi Audio 720p</a><a href=\"https://hubcloud.club/drive/Quiet033\">S02E03 Hindi Audio 720p</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\">S02E03 1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "movie/quiet-river-season-2.html",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.skymovieshd": {
+              "values": {
+                "origin": "https://new6.skymovieshd.clinic"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "h.s2e3.movie.quiet-river-season-2",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "skymovieshd",
+                      "server": "SkyMoviesHD",
+                      "deferred_key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "preserve-direct-captions-and-independent-extractors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2"
+      },
+      "grants": [
+        "https://new6.skymovieshd.clinic"
+      ],
+      "playbackProvider": "skymovieshd",
+      "responses": [
+        {
+          "url": "https://new6.skymovieshd.clinic/movie/quiet-river-season-2.html",
+          "contentType": "text/html",
+          "body": "<title>Quiet River Season 2 || SkyMoviesHD</title><div class=\"Bolly\"><a href=\"https://hubcloud.club/drive/Quiet033?extra=yes\">S02E03</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\" data-locked=\"true\">S02E03</a><a href=\"https://hubcloud.club-alt.example.org/drive/Quiet033\">S02E03</a><a href=\"https://hubcloud.club/drive/Other044\">Episode 4</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\" data-license=\"required\">S02E03</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\">S02E03 Premium</a><a href=\"https://hubcloud.club/drive/token\">S02E03</a><a href=\"https://unsupported.example.org/embed/Quiet033\">S02E03</a><a href=\"https://hubcloud.club/drive/Quiet033\">S02E03 Hindi Audio 720p</a><a href=\"https://hubcloud.club/drive/Quiet033\">S02E03 Hindi Audio 720p</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\">S02E03 1080p</a><a href=\"https://media.example.org/e03.mp4\">S02E03 480p</a><a href=\"https://media.example.org/e03.vtt\" hreflang=\"en\">S02E03 English</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/hubcloud.club/csx1.drive.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/new3.multicloudlinks.com/cloud1.view.Quiet033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-part-two-exact-delegates",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2"
+      },
+      "grants": [
+        "https://new6.skymovieshd.clinic"
+      ],
+      "playbackProvider": "skymovieshd",
+      "responses": [
+        {
+          "url": "https://new6.skymovieshd.clinic/movie/quiet-river-season-2.html",
+          "contentType": "text/html",
+          "body": "<title>Quiet River Season 2 || SkyMoviesHD</title><div class=\"Bolly\"><a href=\"https://hubcloud.club/drive/Quiet033\">S02E03 Hindi Audio 720p</a><a href=\"https://hubcloud.club/drive/Quiet033\">S02E03 Hindi Audio 720p</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\">S02E03 1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/hubcloud.club/csx1.drive.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/new3.multicloudlinks.com/cloud1.view.Quiet033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-locked-unregistered-and-ambiguous-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2"
+      },
+      "grants": [
+        "https://new6.skymovieshd.clinic"
+      ],
+      "playbackProvider": "skymovieshd",
+      "responses": [
+        {
+          "url": "https://new6.skymovieshd.clinic/movie/quiet-river-season-2.html",
+          "contentType": "text/html",
+          "body": "<title>Quiet River Season 2 || SkyMoviesHD</title><div class=\"Bolly\"><a href=\"https://hubcloud.club/drive/Quiet033?extra=yes\">S02E03</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\" data-locked=\"true\">S02E03</a><a href=\"https://hubcloud.club-alt.example.org/drive/Quiet033\">S02E03</a><a href=\"https://hubcloud.club/drive/Quiet033\">Episode 4</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\" data-license=\"required\">S02E03</a><a href=\"https://new3.multicloudlinks.com/view/Quiet033\">S02E03 Premium</a><a href=\"https://hubcloud.club/drive/token\">S02E03</a><a href=\"https://unsupported.example.org/embed/Quiet033\">S02E03</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "do-not-attach-one-file-to-different-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.skymovieshd.series.h.s2e3.movie.quiet-river-season-2"
+      },
+      "grants": [
+        "https://new6.skymovieshd.clinic"
+      ],
+      "playbackProvider": "skymovieshd",
+      "responses": [
+        {
+          "url": "https://new6.skymovieshd.clinic/movie/quiet-river-season-2.html",
+          "contentType": "text/html",
+          "body": "<title>Quiet River Season 2 || SkyMoviesHD</title><div class=\"Bolly\"><a href=\"https://hubcloud.club/drive/Quiet033\">Episode 3</a><a href=\"https://hubcloud.club/drive/Quiet033\">Episode 4</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

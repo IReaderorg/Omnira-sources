@@ -1,0 +1,636 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.ariverse",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.ariverse",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/hot?type=comic&is_18_plus=0&limit=50&period=week",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"example\",\"title\":\"Example\"},{\"slug\":\"explicit\",\"title\":\"Example\",\"is_18_plus\":1}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arigl.xyz/comic/story/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories?type=comic&is_18_plus=0&sort=updated_at&order=desc&per_page=50&page=2",
+          "contentType": "application/json",
+          "body": "{\"current_page\":2,\"last_page\":2,\"data\":[{\"slug\":\"example\",\"title\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arigl.xyz/comic/story/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories?type=comic&is_18_plus=0&per_page=50&page=1&q=A%20B",
+          "contentType": "application/json",
+          "body": "{\"current_page\":1,\"last_page\":1,\"data\":[{\"slug\":\"example\",\"title\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arigl.xyz/comic/story/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "completed",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": [
+          {
+            "id": "status",
+            "value": "Completed"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories?type=comic&is_18_plus=0&per_page=50&page=1&q=A%20B&status=completed",
+          "contentType": "application/json",
+          "body": "{\"current_page\":1,\"last_page\":1,\"data\":[{\"slug\":\"example\",\"title\":\"Example\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arigl.xyz/comic/story/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "work",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://arigl.xyz/comic/story/example"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"example\",\"title\":\"Example\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://arigl.xyz/comic/story/example",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "link",
+      "request": {
+        "op": "search",
+        "query": "https://arigl.xyz/comic/story/example/first",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"example\",\"title\":\"Example\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arigl.xyz/comic/story/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "age-gated",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://arigl.xyz/comic/story/example"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"example\",\"title\":\"Example\",\"is_18_plus\":true}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arigl.xyz/comic/story/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arigl.xyz/comic/story/example/episode/first",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "descending",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arigl.xyz/comic/story/example",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"next\",\"title\":\"\",\"number\":2,\"published_at\":\"2025-03-01T12:00:00Z\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arigl.xyz/comic/story/example/episode/next",
+              "title": "2",
+              "number": 2
+            },
+            {
+              "key": "https://arigl.xyz/comic/story/example/episode/first",
+              "title": "First",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-story",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"other\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"],\"content_locked\":true}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-lock-flag",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "gating-message",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"],\"content_locked\":false,\"content_gating_message\":\"Account required\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 401
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "empty-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content_locked\":false,\"content\":[]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"],\"content_locked\":false,\"slug\":\"other\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"],\"content_locked\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/story/example",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/story/example/episode/first",
+              "title": "First",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://arigl.xyz/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://arigl.xyz/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arigl.xyz/comic/story/example/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters/first",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"content\":[\"https://arigl.xyz/b.png\",\"https://arigl.xyz/a.png\"],\"content_locked\":false}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://arigl.xyz/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://arigl.xyz/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/story/example",
+        "part_key": "comic/story/example/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://be.arigl.xyz/api/v1/stories/example/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"story\":{\"slug\":\"example\"},\"chapters\":[{\"slug\":\"first\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\"},{\"slug\":\"other\",\"title\":\"First\",\"number\":1,\"published_at\":\"2025-03-01T12:00:00Z\",\"content_locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

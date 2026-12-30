@@ -336,7 +336,13 @@ pub fn images(selected: &Selection<'_>, id: &str) -> ResultOf<Images> {
         .map(|v| format!("?version={}", encode(v)))
         .unwrap_or_default();
     let data = Route::load(&format!("{path}/{slug}/__data.json{suffix}"))?;
-    let versions = data.root()?.get("chapter")?.rows("versions")?;
+    let reader = data.root()?;
+    // This guest has no authenticated session. Embedded version records
+    // cannot authorize a protected chapter.
+    if reader.get("requiresAuth")?.data.as_bool() != Some(false) {
+        return Err(DENIED.into());
+    }
+    let versions = reader.get("chapter")?.rows("versions")?;
     if version.is_none() && versions.first().and_then(|v| v.text("_id")) != Some(current) {
         return Err(DENIED.into());
     }

@@ -347,6 +347,87 @@ fn only_matching_explicit_imdb_targets_are_considered() {
 }
 
 #[test]
+fn optional_subtitles_only_use_their_selected_namespace_and_lifetime() {
+    for stale in [true, false] {
+        let mut links = Links::default();
+        resolve_with(
+            MANIFEST,
+            "kitsu:44:2",
+            "anime",
+            Some("tt12:2:4"),
+            ORIGINS,
+            &mut links,
+            |_, path| match path {
+                "/region/manifest.json" => Ok(json!({"resources":[
+                    {"name":"stream","types":["anime"],"idPrefixes":["kitsu:"]},
+                    {"name":"subtitles","types":["series"],"idPrefixes":["tt"]}
+                ]})),
+                "/region/stream/anime/kitsu:44:2.json" => Ok(json!({"streams":[{
+                    "url":"https://media.test/hd.m3u8","quality":"720p","lang":"ja","edition":"Sub",
+                    "subtitles":[{"lang":"fr","url":"https://media.test/inline.vtt"}]
+                }]})),
+                "/region/subtitles/series/tt12:2:4.json" => Ok(json!({
+                    "videoId": if stale {"tt12:2:3"} else {"tt12:2:4"},
+                    "expiresAt": 4102444800_u64,
+                    "subtitles": [
+                        {"videoId":"kitsu:44:2","lang":"es","url":"https://media.test/wrong.vtt"},
+                        {"videoId":"tt12:2:4","lang_code":"en","label":"English SDH","edition":"Sub",
+                            "expires_at":4102444700_u64,"url":"https://media.test/right.vtt"}
+                    ]
+                })),
+                _ => panic!("unexpected request"),
+            },
+        )
+        .unwrap();
+        let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
+        assert_eq!(tracks.len(), if stale { 2 } else { 3 });
+        let video = &tracks[0];
+        assert_eq!(video.label, "720p");
+        assert_eq!(video.language.as_deref(), Some("ja"));
+        assert!(video.adaptive);
+        assert!(tracks.iter().any(|t| t.language.as_deref() == Some("fr")));
+        if !stale {
+            let added = tracks.iter().find(|t| t.label == "English SDH").unwrap();
+            assert_eq!(added.language.as_deref(), Some("en"));
+            assert_eq!(added.edition.as_deref(), Some("Sub"));
+            assert_eq!(added.expires_at, Some(4102444700));
+        }
+    }
+}
+
+#[test]
+fn restricted_or_unmatched_subtitle_rows_cannot_authorize_a_whole_cut() {
+    for restriction in [
+        json!({"videoId":"tt12", "video_id":"tt34"}),
+        json!({"videoSize":32}),
+        json!({"behaviorHints":{"videoHash":"other"}}),
+        json!({"expiresAt":0}),
+        json!({"authenticationRequired":true}),
+    ] {
+        let result =
+            super::subtitles_with(
+                MANIFEST,
+                "tt12",
+                "movie",
+                None,
+                ORIGINS,
+                |_, path| match path {
+                    "/region/manifest.json" => {
+                        Ok(json!({"resources":["subtitles"], "types":["movie"]}))
+                    }
+                    "/region/subtitles/movie/tt12.json" => {
+                        let mut row = restriction.clone();
+                        row["url"] = json!("https://media.test/one.vtt");
+                        Ok(json!({"subtitles":[row]}))
+                    }
+                    _ => panic!("unexpected request"),
+                },
+            );
+        assert!(matches!(result, Err(Failure::Unavailable)));
+    }
+}
+
+#[test]
 fn independent_captions_use_only_a_reviewed_manifest_and_the_exact_episode() {
     for (kind, id, mapped, path) in [
         ("movie", "tt12", None, "/region/subtitles/movie/tt12.json"),

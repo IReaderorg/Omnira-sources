@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "comic/sample/chapter/missing"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://01.hwago.com/comic/sample",

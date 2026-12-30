@@ -137,24 +137,42 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
+    let mut dates = vec![];
     let mut chapters = vec![];
     if n == 1 {
-        let row = data(path)?;
+        let mut row = data(path)?;
         if !array(&row["images"])?.is_empty() {
-            chapters.push(chapter(path, id(path)?, "Chapter", None)?);
+            let item = chapter(path, id(path)?, "Chapter", None)?;
+            publication.title = row["title"].as_str().map(str::to_owned);
+            if let Some(tags) = row["tags"].as_array() {
+                let groups = tags
+                    .iter()
+                    .filter_map(|s| s.as_str()?.strip_prefix("group:"))
+                    .map(|name| name.replace('_', " "))
+                    .collect::<Vec<_>>();
+                publication.credit(&item, Some(&groups.join(", ")));
+            }
+            dates.push(row["created_at"].as_str().unwrap_or_default().to_owned());
+            // The single chapter and all of its pages belong to this exact response.
+            publication.current_index = Some(row["images"].take());
+            chapters.push(item);
         }
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
     })
 }
 
-pub fn images(path: &str, _: &str) -> ResultOf<Images> {
-    let row = data(path)?;
+pub fn images(selected: &Selection<'_>, _: &str) -> ResultOf<Images> {
     let mut pages = vec![];
-    for item in array(&row["images"])? {
+    for item in array(selected.index()?)? {
         let url = image(IMAGE_SITE, required(item)?)?;
         if origin(&url)? != IMAGE_SITE {
             return Err(DENIED.into());

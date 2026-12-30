@@ -211,12 +211,16 @@
                     {
                       "kind": "video",
                       "format": "mp4",
-                      "seekable": true
+                      "seekable": true,
+                      "url": "https://pmd.netzkino-seite.netzkino.de/licht.mp4",
+                      "label": "Netzkino MP4 · 1"
                     },
                     {
                       "kind": "video",
                       "format": "mp4",
-                      "seekable": true
+                      "seekable": true,
+                      "url": "https://pmd.netzkino-seite.netzkino.de/alternative/aufnahme.mp4",
+                      "label": "Netzkino MP4 · 2"
                     }
                   ]
                 }
@@ -369,6 +373,54 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "one-eligible-source-has-no-alternate-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.netzkino.m.125"
+      },
+      "playbackProvider": "netzkino",
+      "grants": [
+        "https://api.netzkino.de.simplecache.net"
+      ],
+      "responses": [
+        {
+          "url": "https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www",
+          "contentType": "application/json",
+          "body": "{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"preview\",\"licht\",\"licht\",\"../path\",\"https://other.example.org/release\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.netzkino.m.125",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "seekable": true,
+                      "url": "https://pmd.netzkino-seite.netzkino.de/licht.mp4",
+                      "label": "Netzkino MP4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

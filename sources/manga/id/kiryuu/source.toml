@@ -1,0 +1,11 @@
+id = "org.omnira.id.kiryuu"
+name = "Kiryuu"
+lang = "id"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://v8.kiryuu.to"]
+cover_origins = ["https://v8.kiryuu.to"]
+description = "Kiryuu · id manga"

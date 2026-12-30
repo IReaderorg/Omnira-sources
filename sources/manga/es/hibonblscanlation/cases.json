@@ -1,0 +1,594 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.hibonblscanlation",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.hibonblscanlation",
+          "lang": "es",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "series-only",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/?alt=json&orderby=published&max-results=21&start-index=1&q=%7Blabel%3A%22Manga%22%20%7D-label%3A%22Anime%22%20-label%3A%22Novel%22%20-label%3A%22Novela%22%20-label%3A%22Capitulo%22",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"  Nubes  \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Manga\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hibon-bl.blogspot.com/2025/01/series.html",
+              "title": "Nubes"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Nubes",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/?alt=json&q=%7Blabel%3A%22Manga%22%20%7D-label%3A%22Anime%22%20-label%3A%22Novel%22%20-label%3A%22Novela%22%20-label%3A%22Capitulo%22%20Nubes&max-results=21&start-index=1",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"  Nubes  \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Manga\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hibon-bl.blogspot.com/2025/01/series.html",
+              "title": "Nubes"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "genre",
+      "request": {
+        "op": "search",
+        "query": "",
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Drama"
+          }
+        ],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/?alt=json&q=%7Blabel%3A%22Manga%22%20%7D-label%3A%22Anime%22%20-label%3A%22Novel%22%20-label%3A%22Novela%22%20-label%3A%22Capitulo%22%20label%3A%22Drama%22&max-results=21&start-index=1",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"  Nubes  \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Manga\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hibon-bl.blogspot.com/2025/01/series.html",
+              "title": "Nubes"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "visible-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hibon-bl.blogspot.com/2025/01/series.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "title": "Nubes",
+          "description": "Prueba",
+          "author": "Mar"
+        }
+      }
+    },
+    {
+      "name": "summary-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hibon-bl.blogspot.com/2025/01/series.html",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hibon-bl.blogspot.com/2025/01/series.html/episode/2025/02/episode-two.html",
+              "title": "Parte dos"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "select-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "2025/01/series.html",
+          "language": "es",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "2025/01/series.html/episode/2025/02/episode-two.html",
+              "title": "Parte dos"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "part_key": "2025/01/series.html/episode/2025/02/episode-two.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/02/episode-two.html",
+          "contentType": "text/html",
+          "body": "<img src=\"/ad\"><div class=\"check-box\"><div class=\"separator\"><img hidden src=\"/hidden\"><img src=\"https://blogger.googleusercontent.com/img/z.png\"><img style=\"display: none\" src=\"/thumb\"><img src=\"/a.png\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "2025/01/series.html",
+          "language": "es",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "2025/01/series.html/episode/2025/02/episode-two.html",
+              "title": "Parte dos",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://blogger.googleusercontent.com/img/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://hibon-bl.blogspot.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-content",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hibon-bl.blogspot.com/2025/01/series.html/episode/2025/02/episode-two.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/02/episode-two.html",
+          "contentType": "text/html",
+          "body": "<img src=\"/ad\"><div class=\"check-box\"><div class=\"separator\"><img hidden src=\"/hidden\"><img src=\"https://blogger.googleusercontent.com/img/z.png\"><img style=\"display: none\" src=\"/thumb\"><img src=\"/a.png\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://blogger.googleusercontent.com/img/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://hibon-bl.blogspot.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "part_key": "other/episode/2025/02/episode-two.html"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "part_key": "2025/01/series.html/episode/2025/02/episode-two.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "warning-no-reader-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "part_key": "2025/01/series.html/episode/2025/02/episode-two.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/02/episode-two.html",
+          "contentType": "text/html",
+          "body": "<div id=\"content-warning\">Warning</div><div class=\"check-box\"><div class=\"separator\"><img src=\"/x\"></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-public-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "part_key": "2025/01/series.html/episode/2025/02/episode-two.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/02/episode-two.html",
+          "contentType": "text/html",
+          "body": "<img src=\"/ad\"><textarea>unavailable</textarea>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "foreign-offline-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://hibon-bl.blogspot.com/2025/01/series.html/episode/2025/02/episode-two.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/other.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Otra\"}]}]}}"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/02/episode-two.html",
+          "contentType": "text/html",
+          "body": "<div class=\"check-box\"><div class=\"separator\"><img src=\"https://outside.invalid/x\"></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "denied-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<div id=\"content-warning\">Warning</div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "one-shot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "part_key": "2025/01/series.html/episode/2025/01/series.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><img src=\"/cover\"><div id=\"capitulo-one-shot\"><img hidden src=\"/hidden\"><img src=\"https://blogger.googleusercontent.com/img/z.png\"><img style=\"display: none\" src=\"/thumb\"><img src=\"/a.png\"></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><img src=\"/cover\"><div id=\"capitulo-one-shot\"><img hidden src=\"/hidden\"><img src=\"https://blogger.googleusercontent.com/img/z.png\"><img style=\"display: none\" src=\"/thumb\"><img src=\"/a.png\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "2025/01/series.html",
+          "language": "es",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "2025/01/series.html/episode/2025/01/series.html",
+              "title": "One-shot",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://blogger.googleusercontent.com/img/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://hibon-bl.blogspot.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "genre-link",
+      "request": {
+        "op": "search",
+        "query": "https://hibon-bl.blogspot.com/search/label/Drama",
+        "filters": [],
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/?alt=json&q=%7Blabel%3A%22Manga%22%20%7D-label%3A%22Anime%22%20-label%3A%22Novel%22%20-label%3A%22Novela%22%20-label%3A%22Capitulo%22%20label%3A%22Drama%22&max-results=21&start-index=1",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"  Nubes  \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Manga\"}]},{\"title\":{\"$t\":\"Wrong\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://hibon-bl.blogspot.com/2025/01/series.html",
+              "title": "Nubes"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reject-foreign-url",
+      "request": {
+        "op": "search",
+        "query": "https://outside.invalid/search/label/Drama",
+        "filters": [],
+        "page": 1
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "not-a-label",
+      "request": {
+        "op": "search",
+        "query": "https://hibon-bl.blogspot.com/search/label/other%2Fpath",
+        "filters": [],
+        "page": 1
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "second-summary-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html",
+        "cursor": "2"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Nubes Azul\")</script></div>"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"Nubes\"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/01/series.html\"}],\"category\":[{\"term\":\"Series\"},{\"term\":\"Nubes Azul\"}]}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"
+        },
+        {
+          "url": "https://hibon-bl.blogspot.com/feeds/posts/summary/-/Nubes%20Azul?alt=json&start-index=2&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"title\":{\"$t\":\" Parte   dos \"},\"link\":[{\"rel\":\"alternate\",\"href\":\"https://hibon-bl.blogspot.com/2025/02/episode-two.html\"}],\"category\":[{\"term\":\"Capitulo\"},{\"term\":\"Nubes Azul\"}]}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "2025/01/series.html",
+          "language": "es",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "2025/01/series.html/episode/2025/02/episode-two.html",
+              "title": "Parte dos"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-series-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2025/01/series.html"
+      },
+      "responses": [
+        {
+          "url": "https://hibon-bl.blogspot.com/2025/01/series.html",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">Nubes</h1><div id=\"synopsis\">Prueba</div><div id=\"extra-info\"><dl><dt>Autor:</dt><dd>Mar</dd></dl></div><a rel=\"tag\">Nubes Azul</a><div id=\"clwd\"><script>clwd.run(\"Other\")</script></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

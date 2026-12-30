@@ -8,6 +8,6 @@
     {"url":"https://cyrisia.com/api/comic/pages?series=Demo&v=v1","contentType":"application/json","body":"{\"urls\":[\"/a.jpg\"]}"}],
    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://cyrisia.com/a.jpg"}]}},
   {"name":"unavailable","request":{"op":"chapter_content","chapter_key":"Demo/chapter/v1"},
-   "responses":[{"url":"https://cyrisia.com/api/metadata?series=Demo","contentType":"application/json","body":"{\"genres\":null}"}],"expect":{"kind":"error","message":"source.permission"}}
+   "responses":[{"url":"https://cyrisia.com/api/metadata?series=Demo","contentType":"application/json","body":"{\"genres\":null}"}],"expectError": "source.permission"}
  ]
 }

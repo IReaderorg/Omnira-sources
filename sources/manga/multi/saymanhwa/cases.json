@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "pt/1/pt-br/series/demo/chapter/read/two"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://saycomic.com/pt-br/series/demo",
@@ -47,6 +44,1817 @@
           "contentType": "text/html"
         }
       ]
+    },
+    {
+      "name": "edition-0-ar",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "العربية"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/ar/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "ar/0/ar/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-de",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Deutsch"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/de/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "de/0/de/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-en",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "English"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/en/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/0/en/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-es",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Español"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/es/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "es/0/es/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-fil",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Filipino"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/fil/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fil/0/fil/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-fil-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "fil/0/fil/series/demo",
+        "part_key": "fil/0/fil/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/fil/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/fil/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "fil/0/fil/series/demo",
+          "language": "fil",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "fil",
+              "key": "fil/0/fil/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-0-fr",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/fr/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/0/fr/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-id",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Indonesia"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/id/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "id/0/id/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-ja",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "日本語"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/ja/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "ja/0/ja/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-pt",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Português"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/pt-br/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pt/0/pt-br/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-pt-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pt/0/pt-br/series/demo",
+        "part_key": "pt/0/pt-br/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/pt-br/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/pt-br/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "pt/0/pt-br/series/demo",
+          "language": "pt",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "pt",
+              "key": "pt/0/pt-br/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-0-th",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "ไทย"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/th/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "th/0/th/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-vi",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "Tiếng Việt"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/vi/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "vi/0/vi/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-zh-hans",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "简体中文"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/zh-cn/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "zh-Hans/0/zh-cn/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-zh-hans-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-Hans/0/zh-cn/series/demo",
+        "part_key": "zh-Hans/0/zh-cn/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/zh-cn/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/zh-cn/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "zh-Hans/0/zh-cn/series/demo",
+          "language": "zh-Hans",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "zh-Hans",
+              "key": "zh-Hans/0/zh-cn/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-0-zh-hant",
+      "request": {
+        "op": "search",
+        "query": "https://www.saymanhwa.net/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          },
+          {
+            "id": "lang",
+            "value": "繁體中文"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "zh-Hant/0/zh-tw/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-0-zh-hant-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-Hant/0/zh-tw/series/demo",
+        "part_key": "zh-Hant/0/zh-tw/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saymanhwa.net/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saymanhwa.net/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "zh-Hant/0/zh-tw/series/demo",
+          "language": "zh-Hant",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "zh-Hant",
+              "key": "zh-Hant/0/zh-tw/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saymanhwa.net/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-1-ar",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "العربية"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/ar/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "ar/1/ar/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-de",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Deutsch"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/de/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "de/1/de/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-en",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "English"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/en/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "en/1/en/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-es",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Español"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/es/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "es/1/es/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-fil",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Filipino"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/fil/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fil/1/fil/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-fil-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "fil/1/fil/series/demo",
+        "part_key": "fil/1/fil/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/fil/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/fil/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "fil/1/fil/series/demo",
+          "language": "fil",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "fil",
+              "key": "fil/1/fil/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-1-fr",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Français"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/fr/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "fr/1/fr/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-id",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Indonesia"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/id/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "id/1/id/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-ja",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "日本語"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/ja/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "ja/1/ja/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-pt",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Português"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/pt-br/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pt/1/pt-br/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-pt-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pt/1/pt-br/series/demo",
+        "part_key": "pt/1/pt-br/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/pt-br/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/pt-br/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "pt/1/pt-br/series/demo",
+          "language": "pt",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "pt",
+              "key": "pt/1/pt-br/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-1-th",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "ไทย"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/th/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "th/1/th/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-vi",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "Tiếng Việt"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/vi/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "vi/1/vi/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-zh-hans",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "简体中文"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/zh-cn/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "zh-Hans/1/zh-cn/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-zh-hans-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-Hans/1/zh-cn/series/demo",
+        "part_key": "zh-Hans/1/zh-cn/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/zh-cn/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/zh-cn/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "zh-Hans/1/zh-cn/series/demo",
+          "language": "zh-Hans",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "zh-Hans",
+              "key": "zh-Hans/1/zh-cn/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-1-zh-hant",
+      "request": {
+        "op": "search",
+        "query": "https://www.saycomic.com/en/series/demo/chapter/one?copy=1",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "Say Comics"
+          },
+          {
+            "id": "lang",
+            "value": "繁體中文"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "zh-Hant/1/zh-tw/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-1-zh-hant-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "zh-Hant/1/zh-tw/series/demo",
+        "part_key": "zh-Hant/1/zh-tw/series/demo/chapter/read/one"
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://saycomic.com/read/one",
+          "body": "<div class=\"reader-pages\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "zh-Hant/1/zh-tw/series/demo",
+          "language": "zh-Hant",
+          "parts": [
+            {
+              "kind": "chapter",
+              "language": "zh-Hant",
+              "key": "zh-Hant/1/zh-tw/series/demo/chapter/read/one",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://saycomic.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "infer-site-and-script",
+      "request": {
+        "op": "search",
+        "query": "https://saycomic.com/zh-tw/series/demo",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "zh-Hant/1/zh-tw/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unprefixed-series",
+      "request": {
+        "op": "search",
+        "query": "https://saycomic.com/series/demo",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "繁體中文"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/zh-tw/series/demo",
+          "body": "<h1>Example</h1><div class=\"series-v72-chapter-list\"><a class=\"series-v72-chapter-row\" href=\"/read/one\"><b class=\"series-chapter-number-text\">1</b></a></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "zh-Hant/1/zh-tw/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-selected-site",
+      "request": {
+        "op": "search",
+        "query": "https://saycomic.com/en/series/demo",
+        "page": 1,
+        "filters": [
+          {
+            "id": "site",
+            "value": "SayManhwa"
+          }
+        ]
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-slug",
+      "request": {
+        "op": "search",
+        "query": "https://saymanhwa.net/en/series/..",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-site",
+      "request": {
+        "op": "search",
+        "query": "https://saymanhwa.net.example/series/demo",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "text-search-selected-edition",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": [
+          {
+            "id": "lang",
+            "value": "Português"
+          },
+          {
+            "id": "site",
+            "value": "Say Comics"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://saycomic.com/pt-br/series?q=A%20B",
+          "body": "<article class=\"series-card\"><div class=\"series-card-body\"><h2><a href=\"/pt-br/series/demo\">Example</a></h2></div></article>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "pt/1/pt-br/series/demo",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-repeat-after-pasted-link",
+      "request": {
+        "op": "search",
+        "query": "https://saycomic.com/pt-br/series/demo",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

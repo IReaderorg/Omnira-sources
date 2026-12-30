@@ -223,6 +223,31 @@ fn asset(raw: &str) -> Option<(String, Value)> {
     Some((tag(path), stream))
 }
 
+// Denial wins even if a catalog repeats a stale, apparently clear link.
+// Keep denied entries in the ordinal calculation so later seasons do not
+// acquire a different identity when a publisher disables one control.
+fn revoked(doc: &str) -> Result<BTreeSet<String>, Failure> {
+    const BLOCKED: &str = concat!(
+        ":is([disabled],[aria-disabled=true],[data-locked],[data-license],",
+        "[data-drm],[data-protected],[data-paid],[data-premium],[data-encrypted],",
+        "[data-requires-login],[data-headers],[data-cookie],.locked,.premium)"
+    );
+    let denied = rows(
+        doc,
+        &format!("a[href]{BLOCKED}, {BLOCKED} a[href]"),
+        &[("", "href")],
+        513,
+    )?;
+    if denied.len() > 512 {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(denied
+        .into_iter()
+        .filter_map(|mut row| row.pop().flatten())
+        .map(|url| direct::home_href(&url).unwrap_or(url))
+        .collect())
+}
+
 fn film(doc: &str) -> Result<(String, Value), Failure> {
     let links = rows(
         doc,
@@ -238,6 +263,9 @@ fn film(doc: &str) -> Result<(String, Value), Failure> {
     };
     if disabled.as_deref() == Some("true") {
         return Err(Failure::Permission);
+    }
+    if revoked(doc)?.contains(&direct::home_href(href).unwrap_or_else(|| href.to_owned())) {
+        return Err(Failure::Unavailable);
     }
     asset(href).ok_or(Failure::Unavailable)
 }
@@ -276,6 +304,7 @@ struct Episode {
 
 fn episodes(season: &str) -> Result<Vec<Episode>, Failure> {
     let doc = catalog::get(season)?;
+    let revoked = revoked(&doc)?;
     let found = rows(
         &doc,
         "div.container:nth-child(6) > div, div[style*='background-image'], .card",
@@ -297,7 +326,9 @@ fn episodes(season: &str) -> Result<Vec<Episode>, Failure> {
             continue;
         }
         number += 1;
-        if denied.is_some() {
+        if denied.is_some()
+            || revoked.contains(&direct::home_href(uri).unwrap_or_else(|| uri.to_owned()))
+        {
             continue;
         }
         let Some((id, stream)) = asset(uri) else {
@@ -345,6 +376,7 @@ pub fn index(req: &Request, id: &str) -> Result<Page, Failure> {
         );
     }
     let links = seasons(&doc)?;
+    let revoked = revoked(&doc)?;
     // One series request and at most three season reads per invocation.
     // Omnira consumes at most four index pages. A changed listing is stale.
     if links.len() > 12 {
@@ -368,6 +400,9 @@ pub fn index(req: &Request, id: &str) -> Result<Page, Failure> {
     let end = (start + step).min(links.len());
     let mut items = Vec::new();
     for (i, url) in links[start..end].iter().enumerate() {
+        if revoked.contains(url) {
+            continue;
+        }
         let group = tag(url);
         let season = (start + i + 1) as u32;
         items.extend(episodes(url)?.into_iter().map(|r| direct::Item {
@@ -379,6 +414,9 @@ pub fn index(req: &Request, id: &str) -> Result<Page, Failure> {
         }));
     }
     let next = (end < links.len()).then(|| format!("{end}-{revision}"));
+    if items.is_empty() && next.is_none() && !revoked.is_empty() {
+        return Err(Failure::Permission);
+    }
     direct::page(id, items, next, ORIGIN)
 }
 
@@ -401,6 +439,9 @@ pub fn resolve(req: &Request, handle: &str) -> Result<Page, Failure> {
             let season = matching.next().ok_or(Failure::Stale)?;
             if matching.next().is_some() {
                 return Err(Failure::Stale);
+            }
+            if revoked(&doc)?.contains(season) {
+                return Err(Failure::Permission);
             }
             episodes(season)?
                 .into_iter()

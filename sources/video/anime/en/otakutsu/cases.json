@@ -3,6 +3,51 @@
   "source": "org.omnira.en.otakutsu",
   "cases": [
     {
+      "name": "selected-season-page-uses-exact-number-and-its-own-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone.anime.al-3.3"},
+      "playbackProvider": "anizone",
+      "playbackTitle": "Example Season 2",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=Example+Season+2","contentType":"text/html","body":"<div class=\"truncate\"><a href=\"/anime/example-s2\">Example Season 2</a></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://anizone.to/anime/example-s2/3","contentType":"text/html","body":"<media-player src=\"https://media.test/two.mp4\" data-episode=\"2\"><track src=\"https://words.test/wrong.vtt\" kind=\"subtitles\" srclang=\"fr\"></media-player><media-player src=\"https://media.test/three.mp4\" data-episode=\"3\"><track src=\"https://words.test/correct.vtt\" kind=\"subtitles\" srclang=\"en\" label=\"English\"></media-player>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.anizone.anime.al-3.3","parts":[{"key":"selection","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"mp4","server":"AniZone","adaptive":false,"url":"https://media.test/three.mp4","cast":false,"download":false},{"kind":"subtitle","format":"vtt","language":"en","url":"https://words.test/correct.vtt","cast":false,"download":false}]}]}]}}
+    },
+    {
+      "name": "protected-episode-never-falls-back-to-neighbour",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone.anime.al-3.3"},
+      "playbackProvider": "anizone",
+      "playbackTitle": "Example Season 2",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=Example+Season+2","contentType":"text/html","body":"<div class=\"truncate\"><a href=\"/anime/example-s2\">Example Season 2</a></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://anizone.to/anime/example-s2/3","contentType":"text/html","body":"<media-player src=\"https://media.test/two.mp4\" data-episode=\"2\"></media-player><media-player src=\"https://media.test/three.mp4\" data-episode=\"3\" data-drm=\"true\"></media-player>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "a-same-title-series-has-its-own-episode-index",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/al-5"},
+      "grants": ["https://otakutsu.cc"],
+      "responses": [
+        {"url":"https://otakutsu.cc/anime/al-5","contentType":"text/html","body":"<h1>River</h1>"},
+        {"url":"https://otakutsu.cc/watch/al-5?ep=1","contentType":"text/html","body":"<a href='/watch/al-5?ep=1'>Episode 1</a>"}
+      ],
+      "expect": {"kind":"content","work":{"key":"anime/al-5","kind":"anime","metadata":{"omnira.playback.provider.anizone":{"version":1,"values":{"origin":"https://anizone.to","title":"River"}}},"parts":[{"key":"s1-e1","kind":"episode","segments":[{"tracks":[{"key":"anizone","url":null,"deferred_key":"links.v1.builtin.anizone.anime.al-5.1"}]}]}]}}
+    },
+    {
+      "name": "explicit-first-episode-of-current-series",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone.anime.al-5.1"},
+      "playbackProvider": "anizone",
+      "playbackTitle": "River",
+      "grants": ["https://anizone.to"],
+      "responses": [{"url":"https://anizone.to/anime?search=River","contentType":"text/html","body":"<div class=\"truncate\"><a href=\"/anime/river\">River</a></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://anizone.to/anime/river/1","contentType":"text/html","body":"<media-player src=\"https://media.test/river.mp4\" data-episode=\"1\"></media-player>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.anizone.anime.al-5.1","parts":[{"key":"selection","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","format":"mp4","server":"AniZone","adaptive":false,"url":"https://media.test/river.mp4","cast":false,"download":false}]}]}]}}
+    },
+    {
+      "name": "no-unreviewed-part-two-slot",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anizone-part2.anime.al-3.1"},
+      "playbackProvider": "anizone-part2",
+      "playbackTitle": "River Part 2",
+      "grants": ["https://anizone.to"],
+      "expectError": "source.permission"
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"
@@ -243,33 +288,15 @@
         "work": {
           "key": "anime/al-3",
           "kind": "anime",
-          "metadata": {
-            "omnira.playback.provider.anizone": {
-              "version": 1,
-              "values": {
-                "origin": "https://anizone.to",
-                "title": "River"
-              }
-            }
-          },
           "parts": [
             {
               "key": "s1-e1",
-              "segments": [
-                {
-                  "key": "main",
-                  "tracks": [
-                    {
-                      "key": "anizone",
-                      "kind": "video",
-                      "url": null,
-                      "deferred_key": "links.v1.builtin.anizone.anime.al-3.1"
-                    }
-                  ]
-                }
-              ]
+              "kind": "movie",
+              "segments": [],
+              "title": "River"
             }
-          ]
+          ],
+          "collections": []
         }
       }
     },

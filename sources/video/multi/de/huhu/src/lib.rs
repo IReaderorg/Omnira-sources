@@ -2,7 +2,7 @@
 //! German HuhuTo VOD. Catalog and playback origins are intentionally separate.
 use europe_video::{Fail, Result, decode, get, https, identifier, language, text};
 use omnira_cloud_video::renditions;
-use omnira_regional_video::{Guest, Site, routing};
+use omnira_regional_video::{Guest, Site, media, routing};
 use omnira_source_sdk::{
     content::{MetadataValue, Page, Request, Track},
     protocol::{BookDetails, BookItem, BookPage},
@@ -223,6 +223,9 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
     };
     let &(catalog, expected) = seasons.get(pos).ok_or(Fail::Unavailable)?;
     let body: Value = decode(&get(&format!("{API}/tmdb/catalog/video/{catalog}.json"))?)?;
+    if !visible(&body) {
+        return Err(Fail::Unavailable);
+    }
     let rows = body["items"]
         .as_array()
         .filter(|v| v.len() <= 256)
@@ -231,12 +234,20 @@ fn episodes(info: &Value, req: &Request) -> Result<Page> {
     let mut numbers = BTreeSet::new();
     let mut current = expected;
     for row in rows.iter().filter(|r| visible(r)) {
-        let Some(ref_id) = row["id"].as_str().and_then(episode_ref) else {
+        let Some(raw_id) = row["id"].as_str() else {
+            continue;
+        };
+        let Some(ref_id) = episode_ref(raw_id) else {
             continue;
         };
         let (Some(s), Some(n)) = (num(&row["season"]), num(&row["episode"])) else {
             continue;
         };
+        // Retain opaque provider IDs as supplied. Where a TMDB coordinate
+        // is explicit, never attach another work or part to this season.
+        if raw_id.starts_with("tmdb:") && raw_id != format!("tmdb:{id}:{s}:{n}") {
+            return Err(Fail::Stale);
+        }
         if current.is_some_and(|v| v != s) || !ids.insert(ref_id.clone()) || !numbers.insert(n) {
             return Err(Fail::Stale);
         }
@@ -283,15 +294,10 @@ fn offers(json: &Value, expected: &str) -> Result<Vec<Value>> {
         if renditions::candidate(url).is_none() {
             continue;
         }
-        let Some(server) = row["name"]
-            .as_str()
-            .and_then(|s| text(s, 48))
-            .filter(|s| s.chars().all(|c| c.is_alphanumeric() || " _-".contains(c)))
-        else {
-            continue;
-        };
         let mut src = row.clone();
-        src["server"] = server.into();
+        // A decorative server label is optional. Keep a valid file or
+        // installed extractor without publishing arbitrary operator text.
+        src["server"] = row["name"].as_str().and_then(media::label).into();
         if !row["languages"].is_null() {
             for key in ["lang", "language", "lang_code"] {
                 src[key] = Value::Null;

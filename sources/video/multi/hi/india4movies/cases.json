@@ -225,6 +225,218 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "show-resolvable-episode-without-requesting-hosters",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river-season-2/"
+      },
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">S02E03 Hindi Audio 720p</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">S02E03 Hindi Audio 720p</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\">S02E03 1080p</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river-season-2/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.india4movies": {
+              "values": {
+                "origin": "https://go4.india4movies.click"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.s2e3.quiet-river-season-2",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "india4movies",
+                      "server": "India4Movies",
+                      "deferred_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "preserve-direct-captions-and-independent-extractors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://go4.india4movies.click"
+      ],
+      "playbackProvider": "india4movies",
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033?extra=yes\">S02E03</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\" data-locked=\"true\">S02E03</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com-alt.example.org/watch/Quiet033\">S02E03</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Other044\">Episode 4</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\" data-license=\"required\">S02E03</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\">S02E03 Premium</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/token\">S02E03</a><a class=\"mp-btn\" href=\"https://unsupported.example.org/embed/Quiet033\">S02E03</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">S02E03 Hindi Audio 720p</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">S02E03 Hindi Audio 720p</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\">S02E03 1080p</a><a class=\"mp-btn\" href=\"https://media.example.org/e03.mp4\">S02E03 480p</a><a class=\"mp-btn\" href=\"https://media.example.org/e03.vtt\" hreflang=\"en\">S02E03 English</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/multicloudlinks.com/cloud1.watch.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.Mirror033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-part-two-exact-delegates",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://go4.india4movies.click"
+      ],
+      "playbackProvider": "india4movies",
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">S02E03 Hindi Audio 720p</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">S02E03 Hindi Audio 720p</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\">S02E03 1080p</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/multicloudlinks.com/cloud1.watch.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.sendnowpublic/public1.Mirror033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-locked-unregistered-and-ambiguous-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://go4.india4movies.click"
+      ],
+      "playbackProvider": "india4movies",
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033?extra=yes\">S02E03</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\" data-locked=\"true\">S02E03</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com-alt.example.org/watch/Quiet033\">S02E03</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">Episode 4</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\" data-license=\"required\">S02E03</a><a class=\"mp-btn\" href=\"https://send.now/Mirror033\">S02E03 Premium</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/token\">S02E03</a><a class=\"mp-btn\" href=\"https://unsupported.example.org/embed/Quiet033\">S02E03</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "do-not-attach-one-file-to-different-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.india4movies.series.d.s2e3.quiet-river-season-2"
+      },
+      "grants": [
+        "https://go4.india4movies.click"
+      ],
+      "playbackProvider": "india4movies",
+      "responses": [
+        {
+          "url": "https://go4.india4movies.click/quiet-river-season-2/",
+          "contentType": "text/html",
+          "body": "<article class=\"nv-single-post-wrap category-web-series\"><div class=\"mp-title\">Quiet River Season 2</div><div class=\"mp-section\"><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">Episode 3</a><a class=\"mp-btn\" href=\"https://multicloudlinks.com/watch/Quiet033\">Episode 4</a></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

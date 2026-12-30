@@ -1,0 +1,11 @@
+id = "org.omnira.pt.hipertoon"
+name = "Hipertoon"
+lang = "pt-BR"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://hipertoon.com"]
+cover_origins = ["https://hipertoon.com"]
+description = "Hipertoon · pt-BR manga"

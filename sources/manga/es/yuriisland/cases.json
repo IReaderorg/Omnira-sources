@@ -1,0 +1,588 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.yuriisland",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-alt",
+      "request": {
+        "op": "search",
+        "query": "alternate",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-author",
+      "request": {
+        "op": "search",
+        "query": "creator",
+        "page": 1,
+        "filters": [
+          {
+            "id": "_status",
+            "value": "Finalizada"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-work",
+      "request": {
+        "op": "search",
+        "query": "https://yuri-island.com/#obra=w",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-chapter",
+      "request": {
+        "op": "search",
+        "query": "https://yuri-island.com/#leer=c2",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "order-max",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "_sort",
+            "value": "chapters"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            },
+            {
+              "key": "https://yuri-island.com/u",
+              "title": "Another"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "order-date",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "_sort",
+            "value": "latest"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/u",
+              "title": "Another"
+            },
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "order-title",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "_sort",
+            "value": "title"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yuri-island.com/u",
+              "title": "Another"
+            },
+            {
+              "key": "https://yuri-island.com/w",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ambiguous",
+      "request": {
+        "op": "search",
+        "query": "https://yuri-island.com/#leer=c2",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24},{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true},{\"id\":\"c2\",\"workId\":\"u\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-link",
+      "request": {
+        "op": "search",
+        "query": "https://example.invalid/#obra=w",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://yuri-island.com/w"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Sample",
+          "author": "Creator",
+          "status": "Completed",
+          "key": "https://yuri-island.com/w",
+          "genres": [
+            "Manga",
+            "Drama"
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://yuri-island.com/w"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://yuri-island.com/w/episode/c1",
+              "title": "One"
+            },
+            {
+              "key": "https://yuri-island.com/w/episode/c2",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://yuri-island.com/w/episode/c2"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://yuri-island.com/api/media/z"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://yuri-island.com/api/media/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "w"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "w",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "w/episode/c1",
+              "title": "One"
+            },
+            {
+              "kind": "chapter",
+              "key": "w/episode/c2",
+              "title": "Two"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "w",
+        "part_key": "w/episode/c2"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "w",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "w/episode/c2",
+              "title": "Two",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://yuri-island.com/api/media/z"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://yuri-island.com/api/media/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "w",
+        "part_key": "w/episode/unrelated"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "w",
+        "part_key": "w/episode/bad"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "{\"works\":[{\"id\":\"u\",\"title\":\"Another\",\"original\":\"\",\"type\":\"Manga\",\"status\":\"Pausada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1400,\"views\":23},{\"id\":\"w\",\"title\":\"Sample\",\"original\":\"Alternate\",\"type\":\"Manga\",\"status\":\"Finalizada\",\"author\":\"Creator\",\"genres\":[\"Drama\"],\"description\":\"Summary\",\"coverId\":\"poster\",\"updated\":1300,\"views\":24}],\"chapters\":[{\"id\":\"unrelated\",\"workId\":\"u\",\"number\":2,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c2\",\"workId\":\"w\",\"number\":2.5,\"title\":\"Two\",\"pages\":[\"z\",\"a\"]},{\"id\":\"c1\",\"workId\":\"w\",\"number\":1,\"title\":\"One\",\"pages\":[\"z\",\"a\"]},{\"id\":\"bad\",\"workId\":\"w\",\"number\":8,\"title\":\"Two\",\"pages\":[\"z\",\"a\"],\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "w",
+        "part_key": "w/episode/c2"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "w",
+        "part_key": "w/episode/c2"
+      },
+      "responses": [
+        {
+          "url": "https://yuri-island.com/api/library",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    }
+  ]
+}

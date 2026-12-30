@@ -47,9 +47,7 @@ impl Selected {
                 return Ok(());
             }
             if self.seen.len() > 64 {return Err(Failure::InvalidResponse);}
-            if !self.choices.registered(raw,Some(inherited)) {
-                omnira_cartoony_public::add::<Cartoony>(&mut self.choices.direct,raw,Some(inherited))?;
-            }
+            self.choices.offer(raw, Some(inherited), omnira_cartoony_public::file::<Cartoony>)?;
             return Ok(());
         }
         if !entry.is_object() {return Ok(());}

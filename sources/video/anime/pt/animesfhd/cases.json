@@ -369,6 +369,22 @@
       }
     },
     {
+      "name": "unlabelled-original-keeps-episode-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animesfhd.4.31"},
+      "playbackProvider":"animesfhd",
+      "grants":["https://animesfhd.net"],
+      "responses":[{
+        "url":"https://animesfhd.net/api/episodes/31",
+        "contentType":"application/json",
+        "body":"{\"episode\":{\"id\":31,\"series_id\":4,\"subtitle_url\":\"/captions/31.srt\"},\"sources\":[{\"native_video\":true,\"url\":\"/blocked.mp4\",\"drm\":true},{\"native_video\":true,\"url\":\"/original.mp4\",\"label\":\"Original\"}]}",
+        "expectRequest":{"credential":"none","cookie":false}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"selection","segments":[{"tracks":[
+        {"kind":"video","format":"mp4","url":"https://animesfhd.net/original.mp4"},
+        {"kind":"subtitle","language":"pt-BR","format":"srt","url":"https://animesfhd.net/captions/31.srt"}
+      ]}]}]}}
+    },
+    {
       "name": "wrong-episode",
       "request": {
         "op": "resolve",

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.mangadna",
+  "cases": [
+    {
+      "name": "edition",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.multi.mangadna",
+          "lang": "multi",
+          "version": 3,
+          "name": "MangaDNA",
+          "nsfw": true,
+          "base_urls": [
+            "https://mangadna.com"
+          ]
+        }
+      }
+    },
+    {
+      "name": "genre-omits-directory-page-segment",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangadna.com/genre/drama/2",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/manga/dune-raw\">Dune</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/manga/ridge\">Ridge rAw</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/manga/river\">River</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangadna.com/manga/dune-raw",
+              "title": "Dune"
+            },
+            {
+              "key": "https://mangadna.com/manga/ridge",
+              "title": "Ridge rAw"
+            },
+            {
+              "key": "https://mangadna.com/manga/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

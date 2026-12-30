@@ -5,5 +5,5 @@
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.erofus.com/medium/page.png"}]}},
  {"name":"restricted","request":{"op":"chapter_content","chapter_key":"comics/demo/book/chapter/comics/demo/book"},
  "responses":[{"method":"GET","url":"https://www.erofus.com/comics/demo/book","contentType":"text/html","body":"<span class='members-only'></span>"}],
- "expect":{"kind":"error","message":"source.subscription"}}
+ "expectError": "source.subscription"}
 ]}

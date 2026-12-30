@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.mangamee",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.mangamee","name":"MangaMee","lang":"ja","nsfw":false,"version":2,"supports_latest":true,"base_urls":["https://manga-mee.jp","https://prod2-android.manga-mee.jp"]}}
+    },
+    {
+      "name": "ranking-ordinary-document",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://manga-mee.jp/title-list/ranking","body":"<script>self.__next_f.push([1,\"0:{\\\"all\\\":{\\\"rankingList\\\":[{\\\"name\\\":\\\"分類\\\",\\\"titles\\\":[]},{\\\"name\\\":\\\"総合\\\",\\\"titles\\\":[{\\\"id\\\":31,\\\"name\\\":\\\"Paper\\\",\\\"largeImage\\\":{\\\"src\\\":\\\"https://manga-mee.jp/cover.jpg\\\"}}]}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-mee.jp/detail/31","title":"Paper","cover_url":"https://manga-mee.jp/cover.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "updates",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://manga-mee.jp/title-list/todaysupdate","body":"<script>self.__next_f.push([1,\"0:{\\\"titleGroup\\\":{\\\"titles\\\":[{\\\"id\\\":31,\\\"name\\\":\\\"Paper\\\",\\\"largeImage\\\":{\\\"src\\\":\\\"https://manga-mee.jp/cover.jpg\\\"}}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-mee.jp/detail/31","title":"Paper","cover_url":"https://manga-mee.jp/cover.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"Paper & Card","page":1,"filters":[]},
+      "responses": [{"url":"https://manga-mee.jp/search-result/keyword/Paper%20%26%20Card","body":"<script>self.__next_f.push([1,\"0:{\\\"popularTitles\\\":{\\\"titles\\\":[{\\\"id\\\":31,\\\"name\\\":\\\"Paper\\\",\\\"largeImage\\\":{\\\"src\\\":\\\"https://manga-mee.jp/cover.jpg\\\"}}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://manga-mee.jp/detail/31","title":"Paper","cover_url":"https://manga-mee.jp/cover.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-cursor",
+      "request": {"op":"book_list","listing_id":"popular","page":2},
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "no-route-injection",
+      "request": {"op":"search","query":"..","page":1,"filters":[]},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "web-title",
+      "request": {"op":"book_details","book_key":"https://manga-mee.jp/detail/31"},
+      "responses": [{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://manga-mee.jp/detail/31","title":"Paper","author":"Ink","description":"Fold","cover_url":"https://manga-mee.jp/cover.jpg","genres":["Drama"]}}
+    },
+    {
+      "name": "only-explicitly-free",
+      "request": {"op":"chapters","book_key":"https://manga-mee.jp/detail/31"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://manga-mee.jp/detail/31/episode/2","title":"Once"},{"key":"https://manga-mee.jp/detail/31/episode/12","title":"Twice"}],"has_next_page":false}}
+    },
+    {
+      "name": "illustrated-index",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"detail/31","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"detail/31/episode/2","title":"Once","kind":"chapter"},{"key":"detail/31/episode/12","title":"Twice","kind":"chapter"}]}}
+    },
+    {
+      "name": "selected-images",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97,106,37,10,35,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,50,46,112,110,103,58,0,106,37,10,35,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,49,46,112,110,103,58,0],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"detail/31","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"detail/31/episode/12","title":"Twice","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://manga-mee.jp/page-2.png"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://manga-mee.jp/page-1.png"}]}]}]}}
+    },
+    {
+      "name": "selected-images-legacy",
+      "request": {"op":"chapter_content","chapter_key":"https://manga-mee.jp/detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97,106,37,10,35,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,50,46,112,110,103,58,0,106,37,10,35,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,49,46,112,110,103,58,0],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manga-mee.jp/page-2.png"},{"kind":"image_url","url":"https://manga-mee.jp/page-1.png"}]}
+    },
+    {
+      "name": "paid",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/11"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-access",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/10"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "free-period-ended",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":false},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "all-locked",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":false}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "official-app-only",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-protection",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97,106,37,10,35,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,50,46,112,110,103,58,0,106,46,10,44,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,49,46,112,110,103,58,9,112,114,111,116,101,99,116,101,100],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "missing-status",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97,106,35,10,33,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,50,46,112,110,103],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "changed-title",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31","part_key":"detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,54,18,9,85,110,114,101,108,97,116,101,100,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97,106,37,10,35,18,31,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,112,97,103,101,45,50,46,112,110,103,58,0],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-delivery-legacy",
+      "request": {"op":"chapter_content","chapter_key":"https://manga-mee.jp/detail/31/episode/12"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"<script>self.__next_f.push([1,\"0:{\\\"allEpisodes\\\":{\\\"episodes\\\":[{\\\"id\\\":12,\\\"title\\\":\\\"Twice\\\",\\\"isFree\\\":true},{\\\"id\\\":11,\\\"title\\\":\\\"Paid\\\",\\\"isFree\\\":false},{\\\"id\\\":10,\\\"title\\\":\\\"Unknown\\\"},{\\\"id\\\":2,\\\"title\\\":\\\"Once\\\",\\\"isFree\\\":true}]}}\\n\"]);</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET"},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31&episode_id=12","method":"GET","bytes":[10,50,18,5,80,97,112,101,114,34,4,70,111,108,100,50,3,73,110,107,74,30,104,116,116,112,115,58,47,47,109,97,110,103,97,45,109,101,101,46,106,112,47,99,111,118,101,114,46,106,112,103,26,7,18,5,68,114,97,109,97,106,33,10,31,18,27,104,116,116,112,115,58,47,47,111,116,104,101,114,46,105,110,118,97,108,105,100,47,112,46,112,110,103,58,0],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-wire",
+      "request": {"op":"book_details","book_key":"https://manga-mee.jp/detail/31"},
+      "responses": [{"url":"https://prod2-android.manga-mee.jp/web/v1/title_detail?title_id=31","method":"GET","bytes":[10,4,1],"status":200,"contentType":"application/x-protobuf","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "website-login",
+      "request": {"op":"resolve","version":1,"work_key":"detail/31"},
+      "responses": [{"url":"https://manga-mee.jp/all-episodes/31","body":"","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"method":"GET","status":401}],
+      "expectError": "source.permission"
+    }
+  ]
+}

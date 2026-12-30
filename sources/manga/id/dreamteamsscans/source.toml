@@ -1,0 +1,11 @@
+id = "org.omnira.id.dreamteamsscans"
+name = "DreamTeams Scans"
+lang = "id"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://dreamteams.ink","https://api.dreamteams.ink"]
+cover_origins = ["https://dreamteams.ink","https://api.dreamteams.ink"]
+description = "DreamTeams Scans · id manga"

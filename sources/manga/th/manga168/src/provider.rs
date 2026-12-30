@@ -192,8 +192,23 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+fn upload_label(value: &Value) -> String {
+    let label = value.as_str().unwrap_or_default().trim();
+    // The non-ISO timestamp is a Bangkok local date and time.
+    if label.len() == 19 && label.as_bytes()[10] == b' ' && label.is_ascii() {
+        format!("{}T{}+07:00", &label[..10], &label[11..])
+    } else {
+        label.to_owned()
+    }
+}
+
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
     let row = work(path)?;
+    let manga = required(&row["id"])?;
+    work_path(manga, "")?;
+    let mut publication = Publication::titled(required(&row["title"])?);
+    let mut routes = serde_json::Map::new();
+    let mut seen = std::collections::BTreeSet::new();
     let mut items = vec![];
     for part in array(&row["chapters"])? {
         let Some(id) = part["id"].as_str().filter(|s| !s.is_empty()) else {
@@ -203,32 +218,38 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             continue;
         };
         work_path(id, "")?;
+        if !seen.insert(number.to_string()) {
+            return Err(BAD.into());
+        }
+        routes.insert(id.to_owned(), Value::String(format!("{manga}/{number}")));
         let fallback = format!("Chapter {number}");
         let title = part["title"]
             .as_str()
             .filter(|s| !s.is_empty())
             .unwrap_or(&fallback);
-        items.push((number, chapter(path, id, title, Some(number as f32))?));
+        items.push((
+            number,
+            chapter(path, id, title, Some(number as f32))?,
+            upload_label(&part["updatedAt"]),
+        ));
     }
     items.sort_by(|a, b| b.0.total_cmp(&a.0));
-    Ok(ChapterPage {
-        chapters: items.into_iter().map(|(_, c)| c).collect(),
-        has_next_page: false,
+    let (mut chapters, dates): (Vec<_>, Vec<_>) =
+        items.into_iter().map(|(_, c, date)| (c, date)).unzip();
+    upload_dates(&mut chapters, &dates);
+    publication.current_index = Some(Value::Object(routes));
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 
-pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let data = work(path)?;
-    let manga = required(&data["id"])?;
-    work_path(manga, "")?;
-    let part = array(&data["chapters"])?
-        .iter()
-        .find(|v| v["id"] == id)
-        .ok_or(DENIED)?;
-    let number = part["number"].as_f64().ok_or(BAD)?;
-    let response = xhr_json(&format!(
-        "{SITE}/api/manga/mangas/{manga}/{number}/images?v=2"
-    ))?;
+pub fn images(selected: &Selection<'_>, id: &str) -> ResultOf<Images> {
+    let route = required(&selected.index()?[id])?;
+    let response = xhr_json(&format!("{SITE}/api/manga/mangas/{route}/images?v=2"))?;
     if !response["data"].is_array() && !response["p"].is_null() {
         return Err(DENIED.into());
     }
@@ -238,6 +259,9 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         if !src.is_empty() {
             urls.push(image(SITE, src)?);
         }
+    }
+    if urls.is_empty() {
+        return Err(UNSUPPORTED.into());
     }
     Ok(Images::Direct(urls))
 }

@@ -3,6 +3,102 @@
   "source": "org.omnira.local.cinestream",
   "cases": [
     {
+      "name": "movie-reject-foreign-resource",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":1,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.1.subtitles.movie.tt123"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"subtitles\"],\"types\":[\"movie\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/movie/tt123.json","contentType":"application/json","body":"{\"videoId\":\"tt456\",\"subtitles\":[{\"url\":\"https://media.test/right.vtt\",\"lang_code\":\"fr\",\"label\":\"French SDH\"}]}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "episode-caption-keep-compatible-rows",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.series.tt123.2.4"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/series/tt123:2:4.json","contentType":"application/json","body":"{\"videoId\":\"tt123:2:4\",\"subtitles\":[{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"video_id\":\"tt123:2:5\"},{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"videoHash\":\"abc\"},{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"authenticationRequired\":true},{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"filename\":\"a.mkv\"},{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"cut\":\"extended\"},{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"error\":{\"code\":403}},{\"url\":\"https://media.test/right.vtt\",\"lang_code\":\"fr\",\"label\":\"French SDH\",\"videoId\":\"tt123:2:4\"}]}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.series.tt123.2.4","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"kind":"subtitle","language":"fr","label":"French SDH","url":"https://media.test/right.vtt"}]}]}]}}
+    },
+    {
+      "name": "mapped-anime-captions-check-selected-namespace",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.anime.kitsu.44.2.alt.tt123.2.4"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/series/tt123:2:4.json","contentType":"application/json","body":"{\"subtitles\":[{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"videoId\":\"kitsu:44:2\"},{\"url\":\"https://media.test/right.vtt\",\"lang_code\":\"fr\",\"label\":\"French SDH\",\"video_id\":\"tt123:2:4\"}]}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.anime.kitsu.44.2.alt.tt123.2.4","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"kind":"subtitle","language":"fr","label":"French SDH","url":"https://media.test/right.vtt"}]}]}]}}
+    },
+    {
+      "name": "native-anime-captions-check-selected-namespace",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.anime.kitsu.44.2.alt.tt123.2.4"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"subtitles\"],\"types\":[\"anime\"],\"idPrefixes\":[\"kitsu\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/anime/kitsu:44:2.json","contentType":"application/json","body":"{\"subtitles\":[{\"url\":\"https://media.test/other.srt\",\"lang\":\"de\",\"videoId\":\"tt123:2:4\"},{\"url\":\"https://media.test/right.vtt\",\"lang_code\":\"fr\",\"label\":\"French SDH\",\"videoId\":\"kitsu:44:2\"}]}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.anime.kitsu.44.2.alt.tt123.2.4","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"kind":"subtitle","language":"fr","label":"French SDH","url":"https://media.test/right.vtt"}]}]}]}}
+    },
+    {
+      "name": "movie-caption-response-shortens-row-expiry",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":1,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.1.subtitles.movie.tt123"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"subtitles\"],\"types\":[\"movie\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/movie/tt123.json","contentType":"application/json","body":"{\"expires_at\":4102444800,\"subtitles\":[{\"url\":\"https://media.test/right.vtt\",\"lang_code\":\"fr\",\"label\":\"French SDH\",\"expiresAt\":4102444900}]}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.1.subtitles.movie.tt123","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"kind":"subtitle","language":"fr","label":"French SDH","url":"https://media.test/right.vtt","expires_at":4102444800}]}]}]}}
+    },
+    {
+      "name": "invalid-caption-response-expiry",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.series.tt123.2.4"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/series/tt123:2:4.json","contentType":"application/json","body":"{\"expiresAt\":\"unknown\",\"subtitles\":[{\"url\":\"https://media.test/right.vtt\",\"lang_code\":\"fr\",\"label\":\"French SDH\"}]}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "movie-all-servers-share-caption-options",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"meta/movie/tt9100041.json","services":[[1,"https://service.test"],[2,"https://second.test"]]},
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [
+        {"url":"https://v3-cinemeta.strem.io/meta/movie/tt9100041.json","contentType":"application/json","body":"{\"meta\":{\"type\":\"movie\",\"id\":\"tt9100041\",\"name\":\"River Light\",\"year\":2022,\"country\":\"Canada\"}}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"meta/movie/tt9100041.json","parts":[{"key":"film","segments":[{"key":"main","tracks":[{"key":"vaplayer"},{"key":"archive"},{"key":"primesrc"},{"key":"projectfreetv"},{"key":"skymovies"},{"key":"mlsbd"},{"key":"bollyflix"},{"key":"akwam"},{"key":"vegamovies"},{"key":"moviesdrive"},{"key":"4khdhub"},{"key":"fibwatch"},{"key":"movies4u"},{"key":"uhdmovies"},{"key":"moviesmod"},{"key":"hdhub4u"},{"key":"service-1","deferred_key":"links.v1.svc.1.movie.tt9100041"},{"key":"service-2","deferred_key":"links.v1.svc.2.movie.tt9100041"}]}],"metadata":{"omnira.subtitles":{"version":1,"values":{"slot1":"movie.tt9100041","slot2":"movie.tt9100041"}}}}]}}
+    },
+    {
+      "name": "episode-all-servers-share-caption-options",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"meta/series/tt9100042.json","services":[[1,"https://service.test"],[2,"https://second.test"]]},
+      "grants": ["https://v3-cinemeta.strem.io"],
+      "responses": [
+        {"url":"https://v3-cinemeta.strem.io/meta/series/tt9100042.json","contentType":"application/json","body":"{\"meta\":{\"type\":\"series\",\"id\":\"tt9100042\",\"name\":\"River Light\",\"year\":2022,\"country\":\"India\",\"videos\":[{\"id\":\"tt9100042:2:3\",\"season\":2,\"episode\":3,\"firstAired\":\"2024-02-01\"}]}}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"meta/series/tt9100042.json","parts":[{"key":"s2-e3","segments":[{"key":"main","tracks":[{"key":"vaplayer"},{"key":"archive"},{"key":"primesrc"},{"key":"projectfreetv"},{"key":"skymovies"},{"key":"bollyflix"},{"key":"akwam"},{"key":"rogmovies"},{"key":"moviesdrive"},{"key":"movies4u"},{"key":"topmovies"},{"key":"hdhub4u"},{"key":"service-1","deferred_key":"links.v1.svc.1.series.tt9100042.2.3"},{"key":"service-2","deferred_key":"links.v1.svc.2.series.tt9100042.2.3"}]}],"metadata":{"omnira.subtitles":{"version":1,"values":{"slot1":"series.tt9100042.2.3","slot2":"series.tt9100042.2.3"}}}}]}}
+    },
+    {
+      "name": "anime-native-servers-share-caption-options",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/42/","services":[[1,"https://service.test"],[2,"https://second.test"]]},
+      "grants": ["https://anime-kitsu.strem.fun"],
+      "responses": [
+        {"url":"https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json","contentType":"application/json","body":"{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"name\":\"River Light\",\"year\":2022,\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2}]}}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"anime/42/","parts":[{"key":"s1-e2","segments":[{"key":"main","tracks":[{"key":"anizone"},{"key":"tokyoinsider"},{"key":"anineko"},{"key":"anidb"},{"key":"anikoto"},{"key":"service-1","deferred_key":"links.v1.svc.1.anime.kitsu.42.2"},{"key":"service-2","deferred_key":"links.v1.svc.2.anime.kitsu.42.2"}]}],"metadata":{"omnira.subtitles":{"version":1,"values":{"slot1":"anime.kitsu.42.2","slot2":"anime.kitsu.42.2"}}}}]}}
+    },
+    {
+      "name": "anime-exact-map-two-caption-services",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"anime/42/","services":[[1,"https://service.test"],[2,"https://second.test"]]},
+      "grants": ["https://anime-kitsu.strem.fun"],
+      "responses": [
+        {"url":"https://anime-kitsu.strem.fun/meta/anime/kitsu%3A42.json","contentType":"application/json","body":"{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:42\",\"name\":\"River Light\",\"year\":2022,\"videos\":[{\"id\":\"kitsu:42:2\",\"season\":1,\"episode\":2,\"imdbSeason\":2,\"imdbEpisode\":3}],\"imdb_id\":\"tt9100042\"}}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"anime/42/","parts":[{"key":"s1-e2","metadata":{"omnira.subtitles":{"version":1,"values":{"slot1":"anime.kitsu.42.2.alt.tt9100042.2.3","slot2":"anime.kitsu.42.2.alt.tt9100042.2.3"}}}}]}}
+    },
+    {
       "name": "movie-subtitles-without-stream",
       "request": {"op": "resolve", "version": 1, "role": "subtitle_provider", "slot": 1, "manifest": "https://service.test/region/manifest.json", "work_key": "links.v1.svc.1.subtitles.movie.tt123"},
       "grants": ["https://service.test", "https://media.test"],

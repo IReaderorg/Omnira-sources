@@ -198,7 +198,7 @@ fn parse(body: &str) -> Result<Drama, Failure> {
         })
         .ok_or(Failure::InvalidResponse)?;
     let video = &data["video"];
-    if !direct::public(video) {
+    if !direct::public(&data) || !direct::public(video) {
         return Err(Failure::Permission);
     }
     let episodes = video.get("episodes").unwrap_or(&data["episodes"]);
@@ -208,7 +208,17 @@ fn parse(body: &str) -> Result<Drama, Failure> {
         .ok_or(Failure::InvalidResponse)?;
     let mut ordered = BTreeMap::new();
     let mut keys = BTreeSet::new();
+    // The publisher can repeat the episode in a directory and a locked
+    // card. A conflicting access state must win regardless of row order.
+    let denied: BTreeSet<_> = rows
+        .iter()
+        .filter(|row| !direct::public(row))
+        .filter_map(|row| field(&row["episodeId"]))
+        .collect();
     for row in rows {
+        if field(&row["episodeId"]).is_some_and(|id| denied.contains(id)) {
+            continue;
+        }
         let Some(ep) = decode(row) else {
             continue;
         };

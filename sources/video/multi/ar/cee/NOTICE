@@ -1,0 +1,12 @@
+Cee
+Independent Rust implementation. SPDX-License-Identifier: GPL-3.0-or-later
+Cloudstream cs-ar e45dfcd84bda7ffde0e5f74381417fa6578d812a
+Cee v1, mo7AmMeD64, Cee/src/main/kotlin/com/cee/CeeProvider.kt
+ShabakatyCinemana v5, Abodabodd, ShabakatyCinemana/src/main/kotlin/com/cinemana/CinemanaProvider.kt
+
+Inactive pending operator permission, verification and clarification of
+redistribution terms. The upstream README permits use and modification.
+No upstream code, service authorization, credentials or content included.
+Cinemana service is restricted to eligible Earthlink users in Iraq.
+The two applications have separate origin grants and identities. No proxy,
+client identity emulation, device credentials or cross-service fallback.

@@ -29,12 +29,12 @@ impl<S: Site> Catalog for Articles<S> {
 
     const PLAYBACK_FEATURES: &'static [Feature] = &[EXTRACTOR_CHOICES, PLAYBACK_EDITIONS];
     const STEPPED_RESOLVERS: &'static [&'static str] = &[playback::PAGES];
-    const SUBTITLE_SERVICE: Option<fn(&Request, &str) -> Result<Page>> =
-        if matches!(S::PROFILE, Profile::Vega) {
-            Some(|request, handle| subtitles::resolve(Ids::Imdb, request, handle))
-        } else {
-            None
-        };
+    const SUBTITLE_SERVICE: Option<fn(&Request, &str) -> Result<Page>> = if S::RESOLVERS.is_empty()
+    {
+        None
+    } else {
+        Some(|request, handle| subtitles::resolve(Ids::Imdb, request, handle))
+    };
 
     fn resolve_selected(request: &Request, site: &Resolver, item: Selection<'_>) -> Result<Page> {
         playback::refresh::<S>(request, site, item)

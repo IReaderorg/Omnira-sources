@@ -3,6 +3,30 @@
   "source": "org.omnira.id.indomax",
   "cases": [
     {
+      "name": "tab-canonical-for-another-work-stops-before-next-server",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.indomax.steps.series.d.episode.quiet-river-season-2-episode-3"},
+      "grants": ["https://idmxl.ink"],
+      "playbackProvider": "indomax",
+      "responses": [
+        {"url":"https://idmxl.ink/episode/quiet-river-season-2-episode-3/","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><ul class=\"muvipro-player-tabs\"><li><a href=\"?player=3\" data-password=\"\">Closed</a></li><li><a href=\"?player=4\" aria-hidden=\"true\">Hidden</a></li><li><a href=\"?tab=1\">One</a></li><li><a href=\"?tab=2\">Two</a></li></ul>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://idmxl.ink/episode/quiet-river-season-2-episode-3/?tab=1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/episode/another-season-2-episode-3/\"><div class=\"gmr-embed-responsive\"><video src=\"https://media.test/other.mp4\"></video></div>","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "same-episode-skip-missing-keep-file-captions-and-extractor",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.indomax.steps.series.d.episode.quiet-river-season-2-episode-3"},
+      "grants": ["https://idmxl.ink"],
+      "playbackProvider": "indomax",
+      "responses": [
+        {"url":"https://idmxl.ink/episode/quiet-river-season-2-episode-3/","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><ul class=\"muvipro-player-tabs\"><li><a href=\"?player=9\" data-token=\"\">Play</a></li><li><a href=\"?tab=8\" data-locked=\"\">Play</a></li><li><a href=\"https://other.test/?tab=5\">Play</a></li><li><a href=\"/episode/quiet-river-season-2-episode-4/?tab=2\">Play</a></li><li><a href=\"?tab=1\">Play</a></li><li><a href=\"?tab=1\">Play</a></li><li><a href=\"/episode/quiet-river-season-2-episode-3/?player=2\">Play</a></li><li><a href=\"?server=3\">Play</a></li><li><a href=\"?server=4\">Play</a></li></ul>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://idmxl.ink/episode/quiet-river-season-2-episode-3/?tab=1","contentType":"text/html","body":"Missing","status":404,"expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://idmxl.ink/episode/quiet-river-season-2-episode-3/?player=2","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><div class=\"gmr-embed-responsive\"><video><source label=\"720p Hindi\" src=\"https://media.test/public.mp4\" type=\"video/mp4\"><track kind=\"captions\" srclang=\"id\" src=\"/cc/river.vtt\"></video></div>","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://idmxl.ink/episode/quiet-river-season-2-episode-3/?server=3","contentType":"text/html","body":"<h1 class=\"entry-title\">Quiet River Season 2 Episode 3</h1><div class=\"gmr-embed-responsive\"><iframe src=\"https://sendvid.com/embed/River456\" title=\"Indonesia 1080p\"></iframe></div>","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.indomax.steps.series.d.episode.quiet-river-season-2-episode-3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","label":"720p","server":"Indomax","language":"hi","url":"https://media.test/public.mp4"},{"kind":"subtitle","format":"vtt","language":"id"},{"kind":"video","server":"Sendvid","label":"Sendvid 1080p","deferred_key":"extract/org.omnira.es.sendvid/e.River456","cast":false,"download":false}]}]}]}}
+    },
+    {
       "name": "public-search",
       "request": {
         "op": "search",
@@ -102,7 +126,7 @@
                       "kind": "video",
                       "key": "indomax",
                       "server": "Indomax",
-                      "deferred_key": "links.v1.builtin.indomax.series.d.episode.quiet-river-season-2-episode-3"
+                      "deferred_key": "links.v1.builtin.indomax.steps.series.d.episode.quiet-river-season-2-episode-3"
                     }
                   ]
                 }

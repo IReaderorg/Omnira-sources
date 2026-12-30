@@ -5,6 +5,6 @@
    "responses":[{"url":"https://otl.moe/series/x/","contentType":"text/html","body":"<li data-chapter-number='1'><a href='/read/x/demo/'>Open</a></li>"},
     {"url":"https://otl.moe/read/x/demo/","contentType":"text/html","body":"<astro-island component-url='/Reader.js' props='{\"chapter\":[0,{\"pages\":[1,[[0,\"a\"],[0,\"b\"]]]}]}'></astro-island>"}],
    "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://otl.moe/a"},{"kind":"image_url","url":"https://otl.moe/b"}]}},
-  {"name":"denied","request":{"op":"chapter_content","chapter_key":"../y/chapter/1"},"responses":[],"expect":{"kind":"error","message":"source.permission"}}
+  {"name":"denied","request":{"op":"chapter_content","chapter_key":"../y/chapter/1"},"responses":[],"expectError": "source.permission"}
  ]
 }

@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.animy",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas?offset=0&limit=24&sort=popular",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}],\"total\":1}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animy.net/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas?offset=24&limit=24&sort=released&released=1",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}],\"total\":48}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animy.net/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "search-filters",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": [
+          {
+            "id": "type",
+            "value": "Manhwa"
+          },
+          {
+            "id": "status",
+            "value": "ongoing"
+          },
+          {
+            "id": "genre",
+            "value": "Drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas?offset=0&limit=24&search=Sample&type=manhwa&status=ongoing&genre=Drama",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}],\"total\":1}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animy.net/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-url",
+      "request": {
+        "op": "search",
+        "query": "https://animy.net/manga/sample/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/slug/sample",
+          "method": "GET",
+          "body": "{\"t\":\"Sample\",\"id\":7}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animy.net/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://animy.net/7"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://animy.net/7",
+          "title": "Sample",
+          "status": "Completed",
+          "genres": [
+            "Drama",
+            "manhwa"
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://animy.net/7"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://animy.net/7/episode/1",
+              "title": "Capítulo 1"
+            },
+            {
+              "key": "https://animy.net/7/episode/2.5",
+              "title": "Capítulo 2.5"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://animy.net/7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://animy.net/api/v1/mangas/7/chapters/2.5",
+          "method": "GET",
+          "body": "{\"pages\":[{\"number\":2,\"imageUrl\":\"https://animy.net/pages/a.webp\"},{\"number\":1,\"imageUrl\":\"https://animy.net/pages/z.webp\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://animy.net/pages/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://animy.net/pages/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "7"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "7",
+          "kind": "manga",
+          "language": "pt-BR"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "7",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "7/episode/1",
+              "title": "Capítulo 1"
+            },
+            {
+              "kind": "chapter",
+              "key": "7/episode/2.5",
+              "title": "Capítulo 2.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://animy.net/api/v1/mangas/7/chapters/2.5",
+          "method": "GET",
+          "body": "{\"pages\":[{\"number\":2,\"imageUrl\":\"https://animy.net/pages/a.webp\"},{\"number\":1,\"imageUrl\":\"https://animy.net/pages/z.webp\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "7",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "7/episode/2.5",
+              "title": "Capítulo 2.5",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://animy.net/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://animy.net/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "other/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/removed"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://animy.net/api/v1/mangas/7/chapters/2.5",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://animy.net/api/v1/mangas/7/chapters/2.5",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "gap",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://animy.net/api/v1/mangas/7/chapters/2.5",
+          "method": "GET",
+          "body": "{\"pages\":[{\"number\":2,\"imageUrl\":\"https://animy.net/pages/a.webp\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://animy.net/api/v1/mangas/7/chapters/2.5",
+          "method": "GET",
+          "body": "{\"pages\":[{\"number\":1,\"imageUrl\":\"https://animy.net/pages/z.webp\"},{\"number\":2,\"imageUrl\":\"https://animy.net/pages/a.webp\"}],\"locked\":true}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rebound",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://animy.net/api/v1/mangas/7",
+          "method": "GET",
+          "body": "{\"id\":8,\"t\":\"Sample\",\"status\":\"completed\",\"type\":\"manhwa\",\"g\":[\"Drama\"],\"chapters\":[{\"number\":2.5},{\"number\":1.0},{\"number\":3,\"locked\":true}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-link",
+      "request": {
+        "op": "search",
+        "query": "https://example.invalid/manga/other/",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-slug",
+      "request": {
+        "op": "search",
+        "query": "https://animy.net/manga/sample/other/",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

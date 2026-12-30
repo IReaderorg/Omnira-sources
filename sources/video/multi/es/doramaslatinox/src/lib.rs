@@ -2,8 +2,8 @@
 use film_controls::{PASSIVE, frames::local_page};
 use film_controls::{coordinate::excluded, frames::Frames};
 use omnira_regional_video::{
-    Guest,
-    web::{self, Episode, Hosted, Result, Web, field, rows},
+    Guest, episode,
+    web::{self, Episode, Hosted, Result, Web, field, rows, steps},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -11,7 +11,6 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookPage},
     templates::media::Edition,
 };
-use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn local(raw: &str) -> Option<(&str, &str)> {
@@ -79,25 +78,16 @@ fn catalog(url: &str, search: bool, page: u32) -> Result<BookPage> {
     Ok(result)
 }
 
-#[derive(Deserialize)]
-struct OptionPage {
-    embed_url: String,
-    #[serde(default)]
-    drm: Option<serde_json::Value>,
-    #[serde(default)]
-    headers: Option<serde_json::Value>,
-    #[serde(default)]
-    license: Option<serde_json::Value>,
-}
-
 fn item_id(raw: &str) -> bool {
     (1..=12).contains(&raw.len())
         && !raw.starts_with('0')
         && raw.bytes().all(|v| v.is_ascii_digit())
 }
 
-fn resolve(body: &str, kind: &str) -> Result<Frames> {
-    let query = format!("li.dooplay_player_option{PASSIVE}");
+fn options(body: &str, kind: &str, scope: episode::Coordinates) -> Result<Vec<(String, String)>> {
+    let query = format!(
+        "li.dooplay_player_option{PASSIVE}:not([disabled]):not([data-auth]):not([data-premium]):not([data-token]):not([data-locked]):not([data-protected]):not([aria-hidden=true])"
+    );
     let mut post_id = None;
     let mut options = Vec::new();
     for row in rows(
@@ -117,6 +107,7 @@ fn resolve(body: &str, kind: &str) -> Result<Frames> {
         };
         let title = field(&row, 3).unwrap_or("");
         if excluded(title)
+            || !episode::agrees(scope, &[title])
             || !item_id(post)
             || !item_id(num)
             || !matches!(
@@ -130,26 +121,124 @@ fn resolve(body: &str, kind: &str) -> Result<Frames> {
             return Err(Failure::Stale);
         }
         post_id = Some(post.to_owned());
-        let url = format!(
-            "{}/wp-json/dooplayer/v2/{post}/{media}/{num}",
-            Registration::BASE
-        );
+        let url = format!("wp-json/dooplayer/v2/{post}/{media}/{num}");
         if options.iter().any(|(prior, _)| prior == &url) {
             continue;
         }
         options.push((url, title.to_owned()));
     }
-    // One remaining approved request after the episode HTML. The returned
-    // public embed is a proposal for the player, never a cross-origin GET.
-    let (url, label) = options.first().ok_or(Failure::Unavailable)?;
-    let json = web::fetch::<Registration>(url)?;
-    let data: OptionPage = serde_json::from_str(&json).map_err(|_| Failure::InvalidResponse)?;
-    if data.drm.is_some() || data.license.is_some() || data.headers.is_some() {
+    Ok(options)
+}
+
+fn step_path(target: &str, path: &str) -> bool {
+    let Some((item, kind)) = split(target) else {
+        return false;
+    };
+    if path == item {
+        return true;
+    }
+    let Some(option) = path.strip_prefix("wp-json/dooplayer/v2/") else {
+        return false;
+    };
+    let mut parts = option.split('/');
+    matches!((parts.next(),parts.next(),parts.next(),parts.next()),
+        (Some(post),Some(media),Some(num),None) if item_id(post) && item_id(num)
+            && matches!((kind,media),("movie","movie")|("series","tv"|"episode"|"tvshow")))
+}
+
+fn add(frames: &mut Frames, json: &str, label: &str, kind: &str) -> Result<()> {
+    let data: serde_json::Value =
+        serde_json::from_str(json).map_err(|_| Failure::InvalidResponse)?;
+    let fields = data.as_object().ok_or(Failure::InvalidResponse)?;
+    if fields.iter().any(|(key, value)| {
+        !value.is_null()
+            && value.as_bool() != Some(false)
+            && matches!(
+                key.to_ascii_lowercase().as_str(),
+                "drm"
+                    | "headers"
+                    | "license"
+                    | "encrypted"
+                    | "authorization"
+                    | "requiresauth"
+                    | "requireslogin"
+                    | "locked"
+                    | "premium"
+                    | "protected"
+                    | "token"
+                    | "signed"
+                    | "cookie"
+                    | "cookies"
+                    | "referrer"
+                    | "referer"
+                    | "proxy"
+                    | "password"
+                    | "expires"
+                    | "expiresat"
+            )
+    }) {
         return Err(Failure::Permission);
     }
+    let url = data["embed_url"].as_str().ok_or(Failure::InvalidResponse)?;
+    frames.push(url, label, kind);
+    Ok(())
+}
+
+// The first response establishes the post. Only its visible numbered choices
+// may use the remaining GETs. A failed transfer never authorizes a new host.
+fn resolve(
+    req: &Request,
+    edition: Edition<'_>,
+    target: &str,
+    mut pages: Option<&mut steps::Pages>,
+) -> Result<Page> {
+    let (path, kind) = split(target).ok_or(Failure::Permission)?;
+    if edition.work_kind != kind || req.extraction()?.1.is_some() {
+        return Err(Failure::Permission);
+    }
+    let scope = target
+        .split_once('/')
+        .and_then(|(tag, _)| coords(tag))
+        .map_or((None, None), |(s, e)| (Some(s), Some(e)));
+    let limit = pages
+        .as_ref()
+        .map_or(1, |p| p.remaining().saturating_sub(1));
+    let mut read = |route: &str| match &mut pages {
+        Some(p) => p.get(route),
+        None => web::fetch::<Registration>(&format!("{}/{route}", Registration::BASE)),
+    };
+    let body = read(path)?;
     let mut frames = Frames::default();
-    frames.push(&data.embed_url, label, kind);
-    Ok(frames)
+    let mut failure = Failure::Unavailable;
+    for (route, label) in options(&body, kind, scope)?.into_iter().take(limit) {
+        let json = match read(&route) {
+            Ok(json) => json,
+            Err(err) if steps::missing(&err) => {
+                failure = err;
+                continue;
+            }
+            Err(err) => {
+                failure = err;
+                break;
+            }
+        };
+        if let Err(err) = add(&mut frames, &json, &label, kind) {
+            failure = err;
+        }
+    }
+    match frames.selected(req, edition, Registration::NAME) {
+        Err(Failure::Unavailable) => Err(failure),
+        other => other,
+    }
+}
+
+fn stepped(
+    req: &Request,
+    edition: Edition<'_>,
+    target: &str,
+    pages: &mut steps::Pages,
+) -> Result<Page> {
+    resolve(req, edition, target, Some(pages))
 }
 
 struct Registration;
@@ -162,6 +251,10 @@ impl Web for Registration {
     const NAME: &'static str = "DoramasLatinoX";
     const INFO: &'static str =
         "Elige una película o un episodio y revisa el servidor antes de reproducirlo.";
+    const STEPS: Option<steps::Handler> = Some(stepped);
+    fn step_path(target: &str, path: &str) -> bool {
+        step_path(target, path)
+    }
     const EXTRACTOR_ROUTING: bool = true;
     const EXTRACTOR_CHOICES: bool = true;
     const LISTS: &'static [(&'static str, &'static str)] = &[
@@ -296,12 +389,7 @@ impl Web for Registration {
     }
 
     fn selection(req: &Request, edition: Edition<'_>, raw: &str) -> Result<Page> {
-        let (page, kind) = split(raw).ok_or(Failure::Permission)?;
-        if edition.work_kind != kind {
-            return Err(Failure::Permission);
-        }
-        let body = web::fetch::<Self>(&format!("{}/{page}", Self::BASE))?;
-        resolve(&body, kind)?.selected(req, edition, Self::NAME)
+        resolve(req, edition, raw, None)
     }
 }
 

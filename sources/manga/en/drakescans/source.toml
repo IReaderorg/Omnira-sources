@@ -1,0 +1,11 @@
+id = "org.omnira.en.drakescans"
+name = "Drake Scans"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://drakecomic.net"]
+cover_origins = ["https://drakecomic.net"]
+description = "Drake Scans · en manga"

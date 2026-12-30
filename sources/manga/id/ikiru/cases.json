@@ -86,6 +86,162 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "published-dates-skip-premium",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://v1.ikiru.ws/series/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 3, \"isPremium\": true, \"publishedAt\": \"2023-12-31T00:00:00Z\"}, {\"chapterNumber\": 2.5, \"title\": \"Rain Chapter 2.5\", \"publishedAt\": \"2024-01-01T00:00:00Z\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://v1.ikiru.ws/series/rain/episode/2.5",
+              "title": "Chapter 2.5",
+              "date_upload": 1704067200000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "premium-selection",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v1.ikiru.ws/series/rain/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 3, \"isPremium\": true, \"publishedAt\": \"2023-12-31T00:00:00Z\"}, {\"chapterNumber\": 2.5, \"title\": \"Rain Chapter 2.5\", \"publishedAt\": \"2024-01-01T00:00:00Z\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "typed-ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/rain",
+        "part_key": "series/rain/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 3, \"isPremium\": true, \"publishedAt\": \"2023-12-31T00:00:00Z\"}, {\"chapterNumber\": 2.5, \"title\": \"Rain Chapter 2.5\", \"publishedAt\": \"2024-01-01T00:00:00Z\"}]}}"
+        },
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain/chapters/2.5",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"pages\": [{\"imageUrl\": \"/a\", \"pageNumber\": 2}, {\"imageUrl\": \"/b\", \"pageNumber\": 1}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "Rain",
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://v1.ikiru.ws/b"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://v1.ikiru.ws/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-page-number",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v1.ikiru.ws/series/rain/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 3, \"isPremium\": true, \"publishedAt\": \"2023-12-31T00:00:00Z\"}, {\"chapterNumber\": 2.5, \"title\": \"Rain Chapter 2.5\", \"publishedAt\": \"2024-01-01T00:00:00Z\"}]}}"
+        },
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain/chapters/2.5",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"pages\": [{\"imageUrl\": \"/a\", \"pageNumber\": 1}, {\"imageUrl\": \"/b\", \"pageNumber\": 1}]}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://v1.ikiru.ws/series/rain/episode/2.5"
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 3, \"isPremium\": true, \"publishedAt\": \"2023-12-31T00:00:00Z\"}, {\"chapterNumber\": 2.5, \"title\": \"Rain Chapter 2.5\", \"publishedAt\": \"2024-01-01T00:00:00Z\"}]}}"
+        },
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain/chapters/2.5",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"data\":{\"pages\":[]}}"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "same-number-premium",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://v1.ikiru.ws/series/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://v1.ikiru.ws/api/v1/series/rain",
+          "contentType": "application/json",
+          "body": "{\"success\": true, \"data\": {\"slug\": \"rain\", \"title\": \"Rain\", \"chapters\": [{\"chapterNumber\": 2.5, \"title\": \"Rain Chapter 2.5\", \"publishedAt\": \"2024-01-01T00:00:00Z\"}, {\"chapterNumber\": 2.5, \"isPremium\": true, \"publishedAt\": \"2023-12-31T00:00:00Z\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://v1.ikiru.ws/series/rain/episode/2.5",
+              "title": "Chapter 2.5",
+              "date_upload": 1704067200000
+            }
+          ]
+        }
+      }
     }
   ]
 }

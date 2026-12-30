@@ -392,6 +392,54 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "independent-server-survives-a-trailer-only-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egibest.movie.d.film-river"
+      },
+      "playbackProvider": "egibest",
+      "grants": [
+        "https://egibest.org"
+      ],
+      "responses": [
+        {
+          "url": "https://egibest.org/film-river/",
+          "body": "<video class='trailer' src='https://media.example.org/ad.mp4'><track src='https://media.example.org/foreign.vtt' srclang='ar'><button onclick=\"loadIframe(this, 'https://reject.example.org/bad.m3u8');\">1080p</button></video><button onclick=\"loadIframe(this, 'https://media.example.org/watch.m3u8');\">1080p</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "1080p",
+                      "server": "EgyBest",
+                      "cast": false,
+                      "download": false,
+                      "adaptive": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

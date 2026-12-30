@@ -178,7 +178,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let doc = document(&format!("{SITE}/{path}"))?;
     let mut chapters = vec![];
     for row in doc.select("#chapters > li.wt-ch")? {
@@ -188,11 +189,23 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
             title.push_str(&format!(" - {name}"));
         }
         let link = row.select_first("a")?.ok_or(BAD)?;
-        chapters.push(chapter(path, &href(&link)?, &title, number.parse().ok())?);
+        let item = chapter(path, &href(&link)?, &title, number.parse().ok())?;
+        let translators = row
+            .select(".wt-ch-m a.fs-chip")?
+            .iter()
+            .map(|a| a.text().trim().to_owned())
+            .filter(|label| !label.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        publication.credit(&item, Some(&translators));
+        chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

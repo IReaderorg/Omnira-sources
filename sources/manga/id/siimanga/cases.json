@@ -51,7 +51,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/winter"
+        "part_key": "komik/rain/~episode/winter"
       },
       "responses": [
         {
@@ -78,7 +78,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/winter"
+        "part_key": "komik/rain/~episode/winter"
       },
       "responses": [
         {
@@ -95,7 +95,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/winter"
+        "part_key": "komik/rain/~episode/winter"
       },
       "responses": [
         {
@@ -112,7 +112,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/winter"
+        "part_key": "komik/rain/~episode/winter"
       },
       "responses": [
         {
@@ -129,7 +129,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/winter"
+        "part_key": "komik/rain/~episode/winter"
       },
       "responses": [
         {
@@ -146,7 +146,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/spring",
+        "part_key": "komik/rain/~episode/spring",
         "asset_key": "image-2"
       },
       "responses": [
@@ -187,7 +187,7 @@
         "op": "resolve",
         "version": 1,
         "work_key": "komik/rain/",
-        "part_key": "komik/rain//episode/spring",
+        "part_key": "komik/rain/~episode/spring",
         "asset_key": "image-2"
       },
       "responses": [
@@ -202,6 +202,16 @@
           "body": "{\"locked\":true,\"pages\":[{\"url\":\"/b\"},{\"url\":\"/a\"}]}"
         }
       ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-non-slash-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "komik/rain/",
+        "part_key": "komik/rain/episode/spring"
+      },
       "expectError": "source.permission"
     }
   ]

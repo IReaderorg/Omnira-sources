@@ -1,0 +1,11 @@
+id = "org.omnira.id.soulscans"
+name = "Soul Scans"
+lang = "id"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://s2.soulscans.fit"]
+cover_origins = ["https://s2.soulscans.fit"]
+description = "Soul Scans · id manga"

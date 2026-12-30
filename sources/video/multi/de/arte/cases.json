@@ -47,6 +47,36 @@
       "name": "foreign-site-no-network",
       "request": {"op":"book_details","book_key":"https://other.example.org/media/foreign"},
       "expectError": "source.permission"
+    },
+    {
+      "name": "reviewed-film-clear-file-and-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.arte.m.123456-001-A"},
+      "playbackProvider": "arte",
+      "grants": ["https://api.arte.tv"],
+      "responses": [{"url":"https://api.arte.tv/api/player/v2/config/de/123456-001-A","contentType":"application/json","body":"{\"data\":{\"attributes\":{\"live\":false,\"metadata\":{\"providerId\":\"123456-001-A\",\"language\":\"de\",\"title\":\"Field Test\"},\"streams\":[{\"protocol\":\"HLS\",\"slot\":3,\"url\":\"https://video.example.org/locked.m3u8\",\"versions\":[{\"code\":\"VF\",\"drm\":true}]},{\"protocol\":\"HLS\",\"slot\":1,\"url\":\"https://video.example.org/main.m3u8\",\"mainQuality\":{\"label\":\"720p\"},\"versions\":[{\"code\":\"VO\",\"audioLanguage\":\"fr\",\"subtitleLanguage\":\"de\",\"closedCaptioning\":true}]},{\"protocol\":\"HTTPS\",\"slot\":2,\"url\":\"https://video.example.org/second.mp4\",\"mainQuality\":{\"label\":\"480p\"},\"versions\":[{\"code\":\"VF\",\"audioLanguage\":\"de\",\"audioDescription\":true}]}]}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.arte.m.123456-001-A","kind":"movie","parts":[{"key":"selection","kind":"movie","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","label":"720p · VO fr [de] CC","language":"fr","url":"https://video.example.org/main.m3u8","format":"hls","adaptive":true},{"kind":"video","label":"480p · VF de AD","language":"de","url":"https://video.example.org/second.mp4","format":"mp4","adaptive":false}]}]}]}}
+    },
+    {
+      "name": "second-episode-of-season-two-uses-its-own-player",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.arte.s.123456-002-A"},
+      "playbackProvider": "arte",
+      "grants": ["https://api.arte.tv"],
+      "responses": [{"url":"https://api.arte.tv/api/player/v2/config/de/123456-002-A","contentType":"application/json","body":"{\"data\":{\"attributes\":{\"live\":false,\"metadata\":{\"providerId\":\"123456-002-A\",\"language\":\"de\",\"title\":\"Field Test\"},\"streams\":[{\"protocol\":\"HLS\",\"slot\":3,\"url\":\"https://video.example.org/locked.m3u8\",\"versions\":[{\"code\":\"VF\",\"drm\":true}]},{\"protocol\":\"HLS\",\"slot\":1,\"url\":\"https://video.example.org/main.m3u8\",\"mainQuality\":{\"label\":\"720p\"},\"versions\":[{\"code\":\"VO\",\"audioLanguage\":\"fr\",\"subtitleLanguage\":\"de\",\"closedCaptioning\":true}]}]}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.arte.s.123456-002-A","kind":"series","parts":[{"key":"selection","kind":"episode","segments":[{"key":"renditions","kind":"video","tracks":[{"kind":"video","label":"720p · VO fr [de] CC","language":"fr","url":"https://video.example.org/main.m3u8","format":"hls","adaptive":true}]}]}]}}
+    },
+    {
+      "name": "reject-player-for-first-episode",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.arte.s.123456-002-A"},
+      "playbackProvider": "arte",
+      "grants": ["https://api.arte.tv"],
+      "responses": [{"url":"https://api.arte.tv/api/player/v2/config/de/123456-002-A","contentType":"application/json","body":"{\"data\":{\"attributes\":{\"live\":false,\"metadata\":{\"providerId\":\"123456-001-A\",\"language\":\"de\",\"title\":\"Field Test\"},\"streams\":[{\"protocol\":\"HLS\",\"slot\":1,\"url\":\"https://video.example.org/main.m3u8\",\"mainQuality\":{\"label\":\"720p\"},\"versions\":[{\"code\":\"VO\",\"audioLanguage\":\"fr\",\"subtitleLanguage\":\"de\",\"closedCaptioning\":true}]}]}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "provider-disabled-before-player-request",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.arte.m.123456-001-A"},
+      "grants": ["https://api.arte.tv"],
+      "expectError": "source.permission"
     }
   ]
 }

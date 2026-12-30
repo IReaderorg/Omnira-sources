@@ -150,6 +150,64 @@
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "quality-is-not-an-episode-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky"
+      },
+      "playbackProvider": "bambooua",
+      "grants": [
+        "https://bambooua.com"
+      ],
+      "responses": [
+        {
+          "url": "https://bambooua.com/dorama/21-sky.html",
+          "contentType": "text/html",
+          "body": "<script>const playlist = [{\"title\":\"Озвучення\",\"folder\":[{\"title\":\"2 серія 1080p\",\"file\":\"https://cdn.example.org/e2a.m3u8\"},{\"title\":\"2 сезон 3 серія 720p\",\"file\":\"https://cdn.example.org/no.m3u8\"}]},{\"title\":\"Субтитри 720p\",\"folder\":[{\"title\":\"Серія 2\",\"file\":\"https://cdn.example.org/e2b.m3u8\"},{\"title\":\"Серія 2 480p\",\"file\":\"https://cdn.example.org/protected.m3u8\",\"requiresLogin\":true}]}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.bambooua.series.h.ep-2.dorama.21-sky",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "edition": "Озвучення",
+                      "label": "1080p",
+                      "server": "Озвучення"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true,
+                      "edition": "Субтитри",
+                      "label": "720p",
+                      "server": "Субтитри 720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -41,10 +41,7 @@
         "op": "chapter_content",
         "chapter_key": "en/series/demo/chapter/private/hidden"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://d9comics.com/api/series",
@@ -97,10 +94,7 @@
         "op": "chapter_content",
         "chapter_key": "es/series/demo/chapter/private/hidden"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://d9comics.com/api/series",
@@ -153,10 +147,7 @@
         "op": "chapter_content",
         "chapter_key": "pt/series/demo/chapter/private/hidden"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://d9comics.com/api/series",

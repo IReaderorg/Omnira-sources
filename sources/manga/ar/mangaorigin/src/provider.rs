@@ -49,10 +49,16 @@ fn post(base: &str, path: &str, projection: &str) -> ResultOf<Value> {
     let data = xhr_json(&format!(
         "{base}/feeds/posts/{projection}?alt=json&path=/{path}"
     ))?;
-    if entries(&data).len() != 1 {
-        return Err(BAD.into());
+    let feed = data["feed"].as_object().ok_or(BAD)?;
+    if !feed.contains_key("entry") {
+        return Err("source.removed".into());
     }
-    Ok(entries(&data)[0].clone())
+    match array(&feed["entry"])? {
+        [] => Err("source.removed".into()),
+        [row] if path_of(row, base)? == path => Ok(row.clone()),
+        [_] => Err(DENIED.into()),
+        _ => Err(BAD.into()),
+    }
 }
 fn path_of(entry: &Value, base: &str) -> ResultOf<String> {
     let item = array(&entry["link"])?
@@ -157,21 +163,43 @@ fn linked_series(input: &str) -> ResultOf<BookPage> {
     if series.contains('"') || series.len() > 384 {
         return Err(BAD.into());
     }
+    // The reader and team blogs sometimes spell the same label differently.
+    // Only a unique team post can establish a work identity.
+    let path = match series_match(&series, true)? {
+        Some(found) => found,
+        None => series_match(&series, false)?.ok_or(BAD)?,
+    };
+    Ok(one_book(details(&path)?))
+}
+
+fn series_match(series: &str, exact: bool) -> ResultOf<Option<String>> {
     let mut url = format!("{SITE}/feeds/posts/summary?alt=json");
-    parameter(
-        &mut url,
-        "q",
-        &format!("\"جميع الفصول\" label:\"{series}\""),
-    );
-    let feed = xhr_json(&format!("{url}&max-results=5"))?;
-    let mut matches = entries(&feed).iter().filter(|entry| {
-        fields(entry).is_ok() && list(&entry["category"], "term").contains(&series)
-    });
-    let entry = matches.next().ok_or(BAD)?;
-    if matches.next().is_some() {
+    let term = if exact {
+        format!("label:\"{series}\"")
+    } else {
+        series.to_owned()
+    };
+    parameter(&mut url, "q", &format!("\"جميع الفصول\" {term}"));
+    let data = xhr_json(&format!("{url}&max-results=5"))?;
+    let feed = data["feed"].as_object().ok_or(BAD)?;
+    let rows = feed
+        .get("entry")
+        .map(array)
+        .transpose()?
+        .unwrap_or_default();
+    let mut matches = rows.iter().filter(|entry| fields(entry).is_ok());
+    let Some(entry) = matches.next() else {
+        return Ok(None);
+    };
+    if matches.next().is_some()
+        || (exact
+            && !list(&entry["category"], "term")
+                .iter()
+                .any(|term| term == series))
+    {
         return Err(BAD.into());
     }
-    Ok(one_book(details(&path_of(entry, SITE)?)?))
+    Ok(Some(path_of(entry, SITE)?))
 }
 
 pub fn details(path: &str) -> ResultOf<BookDetails> {

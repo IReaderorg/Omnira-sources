@@ -40,10 +40,7 @@
         "op": "chapter_content",
         "chapter_key": "digimondreamers/cn//chapter/digimondreamers/en/ep_1/"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://digimon.net/digimondreamers/cn/",
@@ -51,6 +48,9 @@
           "contentType": "text/html"
         }
       ]
-    }
+    },
+    {"name":"selected-en","request":{"op":"resolve","version":1,"work_key":"digimondreamers/en/~","part_key":"digimondreamers/en/~/chapter/digimondreamers/en/ep_1/~"},"grants":["https://digimon.net"],"responses":[{"url":"https://digimon.net/digimondreamers/en/","body":"<title>Sample | Test</title><ul class=\"pg-episodesList\"><li><a href=\"ep_1/\">First</a></li></ul>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}},{"url":"https://digimon.net/digimondreamers/en/ep_1/","body":"<img src=\"/img_comic_10.jpg\"><img src=\"/img_comic_2.jpg\">","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"content","work":{"key":"digimondreamers/en/~","language":"en","parts":[{"key":"digimondreamers/en/~/chapter/digimondreamers/en/ep_1/~","language":"en","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://digimon.net/img_comic_2.jpg"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://digimon.net/img_comic_10.jpg"}]}]}]}}},
+    {"name":"selected-zh","request":{"op":"resolve","version":1,"work_key":"digimondreamers/cn/~","part_key":"digimondreamers/cn/~/chapter/digimondreamers/cn/ep_1/~"},"grants":["https://digimon.net"],"responses":[{"url":"https://digimon.net/digimondreamers/cn/","body":"<title>Sample | Test</title><ul class=\"pg-episodesList\"><li><a href=\"ep_1/\">First</a></li></ul>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}},{"url":"https://digimon.net/digimondreamers/cn/ep_1/","body":"<img src=\"/img_comic_10.jpg\"><img src=\"/img_comic_2.jpg\">","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"content","work":{"key":"digimondreamers/cn/~","language":"zh","parts":[{"key":"digimondreamers/cn/~/chapter/digimondreamers/cn/ep_1/~","language":"zh","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://digimon.net/img_comic_2.jpg"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://digimon.net/img_comic_10.jpg"}]}]}]}}},
+    {"name":"selected-ja","request":{"op":"resolve","version":1,"work_key":"digimondreamers/~","part_key":"digimondreamers/~/chapter/digimondreamers/ep_1/~"},"grants":["https://digimon.net"],"responses":[{"url":"https://digimon.net/digimondreamers/","body":"<title>Sample | Test</title><ul class=\"pg-episodesList\"><li><a href=\"ep_1/\">First</a></li></ul>","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}},{"url":"https://digimon.net/digimondreamers/ep_1/","body":"<img src=\"/img_comic_10.jpg\"><img src=\"/img_comic_2.jpg\">","contentType":"text/html","expectRequest":{"credential":"none","cookie":false}}],"expect":{"kind":"content","work":{"key":"digimondreamers/~","language":"ja","parts":[{"key":"digimondreamers/~/chapter/digimondreamers/ep_1/~","language":"ja","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://digimon.net/img_comic_2.jpg"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://digimon.net/img_comic_10.jpg"}]}]}]}}}
   ]
 }

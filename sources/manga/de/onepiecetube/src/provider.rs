@@ -61,7 +61,6 @@ fn titles(doc: &Node, index: &Value) -> ResultOf<Vec<BookItem>> {
 pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
     if n == 1 {
-        let doc = document(&format!("{SITE}/{SPIN}"))?;
         let query = q.to_lowercase();
         let link = [
             SITE,
@@ -69,7 +68,15 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
             "https://www.onepiece-tube.com",
         ]
         .into_iter()
-        .find_map(|site| q.strip_prefix(site).and_then(|s| s.strip_prefix("/manga/")));
+        .find_map(|site| q.strip_prefix(site).and_then(|s| s.strip_prefix("/manga/")))
+        .and_then(|path| path.split(['?', '#']).next());
+        if q.starts_with("https://") && link.is_none() {
+            return Ok(BookPage {
+                books,
+                has_next_page: false,
+            });
+        }
+        let doc = document(&format!("{SITE}/{SPIN}"))?;
         for item in titles(&doc, &data(&doc)?)? {
             let include = if let Some(link) = link {
                 let mut parts = link.split('/').filter(|s| !s.is_empty());

@@ -2,8 +2,8 @@
 //! SPIEGEL TV. Only a freely accessible article with one public JW media
 //! reference can advertise a video. No iframe traversal or token handling.
 use europe_video::{
-    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, https, identifier, language,
-    media_format, text, video,
+    BroadcastFiles, Fail, Programme, Result, Service, Video, decode, get, get_projected, https,
+    identifier, language, media_format, text, video,
 };
 use omnira_source_sdk::{
     host::html::Node,
@@ -84,34 +84,69 @@ fn media_id(id: &str) -> bool {
     id.len() == 8 && id.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
-fn article(raw: &str, path: &str) -> Result<(BookDetails, String)> {
-    let doc: Value = decode(raw)?;
-    let items = doc
-        .as_array()
-        .or_else(|| doc["@graph"].as_array())
-        .ok_or(Fail::InvalidResponse)?;
-    if items.len() > 64 {
-        return Err(Fail::InvalidResponse);
+fn matches_page(row: &Value, key: &str) -> Result<bool> {
+    let binding = &row["mainEntityOfPage"];
+    if binding.is_null() {
+        return Ok(false);
     }
-    let mut articles = items.iter().filter(|item| item["@type"] == "NewsArticle");
-    let meta = articles.next().ok_or(Fail::Unavailable)?;
-    if articles.next().is_some() {
+    let canonical = binding.as_str().or_else(|| binding["@id"].as_str());
+    if canonical.and_then(|url| url.split(['?', '#']).next()) != Some(key) {
         return Err(Fail::Stale);
     }
+    Ok(true)
+}
+
+fn article(scripts: impl IntoIterator<Item = String>, path: &str) -> Result<(BookDetails, String)> {
+    let mut article = None;
+    let mut player = None;
+    let mut bytes = 0;
+    let mut rows = 0;
+    for (group, raw) in scripts.into_iter().enumerate() {
+        bytes += raw.len();
+        if bytes > 512 * 1024 || group >= 16 {
+            return Err(Fail::InvalidResponse);
+        }
+        let doc: Value = decode(&raw)?;
+        let nodes = match doc {
+            Value::Array(items) => items,
+            Value::Object(mut root) => match root.remove("@graph") {
+                Some(Value::Array(items)) => items,
+                None => vec![Value::Object(root)],
+                _ => return Err(Fail::InvalidResponse),
+            },
+            _ => return Err(Fail::InvalidResponse),
+        };
+        rows += nodes.len();
+        if rows > 64 {
+            return Err(Fail::InvalidResponse);
+        }
+        for item in nodes {
+            let slot = match item["@type"].as_str() {
+                Some("NewsArticle") => &mut article,
+                Some("VideoObject") => &mut player,
+                _ => continue,
+            };
+            if slot.replace((group, item)).is_some() {
+                return Err(Fail::Stale);
+            }
+        }
+    }
+    let (news_group, meta) = article.ok_or(Fail::Unavailable)?;
     if meta["isAccessibleForFree"] != true {
         return Err(Fail::Subscription);
     }
     let key = format!("{WEB}/{path}");
-    if let Some(canonical) = meta["mainEntityOfPage"].as_str()
-        && canonical.split(['?', '#']).next() != Some(key.as_str())
-    {
+    let news_bound = matches_page(&meta, &key)?;
+    let (video_group, video) = player.ok_or(Fail::Unavailable)?;
+    let video_bound = matches_page(&video, &key)?;
+    // Never borrow an unrelated player's access decision from another script.
+    if news_group != video_group && !(news_bound && video_bound) {
         return Err(Fail::Stale);
     }
-    let mut videos = items.iter().filter(|item| item["@type"] == "VideoObject");
-    let video = videos.next().ok_or(Fail::Unavailable)?;
-    if videos.next().is_some()
-        || !matches!(video["isAccessibleForFree"], Value::Null | Value::Bool(true))
-        || restricted(video)
+    if !matches!(
+        video["isAccessibleForFree"],
+        Value::Null | Value::Bool(true)
+    ) || restricted(&video)
     {
         return Err(Fail::Permission);
     }
@@ -127,9 +162,14 @@ fn article(raw: &str, path: &str) -> Result<(BookDetails, String)> {
         .and_then(|s| text(s, 256))
         .ok_or(Fail::InvalidResponse)?;
     let mut unique = BTreeSet::new();
-    let genres = [meta, video].into_iter()
+    let genres = [&meta, &video]
+        .into_iter()
         .flat_map(|item| {
-            item["keywords"].as_array().into_iter().flatten().filter_map(Value::as_str)
+            item["keywords"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
                 .chain(item["articleSection"].as_str())
         })
         .filter_map(|s| text(s, 96))
@@ -160,24 +200,33 @@ fn load(path: &str) -> Result<(BookDetails, String)> {
     }
     let raw = get(&format!("{WEB}/{path}"))?;
     let doc = Node::parse(&raw).map_err(|_| Fail::InvalidResponse)?;
-    let node = doc
-        .select_first("script[type='application/ld+json']")
-        .map_err(|_| Fail::InvalidResponse)?
-        .ok_or(Fail::Unavailable)?;
-    let json = node.text();
-    if json.len() > 512 * 1024 {
-        return Err(Fail::InvalidResponse);
-    }
-    article(&json, path)
+    let scripts = doc
+        .select("script[type='application/ld+json']")
+        .map_err(|_| Fail::InvalidResponse)?;
+    article(scripts.iter().map(|node| node.text()), path)
 }
 
 fn restricted(item: &Value) -> bool {
-    ["drm", "keySystems", "licenseUrl", "headers", "requestHeaders", "referrer", "referer"]
+    [
+        "drm",
+        "keySystems",
+        "licenseUrl",
+        "headers",
+        "requestHeaders",
+        "referrer",
+        "referer",
+    ]
+    .iter()
+    .any(|field| !item[*field].is_null())
+        || [
+            "isLive",
+            "requiresAuth",
+            "encrypted",
+            "isTrailer",
+            "isPreview",
+        ]
         .iter()
-        .any(|field| !item[*field].is_null())
-        || ["isLive", "requiresAuth", "encrypted", "isTrailer", "isPreview"]
-            .iter()
-            .any(|field| !matches!(item[*field], Value::Null | Value::Bool(false)))
+        .any(|field| !matches!(item[*field], Value::Null | Value::Bool(false)))
 }
 
 fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
@@ -191,13 +240,14 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
     if matching.next().is_some() {
         return Err(Fail::Stale);
     }
-    if restricted(&data) || restricted(item) {
+    let unrelated = |row: &Value| !row["mediaid"].is_null() && row["mediaid"] != id;
+    if restricted(&data) || unrelated(&data) || restricted(item) {
         return Err(Fail::Permission);
     }
     let mut files = BroadcastFiles::default();
     let mut video_count = 0;
     for entry in item["sources"].as_array().into_iter().flatten().take(256) {
-        if restricted(entry) || entry["mediaid"].as_str().is_some_and(|v| v != id) {
+        if restricted(entry) || unrelated(entry) {
             continue;
         }
         let Some(url) = entry["file"].as_str().and_then(https) else {
@@ -211,8 +261,10 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
             .as_u64()
             .zip(entry["height"].as_u64())
             .filter(|(w, h)| (1..=65536).contains(w) && (1..=65536).contains(h));
-        let height = entry["height"].as_u64()
-            .filter(|h| (1..=65536).contains(h)).unwrap_or_default();
+        let height = entry["height"]
+            .as_u64()
+            .filter(|h| (1..=65536).contains(h))
+            .unwrap_or_default();
         let label = entry["label"]
             .as_str()
             .and_then(|s| text(s, 96))
@@ -231,7 +283,11 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         let lang = entry["srclang"].as_str().and_then(language);
         let original = size.map_or(0, |(_, h)| h);
         let key = format!("jw-{fmt}-{original}-{variant}");
-        let label = if let Some(lang) = lang { format!("{label} · {lang}") } else { label };
+        let label = if let Some(lang) = lang {
+            format!("{label} · {lang}")
+        } else {
+            label
+        };
         let mut track = video(&key, &label, url, fmt)?;
         track.language = lang.map(str::to_owned);
         if let Some((w, h)) = size {
@@ -249,7 +305,8 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
         return Err(Fail::Unavailable);
     }
     for item in item["tracks"].as_array().into_iter().flatten().take(64) {
-        if restricted(item) || item["mediaid"].as_str().is_some_and(|v| v != id)
+        if restricted(item)
+            || unrelated(item)
             || !matches!(item["kind"].as_str(), Some("captions" | "subtitles"))
         {
             continue;
@@ -280,6 +337,14 @@ impl Service for Spiegel {
     const LANGUAGE: &'static str = "de";
     const DESCRIPTION: &'static str = "Öffentlich zugängliche SPIEGEL-Videos und Reportagen.";
     const SECTIONS: &'static [(&'static str, &'static str)] = &[("latest", "SPIEGEL TV")];
+    const HOME_FIELDS: &'static [&'static str] = &[
+        "num_results",
+        "results.style",
+        "results.access_level",
+        "results.is_live",
+        "results.url",
+        "results.heading",
+    ];
     const ORIGINS: &'static [&'static str] = &[WEB];
     const PROVIDER: &'static str = "spiegeltv";
     const RESOLVER: &'static str = PLAYER;
@@ -287,29 +352,17 @@ impl Service for Spiegel {
         !series && media_id(id)
     }
     fn browse(_: &str, page: u32) -> Result<BookPage> {
-        if page != 1 {
-            return Err(Fail::Unsupported);
-        }
-        let raw = get(&format!("{WEB}/thema/spiegel-tv/"))?;
-        let doc = Node::parse(&raw).map_err(|_| Fail::InvalidResponse)?;
-        let rows = doc
-            .select("[data-block-el=articleTeaser] > article h2 > a")
-            .map_err(|_| Fail::InvalidResponse)?;
-        let mut seen = BTreeSet::new();
-        let books = rows
-            .iter()
-            .filter_map(|node| card(&node.attr("href")?, &node.attr("title")?, &mut seen))
-            .take(128)
-            .collect();
-        Ok(BookPage {
-            books,
-            has_next_page: false,
-        })
+        // The unpaged topic HTML exceeds the host budget before DOM selection.
+        // Use the publisher's own paged search without requesting that page.
+        Self::search("SPIEGEL%20TV", page)
     }
     fn search(encoded: &str, page: u32) -> Result<BookPage> {
-        let raw = get(&format!(
-            "{WEB}/services/sitesearch/search?q={encoded}&segments=spon&page_size={PAGE}&page={page}"
-        ))?;
+        let raw = get_projected(
+            &format!(
+                "{WEB}/services/sitesearch/search?q={encoded}&segments=spon&page_size={PAGE}&page={page}"
+            ),
+            Self::HOME_FIELDS,
+        )?;
         search_page(&raw, page)
     }
     fn edition(path: &str) -> Result<Edition<'static>> {
@@ -336,6 +389,26 @@ impl Service for Spiegel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn article(raw: &str, path: &str) -> Result<(BookDetails, String)> {
+        super::article([raw.to_owned()], path)
+    }
+
+    #[test]
+    fn separate_player_must_be_bound_to_the_same_free_article() {
+        let news = r#"{"@type":"NewsArticle","isAccessibleForFree":true,"mainEntityOfPage":"https://www.spiegel.de/video/test.html","headline":"Test"}"#;
+        let film = r#"{"@type":"VideoObject","mainEntityOfPage":{"@id":"https://www.spiegel.de/video/test.html"},"contentUrl":"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8"}"#;
+        let check = |player| super::article([news.to_owned(), player], "video/test.html");
+        assert_eq!(check(film.to_owned()).expect("bound film").1, "AbCd1234");
+        assert!(matches!(
+            check(film.replace("test.html", "other.html")),
+            Err(Fail::Stale)
+        ));
+        assert!(matches!(
+            check(film.replace("mainEntityOfPage", "unrelated")),
+            Err(Fail::Stale)
+        ));
+    }
 
     #[test]
     fn search_keeps_free_video_pages_and_the_page_count() {
@@ -420,7 +493,12 @@ mod tests {
             {"kind":"captions","file":"https://cdn.test/login.vtt","requiresAuth":true}
         ]}"#;
         let mut links = Links::default();
-        playlist("AbCd1234", &format!(r#"{{"playlist":[{item}]}}"#), &mut links).unwrap();
+        playlist(
+            "AbCd1234",
+            &format!(r#"{{"playlist":[{item}]}}"#),
+            &mut links,
+        )
+        .unwrap();
         let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
         assert_eq!(tracks.len(), 4);
         assert_eq!(tracks[0].language.as_deref(), Some("de"));
@@ -452,7 +530,10 @@ mod tests {
         playlist("AbCd1234", raw, &mut links).unwrap();
         let rows = links.segment(Edition::movie(), "video").unwrap().tracks;
         assert_eq!(rows.len(), 5);
-        assert_eq!(rows.iter().map(|t| &t.key).collect::<BTreeSet<_>>().len(), 5);
+        assert_eq!(
+            rows.iter().map(|t| &t.key).collect::<BTreeSet<_>>().len(),
+            5
+        );
         assert!(!Spiegel::supports("Other123", true));
     }
 }

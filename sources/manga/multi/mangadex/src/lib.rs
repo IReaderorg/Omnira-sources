@@ -21,6 +21,13 @@ const LANGUAGES: &[&str] = &[
     "az", "eu", "be", "my", "cv", "eo", "et", "ka", "ga", "jv", "kk", "la", "lt", "mn", "ne", "uz",
 ];
 const STATUS: &[&str] = &["all", "ongoing", "completed", "hiatus", "cancelled"];
+
+// "all" selects an index, never a chapter language returned by the API.
+const ALL: &str = "all";
+
+fn edition_code(value: &str) -> bool {
+    value == ALL || LANGUAGES.contains(&value)
+}
 // Original language is a discovery constraint, never the saved translation.
 const ORIGINALS: &[(&str, &[&str])] = &[
     ("all", &[]),
@@ -56,7 +63,7 @@ fn work_parts(work: &str) -> Result<(&str, &str), String> {
     let rest = work.strip_prefix("title/").ok_or(DENIED)?;
     rest.split_once('/')
         .or_else(|| rest.split_once("?lang="))
-        .filter(|(id, lang)| uuid(id) && LANGUAGES.contains(lang))
+        .filter(|(id, lang)| uuid(id) && edition_code(lang))
         .ok_or_else(|| DENIED.into())
 }
 
@@ -164,7 +171,12 @@ impl Source for MangaDex {
         .map(|(id, label, values)| FilterDef::Select {
             id: id.into(),
             label: label.into(),
-            options: values.iter().map(|v| (*v).to_owned()).collect(),
+            options: values
+                .iter()
+                .copied()
+                .chain((id == "language").then_some(ALL))
+                .map(str::to_owned)
+                .collect(),
         })
         .chain([
             FilterDef::Select {
@@ -222,7 +234,7 @@ impl Source for MangaDex {
 
     fn get_chapters(&self, book_key: &str, page: Option<u32>) -> Result<ChapterPage, String> {
         let (id, lang) = book_parts(book_key)?;
-        chapters::feed(id, lang, page.unwrap_or(1), 100).map(|(feed, _)| feed)
+        chapters::feed(id, lang, page.unwrap_or(1), 100, false).map(|(feed, _)| feed)
     }
 
     fn get_chapter_content(&self, chapter_key: &str) -> Result<Vec<ChapterPageContent>, String> {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX 13903aa1 invokePrimeSrc and PrimeSrcServer. Use the ordinary GET
 //! contract only. Never invoke a challenge handler or forward a referrer.
-use super::{ImdbTarget, catalog, film};
+use super::{ImdbTarget, catalog, film, film::public};
 use crate::renditions;
 use omnira_source_sdk::{capabilities::Failure, content::Track, templates::playback::Links};
 use serde_json::Value;
@@ -51,28 +51,6 @@ fn fetch(url: &str) -> Result<Value, Failure> {
         return Err(Failure::InvalidResponse);
     }
     serde_json::from_str(&body).map_err(|_| Failure::InvalidResponse)
-}
-
-fn public(row: &Value) -> bool {
-    row.is_object()
-        && renditions::direct(row)
-        && [
-            "error",
-            "locked",
-            "token",
-            "authorization",
-            "requiresLogin",
-            "premium",
-            "password",
-            "challenge",
-            "protected",
-            "referrer",
-            "cookie",
-            "external",
-        ]
-        .iter()
-        .all(|field| row[*field].is_null() || row[*field] == false)
-        && row.get("success").is_none_or(|ok| ok == true)
 }
 
 fn same_target(row: &Value, target: &ImdbTarget<'_>) -> bool {
@@ -140,6 +118,7 @@ fn file(mut row: Value, server: &Value) -> Option<Value> {
 }
 
 fn proposals(
+    kind: &str,
     target: &ImdbTarget<'_>,
     attempts: usize,
     links: &mut Links,
@@ -157,7 +136,6 @@ fn proposals(
         .filter(|rows| rows.len() <= 128)
         .ok_or(Failure::InvalidResponse)?;
     let mut seen = BTreeSet::new();
-    let mut urls = BTreeSet::new();
     let mut rows = Vec::new();
     let mut choices = film::Choices::default();
     for server in servers {
@@ -173,6 +151,9 @@ fn proposals(
         let mut reply = match get(&format!("{ORIGIN}/api/v1/l?key={key}")) {
             Ok(reply) => reply,
             Err(Failure::Removed) => continue,
+            // An unavailable mirror ends the lookup without discarding
+            // prior answers. Network errors can include cancellation.
+            Err(Failure::Unavailable) => break,
             Err(e) => return Err(e),
         };
         if !same_target(&reply, target) || reply.get("key").is_some_and(|k| k != key) {
@@ -186,23 +167,20 @@ fn proposals(
         };
         if let Some(url) = reply["link"].as_str()
             && (reply["url"].is_null() || reply["url"] == url)
+            && choices.dispatch(url, kind, &[&reply, server, &result])
         {
-            choices.consider(url, &[&reply, server, &result]);
+            continue;
         }
         if let Some(expiry) = until {
             reply["expiresAt"] = Value::from(expiry);
         }
-        if let Some(row) = file(reply, server)
-            && let Some(url) = row["url"].as_str()
-            && urls.insert(url.to_owned())
-        {
+        // The rendition collector validates each callback and deduplicates
+        // by language, edition, server and file. URLs alone lose variants.
+        if let Some(row) = file(reply, server) {
             rows.push(row);
         }
     }
-    if !rows.is_empty() {
-        super::collect(&rows, &[], links)?;
-    }
-    choices.finish(!rows.is_empty())
+    choices.collect_files(&rows, links)
 }
 
 pub(super) fn resolve(kind: &str, id: &str, links: &mut Links) -> Result<(), Failure> {
@@ -218,7 +196,7 @@ pub(super) fn routed(kind: &str, id: &str, links: &mut Links) -> Result<film::Ch
     let target = ImdbTarget::parse(raw)
         .filter(|t| t.supports(kind))
         .ok_or(Failure::Unsupported)?;
-    proposals(&target, attempts, links, fetch)
+    proposals(kind, &target, attempts, links, fetch)
 }
 
 #[cfg(test)]
@@ -233,7 +211,12 @@ mod tests {
         links: &mut Links,
         get: impl FnMut(&str) -> Result<Value, Failure>,
     ) -> Result<(), Failure> {
-        film::direct(proposals(target, attempts, links, get)?)
+        let kind = if target.episode.is_some() {
+            "series"
+        } else {
+            "movie"
+        };
+        film::direct(proposals(kind, target, attempts, links, get)?)
     }
 
     #[test]
@@ -246,15 +229,24 @@ mod tests {
                 secondary,
             ]
             .into_iter();
-            proposals(&target, 2, links, |_| replies.next().unwrap())
+            proposals("movie", &target, 2, links, |_| replies.next().unwrap())
         };
         for error in [
             Failure::RateLimited,
             Failure::Permission,
             Failure::Verification,
+            Failure::Authentication,
+            Failure::Subscription,
+            Failure::Region,
+            Failure::Network,
+            Failure::InvalidResponse,
+            Failure::Stale,
         ] {
             assert!(matches!(resolve(Err(error), &mut Links::default()), Err(e) if e == error));
         }
+        let partial = resolve(Err(Failure::Unavailable), &mut Links::default()).unwrap();
+        assert_eq!(partial.tracks.len(), 1);
+        assert!(!partial.direct);
         let picked = resolve(Err(Failure::Removed), &mut Links::default()).unwrap();
         assert_eq!(picked.tracks.len(), 1);
         assert_eq!(
@@ -281,6 +273,27 @@ mod tests {
                 .len(),
             1
         );
+    }
+
+    #[test]
+    fn repeated_media_urls_are_validated_before_deduplicating_audio() {
+        let target = ImdbTarget::parse("tt1234").unwrap();
+        let mut replies = [
+            json!({"servers":[{"key":"bad"},{"key":"de","lang":"de"},{"key":"it","lang":"it"}]}),
+            json!({"link":"https://media.example.org/video.mp4","format":"hls"}),
+            json!({"link":"https://media.example.org/video.mp4"}),
+            json!({"link":"https://media.example.org/video.mp4"}),
+        ]
+        .into_iter();
+        let mut links = Links::default();
+        collect(&target, 3, &mut links, |_| Ok(replies.next().unwrap())).unwrap();
+        let tracks = links.segment(Edition::movie(), "main").unwrap().tracks;
+        let [de, it] = tracks.as_slice() else {
+            panic!("two languages")
+        };
+        assert_eq!(de.language.as_deref(), Some("de"));
+        assert_eq!(it.language.as_deref(), Some("it"));
+        assert_ne!(de.key, it.key);
     }
 
     #[test]

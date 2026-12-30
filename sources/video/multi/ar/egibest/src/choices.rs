@@ -5,34 +5,155 @@
 pub mod services;
 use omnira_regional_video::{
     media, routing,
-    web::{Result, Web},
+    web::{self, Result, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request, Track},
     templates::{media::Edition, playback::Links},
 };
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    hash::{DefaultHasher, Hash, Hasher},
+};
+
+pub fn quality(text: &str) -> Option<u32> {
+    media::quality(text).or_else(|| match text.trim() {
+        "240" | "360" | "480" | "576" | "720" | "1080" | "1440" | "2160" => {
+            text.trim().parse().ok()
+        }
+        _ => None,
+    })
+}
+
+// Projections end with data-quality, title, and visible text. A quality
+// attribute must not hide a language, server name, or access restriction.
+pub fn hints(row: &web::Row, start: usize) -> String {
+    let mut label = web::field(row, start).unwrap_or_default().to_owned();
+    if label.bytes().all(|b| b.is_ascii_digit()) && quality(&label).is_some() {
+        label.push('p');
+    }
+    for hint in (start + 1..=start + 2).filter_map(|i| web::field(row, i)) {
+        if !label.is_empty() {
+            label.push(' ');
+        }
+        label.push_str(hint);
+    }
+    label
+}
 
 pub fn controls(selectors: &str) -> String {
+    // Apply the exclusions before projection to every alternative. The host
+    // accepts at most 512 selector bytes and twelve columns per HTML row.
     const CLEAR: &str = concat!(
         ":not([srcdoc]):not([data-cookie]):not([data-referer]):not([data-key])",
-        ":not([data-password]):not([data-premium])"
+        ":not([data-password]):not([data-premium]):not([data-protected])",
+        ":not([data-drm]):not([data-headers]):not([data-encrypted]):not([data-license])",
+        ":not([hidden]):not([disabled]):not([data-preview]):not(.ad):not(.preview):not(.trailer)",
+        ":not(video):not(video *):not([data-token]):not([data-signed]):not([data-auth])"
     );
-    selectors
-        .split(", ")
-        .map(|s| format!("{s}{CLEAR}"))
-        .collect::<Vec<_>>()
-        .join(", ")
+    format!(":is({selectors}){CLEAR}")
 }
 
 #[derive(Default)]
 pub struct Choices {
     pub direct: Links,
+    files: BTreeSet<String>,
+    labels: BTreeMap<String, BTreeSet<Option<u64>>>,
     mirrors: Vec<Track>,
     typed: Vec<(String, String)>,
 }
 
 impl Choices {
+    pub fn inline<T: Web>(&mut self, page: &str, html: &str) -> Result<()> {
+        // The shared player already checks cookie, DRM and header flags.
+        // Decline controls with additional site-specific requirements.
+        if !web::rows(
+            html,
+            ":is(video, video source, video track):is([data-token],[data-signed],[data-auth],[data-password],[data-preview],[disabled])",
+            &[("", "id")],
+            64,
+        )?.is_empty() {
+            return Ok(());
+        }
+        let mut tracks = match web::html5_tracks(page, html, T::NAME, T::PLAYER) {
+            Ok(tracks) => tracks,
+            // No single usable inline player. Independent public options
+            // outside video elements are still eligible for their own review.
+            Err(Failure::Unavailable) => return Ok(()),
+            Err(reason) => return Err(reason),
+        };
+        tracks.retain(|t| {
+            t.url.as_deref().is_some_and(|url| {
+                !services::public_player_origin(url) && !url.contains(['?', '#', '%', '@', '\\'])
+            })
+        });
+        // The caption belongs to this player, never a later unrelated server.
+        if tracks.iter().any(|t| t.kind == "video") {
+            for track in tracks {
+                if track.kind == "video"
+                    && let Some(url) = &track.url
+                {
+                    self.files.insert(url.clone());
+                }
+                self.direct.add(track)?;
+            }
+        }
+        Ok(())
+    }
+
+    // A direct control may be repeated in the HTML and the static server
+    // list. Keep its first key and distinguish a second clear file on the
+    // same host even if the two controls name the same format and quality.
+    pub fn offer(
+        &mut self,
+        url: &str,
+        label: Option<&str>,
+        file: impl FnOnce(&str, Option<u32>) -> Option<Track>,
+    ) -> Result<()> {
+        if label.is_some_and(|name| !omnira_regional_video::players::public_hint(name))
+            || self.registered(url, label)
+            || self.files.contains(url)
+        {
+            return Ok(());
+        }
+        let Some(mut track) = file(url, label.and_then(quality)) else {
+            return Ok(());
+        };
+        let mut fingerprint = None;
+        if let Some(name) = label.and_then(media::label) {
+            for token in name.split_whitespace().filter(|s| quality(s).is_none()) {
+                token
+                    .to_ascii_lowercase()
+                    .hash(fingerprint.get_or_insert_with(DefaultHasher::new));
+            }
+            let (language, multi) = media::audio_hint(name);
+            let arabic = name
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|s| s.eq_ignore_ascii_case("arabic") || matches!(s, "عربي" | "العربية"));
+            if multi || arabic && language.is_some() {
+                track.edition = Some("Multi Audio".into());
+            } else {
+                track.language = language.or(arabic.then_some("ar")).map(str::to_owned);
+            }
+        }
+        // Ignore path rotation. Only an explicit, distinct server or language
+        // can identify a second option on this host.
+        let id = fingerprint.map(|hash| hash.finish());
+        let names = self.labels.entry(track.key.clone()).or_default();
+        if (id.is_none() && !names.is_empty()) || !names.insert(id) {
+            return Ok(());
+        }
+        if names.len() > 1
+            && let Some(id) = id
+        {
+            track.key.push_str(&format!(":mirror-{id:016x}"));
+        }
+        self.files.insert(url.to_owned());
+        self.direct.add(track)?;
+        Ok(())
+    }
+
     // True also on a malformed URL for a known service. It must not
     // accidentally go to the player as if it were a direct file.
     pub fn registered(&mut self, url: &str, label: Option<&str>) -> bool {
@@ -119,6 +240,34 @@ impl Choices {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn direct_mirror_identity_uses_the_public_control_not_the_latest_path() {
+        let select = |path: &str| {
+            let mut offers = Choices::default();
+            let file =
+                |url: &str, height| media::video(url, None, "River", height, None, None, "site");
+            for (url, name) in [
+                ("https://media.example.org/one.mp4", "Arabic 720p"),
+                ("https://media.example.org/one.mp4", "Duplicate 720p"),
+                ("https://media.example.org/changing.mp4", "Arabic 720p"),
+                (path, "English 720p"),
+            ] {
+                offers
+                    .offer(url, Some(name), file)
+                    .expect("accept clear option");
+            }
+            offers.tracks(Edition::movie()).expect("movie choices")
+        };
+        let first = select("https://media.example.org/two.mp4");
+        let renewed = select("https://media.example.org/replaced.mp4");
+        assert_eq!(first.len(), 2);
+        assert_eq!(first[0].key, "video:River:mp4:720p::site");
+        assert_eq!(first[0].language.as_deref(), Some("ar"));
+        assert_eq!(first[1].language.as_deref(), Some("en"));
+        assert_ne!(first[0].key, first[1].key);
+        assert_eq!(first[1].key, renewed[1].key);
+    }
 
     #[test]
     fn sendvid_is_an_explicit_series_choice_only() {

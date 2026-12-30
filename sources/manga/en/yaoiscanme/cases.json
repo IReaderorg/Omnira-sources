@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.yaoiscanme",
+  "cases": [
+    {
+      "name": "read-chapter-link-resolves-parent",
+      "request": {
+        "op": "search",
+        "query": "https://yaoiscan.me/read/orbit/first/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://yaoiscan.me/read/orbit/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"main-info-title\">Orbit</h1>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yaoiscan.me/read/orbit/",
+              "title": "Orbit"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-folder-is-not-a-read-link",
+      "request": {
+        "op": "search",
+        "query": "https://yaoiscan.me/manga/orbit/",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

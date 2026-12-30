@@ -19,6 +19,35 @@ use omnira_source_sdk::{
 use routes::Service;
 use std::collections::BTreeMap;
 
+// ABI 1 projects at most twelve fields in one html_rows call. Read the
+// remaining columns against the same immutable page and selector, in DOM
+// order. An incomplete projection must never drop a denial or an expiry.
+pub(crate) fn player_rows(
+    html: &str,
+    selector: &str,
+    fields: &[web::Field],
+    limit: u32,
+) -> Result<Vec<Row>> {
+    if fields.len() > 24 {
+        return Err(Failure::InvalidResponse);
+    }
+    let (first, rest) = fields.split_at(fields.len().min(12));
+    let mut rows = web::rows(html, selector, first, limit)?;
+    if !rest.is_empty() && !rows.is_empty() {
+        let more = web::rows(html, selector, rest, limit)?;
+        if rows.len() != more.len() {
+            return Err(Failure::InvalidResponse);
+        }
+        for (row, extra) in rows.iter_mut().zip(more) {
+            row.extend(extra);
+        }
+    }
+    if rows.iter().any(|row| row.len() != fields.len()) {
+        return Err(Failure::InvalidResponse);
+    }
+    Ok(rows)
+}
+
 // Only literal player controls. A signed or credential-bound row may
 // advertise a real-looking URL and still require a different callback.
 pub fn controls(body: &str, selector: &str, field: &'static str) -> Result<Vec<Row>> {
@@ -28,7 +57,7 @@ pub fn controls(body: &str, selector: &str, field: &'static str) -> Result<Vec<R
          :not([disabled]):not([aria-hidden=true]):not([srcdoc]):not(.paid)",
         arabic::PUBLIC,
     );
-    let rows = web::rows(
+    let rows = player_rows(
         body,
         &visible,
         &[
@@ -51,7 +80,7 @@ pub fn controls(body: &str, selector: &str, field: &'static str) -> Result<Vec<R
     Ok(rows.into_iter().filter_map(control).collect())
 }
 
-fn control(row: Row) -> Option<Row> {
+pub(crate) fn control(row: Row) -> Option<Row> {
     let raw = web::field(&row, 0)?;
     let label = [1, 6, 7, 8].into_iter().find_map(|i| web::field(&row, i));
     let hint = web::field(&row, 2);

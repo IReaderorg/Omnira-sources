@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.luottruyen",
+  "cases": [
+    {
+      "name": "reviewed-story-keeps-repeated-page-positions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/river-42",
+        "part_key": "truyen-tranh/river/chapter-1/8"
+      },
+      "responses": [
+        {
+          "url": "https://luottruyen999.com/Story/ListChapterByStoryID",
+          "contentType": "text/html",
+          "body": "<li class='row'><a href='/truyen-tranh/river/chapter-1/8'>Opening</a></li>",
+          "expectRequest": {
+            "body": "StoryID=42",
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        },
+        {
+          "url": "https://luottruyen999.com/truyen-tranh/river/chapter-1/8",
+          "contentType": "text/html",
+          "body": "<div id='view-chapter'><img src='/two.png'><img src='/one.png'><img src='/two.png'></div><div class='chapter-content'><img src='/other.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen-tranh/river-42",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "key": "truyen-tranh/river/chapter-1/8",
+              "kind": "chapter",
+              "title": "Opening",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://luottruyen999.com/two.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://luottruyen999.com/one.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-3",
+                  "tracks": [
+                    {
+                      "key": "image-3",
+                      "url": "https://luottruyen999.com/two.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-chapter-stops-before-its-image-document",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen-tranh/river-42",
+        "part_key": "truyen-tranh/river/chapter-1/81"
+      },
+      "responses": [
+        {
+          "url": "https://luottruyen999.com/Story/ListChapterByStoryID",
+          "contentType": "text/html",
+          "body": "<li class='row'><a href='/truyen-tranh/river/chapter-1/8'>Opening</a></li>",
+          "expectRequest": {
+            "body": "StoryID=42",
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            },
+            "credential": "none",
+            "cookie": false
+          },
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "fallback-only-when-primary-is-absent",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luottruyen999.com/truyen-tranh/river/chapter-1/8"
+      },
+      "responses": [
+        {
+          "url": "https://luottruyen999.com/truyen-tranh/river/chapter-1/8",
+          "contentType": "text/html",
+          "body": "<div class='chapter-content'><img src='/two.png'><img src='/one.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://luottruyen999.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://luottruyen999.com/one.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "invalid-primary-must-not-switch-readers",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luottruyen999.com/truyen-tranh/river/chapter-1/8"
+      },
+      "responses": [
+        {
+          "url": "https://luottruyen999.com/truyen-tranh/river/chapter-1/8",
+          "contentType": "text/html",
+          "body": "<div id='view-chapter'><img></div><div class='chapter-content'><img src='/other.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

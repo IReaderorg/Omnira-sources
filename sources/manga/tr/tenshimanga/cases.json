@@ -103,6 +103,37 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "numeric-series-and-episode-identities",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://tenshimanga.com/manga/34",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://tenshimanga.com/manga/34/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"slug\":2,\"SeriesEpisode\":3},34,[4],{\"slug\":5,\"order\":6,\"name\":7},85,\"1.0\",\"River\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://tenshimanga.com/manga/34/episode/85",
+              "title": "Bölüm 1 - River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

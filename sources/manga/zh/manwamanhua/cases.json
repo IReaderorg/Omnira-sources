@@ -112,6 +112,219 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "taiwan-only",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manwacx.cc/comic/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"list\": [{\"comicId\": 4, \"id\": 7, \"sortId\": 1, \"title\": \"Cloud (台版)\", \"createTime\": 1000}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=1&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/b\", \"width\": 300}, {\"width\": -1}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=2&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/a\", \"width\": 200}]}}"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "pref_dedupe_taiwan",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manwacx.cc/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manwacx.cc/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keep-both-by-default",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/4"
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"comicId\":4,\"id\":7,\"sortId\":1,\"title\":\"Cloud (台版)\",\"createTime\":1000},{\"comicId\":4,\"id\":8,\"sortId\":2,\"title\":\"Cloud（修正）\",\"createTime\":1000},{\"comicId\":4,\"id\":9,\"sortId\":3,\"title\":\"Rain（台版）\",\"createTime\":1000}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/4",
+          "kind": "manhua",
+          "language": "zh",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/4/episode/9",
+              "title": "Rain（台版）",
+              "scanlator": "台版"
+            },
+            {
+              "kind": "chapter",
+              "key": "comic/4/episode/8",
+              "title": "Cloud（修正）"
+            },
+            {
+              "kind": "chapter",
+              "key": "comic/4/episode/7",
+              "title": "Cloud (台版)",
+              "scanlator": "台版"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "dedupe-only-matching",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://manwacx.cc/comic/4",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"comicId\":4,\"id\":7,\"sortId\":1,\"title\":\"Cloud (台版)\",\"createTime\":1000},{\"comicId\":4,\"id\":8,\"sortId\":2,\"title\":\"Cloud（修正）\",\"createTime\":1000},{\"comicId\":4,\"id\":9,\"sortId\":3,\"title\":\"Rain（台版）\",\"createTime\":1000}]}}"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "pref_dedupe_taiwan",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://manwacx.cc/comic/4/episode/9",
+              "title": "Rain（台版）"
+            },
+            {
+              "key": "https://manwacx.cc/comic/4/episode/8",
+              "title": "Cloud（修正）"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dedupe-hidden-selection",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manwacx.cc/comic/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"comicId\":4,\"id\":7,\"sortId\":1,\"title\":\"Cloud (台版)\",\"createTime\":1000},{\"comicId\":4,\"id\":8,\"sortId\":2,\"title\":\"Cloud（修正）\",\"createTime\":1000},{\"comicId\":4,\"id\":9,\"sortId\":3,\"title\":\"Rain（台版）\",\"createTime\":1000}]}}"
+        }
+      ],
+      "preferences": [
+        {
+          "key": "pref_dedupe_taiwan",
+          "values": [
+            "true"
+          ]
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unfiltered-restores-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/4",
+        "part_key": "comic/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://manwacx.cc/api/comic/4/chapters",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"list\":[{\"comicId\":4,\"id\":7,\"sortId\":1,\"title\":\"Cloud (台版)\",\"createTime\":1000},{\"comicId\":4,\"id\":8,\"sortId\":2,\"title\":\"Cloud（修正）\",\"createTime\":1000},{\"comicId\":4,\"id\":9,\"sortId\":3,\"title\":\"Rain（台版）\",\"createTime\":1000}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=1&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/b\", \"width\": 300}, {\"width\": -1}]}}"
+        },
+        {
+          "url": "https://manwacx.cc/api/comic/image/7?page=2&page_size=100&image_source=",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"pagination\": {\"total_pages\": 2}, \"images\": [{\"url\": \"https://manwacx.cc/a\", \"width\": 200}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "comic/4",
+          "kind": "manhua",
+          "language": "zh",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "comic/4/episode/7",
+              "title": "Cloud (台版)",
+              "scanlator": "台版",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://manwacx.cc/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "url": "https://manwacx.cc/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

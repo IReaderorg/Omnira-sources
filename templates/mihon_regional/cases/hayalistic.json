@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.hayalistic",
+  "cases": [
+    {
+      "name": "trailing-slash-work-retains-distinct-part-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": \"first\", \"displayNumber\": \"1\", \"number\": 1}], \"hasMore\": false}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga/rain/",
+          "parts": [
+            {
+              "key": "manga/rain/~episode/first"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "select-only-second-deferred-asset",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/rain/~episode/first",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": \"first\", \"displayNumber\": \"1\", \"number\": 1}], \"hasMore\": false}"
+        },
+        {
+          "url": "https://hayalistic.online/series/rain/chapter/id-first?_rsc",
+          "contentType": "text/html",
+          "body": "0:{\"imagePageIds\":[1,2],\"images\":[\"/z.jpg\",\"/a.jpg\"]}\n"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga/rain/",
+          "parts": [
+            {
+              "key": "manga/rain/~episode/first",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://hayalistic.online/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/rain/~episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": \"first\", \"displayNumber\": \"1\", \"number\": 1}], \"hasMore\": false}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "slashless-parent-must-not-alias",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/rain/episode/first"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "trailing-parent-must-not-alias",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain",
+        "part_key": "manga/rain/~episode/first"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/rains/~episode/first"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "original-library-identity",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://hayalistic.online/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://hayalistic.online/api/series/rain/chapters?page=1&limit=50",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"id\": \"first\", \"displayNumber\": \"1\", \"number\": 1}], \"hasMore\": false}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://hayalistic.online/manga/rain//episode/first",
+              "title": "1",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

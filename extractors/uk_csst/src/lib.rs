@@ -13,6 +13,8 @@ use omnira_source_sdk::{
 };
 use std::{collections::BTreeMap, hash::{DefaultHasher, Hasher}};
 
+mod playerjs;
+
 #[derive(Default)]
 struct Csst;
 omnira_source_sdk::export_extended_source!(Csst);
@@ -51,82 +53,29 @@ fn embed(key: &str) -> Lookup<String> {
     Ok(format!("{origin}/embed/{id}"))
 }
 
-// Read only a flat, literal field in the selected player configuration.
-// Escapes other than the optional JSON forward slash are not URL data.
-fn literal<'a>(object: &'a str, name: &str) -> Lookup<Option<&'a str>> {
-    let mut value = None;
-    for (offset, _) in object.match_indices(name) {
-        let prefix = object[..offset].trim_end_matches(['\'', '"']).trim_end();
-        let rest = object[offset + name.len()..].trim_start_matches(['\'', '"']).trim_start();
-        let Some(rest) = rest.strip_prefix(':') else { continue };
-        if !prefix.ends_with(['{', ',']) { continue; }
-        let rest = rest.trim_start();
-        let Some(quote @ ('\'' | '"')) = rest.chars().next() else { return Err(Fail::Unavailable) };
-        let (raw, end) = rest[1..].split_once(quote).ok_or(Fail::InvalidResponse)?;
-        if !end.trim_start().starts_with([',', '}']) || value.replace(raw).is_some() {
-            return Err(Fail::InvalidResponse);
-        }
-    }
-    Ok(value)
-}
-
-fn sources(script: &str) -> Lookup<Option<(&str, &str)>> {
-    if !script.contains("file") { return Ok(None); }
-    // Never splice a subtitle or a quality from a second player, another
-    // object on the same page, a comment or a dynamically-built expression.
-    let (start, end) = (script.find('{'), script.rfind('}'));
-    let (Some(start), Some(end)) = (start, end) else { return Ok(None) };
-    let suffix = script[end + 1..].trim().trim_end_matches(';').trim();
-    if start >= end || script[..start].contains(['/', '\'', '"', '}'])
-        || script[start + 1..end].contains(['{', '}'])
-        || !matches!(suffix, "" | ")")
-    {
-        return Err(Fail::InvalidResponse);
-    }
-    let object = &script[start..=end];
-    let Some(raw) = literal(object, "file")? else { return Ok(None) };
-    let lower: String = script.chars().filter(|c| !c.is_whitespace() && !matches!(*c, '\'' | '"'))
-        .map(|c| c.to_ascii_lowercase()).collect();
-    if ["widevine", "keysystem", "license:", "licenseurl", "encrypted", "protected:", "drm:",
-        "referer:", "referrer:", "headers:", "cookie:", "authorization:", "eval(", "premium:",
-        "trailer:", "preview:", "requireslogin:", "requiresauth:"]
-        .iter().any(|key| lower.contains(*key))
-    {
-        return Err(Fail::Permission);
-    }
-    let subs = literal(object, "subtitle")?.unwrap_or_default();
-    Ok(Some((raw, subs)))
-}
-
 fn entries(raw: &str, subtitle: bool, out: &mut BTreeMap<String, Track>) -> Lookup<()> {
-    if raw.len() > 64 * 1024 || raw.split(',').count() > 32 { return Err(Fail::InvalidResponse); }
-    for value in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-        let (label, target) = if let Some(spec) = value.strip_prefix('[') {
-            spec.split_once(']').ok_or(Fail::InvalidResponse)?
-        } else { ("", value) };
-        let label = label.trim();
-        let target = target.trim().replace("\\/", "/");
-        let url = if target.starts_with("//") { format!("https:{target}") } else { target };
+    for (label, url) in playerjs::items(raw, 32)? {
         let track = if subtitle {
-            let display = if label.is_empty() { "Субтитри" } else { label };
-            if display.len() > 64 || !display.chars().all(|c| c.is_alphanumeric() || " -_()[]+".contains(c)) {
+            playerjs::caption(label, &url)
+        } else {
+            media::video(&url, None, "CSST", playerjs::height(label), None, None, "main")
+        };
+        let Some(mut track) = track else { continue };
+        if let Some(previous) = out.get(&track.key) {
+            if previous.url == track.url || subtitle {
                 continue;
             }
-            let lang = match label.to_lowercase().as_str() {
-                "uk" | "українська" | "українські" => "uk",
-                "en" | "англійська" | "english" => "en",
-                _ => "und",
-            };
-            let Some(mut track) = media::caption(&url, lang, None) else { continue };
-            track.label = display.into();
-            let mut variant = DefaultHasher::new();
-            variant.write(display.as_bytes());
-            track.key = format!("{}:{:x}", track.key, variant.finish());
-            track
-        } else {
-            let Some(track) = media::video(&url, None, "CSST", media::quality(label), None, None, "main") else { continue };
-            track
-        };
+            // Keep the first quality key. Only a distinct public origin can
+            // identify an additional server, never a changed file path.
+            let site = url.strip_prefix("https://").and_then(|s| s.split_once('/'))
+                .map(|(host, _)| host).ok_or(Fail::InvalidResponse)?;
+            if previous.url.as_deref().and_then(|url| url.split('/').nth(2)) == Some(site) {
+                return Err(Fail::InvalidResponse);
+            }
+            let mut mirror = DefaultHasher::new();
+            mirror.write(site.as_bytes());
+            track.key.push_str(&format!(":mirror-{:016x}", mirror.finish()));
+        }
         if out.get(&track.key).is_some_and(|old| old.url != track.url) {
             return Err(Fail::InvalidResponse);
         }
@@ -137,7 +86,7 @@ fn entries(raw: &str, subtitle: bool, out: &mut BTreeMap<String, Track>) -> Look
 
 fn add(script: &str, links: &mut Links) -> Lookup<bool> {
     if script.len() > 192 * 1024 { return Err(Fail::InvalidResponse); }
-    let Some((files, subs)) = sources(script)? else { return Ok(false) };
+    let Some((files, subs)) = playerjs::sources(script)? else { return Ok(false) };
     let mut choices = BTreeMap::new();
     entries(files, false, &mut choices)?;
     if choices.is_empty() { return Err(Fail::Unavailable); }

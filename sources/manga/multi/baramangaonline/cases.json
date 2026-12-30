@@ -1,5 +1,5 @@
 {"version":1,"source":"org.omnira.multi.baramangaonline","cases":[
  {"name":"excluded","request":{"op":"chapter_content","chapter_key":"1/chapter/gallery"},
  "responses":[{"url":"https://baramangaonline.com/wp-json/wp/v2/posts/1?_embed=wp%3Aterm&_fields=id%2Ctitle%2Cdate_gmt%2Cyoast_head_json.og_image%2C_links.wp%3Aterm%2C_embedded","contentType":"application/json","body":"{\"id\":1,\"_embedded\":{\"wp:term\":[[{\"taxonomy\":\"category\",\"id\":115}]]}}"}],
- "expect":{"kind":"error","message":"source.permission"}}
+ "expectError": "source.permission"}
 ]}

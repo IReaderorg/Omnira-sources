@@ -24,6 +24,26 @@
       "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.series.tt1234567.1.2","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/en.vtt","language":"en","kind":"subtitle"}]}]}]}}
     },
     {
+      "name": "subtitle-reject-cross-episode-envelope",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.series.tt1234567.1.2"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/series/tt1234567:1:2.json","contentType":"application/json","body":"{\"subtitles\":[{\"lang\":\"en\",\"url\":\"https://media.test/en.vtt\"}],\"videoId\":\"tt1234567:1:1\"}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "subtitle-partial-reject-unselected-and-unbound-rows",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.series.tt1234567.1.2"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"series\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/series/tt1234567:1:2.json","contentType":"application/json","body":"{\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://media.test/de.vtt\",\"behaviorHints\":{\"videoId\":\"tt1234567:1:3\"}},{\"lang\":\"de\",\"url\":\"https://media.test/other.vtt\",\"server\":\"other\"},{\"lang\":\"fr\",\"url\":\"https://media.test/cut.vtt\",\"behaviorHints\":{\"cut\":\"extended\"}},{\"lang\":\"en\",\"url\":\"https://media.test/en.vtt\",\"videoId\":\"tt1234567:1:2\"}],\"behaviorHints\":{\"video_id\":\"tt1234567:1:2\"}}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.series.tt1234567.1.2","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/en.vtt","language":"en","kind":"subtitle"}]}]}]}}
+    },
+    {
       "name": "home-permalinks",
       "request": {
         "op": "book_list",

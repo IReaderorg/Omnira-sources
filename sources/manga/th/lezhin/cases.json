@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "source": "org.omnira.th.lezhin",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.th.lezhin","lang":"th","name":"Lezhin","nsfw":true,"supports_latest":true,"version":3}}
+    },
+    {
+      "name": "ranked-tab-order",
+      "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/tab/genre/COMIC?sort=POPULAR","body":"{\"data\":[21,17]}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}},{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/tab/details","method":"POST","body":"{\"data\":[{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":\"Ink\",\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}]},{\"id\":21,\"alias\":\"stone\",\"title\":\"Stone\",\"type\":\"COMIC\",\"creators\":\"Ink\",\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}]}]}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json","content-type":"application/json"},"body":"{\"contentsIds\":\"21,17\",\"contentsThumbnailType\":\"MAIN\",\"contentsType\":\"COMIC\"}"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.lezhinth.com/detail/stone","title":"Stone","author":"Ink","cover_url":"https://www.lezhinth.com/thumb.png"},{"key":"https://www.lezhinth.com/detail/paper","title":"Paper","author":"Ink","cover_url":"https://www.lezhinth.com/thumb.png"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-comics",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/search/all?searchText=A%20%26%20B&isIncludeAdult=false&size=100&isCheckDevice=true&contentsThumbnailType=MAIN&sort=POPULAR&page=0","body":"{\"data\":{\"contents\":[{\"id\":21,\"alias\":\"stone\",\"title\":\"Stone\",\"type\":\"NOVEL\",\"creators\":\"Ink\",\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}]},{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":\"Ink\",\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}]}],\"hasNext\":false,\"nextPagination\":null}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.lezhinth.com/detail/paper","title":"Paper","author":"Ink","cover_url":"https://www.lezhinth.com/thumb.png"}],"has_next_page":false}}
+    },
+    {
+      "name": "public-details",
+      "request": {"op":"book_details","book_key":"https://www.lezhinth.com/detail/paper"},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/paper?isNotLoginAdult=false","body":"{\"data\":{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":[{\"name\":\"Ink\",\"type\":\"AUTHOR\"},{\"name\":\"Pen\",\"type\":\"ARTIST\"}],\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}],\"tags\":[{\"name\":\"F\",\"type\":\"FREETIME\"},{\"name\":\"Travel\",\"type\":\"GENRE\"}],\"synopsis\":\"Fold\",\"status\":\"SCHEDULED\",\"isEpub\":false,\"isAdult\":false,\"episodes\":[{\"alias\":\"s2-a\",\"title\":\"Season 2\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"coin\",\"title\":\"2\",\"possessionCoin\":2,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"s1-a\",\"title\":\"第1話\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false,\"subTitle\":\"First\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.lezhinth.com/detail/paper","title":"Paper","author":"Ink","cover_url":"https://www.lezhinth.com/thumb.png","description":"Fold","genres":["Travel"],"status":"Ongoing"}}
+    },
+    {
+      "name": "episode-order-and-access",
+      "request": {"op":"chapters","book_key":"https://www.lezhinth.com/detail/paper"},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/paper?isNotLoginAdult=false","body":"{\"data\":{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":[{\"name\":\"Ink\",\"type\":\"AUTHOR\"},{\"name\":\"Pen\",\"type\":\"ARTIST\"}],\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}],\"tags\":[{\"name\":\"F\",\"type\":\"FREETIME\"},{\"name\":\"Travel\",\"type\":\"GENRE\"}],\"synopsis\":\"Fold\",\"status\":\"SCHEDULED\",\"isEpub\":false,\"isAdult\":false,\"episodes\":[{\"alias\":\"s2-a\",\"title\":\"Season 2\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"coin\",\"title\":\"2\",\"possessionCoin\":2,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"s1-a\",\"title\":\"第1話\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false,\"subTitle\":\"First\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.lezhinth.com/detail/paper/episode/s1-a","title":"第1話 - First","number":1},{"key":"https://www.lezhinth.com/detail/paper/episode/s2-a","title":"Season 2"}],"has_next_page":false}}
+    },
+    {
+      "name": "selected-free-images",
+      "request": {"op":"resolve","version":1,"work_key":"detail/paper","part_key":"detail/paper/episode/s1-a"},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/paper?isNotLoginAdult=false","body":"{\"data\":{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":[{\"name\":\"Ink\",\"type\":\"AUTHOR\"},{\"name\":\"Pen\",\"type\":\"ARTIST\"}],\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}],\"tags\":[{\"name\":\"F\",\"type\":\"FREETIME\"},{\"name\":\"Travel\",\"type\":\"GENRE\"}],\"synopsis\":\"Fold\",\"status\":\"SCHEDULED\",\"isEpub\":false,\"isAdult\":false,\"episodes\":[{\"alias\":\"s2-a\",\"title\":\"Season 2\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"coin\",\"title\":\"2\",\"possessionCoin\":2,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"s1-a\",\"title\":\"第1話\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false,\"subTitle\":\"First\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}},{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/viewer/paper/s1-a?isNotLoginAdult=false","body":"{\"data\":{\"isScramble\":false,\"isEncryptedImage\":false,\"images\":[{\"imagePath\":\"/pages/z.png\"},{\"imagePath\":\"/pages/a.png\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"detail/paper","kind":"manhwa","title":"Paper","language":"th","parts":[{"kind":"chapter","key":"detail/paper/episode/s1-a","title":"第1話 - First","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://www.lezhinth.com/pages/z.png"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://www.lezhinth.com/pages/a.png"}]}]}]}}
+    },
+    {
+      "name": "no-paid-viewer",
+      "request": {"op":"resolve","version":1,"work_key":"detail/paper","part_key":"detail/paper/episode/coin"},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/paper?isNotLoginAdult=false","body":"{\"data\":{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":[{\"name\":\"Ink\",\"type\":\"AUTHOR\"},{\"name\":\"Pen\",\"type\":\"ARTIST\"}],\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}],\"tags\":[{\"name\":\"F\",\"type\":\"FREETIME\"},{\"name\":\"Travel\",\"type\":\"GENRE\"}],\"synopsis\":\"Fold\",\"status\":\"SCHEDULED\",\"isEpub\":false,\"isAdult\":false,\"episodes\":[{\"alias\":\"s2-a\",\"title\":\"Season 2\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"coin\",\"title\":\"2\",\"possessionCoin\":2,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"s1-a\",\"title\":\"第1話\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false,\"subTitle\":\"First\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "refuse-protected-images",
+      "request": {"op":"resolve","version":1,"work_key":"detail/paper","part_key":"detail/paper/episode/s1-a"},
+      "responses": [{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/paper?isNotLoginAdult=false","body":"{\"data\":{\"id\":17,\"alias\":\"paper\",\"title\":\"Paper\",\"type\":\"COMIC\",\"creators\":[{\"name\":\"Ink\",\"type\":\"AUTHOR\"},{\"name\":\"Pen\",\"type\":\"ARTIST\"}],\"thumbnails\":[{\"type\":\"MAIN\",\"imagePath\":\"/thumb.png\"}],\"tags\":[{\"name\":\"F\",\"type\":\"FREETIME\"},{\"name\":\"Travel\",\"type\":\"GENRE\"}],\"synopsis\":\"Fold\",\"status\":\"SCHEDULED\",\"isEpub\":false,\"isAdult\":false,\"episodes\":[{\"alias\":\"s2-a\",\"title\":\"Season 2\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"coin\",\"title\":\"2\",\"possessionCoin\":2,\"isLogin\":false,\"isAdult\":false},{\"alias\":\"s1-a\",\"title\":\"第1話\",\"possessionCoin\":0,\"isLogin\":false,\"isAdult\":false,\"subTitle\":\"First\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}},{"url":"https://www.lezhinth.com/api/balcony-api-v2/contents/viewer/paper/s1-a?isNotLoginAdult=false","body":"{\"data\":{\"isScramble\":false,\"isEncryptedImage\":true,\"images\":[{\"imagePath\":\"/pages/z.png\"},{\"imagePath\":\"/pages/a.png\"}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none","headers":{"accept":"application/json"}}}],
+      "expectError": "source.permission"
+    }
+  ]
+}

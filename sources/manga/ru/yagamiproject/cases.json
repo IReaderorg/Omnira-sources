@@ -1,0 +1,518 @@
+{
+  "version": 1,
+  "source": "org.omnira.ru.yagamiproject",
+  "cases": [
+    {
+      "name": "mature-gate-and-single-host",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ru.yagamiproject",
+          "lang": "ru",
+          "nsfw": true,
+          "supports_latest": true,
+          "base_urls": [
+            "https://read.yagami.me"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/list-new/1",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"group\"><div class=\"title\"><a href=\"/series/tea/\" title=\"Чай / Tea\">Tea</a></div><div class=\"cover_mini\"><img src=\"/thumb_c.jpg\"></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://read.yagami.me/series/tea",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/latest/1",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"group\"><div class=\"title\"><a href=\"/series/tea/\" title=\"Чай / Tea\">Tea</a></div><div class=\"cover_mini\"><img src=\"/thumb_c.jpg\"></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://read.yagami.me/series/tea",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Tea pot",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/reader/search/?s=Tea%20pot&p=1",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"group\"><div class=\"title\"><a href=\"/series/tea/\" title=\"Чай / Tea\">Tea</a></div><div class=\"cover_mini\"><img src=\"/thumb_c.jpg\"></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://read.yagami.me/series/tea",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "format",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "format",
+            "value": "Веб Манхва"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/webtoon",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"group\"><div class=\"title\"><a href=\"/series/tea/\" title=\"Чай / Tea\">Tea</a></div><div class=\"cover_mini\"><img src=\"/thumb_c.jpg\"></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://read.yagami.me/series/tea",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "category",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "спорт"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/tags/%D1%81%D0%BF%D0%BE%D1%80%D1%82",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"group\"><div class=\"title\"><a href=\"/series/tea/\" title=\"Чай / Tea\">Tea</a></div><div class=\"cover_mini\"><img src=\"/thumb_c.jpg\"></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://read.yagami.me/series/tea",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-link",
+      "request": {
+        "op": "search",
+        "query": "https://read.yagami.me/series/tea/?ref=1",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://read.yagami.me/series/tea",
+              "title": "Tea"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://read.yagami.me/series/tea"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://read.yagami.me/series/tea",
+          "title": "Tea",
+          "author": "Rain",
+          "description": "A cup",
+          "genres": [
+            "драма",
+            "спорт"
+          ],
+          "cover_url": "https://read.yagami.me/c.jpg"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://read.yagami.me/series/tea",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://read.yagami.me/series/tea/episode/reader/tea/1",
+              "title": "Глава №1: Вода",
+              "number": 1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "webtoon-ordered",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://read.yagami.me/series/tea/episode/reader/tea/1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<div class=\"web_pictures\"><img class=\"web_img\" src=\"/b.jpg\"><img class=\"web_img\" src=\"/a.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://read.yagami.me/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://read.yagami.me/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reader-first",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tea",
+        "part_key": "series/tea/episode/reader/tea/1",
+        "asset_key": "image-1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<ul class=\"dropdown\"><li><a href=\"/reader/tea/1/2\">Стр. 2</a></li><li><a href=\"/reader/tea/1/\">Стр. 1</a></li></ul><div id=\"page\"><img src=\"/first.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "Tea",
+          "parts": [
+            {
+              "scanlator": "Sky",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://read.yagami.me/first.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reader-page-link",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tea",
+        "part_key": "series/tea/episode/reader/tea/1",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<ul class=\"dropdown\"><li><a href=\"/reader/tea/1/2\">Стр. 2</a></li><li><a href=\"/reader/tea/1/\">Стр. 1</a></li></ul><div id=\"page\"><img src=\"/first.jpg\"></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/2",
+          "contentType": "text/html",
+          "body": "<div id=\"page\"><img src=\"/string(1)\"></div><a id=\"get_download\" href=\"/last.jpg\">Page</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "title": "Tea",
+          "parts": [
+            {
+              "scanlator": "Sky",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://read.yagami.me/last.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-automatic-consent",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://read.yagami.me/series/tea/episode/reader/tea/1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<div class=\"info\">mature contents</div><div class=\"web_pictures\"><img class=\"web_img\" src=\"/b.jpg\"><img class=\"web_img\" src=\"/a.jpg\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "second-page-prompt",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tea",
+        "part_key": "series/tea/episode/reader/tea/1",
+        "asset_key": "image-2"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<ul class=\"dropdown\"><li><a href=\"/reader/tea/1/2\">Стр. 2</a></li><li><a href=\"/reader/tea/1/\">Стр. 1</a></li></ul><div id=\"page\"><img src=\"/first.jpg\"></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/2",
+          "contentType": "text/html",
+          "body": "<div class=\"info\">mature contents</div><ul class=\"dropdown\"><li><a href=\"/reader/tea/1/2\">Стр. 2</a></li><li><a href=\"/reader/tea/1/\">Стр. 1</a></li></ul><div id=\"page\"><img src=\"/first.jpg\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-no-longer-listed",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://read.yagami.me/series/tea/episode/reader/tea/1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-selector",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tea",
+        "part_key": "series/tea/episode/reader/tea/1",
+        "asset_key": "image-1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<ul class=\"dropdown\"><li><a href=\"https://example.invalid/x\">Стр. 2</a></li><li><a href=\"/reader/tea/1/\">Стр. 1</a></li></ul><div id=\"page\"><img src=\"/first.jpg\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-page-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tea",
+        "part_key": "series/tea/episode/reader/tea/1",
+        "asset_key": "image-1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<ul class=\"dropdown\"><li><a href=\"/reader/tea/1/2\">Стр. 1</a></li><li><a href=\"/reader/tea/1/\">Стр. 1</a></li></ul><div id=\"page\"><img src=\"/first.jpg\"></div>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "cross-title-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/tea",
+        "part_key": "series/cup/episode/reader/tea/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "verification-stop",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://read.yagami.me/series/tea/episode/reader/tea/1"
+      },
+      "responses": [
+        {
+          "url": "https://read.yagami.me/series/tea/",
+          "contentType": "text/html",
+          "body": "<title>Чай :: Tea :: Yagami</title><div class=\"large comic\"><div class=\"info\"><ul><li>Автор(ы): Rain</li><li>Статус перевода: <span>активный</span></li><li>Жанры: драма, спорт</li><li>Описание: A cup</li></ul></div><div class=\"cover\"><img src=\"/c.jpg\"></div></div><div class=\"list\"><div class=\"element\"><div class=\"title\"><a href=\"/reader/tea/1/\" title=\"Глава №1: Вода\">1</a></div><div class=\"meta_r\"><a>Sky</a>, 02.01.2024</div></div></div>"
+        },
+        {
+          "url": "https://read.yagami.me/reader/tea/1/",
+          "contentType": "text/html",
+          "body": "<form id=\"challenge-form\"></form><div class=\"web_pictures\"><img class=\"web_img\" src=\"/b.jpg\"><img class=\"web_img\" src=\"/a.jpg\"></div>"
+        }
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

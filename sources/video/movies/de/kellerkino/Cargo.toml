@@ -1,0 +1,17 @@
+[package]
+name = "source_de_kellerkino"
+version = "1.0.0"
+edition.workspace = true
+publish = false
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+omnira_source_sdk.workspace = true
+omnira_regional_video = { path = "../../../../../templates/regional_video" }
+german_players = { path = "../../../../../templates/german_players" }
+
+[lints]
+workspace = true

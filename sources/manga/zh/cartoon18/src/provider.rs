@@ -1,6 +1,29 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
+#[derive(Default)]
+pub struct Preferences;
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![Field {
+            key: "ZH_HANT".into(),
+            label: "Use Traditional Chinese".into(),
+            kind: "switch".into(),
+            defaults: vec!["false".into()],
+            ..Field::default()
+        }]
+    }
+
+    fn language(path: &str) -> &'static str {
+        // A change to the browse preference must not relabel saved work.
+        if path.starts_with("zh-hans/") {
+            "zh-Hans"
+        } else {
+            "zh-Hant"
+        }
+    }
+}
+
 const LANGUAGE: Select<'static> = Select {
     id: "language",
     label: "语言",
@@ -56,10 +79,20 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             return Ok(one_book(details(&path)?));
         }
     }
-    let base = if LANGUAGE.selected(filters)? == Some("traditional") {
+    let traditional = match LANGUAGE.selected(filters)? {
+        Some(choice) => choice == "traditional",
+        None => settings::get("ZH_HANT").as_deref() == Some("true"),
+    };
+    let base = if traditional {
         SITE.to_string()
     } else {
         format!("{SITE}/zh-hans")
+    };
+    // A root query still needs an absolute path for the SDK origin check.
+    let root = if traditional {
+        format!("{SITE}/")
+    } else {
+        base.clone()
     };
     let url = if mode == "search" {
         let mut params = String::new();
@@ -72,10 +105,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         if q.is_empty() && !label.is_empty() {
             params.push_str(&format!("&q={}", keyword(&base, label)?));
         }
-        format!("{base}?{params}")
+        format!("{root}?{params}")
     } else {
         let sort = if mode == "popular" { "hits" } else { "created" };
-        format!("{base}?sort={sort}&page={n}")
+        format!("{root}?sort={sort}&page={n}")
     };
     let doc = document(&url)?;
     let mut books = vec![];

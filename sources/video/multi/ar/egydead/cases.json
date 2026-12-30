@@ -692,6 +692,82 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "visible-server-anchor-and-caption-stay-bound",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<ul id=\"watch-servers\"><li><a class=\"preview\" href=\"https://media.example.org/preview.mp4\">360p</a></li><li><a hidden href=\"https://media.example.org/x.mp4\">360p</a></li><li><a href=\"https://media.example.org/river.mp4\" expires=\"2100000000\" data-expires=\"2200000000\">720p</a></li><li><a href=\"https://media.example.org/broken.mp4\" expires=\"unknown\">Other</a></li></ul><video><track kind=\"captions\" srclang=\"ar\" src=\"/subtitles/river.vtt\"></video>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "EgyDead",
+                      "cast": false,
+                      "download": false,
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invalid-expiry-is-not-an-empty-watch-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.egydead.series.d.episodes.river-s01e01"
+      },
+      "playbackProvider": "egydead",
+      "grants": [
+        "https://tv11.egydead.live"
+      ],
+      "responses": [
+        {
+          "url": "https://tv11.egydead.live/episodes/river-s01e01/watch/",
+          "body": "<button data-link=\"https://media.example.org/river.mp4\" data-expires=\"unknown\">720p</button>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

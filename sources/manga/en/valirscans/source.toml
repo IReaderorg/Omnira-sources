@@ -1,0 +1,11 @@
+id = "org.omnira.en.valirscans"
+name = "Valir Scans"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://valirscans.org"]
+cover_origins = ["https://valirscans.org"]
+description = "Valir Scans · en manga"

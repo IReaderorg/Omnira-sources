@@ -1,0 +1,452 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.mangalivreblog",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.pt.mangalivreblog",
+          "name": "Manga Livre Blog",
+          "lang": "pt-BR",
+          "nsfw": false,
+          "supports_latest": true,
+          "base_urls": [
+            "https://mangalivre.blog"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/page/1/?ordem=popular",
+          "method": "GET",
+          "body": "<div class=\"manga-archive-grid\"><article class=\"home-manga-card\"><h3><a href=\"/manga/sample/\">Sample</a></h3></article></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangalivre.blog/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/?atualizacoes=1",
+          "method": "GET",
+          "body": "<div class=\"home-latest-grid\"><article class=\"home-manga-card\"><h3><a href=\"/manga/sample/\">Sample</a></h3></article></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangalivre.blog/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "Avaliação"
+          },
+          {
+            "id": "order",
+            "value": "Decrescente"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/?s=Sample&sort=rating&order=desc",
+          "method": "GET",
+          "body": "<div class=\"manga-grid search-results-grid\"><div class=\"manga-card\"><a class=\"manga-card-link\" href=\"/manga/sample/\"><img alt=\"Sample\"></a></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangalivre.blog/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangalivre.blog/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangalivre.blog/manga/sample",
+          "title": "Sample",
+          "description": "Story"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangalivre.blog/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangalivre.blog/manga/sample/episode/manga/sample/cap-2/",
+              "title": "Dois"
+            },
+            {
+              "key": "https://mangalivre.blog/manga/sample/episode/manga/sample/cap-1/",
+              "title": "Um"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangalivre.blog/manga/sample/episode/manga/sample/cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalivre.blog/manga/sample/cap-1/",
+          "method": "GET",
+          "body": "<div class=\"chapter-image-container\"><img src=\"https://mangalivre.blog/pages/z.webp\"><img src=\"https://mangalivre.blog/pages/a.webp\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangalivre.blog/pages/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangalivre.blog/pages/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "manga/sample"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/sample/episode/manga/sample/cap-2/",
+              "title": "Dois"
+            },
+            {
+              "kind": "chapter",
+              "key": "manga/sample/episode/manga/sample/cap-1/",
+              "title": "Um"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalivre.blog/manga/sample/cap-1/",
+          "method": "GET",
+          "body": "<div class=\"chapter-image-container\"><img src=\"https://mangalivre.blog/pages/z.webp\"><img src=\"https://mangalivre.blog/pages/a.webp\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/sample/episode/manga/sample/cap-1/",
+              "title": "Um",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://mangalivre.blog/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://mangalivre.blog/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/removed"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalivre.blog/manga/sample/cap-1/",
+          "method": "GET",
+          "body": "",
+          "contentType": "text/html",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalivre.blog/manga/sample/cap-1/",
+          "method": "GET",
+          "body": "",
+          "contentType": "text/html",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "partial-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"13\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "locked-reader",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/manga/sample/cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://mangalivre.blog/manga/sample/",
+          "method": "GET",
+          "body": "<h1 class=\"manga-title\">Sample</h1><div class=\"synopsis-content\">Story</div><div class=\"chapters-container\" data-total-chapters=\"2\"><div class=\"chapters-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-2/\"><span class=\"chapter-number\">Dois</span></a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/manga/sample/cap-1/\"><span class=\"chapter-number\">Um</span></a></div></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalivre.blog/manga/sample/cap-1/",
+          "method": "GET",
+          "body": "<div class=\"paywall\"></div><div class=\"chapter-image-container\"><img src=\"https://mangalivre.blog/pages/z.webp\"><img src=\"https://mangalivre.blog/pages/a.webp\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

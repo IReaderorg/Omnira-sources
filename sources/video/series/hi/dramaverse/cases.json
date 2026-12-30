@@ -208,6 +208,218 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "show-resolvable-episode-without-requesting-hosters",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "quiet-river/"
+      },
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3 Hindi Audio 720p</a><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3 Hindi Audio 720p</a><a href=\"https://new10.gdflix.io/file/Mirror033\">Episode 3 1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "quiet-river/",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.dramaverse": {
+              "values": {
+                "origin": "https://mydverse.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.e3.quiet-river",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "dramaverse",
+                      "server": "DramaVerse",
+                      "deferred_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "preserve-direct-captions-and-independent-extractors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+      },
+      "grants": [
+        "https://mydverse.com"
+      ],
+      "playbackProvider": "dramaverse",
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://hubcloud.dad/file/Quiet033?extra=yes\">Episode 3</a><a href=\"https://new10.gdflix.io/file/Mirror033\" data-locked=\"true\">Episode 3</a><a href=\"https://hubcloud.dad-alt.example.org/file/Quiet033\">Episode 3</a><a href=\"https://hubcloud.dad/file/Other044\">Episode 4</a><a href=\"https://new10.gdflix.io/file/Mirror033\" data-license=\"required\">Episode 3</a><a href=\"https://new10.gdflix.io/file/Mirror033\">Episode 3 Premium</a><a href=\"https://hubcloud.dad/file/token\">Episode 3</a><a href=\"https://unsupported.example.org/embed/Quiet033\">Episode 3</a><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3 Hindi Audio 720p</a><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3 Hindi Audio 720p</a><a href=\"https://new10.gdflix.io/file/Mirror033\">Episode 3 1080p</a><a href=\"https://media.example.org/e03.mp4\">Episode 3 480p</a><a href=\"https://media.example.org/e03.vtt\" hreflang=\"en\">Episode 3 English</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "480p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/hubcloud.dad/csx1.file.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/new10.gdflix.io/csx1.file.Mirror033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-part-two-exact-delegates",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+      },
+      "grants": [
+        "https://mydverse.com"
+      ],
+      "playbackProvider": "dramaverse",
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3 Hindi Audio 720p</a><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3 Hindi Audio 720p</a><a href=\"https://new10.gdflix.io/file/Mirror033\">Episode 3 1080p</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/hubcloud.dad/csx1.file.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/host/new10.gdflix.io/csx1.file.Mirror033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-locked-unregistered-and-ambiguous-choices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+      },
+      "grants": [
+        "https://mydverse.com"
+      ],
+      "playbackProvider": "dramaverse",
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://hubcloud.dad/file/Quiet033?extra=yes\">Episode 3</a><a href=\"https://new10.gdflix.io/file/Mirror033\" data-locked=\"true\">Episode 3</a><a href=\"https://hubcloud.dad-alt.example.org/file/Quiet033\">Episode 3</a><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 4</a><a href=\"https://new10.gdflix.io/file/Mirror033\" data-license=\"required\">Episode 3</a><a href=\"https://new10.gdflix.io/file/Mirror033\">Episode 3 Premium</a><a href=\"https://hubcloud.dad/file/token\">Episode 3</a><a href=\"https://unsupported.example.org/embed/Quiet033\">Episode 3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "do-not-attach-one-file-to-different-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.dramaverse.series.d.e3.quiet-river"
+      },
+      "grants": [
+        "https://mydverse.com"
+      ],
+      "playbackProvider": "dramaverse",
+      "responses": [
+        {
+          "url": "https://mydverse.com/quiet-river/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"entry-title\">Quiet River</h1><div class=\"EpItem\"><span class=\"EpName\">Episode 3</span><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 3</a></div><div class=\"EpItem\"><span class=\"EpName\">Episode 4</span><a href=\"https://hubcloud.dad/file/Quiet033\">Episode 4</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "org.omnira.en.kaynscans"
+name = "Kayn Scans"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://kaynscans.com"]
+cover_origins = ["https://kaynscans.com"]
+description = "Kayn Scans · en manga"

@@ -1,0 +1,775 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.yurineko",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.yurineko",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas?limit=10&sort=views",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"lastPage\":1,\"data\":[{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"NOVEL\"},{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"COMIC\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas?page=2&limit=16&sort=latest",
+          "contentType": "application/json",
+          "body": "{\"page\":2,\"lastPage\":2,\"data\":[{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"NOVEL\"},{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"COMIC\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas?page=1&limit=20&sort=latest&search=A%20B",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"lastPage\":1,\"data\":[{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"NOVEL\"},{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"COMIC\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "weekly",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "Lượt xem (Tuần)"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas?page=1&limit=20&sort=views_week&search=A%20B",
+          "contentType": "application/json",
+          "body": "{\"page\":1,\"lastPage\":1,\"data\":[{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"NOVEL\"},{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"COMIC\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "work",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555"
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas/11111111-2222-3333-4444-555555555555",
+          "contentType": "application/json",
+          "body": "{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"COMIC\"}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "link",
+      "request": {
+        "op": "search",
+        "query": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas/11111111-2222-3333-4444-555555555555",
+          "contentType": "application/json",
+          "body": "{\"id\":\"11111111-2222-3333-4444-555555555555\",\"title\":\"Example\",\"type\":\"COMIC\"}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "invalid-id",
+      "request": {
+        "op": "search",
+        "query": "https://yurinekoz.com/manga/others",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-work",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555"
+      },
+      "responses": [
+        {
+          "url": "https://api.yurinekoz.com/mangas/11111111-2222-3333-4444-555555555555",
+          "contentType": "application/json",
+          "body": "{\"id\":\"other\",\"title\":\"Example\",\"type\":\"COMIC\"}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/first",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "descending",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"},{\"id\":\"second\",\"order\":2,\"title\":\"Chapter 2\",\"chapterNumber\":\"2\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/second",
+              "title": "Chapter 2",
+              "number": 2
+            },
+            {
+              "key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/first",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-parent-row",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\",\"mangaId\":\"other\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\",\"locked\":true}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paged-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"second\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":2}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=2&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":2}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/logo\"><img src=\"https://cdn.yurinekoz.com/chapters/b.png\"><img src=\"https://cdn.yurinekoz.com/chapters/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/11111111-2222-3333-4444-555555555555",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/11111111-2222-3333-4444-555555555555/episode/first",
+              "title": "First",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://cdn.yurinekoz.com/chapters/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://cdn.yurinekoz.com/chapters/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<p>Sign in</p>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "denied",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unexpected-cdn",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"https://other.example/chapters/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "proxied-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/chapters/b.png\"><img src=\"/api/img\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/logo\"><img src=\"https://cdn.yurinekoz.com/chapters/b.png\"><img src=\"https://cdn.yurinekoz.com/chapters/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/11111111-2222-3333-4444-555555555555",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/11111111-2222-3333-4444-555555555555/episode/first",
+              "title": "First",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://cdn.yurinekoz.com/chapters/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://cdn.yurinekoz.com/chapters/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/logo\"><img src=\"https://cdn.yurinekoz.com/chapters/b.png\"><img src=\"https://cdn.yurinekoz.com/chapters/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn.yurinekoz.com/chapters/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn.yurinekoz.com/chapters/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/11111111-2222-3333-4444-555555555555",
+        "part_key": "manga/11111111-2222-3333-4444-555555555555/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "site-relative",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/chapters/b.png\"><img src=\"/chapters/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://yurinekoz.com/chapters/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://yurinekoz.com/chapters/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proxy-srcset",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/chapters/b.png\"><img srcset=\"/api/img 2x\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "ambiguous-relative",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/episode/first"
+      },
+      "responses": [
+        {
+          "url": "https://yurinekoz.com/api/v1/chapters/11111111-2222-3333-4444-555555555555?page=1&limit=50&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"first\",\"title\":\"First\",\"order\":1,\"createdAt\":\"2025-03-01T12:00:00Z\"}],\"totalPages\":1}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://yurinekoz.com/manga/11111111-2222-3333-4444-555555555555/first",
+          "contentType": "text/html",
+          "body": "<img src=\"/chapters/b.png\"><img src=\"chapters/a.png\">",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unsupported"
+    }
+  ]
+}

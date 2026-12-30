@@ -1,0 +1,11 @@
+id = "org.omnira.vi.yurineko"
+name = "YuriNeko"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yurinekoz.com", "https://api.yurinekoz.com", "https://cdn.yurinekoz.com"]
+cover_origins = ["https://yurinekoz.com", "https://cdn.yurinekoz.com"]
+description = "YuriNeko · vi manga"

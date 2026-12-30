@@ -186,9 +186,125 @@
         "version": 1,
         "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
       },
-      "playbackProvider": "documaniatv",
       "grants": [],
       "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-variants-and-subtitles",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [
+        "https://www.documaniatv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/sea_video_id7.html",
+          "contentType": "text/html",
+          "body": "<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.documaniatv.com/json/id7",
+          "contentType": "application/json",
+          "body": "{\"uniq_id\":\"id7\",\"sources\":[{\"src\":\"https://edge.example.org/m.mp4\",\"height\":720},{\"src\":\"https://edge.example.org/no.mp4\",\"height\":480,\"premium\":true},{\"file\":\"https://edge.example.org/other.mp4\",\"url\":\"https://edge.example.org/b.mp4\",\"height\":1080}],\"subtitles\":[{\"src\":\"https://edge.example.org/cc.vtt\",\"srclang\":\"es\"},{\"src\":\"https://edge.example.org/no.vtt\",\"srclang\":\"en\",\"video_id\":\"id9\"},{\"src\":\"https://edge.example.org/no2.vtt\",\"srclang\":\"fr\",\"server\":\"Other\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.documaniatv.series.h.sea_video_id7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://edge.example.org/m.mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "es",
+                      "url": "https://edge.example.org/cc.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "json-video-echo-conflict",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [
+        "https://www.documaniatv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/sea_video_id7.html",
+          "contentType": "text/html",
+          "body": "<h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.documaniatv.com/json/id7",
+          "contentType": "application/json",
+          "body": "{\"uniq_id\":\"id7\",\"video_id\":\"id123\",\"src\":\"https://media.example.org/other.mp4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-locked-json",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.documaniatv.series.h.sea_video_id7"
+      },
+      "playbackProvider": "documaniatv",
+      "grants": [
+        "https://www.documaniatv.com"
+      ],
+      "responses": [
+        {
+          "url": "https://www.documaniatv.com/sea_video_id7.html",
+          "contentType": "text/html",
+          "body": "<div data-locked><h1><span>Sea</span></h1><script>var pm_video_data = {uniq_id: \"id7\", title:'Sea'};</script></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
       "expectError": "source.permission"
     }
   ]

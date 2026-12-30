@@ -36,10 +36,7 @@ impl Portal for SouthFreak {
         ("main.page-body p", ""),
         ("main.page-body .poster img, main.page-body img[src]", "src"),
     ];
-    const HEADINGS: Option<&'static str> = Some(concat!(
-        "main.page-body h2,main.page-body h3,main.page-body h4,",
-        "main.page-body h5,main.page-body h6",
-    ));
+    const HEADINGS: Option<&'static str> = Some("main.page-body :is(h2,h3,h4,h5,h6)");
     const ANCHORS: &'static str = "main.page-body a[href]";
     const DIRECTORY: Option<(&'static str, &'static str)> = Some(("view/", "a[href^='https://']"));
     const PLAYERS: &'static [&'static str] = &["HubCloud"];

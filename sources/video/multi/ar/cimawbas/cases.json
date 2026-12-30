@@ -465,6 +465,68 @@
           ]
         }
       }
+    },
+    {
+      "name": "split-control-fields-preserve-expiry-and-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03"
+      },
+      "grants": [
+        "https://vid.mycima.cc"
+      ],
+      "playbackProvider": "cimawbas",
+      "responses": [
+        {
+          "url": "https://vid.mycima.cc/watch.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<h1 itemprop=\"name\">مسلسل Quiet River الموسم الثاني الحلقة ٣</h1><a class=\"xtgo\" href=\"/play.php?vid=Test03\">مشاهدة</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://vid.mycima.cc/downloads.php?vid=Test03",
+          "contentType": "text/html",
+          "body": "<ul class=\"downloadlist\"><li><a href=\"https://media.example.org/file-3.mp4\" data-expiry=\"2300000000\" expires=\"2100000000\"><strong>720p</strong></a></li><li><a href=\"https://media.example.org/file-3.vtt\" hreflang=\"ar\" expires=\"2200000000\">Arabic</a></li><li><a href=\"https://media.example.org/other.mp4\" expires=\"invalid\">480p</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "ar",
+                      "expires_at": 2200000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

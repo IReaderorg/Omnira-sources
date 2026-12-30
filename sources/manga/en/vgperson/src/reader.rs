@@ -1,7 +1,7 @@
 //! Keiyoushi src/en/vgperson, 79b9d048914d, Apache-2.0. See NOTICE.
 use super::SITE;
 use mihon_illustrated::*;
-use omnira_source_sdk::host::html::Node;
+use omnira_source_sdk::host::{html::Node, utilities::html_rows};
 
 #[derive(Default)]
 pub struct Provider;
@@ -36,36 +36,42 @@ fn query(url: &str, key: &str) -> Option<String> {
     Some(raw.into())
 }
 
-fn page(key: &str) -> ResultOf<Node> {
+fn page(key: &str) -> ResultOf<String> {
     let route = format!("?m={key}");
     if query(&route, "m").as_deref() != Some(key) {
         return Err(DENIED.into());
     }
-    Node::parse(&get(&format!("{}/{VIEWER}{route}", SITE.base()))?)
+    get(&format!("{}/{VIEWER}{route}", SITE.base()))
 }
 
 fn index(key: &str) -> ResultOf<Vec<(ChapterItem, String)>> {
     let mut chapters = vec![];
-    for row in page(key)?.select(".chaptertable tbody tr")? {
-        let Some(a) = row.select_first("td > a")? else {
+    let fields = [
+        ("td > a", "href"),
+        ("td > a", ""),
+        ("td:last-child:not(:first-child)", ""),
+    ];
+    for row in html_rows(&page(key)?, ".chaptertable tbody tr", &fields, 8192)? {
+        let [href, title, other] = row.as_slice() else {
+            return Err(INVALID.into());
+        };
+        let Some(mut title) = title.clone() else {
             continue;
         };
-        let href = a.attr("href").ok_or(INVALID)?;
-        if query(&href, "m").as_deref() != Some(key) {
+        let href = href.as_deref().ok_or(INVALID)?;
+        if query(href, "m").as_deref() != Some(key) {
             return Err(DENIED.into());
         }
-        let (kind, value) = if let Some(n) = query(&href, "c") {
+        let (kind, value) = if let Some(n) = query(href, "c") {
             ("c", n)
         } else {
-            ("b", query(&href, "b").ok_or(INVALID)?)
+            ("b", query(href, "b").ok_or(INVALID)?)
         };
         let n = value.parse::<f32>().map_err(|_| INVALID)?;
         if !n.is_finite() {
             return Err(INVALID.into());
         }
-        let mut title = a.text();
-        if let Some(other) = row.select_first("td:last-child:not(:first-child)")? {
-            let text = other.text();
+        if let Some(text) = other {
             title.push_str(" - ");
             title.push_str(text.split_once("- ").map_or(text.as_str(), |p| p.1));
         }
@@ -114,7 +120,7 @@ impl Reader for Provider {
         })
     }
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
-        let doc = page(key)?;
+        let doc = Node::parse(&page(key)?)?;
         let title = doc.select_first(".title")?.ok_or(INVALID)?.text();
         let status =
             doc.select_first("div.content .complete")?

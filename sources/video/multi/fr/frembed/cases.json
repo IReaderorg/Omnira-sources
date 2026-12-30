@@ -591,6 +591,42 @@
       }
     },
     {
+      "name": "unnamed-mirrors-and-matching-caption-edition",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"},
+      "playbackProvider":"frembed",
+      "grants":["https://frembed.blog"],
+      "responses":[{
+        "url":"https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+        "contentType":"application/json",
+        "body":"{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/a.mp4\",\"lang\":\"VF\"},{\"url\":\"https://media.example.org/b.mp4\",\"lang\":\"VF\"},{\"url\":\"https://media.example.org/a.mp4\",\"lang\":\"VF\"},{\"url\":\"https://media.example.org/original.vtt\",\"lang\":\"VO\"},{\"url\":\"https://media.example.org/dub.vtt\",\"lang\":\"VF\"}]}}",
+        "expectRequest":{"cookie":false,"credential":"none"}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"selection","segments":[{"tracks":[
+        {"kind":"video","server":"Serveur 1","edition":"VF","language":"fr","format":"mp4"},
+        {"kind":"video","server":"Serveur 2","edition":"VF","language":"fr","format":"mp4"},
+        {"kind":"subtitle","edition":"VF","language":"und","format":"vtt"}
+      ]}]}]}}
+    },
+    {
+      "name": "legacy-slots-label-text-and-audio-cuts",
+      "request":{"op":"resolve","version":1,"work_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"},
+      "playbackProvider":"frembed",
+      "grants":["https://frembed.blog"],
+      "responses":[{
+        "url":"https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8",
+        "contentType":"application/json",
+        "body":"{\"tmdb\":7,\"sa\":2,\"epi\":8,\"link1\":\"https://media.example.org/fr.mp4\",\"link6vostfr\":\"https://media.example.org/original.mp4\",\"link7vostfr\":\"https://media.example.org/caption.vtt\"}",
+        "expectRequest":{"cookie":false,"credential":"none"}
+      }],
+      "expect":{"kind":"content","work":{"parts":[{"key":"selection","segments":[
+        {"key":"renditions","tracks":[
+          {"kind":"video","edition":"VF","server":"Serveur 1"},
+          {"kind":"video","edition":"VOSTFR","server":"Serveur 6"},
+          {"kind":"subtitle","edition":"VOSTFR","language":"fr"}
+        ]}
+      ]}]}}
+    },
+    {
       "name": "no-secondary-route-for-subtitle-only",
       "request": {
         "op": "resolve",

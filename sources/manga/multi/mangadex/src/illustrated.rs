@@ -44,7 +44,7 @@ impl ExtendedSource for MangaDex {
             return Err(Failure::Unsupported);
         }
         let mut work = Work::illustrated_catalog(&query.work_key, "manga", "MangaDex");
-        work.language = Some(language.into());
+        work.language = Some(if language == ALL { "multi" } else { language }.into());
         Ok(work.into())
     }
 
@@ -54,21 +54,36 @@ impl ExtendedSource for MangaDex {
             key: query.work_key.clone(),
             kind: "manga".into(),
             title: "MangaDex".into(),
-            language: Some(lang.into()),
+            language: Some(if lang == ALL { "multi" } else { lang }.into()),
             ..Work::default()
         };
         if let Some(key) = &query.part_key {
             if query.cursor.is_some() {
                 return Err(Failure::Unsupported);
             }
-            let id = key
-                .strip_prefix("chapter/")
-                .filter(|id| uuid(id))
-                .ok_or(Failure::Permission)?;
+            let selection = key.strip_prefix("chapter/").ok_or(Failure::Permission)?;
+            let (id, actual) = if lang == ALL {
+                selection
+                    .split_once('/')
+                    .filter(|(_, code)| LANGUAGES.contains(code))
+                    .ok_or(Failure::Permission)?
+            } else {
+                (selection, lang)
+            };
+            if !uuid(id) {
+                return Err(Failure::Permission);
+            }
             // Resolve just this chapter. Check the current parent and edition
             // before asking At-Home for any temporary page addresses.
             let row = chapters::lookup(id).map_err(failure)?;
-            let mut part = selected(&row, id, book, lang)?;
+            if lang == ALL && row["attributes"]["translatedLanguage"] != actual {
+                return Err(Failure::Permission);
+            }
+            let mut part = selected(&row, id, book, actual)?;
+            if lang == ALL {
+                part.key.clone_from(key);
+                part.title = format!("[{actual}] {}", part.title);
+            }
             let count = part_pages(&row)?;
             let pages = chapters::at_home(id).map_err(failure)?;
             part.segments = segments(&pages, count)?;
@@ -78,7 +93,7 @@ impl ExtendedSource for MangaDex {
 
         let page = page_number(query.cursor.as_deref())?;
         let (items, next_cursor) = index_page(page, |n| {
-            let (feed, received) = chapters::feed(book, lang, n, INDEX_SIZE)?;
+            let (feed, received) = chapters::feed(book, lang, n, INDEX_SIZE, true)?;
             // A missing provider window is not evidence of filtered releases.
             if received == 0 {
                 return Err("source.unavailable".into());
@@ -95,7 +110,21 @@ impl ExtendedSource for MangaDex {
             );
             return Ok(work.into());
         }
-        work.parts = items.into_iter().map(|item| part(item, lang)).collect();
+        work.parts = items
+            .into_iter()
+            .map(|item| {
+                if lang != ALL {
+                    return Ok(part(item, lang));
+                }
+                let (_, code) = item.key.rsplit_once('/').ok_or(Failure::InvalidResponse)?;
+                let actual = LANGUAGES
+                    .iter()
+                    .copied()
+                    .find(|value| *value == code)
+                    .ok_or(Failure::InvalidResponse)?;
+                Ok(part(item, actual))
+            })
+            .collect::<Result<_, Failure>>()?;
         Ok(Page { work, next_cursor })
     }
 }

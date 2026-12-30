@@ -184,18 +184,26 @@ fn selected(site: Site, episode: Episode, rows: Vec<Row>, hint: &str) -> Vec<Row
     result
 }
 
+fn file_selector(site: Site, episode: Episode) -> Result<String, Failure> {
+    // Project a single ordered list with the public-control guard applied
+    // once, including when one anchor matches more than one button class.
+    match (site, episode) {
+        (TOP, None) => Ok(format!("a.maxbutton-5{CLEAR}")),
+        (MOD, None) => Ok(format!(
+            ":is(p a.maxbutton,a.maxbutton-1,a.maxbutton-5){CLEAR}"
+        )),
+        (TOP | MOD, Some(_)) => Ok(format!(":is(h3,h4):not([href]), :is(h3,h4) a{CLEAR}")),
+        _ => Err(Failure::Unsupported),
+    }
+}
+
 pub(super) fn files(
     site: Site,
     body: &str,
     episode: Episode,
     hint: &str,
 ) -> Result<Vec<Row>, Failure> {
-    let selector = match (site, episode) {
-        (TOP, None) => format!("a.maxbutton-5{CLEAR}"),
-        (MOD, None) => format!("p a.maxbutton{CLEAR}, a.maxbutton-1{CLEAR}, a.maxbutton-5{CLEAR}"),
-        (TOP | MOD, Some(_)) => format!("h3:not([href]), h4:not([href]), h3 a{CLEAR}, h4 a{CLEAR}"),
-        _ => return Err(Failure::Unsupported),
-    };
+    let selector = file_selector(site, episode)?;
     Ok(selected(site, episode, links_from(body, &selector)?, hint))
 }
 
@@ -206,6 +214,17 @@ mod tests {
 
     fn row(href: Option<&str>, title: &str) -> Row {
         vec![href.map(str::to_owned), Some(title.into()), None, None]
+    }
+
+    #[test]
+    fn button_selectors_fit_one_host_projection() {
+        for site in [TOP, MOD] {
+            for episode in [None, Some((2, 3))] {
+                let selector = file_selector(site, episode).unwrap();
+                assert!(selector.len() <= 512);
+                assert_eq!(selector.matches(CLEAR).count(), 1);
+            }
+        }
     }
 
     #[test]

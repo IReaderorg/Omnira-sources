@@ -86,6 +86,32 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "translation-credit",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "rain"
+      },
+      "responses": [
+        {
+          "url": "https://mangamen.com/rain",
+          "contentType": "text/html",
+          "body": "<div class=chapter-item data-number=\"1\"><div class=chapter-item__name><a href=\"/read/1\">First</a></div><div class=\"chapter-item__added\"><span>Rain</span></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "rain/episode/read/1",
+              "scanlator": "Rain"
+            }
+          ]
+        }
+      }
     }
   ]
 }

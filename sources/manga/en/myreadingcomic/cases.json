@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.myreadingcomic",
+  "cases": [
+    {
+      "name": "same-path-on-other-comic-site-is-not-local",
+      "request": {
+        "op": "search",
+        "query": "https://4porncomic.com/comic/orbit/",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

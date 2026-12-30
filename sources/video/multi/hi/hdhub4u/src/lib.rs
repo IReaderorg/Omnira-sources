@@ -1,28 +1,33 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Public, same-origin HDHub4u pages only. Do not send queries to a
-//! separate search service or exchange external server links.
+//! separate search service. External choices require an installed extractor.
+mod mirrors;
 #[path = "../../skymovieshd/src/article.rs"]
 mod article;
 use omnira_regional_video::{
-    Guest,
+    Guest, routing,
     web::{self, Episode, Hosted, Result, Row, Web},
 };
 use omnira_source_sdk::{
     capabilities::Failure,
+    content::{Page, Request},
     protocol::{BookDetails, BookPage},
-    templates::playback::Links,
+    templates::{media::Edition, playback::Links},
 };
 use std::collections::BTreeSet;
 
 const SECTIONS: bool = false;
 const CLEAR: &str = concat!(
     ":not([onclick]):not([hidden]):not([data-drm]):not([data-license]):not([data-key])",
-    ":not([data-referer]):not([data-cookie]):not([data-headers]):not([data-encrypted])"
+    ":not([data-referer]):not([data-cookie]):not([data-headers]):not([data-encrypted])",
+    ":not([data-locked],[data-premium],[data-token],[data-protected],.disabled,.locked,.premium)"
 );
 
 struct Registration;
 impl Web for Registration {
     const ID: &'static str = "org.omnira.hi.hdhub4u";
+    const EXTRACTOR_ROUTING: bool = true;
+    const EXTRACTOR_CHOICES: bool = true;
     const KEY: &'static str = "hdhub4u";
     const NAME: &'static str = "HDHub4u";
     const LANG: &'static str = "hi";
@@ -85,7 +90,11 @@ impl Web for Registration {
     }
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
-        article::episodes(path, body)
+        if routing::ROUTING.supported() {
+            article::episodes_with(path, body, mirrors::candidate)
+        } else {
+            article::episodes(path, body)
+        }
     }
 
     fn playable(target: &str) -> bool {
@@ -94,6 +103,10 @@ impl Web for Registration {
 
     fn load(target: &str, links: &mut Links) -> Result<()> {
         article::load(target, links)
+    }
+
+    fn selection(request: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        mirrors::select(request, edition, target)
     }
 }
 
@@ -139,7 +152,7 @@ fn catalog(section: &str, page: u32, query: Option<&str>) -> Result<BookPage> {
     Ok(out)
 }
 
-// Only literal watch controls can identify playable media. Stop carrying
+// Only literal controls identify media or file references. Stop carrying
 // an episode over a section break, a download pack or an unrelated heading.
 fn article_rows(path: &str, html: &str) -> Result<(String, Vec<Row>)> {
     let title = Registration::details(path, html)?.title;
@@ -154,6 +167,13 @@ fn article_rows(path: &str, html: &str) -> Result<(String, Vec<Row>)> {
     for mut row in rows {
         let Some(label) = web::field(&row, 1) else { continue };
         let lower = label.to_ascii_lowercase();
+        if mirrors::restricted(&lower) {
+            if web::field(&row, 0).is_none() {
+                episode.clear();
+                quality = None;
+            }
+            continue;
+        }
         let Some(href) = web::field(&row, 0) else {
             let height = omnira_regional_video::media::quality(label);
             let episode_label = lower.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
@@ -176,9 +196,7 @@ fn article_rows(path: &str, html: &str) -> Result<(String, Vec<Row>)> {
             }
             continue;
         };
-        if !href.ends_with(".m3u8")
-            || !(lower.contains("watch") || lower.contains("player"))
-        {
+        if !mirrors::control(href, &lower) {
             continue;
         }
         let quality_label = quality.map(|n| format!("{n}p")).unwrap_or_default();

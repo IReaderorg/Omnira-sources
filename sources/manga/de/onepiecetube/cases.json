@@ -86,6 +86,78 @@
           }
         ]
       }
+    },
+    {
+      "name": "historical-series-with-query",
+      "request": {
+        "op": "search",
+        "query": "https://onepiece-tube.com/manga/spin-off/fog?view=1#pages",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\": [{\"id\": 7, \"name\": \"Nebel\"}], \"entries\": [{\"specials_id\": 7, \"name\": \"-\", \"number\": 1, \"is_available\": true, \"lang\": \"ger\", \"href\": \"https://onepiece.tube/manga/spin-off/fog/1/1\"}]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://onepiece.tube/manga/spin-off/fog",
+              "title": "Nebel"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "historical-list-with-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://www.onepiece-tube.com/manga/spin-off-mangaliste#specials",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://onepiece.tube/manga/spin-off-mangaliste",
+          "contentType": "text/html",
+          "body": "<a class=\"dropdown-item\" href=\"/manga/spin-off-mangaliste\">Spin-off</a><script>window.__data = {\"specials\": [{\"id\": 7, \"name\": \"Nebel\"}], \"entries\": [{\"specials_id\": 7, \"name\": \"-\", \"number\": 1, \"is_available\": true, \"lang\": \"ger\", \"href\": \"https://onepiece.tube/manga/spin-off/fog/1/1\"}]};</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://onepiece.tube/manga/spin-off/fog",
+              "title": "Nebel"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ignore-foreign-list-before-fetch",
+      "request": {
+        "op": "search",
+        "query": "https://example.invalid/manga/spin-off/fog",
+        "page": 1,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

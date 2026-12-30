@@ -123,12 +123,12 @@ pub(super) fn search(text: &str, page: u32, filters: &[FilterValue]) -> Result<B
         };
         // A normalized saved title link uses /<language>. Do not treat that
         // suffix as a public title slug and silently search in English.
-        let saved = (kind == "title" && LANGUAGES.contains(&tail)).then_some(tail);
+        let saved = (kind == "title" && edition_code(tail)).then_some(tail);
         if saved.is_some() && edition.is_some() && saved != edition {
             return Err(DENIED.into());
         }
         if let Some(lang) = edition.or(saved) {
-            if prefix != "id" || !LANGUAGES.contains(&lang) {
+            if prefix != "id" || !edition_code(lang) {
                 return Err(DENIED.into());
             }
             return edition_page(page, filters, query, id, lang);
@@ -156,7 +156,8 @@ pub(super) fn search(text: &str, page: u32, filters: &[FilterValue]) -> Result<B
         if chapters::chapter(&row, book, lang)?.is_none() {
             return Err("source.unavailable".into());
         }
-        return edition_page(page, filters, query, book, lang);
+        let edition = if query.lang == ALL { ALL } else { lang };
+        return edition_page(page, filters, query, book, edition);
     }
     query.path.push('&');
     query.path.push_str(&search_suffix(term, filters)?);
@@ -231,9 +232,7 @@ pub(super) fn query(page: u32, filters: &[FilterValue]) -> Result<Query<'_>, Str
     for filter in filters {
         let value = filter.value.as_str();
         match filter.id.as_str() {
-            "language" if language.is_none() && LANGUAGES.contains(&value) => {
-                language = Some(value)
-            }
+            "language" if language.is_none() && edition_code(value) => language = Some(value),
             "original" if original.is_none() => {
                 let (_, codes) = ORIGINALS
                     .iter()
@@ -251,9 +250,11 @@ pub(super) fn query(page: u32, filters: &[FilterValue]) -> Result<Query<'_>, Str
         }
     }
     let lang = language.unwrap_or("en");
-    let mut path = format!(
-        "/manga?limit={PAGE_SIZE}&offset={start}&availableTranslatedLanguage%5B%5D={lang}&contentRating%5B%5D=safe&{INCLUDES}"
-    );
+    let mut path = format!("/manga?limit={PAGE_SIZE}&offset={start}");
+    if lang != ALL {
+        path.push_str(&format!("&availableTranslatedLanguage%5B%5D={lang}"));
+    }
+    path.push_str(&format!("&contentRating%5B%5D=safe&{INCLUDES}"));
     if let Some(s) = status.filter(|s| *s != "all") {
         path.push_str(&format!("&status%5B%5D={s}"));
     }

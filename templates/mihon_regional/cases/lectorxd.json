@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.lectorxd",
+  "cases": [
+    {
+      "name": "both-published-groups",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/air"
+      },
+      "responses": [
+        {
+          "url": "https://lectorxd.com/manga/air",
+          "contentType": "text/html",
+          "body": "<astro-island component-url='/ChapterList.js' props='{\"mangaType\":[0,\"manga\"],\"mangaSlug\":[0,\"air\"],\"chapters\":[1,[[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,2]}],[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,1]}]]]} '></astro-island>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga/air",
+          "parts": [
+            {
+              "key": "manga/air/group/1/manga/air/leer/5.5"
+            },
+            {
+              "key": "manga/air/group/2/manga/air/leer/5.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-selection-keeps-page-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/air",
+        "part_key": "manga/air/group/1/manga/air/leer/5.5"
+      },
+      "responses": [
+        {
+          "url": "https://lectorxd.com/manga/air",
+          "contentType": "text/html",
+          "body": "<astro-island component-url='/ChapterList.js' props='{\"mangaType\":[0,\"manga\"],\"mangaSlug\":[0,\"air\"],\"chapters\":[1,[[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,2]}],[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,1]}]]]} '></astro-island>"
+        },
+        {
+          "url": "https://lectorxd.com/manga/air/leer/5.5?g=1",
+          "contentType": "text/html",
+          "body": "<img class='page-image' data-src='/p/z.jpg'><img class='page-image' src='data:,'><img class='page-image' data-lazy-src='/p/a.jpg'><img class='page-image' src='/p/z.jpg'>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga/air",
+          "parts": [
+            {
+              "key": "manga/air/group/1/manga/air/leer/5.5",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://lectorxd.com/p/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://lectorxd.com/p/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-group",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/air",
+        "part_key": "manga/air/group/9/manga/air/leer/5.5"
+      },
+      "responses": [
+        {
+          "url": "https://lectorxd.com/manga/air",
+          "contentType": "text/html",
+          "body": "<astro-island component-url='/ChapterList.js' props='{\"mangaType\":[0,\"manga\"],\"mangaSlug\":[0,\"air\"],\"chapters\":[1,[[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,2]}],[0,{\"chapter\":[0,\"5.5\"],\"groupId\":[0,1]}]]]} '></astro-island>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "group-noncanonical-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/air",
+        "part_key": "manga/air/group/01/manga/air/leer/5.5"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-group-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/air",
+        "part_key": "manga/tea/group/1/manga/air/leer/5.5"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

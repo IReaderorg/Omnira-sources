@@ -1,0 +1,11 @@
+id = "org.omnira.tr.floresscans"
+name = "Flores Scans"
+lang = "tr"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://floresscans.com","https://api.floresscans.com"]
+cover_origins = ["https://floresscans.com","https://api.floresscans.com"]
+description = "Flores Scans · tr manga"

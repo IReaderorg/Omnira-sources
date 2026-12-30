@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.yanmaga",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.yanmaga","name":"ヤンマガ（マンガ）","lang":"ja","nsfw":true,"version":2,"supports_latest":true,"base_urls":["https://yanmaga.jp"]}}
+    },
+    {
+      "name": "ranking",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://yanmaga.jp/ranking?ranking-index=0","body":"<div data-tab-name=\"paper\"><a href=\"/comics/paper\" class=\"mod-ranking-v2-link\"><h1 class=\"mod-ranking-v2-title\">Paper</h1></a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://yanmaga.jp/comics/paper","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "latest-offset",
+      "request": {"op":"book_list","listing_id":"latest","page":2},
+      "responses": [{"url":"https://yanmaga.jp/comics/series/newer/more?offset=12","body":"node.insertAdjacentHTML('beforeend',\"<a class=\\\"banner-link\\\" href=\\\"/comics/paper\\\"><div class=\\\"text-wrapper\\\"><h2>Paper</h2></div></a>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://yanmaga.jp/comics/paper","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "comic-results",
+      "request": {"op":"search","query":"a & b","page":2,"filters":[]},
+      "responses": [{"url":"https://yanmaga.jp/search?q=a%20%26%20b&page=2","body":"<main><a href=\"/comics/paper\"><img><p>Paper</p></a><a href=\"/gravures/books/another\"><img><p>Album</p></a><a rel=\"next\"></a></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://yanmaga.jp/comics/paper","title":"Paper"}],"has_next_page":true}}
+    },
+    {
+      "name": "no-results",
+      "request": {"op":"search","query":"x","page":1,"filters":[]},
+      "responses": [{"url":"https://yanmaga.jp/search?q=x","body":"","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"},"status":404}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://yanmaga.jp/comics/paper"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://yanmaga.jp/comics/paper","title":"Paper","author":"Ink","description":"Fold","status":"Completed"}}
+    },
+    {
+      "name": "published-episodes",
+      "request": {"op":"chapters","book_key":"https://yanmaga.jp/comics/paper"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://yanmaga.jp/comics/paper/episode/a","title":"One"},{"key":"https://yanmaga.jp/comics/paper/episode/b","title":"Two"}],"has_next_page":false}}
+    },
+    {
+      "name": "no-cost-chapter",
+      "request": {"op":"resolve","version":1,"work_key":"comics/paper","part_key":"comics/paper/episode/a"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/a","body":"<main id=\"content\" ><div data-ptimg=\"https://yanmaga.jp/images/z.webp\"></div><div data-ptimg=\"https://yanmaga.jp/images/a.jpg\"></div><div data-ptimg=\"https://yanmaga.jp/images/a.jpg\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"comics/paper","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"comics/paper/episode/a","title":"One","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://yanmaga.jp/images/z.webp"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://yanmaga.jp/images/a.jpg"}]},{"key":"page-3","kind":"image","tracks":[{"key":"image-3","url":"https://yanmaga.jp/images/a.jpg"}]}]}]}}
+    },
+    {
+      "name": "legacy-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://yanmaga.jp/comics/paper/episode/a"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/a","body":"<main id=\"content\" ><div data-ptimg=\"https://yanmaga.jp/images/z.webp\"></div><div data-ptimg=\"https://yanmaga.jp/images/a.jpg\"></div><div data-ptimg=\"https://yanmaga.jp/images/a.jpg\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://yanmaga.jp/images/z.webp"},{"kind":"image_url","url":"https://yanmaga.jp/images/a.jpg"},{"kind":"image_url","url":"https://yanmaga.jp/images/a.jpg"}]}
+    },
+    {
+      "name": "not-in-manga-variant",
+      "request": {"op":"chapters","book_key":"https://yanmaga.jp/gravures/books/paper"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked",
+      "request": {"op":"resolve","version":1,"work_key":"comics/paper","part_key":"comics/paper/episode/d"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid",
+      "request": {"op":"resolve","version":1,"work_key":"comics/paper","part_key":"comics/paper/episode/c"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "withdrawn",
+      "request": {"op":"chapter_content","chapter_key":"https://yanmaga.jp/comics/paper/episode/a"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/a","body":"<main id=\"content\" ><a class=\"ga-rental-modal-sign-up\"></a></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "changed-series",
+      "request": {"op":"chapters","book_key":"https://yanmaga.jp/comics/paper"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/card/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/card/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/card/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/card/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "computed-code-not-read",
+      "request": {"op":"chapters","book_key":"https://yanmaga.jp/comics/paper"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',frag())","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "not-ordinary",
+      "request": {"op":"resolve","version":1,"work_key":"comics/paper","part_key":"comics/paper/episode/a"},
+      "responses": [{"url":"https://yanmaga.jp/comics/paper","body":"<h1 class=\"detailv2-outline-title\">Paper</h1><p class=\"detailv2-description\">Fold</p><div class=\"detailv2-outline-author-item\"><a>Ink</a></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/episodes?offset=0","body":"node.insertAdjacentHTML('beforeend',\"<ul><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/c\\\"><b class=\\\"mod-episode-title\\\">Paid</b></a><span class=\\\"mod-episode-price\\\">100</span></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/b\\\"><b class=\\\"mod-episode-title\\\">Two</b></a><div class=\\\"mod-episode-price\\\"><i class=\\\"mod-episode-point--free\\\"></i></div></li><li class=\\\"mod-episode-item js-modal\\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/d\\\"><b class=\\\"mod-episode-title\\\">Login</b></a></li><li class=\\\"mod-episode-item \\\"><a class=\\\"mod-episode-link\\\" href=\\\"/comics/paper/a\\\"><b class=\\\"mod-episode-title\\\">One</b></a></li></ul>\");","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://yanmaga.jp/comics/paper/a","body":"<main id=\"content\" data-ptbinb=\"/metadata\"><div data-ptimg=\"https://yanmaga.jp/images/z.webp\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    }
+  ]
+}

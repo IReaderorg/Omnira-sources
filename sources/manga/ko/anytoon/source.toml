@@ -1,0 +1,11 @@
+id = "org.omnira.ko.anytoon"
+name = "Anytoon"
+lang = "ko"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://m.anytoon.co.kr"]
+cover_origins = ["https://m.anytoon.co.kr"]
+description = "Anytoon · ko manhwa"

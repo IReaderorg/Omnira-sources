@@ -64,10 +64,7 @@
         "op": "chapter_content",
         "chapter_key": "demo/chapter/c-1"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://vgperson.com/other/mangaviewer.php?m=demo",
@@ -75,6 +72,36 @@
           "contentType": "text/html"
         }
       ]
+    },
+    {
+      "name": "bonus-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "demo"
+      },
+      "responses": [
+        {
+          "url": "https://vgperson.com/other/mangaviewer.php?m=demo",
+          "body": "<table class=\"chaptertable\"><tbody><tr><td><a href=\"?m=demo&amp;b=2\">Extra</a></td></tr><tr><td><a href=\"?m=demo&amp;c=1\">Chapter 1</a></td><td>Label - Start</td></tr></tbody></table>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "demo/chapter/c-1",
+              "title": "Chapter 1 - Start"
+            },
+            {
+              "key": "demo/chapter/b-2",
+              "title": "Extra"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

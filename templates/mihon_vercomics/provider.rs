@@ -164,16 +164,17 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     })
 }
 
-pub fn details(path: &str) -> ResultOf<BookDetails> {
+fn publication(path: &str) -> ResultOf<(BookDetails, String)> {
     let (site, slug) = entry(path)?;
-    let doc = document(&format!("{site}/{slug}"))?;
+    let body = fetch(&format!("{site}/{slug}"), false)?;
+    let doc = Node::parse(&body)?;
     let mut genres = vec![];
     if GROUPED {
         doc.select_first("article.pp-single")?.ok_or(BAD)?;
         genres.extend(
             doc.select("div.pp-taglist a.pp-tag")?
                 .iter()
-                .map(Node::text),
+                .filter_map(genre),
         );
     } else {
         doc.select_first("div.tax_post")?.ok_or(BAD)?;
@@ -182,14 +183,14 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
                 .select_first("div.title")?
                 .is_some_and(|el| el.text().contains("Etiquetas"))
             {
-                genres.extend(tax.select("a[rel=tag]")?.iter().map(Node::text));
+                genres.extend(tax.select("a[rel=tag]")?.iter().filter_map(genre));
             }
         }
     }
     // The Kotlin extension carries the listing title into its update. ABI 1
     // receives only the work key, so use the document title on a refresh.
     let title = doc.select_first("title")?.ok_or(BAD)?.text();
-    Ok(BookDetails {
+    let details = BookDetails {
         key: format!("{}/{path}", ORIGINS[0]),
         title,
         genres,
@@ -197,24 +198,42 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         description: None,
         cover_url: None,
         status: Some("Completed".into()),
-    })
+    };
+    Ok((details, body))
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
-    let mut chapters = vec![];
-    if n == 1 {
-        let details = details(path)?;
-        chapters.push(chapter(path, "1", &details.title, None)?);
-    }
-    Ok(ChapterPage {
-        chapters,
+fn genre(node: &Node) -> Option<String> {
+    let raw = node.text();
+    let text = raw.trim();
+    let mut chars = text.strip_prefix('#').unwrap_or(text).trim().chars();
+    Some(chars.next()?.to_uppercase().chain(chars).collect())
+}
+
+pub fn details(path: &str) -> ResultOf<BookDetails> {
+    publication(path).map(|(details, _)| details)
+}
+
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut index = Index::from(ChapterPage {
+        chapters: vec![],
         has_next_page: false,
-    })
+    });
+    if n == 1 {
+        let (details, body) = publication(path)?;
+        index.page.chapters.push(chapter(path, "1", &details.title, None)?);
+        index.publication = Publication::titled(&details.title);
+        // The one-shot index and its pages share a single document. Keep it
+        // only for this invocation, after validating the selected site's key.
+        index.publication.current_index = Some(Value::String(body));
+    }
+    Ok(index)
 }
 
-pub fn images(path: &str, _: &str) -> ResultOf<Images> {
+pub fn images(path: &Selection<'_>, _: &str) -> ResultOf<Images> {
     let (site, slug) = entry(path)?;
-    let doc = document(&format!("{site}/{slug}"))?;
+    let doc = Node::parse(path.index()?.as_str().ok_or(BAD)?)?;
+    let directory = slug.rsplit_once('/').map_or("", |(parent, _)| parent);
+    let base = format!("{site}/{directory}");
     let selector = if GROUPED {
         "div.pp-comic-content img"
     } else {
@@ -222,7 +241,7 @@ pub fn images(path: &str, _: &str) -> ResultOf<Images> {
     };
     let mut urls = vec![];
     for img in doc.select(selector)? {
-        urls.push(image(site, &src(&img).ok_or(BAD)?)?);
+        urls.push(image(&base, &src(&img).ok_or(BAD)?)?);
     }
     Ok(Images::Direct(urls))
 }

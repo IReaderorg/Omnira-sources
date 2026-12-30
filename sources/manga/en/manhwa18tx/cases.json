@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manhwa18tx",
+  "cases": [
+    {
+      "name": "query-ignores-genre",
+      "request": {
+        "op": "search",
+        "query": "Orbit",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18tx.com/search/?q=Orbit&page=2",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"list-item\"><div class=\"item-title\"><a href=\"/manhwa/orbit/\">Orbit</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwa18tx.com/manhwa/orbit/",
+              "title": "Orbit"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

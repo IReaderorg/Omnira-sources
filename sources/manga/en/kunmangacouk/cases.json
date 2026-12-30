@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.kunmangacouk",
+  "cases": [
+    {
+      "name": "paginated-chapter-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.kunmanga.co.uk/manga/orbit",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.kunmanga.co.uk/api/comics/orbit/chapters?per_page=100&order=desc&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":2,\"chapters\":[{\"chapter_name\":\"Part two\",\"chapter_slug\":\"two\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.kunmanga.co.uk/api/comics/orbit/chapters?per_page=100&order=desc&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"last_page\":2,\"chapters\":[{\"chapter_name\":\"Part one\",\"chapter_slug\":\"one\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.kunmanga.co.uk/manga/orbit/one",
+              "title": "Part one"
+            },
+            {
+              "key": "https://www.kunmanga.co.uk/manga/orbit/two",
+              "title": "Part two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

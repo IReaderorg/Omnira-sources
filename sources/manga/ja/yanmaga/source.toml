@@ -1,0 +1,11 @@
+id = "org.omnira.ja.yanmaga"
+name = "ヤンマガ（マンガ）"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://yanmaga.jp"]
+cover_origins = ["https://yanmaga.jp"]
+description = "ヤンマガのマンガ作品。レンタルやログイン不要の通常画像のみ対応。"

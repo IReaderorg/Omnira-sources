@@ -337,6 +337,78 @@
           ]
         }
       }
+    },
+    {
+      "name": "private-parent-revokes-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<section data-locked><h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"S02EP03\",\"qualities\":[{\"quality\":\"1080p\",\"text\":\"Bangla\",\"link\":\"https://vidoza.net/embed-River_03.html\"},{\"quality\":\"720p\",\"text\":\"Hindi\",\"link\":\"https://videzz.net/embed-River_03.html\"},{\"quality\":\"480p\",\"text\":\"E4\",\"link\":\"https://vidoza.net/embed-River_04.html\"}]},{\"type\":\"pack\",\"title\":\"full season\",\"link\":\"https://vidoza.net/embed-RiverFull.html\"}];</script></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "partial-fallback-rejects-locked-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02"
+      },
+      "playbackProvider": "emwbd",
+      "grants": [
+        "https://www.emwbd.site"
+      ],
+      "responses": [
+        {
+          "url": "https://www.emwbd.site/quiet-river-s02/",
+          "contentType": "text/html",
+          "body": "<h2 class=\"mb-2\">Quiet River S02</h2><script>const mediaData = [{\"type\":\"episode\",\"title\":\"S02EP03\",\"qualities\":[{\"protected\":true,\"quality\":\"1080p\",\"text\":\"Bangla\",\"link\":\"https://vidoza.net/embed-River_03.html\"},{\"quality\":\"720p\",\"text\":\"Hindi\",\"link\":\"https://videzz.net/embed-River_03.html\"},{\"quality\":\"480p\",\"text\":\"E4\",\"link\":\"https://vidoza.net/embed-River_04.html\"}]},{\"type\":\"pack\",\"title\":\"full season\",\"link\":\"https://vidoza.net/embed-RiverFull.html\"}];</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.emwbd.series.d.s2e3.quiet-river-s02",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Videzz 720p",
+                      "language": "hi",
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River_03"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

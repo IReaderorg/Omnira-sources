@@ -113,25 +113,40 @@ pub const LAZY: &[&str] = &[
     "srcset",
     "src",
 ];
+// Madara.getSrcSetImage accepts fractional densities and keeps the first
+// candidate at the best size. The caller still validates the selected URL.
+pub(super) fn srcset(raw: &str) -> Option<&str> {
+    let mut fallback = None;
+    let mut best = None;
+    for item in raw.split(',') {
+        let mut parts = item.split_whitespace();
+        let Some(url) = parts.next() else { continue };
+        fallback = fallback.max(Some(url));
+        let Some(size) = parts.next().and_then(|s| s.strip_suffix(['w', 'x'])) else {
+            continue;
+        };
+        if parts.next().is_some()
+            || size.starts_with('.')
+            || size.ends_with('.')
+            || !size.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+        {
+            continue;
+        }
+        if let Ok(value) = size.parse::<f32>()
+            && value.is_finite()
+            && best.is_none_or(|(previous, _)| value > previous)
+        {
+            best = Some((value, url));
+        }
+    }
+    best.map(|(_, url)| url).or(fallback)
+}
+
 pub fn image(node: &Node, base: &str, attrs: &[&str]) -> ResultOf<String> {
     for &name in attrs {
         if let Some(raw) = node.attr(name).filter(|v| !v.trim().is_empty()) {
             let src = if matches!(name, "srcset" | "data-srcset") {
-                raw.split(',')
-                    .filter_map(|item| {
-                        let mut chunks = item.split_whitespace();
-                        let url = chunks.next()?;
-                        let size = chunks
-                            .next()
-                            .unwrap_or("1")
-                            .trim_end_matches(['w', 'x'])
-                            .parse::<u32>()
-                            .unwrap_or(1);
-                        Some((url, size))
-                    })
-                    .max_by_key(|(_, size)| *size)
-                    .map(|(url, _)| url)
-                    .ok_or(INVALID)?
+                srcset(&raw).ok_or(INVALID)?
             } else {
                 raw.trim()
             };

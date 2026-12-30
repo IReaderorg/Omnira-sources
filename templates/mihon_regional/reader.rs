@@ -231,6 +231,75 @@ fn relative(key: &str) -> ResultOf<&str> {
         .ok_or_else(|| DENIED.into())
 }
 
+// Illustrated parts are opaque host keys, not URLs. Keep the work key
+// verbatim. A trailing slash uses a distinct separator so that "w" and
+// "w/" never accept one another's chapters. ABI 1 keeps the original URLs.
+fn part_separator(path: &str) -> &'static str {
+    if path.ends_with('/') { "~" } else { "/" }
+}
+
+fn edition_segment(value: &str) -> bool {
+    !value.is_empty()
+        && !value.starts_with('.')
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+}
+
+// Only published edition identifiers can be projected. Never translate
+// arbitrary queries, URL escapes, request parameters or fragments.
+fn edition_kind(base: &str, field: &str, value: &str) -> ResultOf<&'static str> {
+    match field {
+        "version" if edition_segment(base) && edition_segment(value) => Ok("version"),
+        "g" if base.split('/').all(edition_segment)
+            && decimal(value).is_ok()
+            && (value == "0" || !value.starts_with('0')) =>
+        {
+            Ok("group")
+        }
+        _ => Err(DENIED.into()),
+    }
+}
+
+fn part_key<'a>(path: &str, original: &'a str) -> ResultOf<std::borrow::Cow<'a, str>> {
+    let raw = relative(original)?;
+    let id = raw
+        .strip_prefix(path)
+        .and_then(|s| s.strip_prefix("/episode/"))
+        .ok_or(DENIED)?;
+    let separator = part_separator(path);
+    if let Some((base, query)) = id.split_once('?') {
+        let (field, value) = query.split_once('=').ok_or(DENIED)?;
+        let kind = edition_kind(base, field, value)?;
+        return Ok(format!("{path}{separator}{kind}/{value}/{base}").into());
+    }
+    if path.ends_with('/') {
+        return Ok(format!("{path}{separator}episode/{id}").into());
+    }
+    Ok(raw.into())
+}
+
+fn chapter_id<'a>(path: &str, part: &'a str) -> ResultOf<std::borrow::Cow<'a, str>> {
+    let suffix = part
+        .strip_prefix(path)
+        .and_then(|s| s.strip_prefix(part_separator(path)))
+        .ok_or(DENIED)?;
+    let (kind, tail) = suffix.split_once('/').ok_or(DENIED)?;
+    let field = match kind {
+        "episode"
+            if !tail.is_empty() && !tail.starts_with('/') && !tail.contains(['?', '#', '\\']) =>
+        {
+            return Ok(tail.into());
+        }
+        "version" => "version",
+        "group" => "g",
+        _ => return Err(DENIED.into()),
+    };
+    let (value, base) = tail.split_once('/').ok_or(DENIED)?;
+    edition_kind(base, field, value)?;
+    Ok(format!("{base}?{field}={value}").into())
+}
+
 fn library_path<P: Profile>(key: &str) -> ResultOf<&str> {
     let Some(prefix) = P::RELATIVE_PREFIX else {
         return relative(key);
@@ -630,21 +699,22 @@ impl<P: Profile> ExtendedSource for Reader<P> {
                 None
             };
             for row in &page.chapters[offset..end] {
-                let key = relative(&row.key).map_err(failure)?;
-                publication.apply(&mut work, row, edition.part(key, &row.title, vec![]));
+                let key = part_key(path, &row.key).map_err(failure)?;
+                publication.apply(&mut work, row, edition.part(&key, &row.title, vec![]));
             }
             return Ok(Page { work, next_cursor });
         };
         if req.cursor.is_some() {
             return Err(Failure::Unsupported);
         }
-        let (parent, id) = part.split_once("/episode/").ok_or(Failure::Permission)?;
-        if parent != path {
+        let id = chapter_id(path, part).map_err(failure)?;
+        let (row, publication) = member::<P>(path, &id, selected_index()).map_err(failure)?;
+        // Bind the returned part to the exact current row, including its edition.
+        if part_key(path, &row.key).map_err(failure)? != part.as_str() {
             return Err(Failure::Permission);
         }
-        let (row, publication) = member::<P>(path, id, selected_index()).map_err(failure)?;
         let mut review = None;
-        let segments = match publication.images(path, id).map_err(failure)? {
+        let segments = match publication.images(path, &id).map_err(failure)? {
             Images::Direct(urls) => {
                 if req.asset_key.is_some() {
                     return Err(Failure::Permission);
@@ -683,7 +753,7 @@ impl<P: Profile> ExtendedSource for Reader<P> {
                             Images::Temporary(urls) => urls[n - 1].clone(),
                             Images::Paged(_, resolve_page) => resolve_page(n).map_err(failure)?,
                             Images::Deferred(_, resolve_asset) => {
-                                resolve_asset(path, id, n).map_err(failure)?
+                                resolve_asset(path, &id, n).map_err(failure)?
                             }
                             Images::Direct(_) => return Err(Failure::InvalidResponse),
                         };
@@ -1108,6 +1178,64 @@ pub fn upload_dates(items: &mut [ChapterItem], texts: &[String]) {
 #[cfg(test)]
 mod index_selection {
     use super::*;
+
+    #[test]
+    fn illustrated_keys_round_trip_without_changing_library_keys() -> ResultOf<()> {
+        for (path, id, projected) in [
+            ("manga/7", "1-start", "manga/7/episode/1-start"),
+            ("manga/7/", "1-start", "manga/7/~episode/1-start"),
+            ("manga/7/", "read/1/", "manga/7/~episode/read/1/"),
+            (
+                "manga/7",
+                "1-start?version=second",
+                "manga/7/version/second/1-start",
+            ),
+            ("manga/7", "read/5.5?g=2", "manga/7/group/2/read/5.5"),
+            (
+                "manga/7/",
+                "1-start?version=blue",
+                "manga/7/~version/blue/1-start",
+            ),
+        ] {
+            let row = chapter(path, id, "Snow", None)?;
+            let key = part_key(path, &row.key)?;
+            assert_eq!(key, projected);
+            assert_eq!(chapter_id(path, &key)?, id);
+            assert_eq!(row.key, format!("{SITE}/{path}/episode/{id}"));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reject_foreign_noncanonical_and_unreviewed_parts() -> ResultOf<()> {
+        for key in [
+            "manga/70/episode/1",
+            "manga/7/~episode/1",
+            "manga/7//episode/1",
+            "manga/7/episode/1?version=red",
+            "manga/7/version/red/1/extra",
+            "manga/7/version/%72ed/1",
+            "manga/7/version/../1",
+            "manga/7/group/01/read/1",
+            "manga/7/group/1/../1",
+            "manga/7/version/red/1#page",
+            "manga/7/version//1",
+        ] {
+            assert!(chapter_id("manga/7", key).is_err(), "{key}");
+        }
+        assert!(chapter_id("manga/7/", "manga/7/episode/1").is_err());
+        for id in [
+            "1?x=red",
+            "1?version=red&g=1",
+            "1?g=01",
+            "1?version=",
+            "1?version=red%2Fblue",
+        ] {
+            let row = chapter("manga/7", id, "Snow", None)?;
+            assert!(part_key("manga/7", &row.key).is_err());
+        }
+        Ok(())
+    }
 
     fn index(n: u32, selected: u32, more: bool) -> ResultOf<Index> {
         let chapters = if n == selected {

@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.linemanga",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.linemanga","name":"Line Manga","lang":"ja","nsfw":true,"version":2,"supports_latest":false,"base_urls":["https://manga.line.me"]}}
+    },
+    {
+      "name": "popular",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://manga.line.me/api/periodic/gender_ranking?gender=0&page=1","body":"{\"result\":{\"rows\":[{\"id\":\"S31\",\"name\":\"Paper\",\"is_light_novel\":true},{\"id\":\"S7\",\"name\":\"Paper\"}],\"pager\":{\"hasNext\":true}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"product/S7","title":"Paper"}],"has_next_page":true}}
+    },
+    {
+      "name": "weekday",
+      "request": {"op":"search","query":"","page":2,"filters":[{"id":"category","value":"日曜日"}]},
+      "responses": [{"url":"https://manga.line.me/api/daily_list?page=2&week_day=1","body":"{\"rows\":[{\"id\":\"S31\",\"name\":\"Paper\",\"is_light_novel\":true},{\"id\":\"S7\",\"name\":\"Paper\"}],\"pager\":{\"hasNext\":true}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"product/S7","title":"Paper"}],"has_next_page":true}}
+    },
+    {
+      "name": "genre",
+      "request": {"op":"search","query":"","page":1,"filters":[{"id":"category","value":"恋愛"}]},
+      "responses": [{"url":"https://manga.line.me/api/genre_list?page=1&genre_id=0003","body":"{\"items\":[{\"id\":\"S7\",\"name\":\"Paper\"}]}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"product/S7","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "search",
+      "request": {"op":"search","query":"紙 & ink","page":1,"filters":[]},
+      "responses": [{"url":"https://manga.line.me/api/search_product/list?word=%E7%B4%99%20%26%20ink&page=1","body":"{\"result\":{\"rows\":[{\"id\":\"S31\",\"name\":\"Paper\",\"is_light_novel\":true},{\"id\":\"S7\",\"name\":\"Paper\"}],\"pager\":{\"hasNext\":true}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"product/S7","title":"Paper"}],"has_next_page":true}}
+    },
+    {
+      "name": "work",
+      "request": {"op":"book_details","book_key":"product/S7"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"product/S7","title":"Paper","author":"Ink","genres":["Art"],"description":"Fold","status":"Ongoing"}}
+    },
+    {
+      "name": "periodic-stable-numbers",
+      "request": {"op":"chapters","book_key":"product/S7"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"product/S7/episode/EP5","title":"Act 1","number":1},{"key":"product/S7/episode/EP7","title":"Act 3","number":3}],"has_next_page":false}}
+    },
+    {
+      "name": "bundled-volumes",
+      "request": {"op":"chapters","book_key":"product/E22"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=E22","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"B2\",\"selling_buy_price\":0},{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"B1\",\"selling_buy_price\":0}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"product/E22/episode/B1","title":"Act 1"},{"key":"product/E22/episode/B2","title":"Act 2"}],"has_next_page":false}}
+    },
+    {
+      "name": "ordinary-images",
+      "request": {"op":"chapter_content","chapter_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<script>\nisPortal = false;\nimgs[0] = {\n'url': 'https://manga.line.me/b.jpg',\n};\nimgs[1] = {\n'url':'https://manga.line.me/inline_ads_banner',\n};\nimgs[2] = {\n'url':'https://manga.line.me/a.jpg'\n};\n</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manga.line.me/b.jpg"},{"kind":"image_url","url":"https://manga.line.me/a.jpg"}]}
+    },
+    {
+      "name": "illustrated-ordinary",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<script>\nisPortal = false;\nimgs[0] = {\n'url': 'https://manga.line.me/b.jpg',\n};\nimgs[1] = {\n'url':'https://manga.line.me/inline_ads_banner',\n};\nimgs[2] = {\n'url':'https://manga.line.me/a.jpg'\n};\n</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"product/S7","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"product/S7/episode/EP5","title":"Act 1","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://manga.line.me/b.jpg"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://manga.line.me/a.jpg"}]}],"number":"1"}]}}
+    },
+    {
+      "name": "paid-not-anonymous",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP6"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "expired-entitlement-not-public",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP9"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "portal-protected",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<script>\nisPortal = true;\nimgs[0] = {\n'url': 'https://manga.line.me/b.jpg',\n};\nimgs[1] = {\n'url':'https://manga.line.me/inline_ads_banner',\n};\nimgs[2] = {\n'url':'https://manga.line.me/a.jpg'\n};\n</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mixed-viewer",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<script>\nisPortal = false;\nimgs[0] = {\n'url': 'https://manga.line.me/b.jpg',\n};\nimgs[1] = {\n'url':'https://manga.line.me/inline_ads_banner',\n};\nimgs[2] = {\n'url':'https://manga.line.me/a.jpg'\n};\nportal_pages[0] = {};\n</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "incomplete-viewer",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<script>\nisPortal = false;\nimgs[0] = {\n'url': 'https://manga.line.me/b.jpg',\n};\nimgs[1] = {\n'url':'https://manga.line.me/inline_ads_banner',\n};\nimgs[3] = {\n'url':'https://manga.line.me/a.jpg'\n};\n</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "adult-gate",
+      "request": {"op":"chapters","book_key":"product/S7"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false,\"is_restricted18\":true},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-title-key",
+      "request": {"op":"chapters","book_key":"https://manga.line.me/product/S7?product_id=E22"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ungranted-image",
+      "request": {"op":"chapter_content","chapter_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<script>\nisPortal = false;\nimgs[0] = {\n'url': 'https://pages.example.org/b.jpg',\n};\nimgs[1] = {\n'url':'https://pages.example.org/inline_ads_banner',\n};\nimgs[2] = {\n'url':'https://pages.example.org/a.jpg'\n};\n</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "login-required",
+      "request": {"op":"resolve","version":1,"work_key":"product/S7","part_key":"product/S7/episode/EP5"},
+      "responses": [{"url":"https://manga.line.me/api/book/product_list?product_id=S7&need_read_info=1&rows=1000&is_periodic=1","body":"{\"result\":{\"product\":{\"name\":\"Paper 1\",\"series_name\":\"Paper\",\"authors\":[{\"name\":\"Ink\"}],\"explanation\":\"Fold\",\"genre_name\":\"Art\",\"conclusion\":false},\"rows\":[{\"name\":\"Paper Act 1\",\"series_name\":\"Paper\",\"volume\":0,\"id\":\"EP5\",\"selling_buy_price\":0},{\"name\":\"Paper Act 2\",\"series_name\":\"Paper\",\"volume\":1,\"id\":\"EP6\",\"selling_buy_price\":100},{\"name\":\"Paper Act 3\",\"series_name\":\"Paper\",\"volume\":2,\"id\":\"EP7\",\"selling_buy_price\":0},{\"name\":\"Paper Act 4\",\"series_name\":\"Paper\",\"volume\":3,\"id\":\"EP8\",\"selling_buy_price\":null,\"fin_of_purchase\":1},{\"name\":\"Paper Act 5\",\"series_name\":\"Paper\",\"volume\":4,\"id\":\"EP9\",\"selling_buy_price\":30,\"expired_on\":1}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://manga.line.me/book/viewer?id=EP5","body":"<p>No public viewer</p>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    }
+  ]
+}

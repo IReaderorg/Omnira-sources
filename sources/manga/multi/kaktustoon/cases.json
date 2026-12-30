@@ -72,10 +72,7 @@
         "op": "chapter_content",
         "chapter_key": "es/demo/chapter/missing"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://kaktustoon.com/api/public/series/demo?lang=es",

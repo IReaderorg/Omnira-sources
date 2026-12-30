@@ -90,7 +90,7 @@
                       "kind": "subtitle",
                       "format": "vtt",
                       "language": "de",
-                      "label": "Deutsch"
+                      "label": "Deutsch · CC · #1cb16b"
                     },
                     {
                       "kind": "subtitle",
@@ -129,6 +129,22 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-site-sources-and-explicit-audio-only",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.welt.m.reportage.video123456.Ein-Bericht"},
+      "playbackProvider": "welt",
+      "grants": ["https://www.welt.de"],
+      "responses": [{"url":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html","contentType":"text/html","body":"<html><head><link rel=\"canonical\" href=\"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html\"><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"isAccessibleForFree\":true}</script></head><body><article class=\"c-article-page\"><header class=\"c-article-header\"><h2>Field Test</h2></header><p class=\"c-article-page__intro\">Synthetic report</p><noscript><video><source src=\"/videos/report.m3u8\" type=\"application/x-mpegURL\" srclang=\"de\"><source src=\"https://www.welt.de/videos/report-en.mp4\" type=\"video/mp4\" srclang=\"en\" width=\"1280\" height=\"720\"><source src=\"//host.example.org/trap.mp4\"><source src=\"/videos/locked.mp4\" data-license=\"yes\"><source src=\"https://www.welt.de/videos/locked.mp4?other\"><track kind=\"subtitles\" src=\"/videos/report.vtt\" srclang=\"de\"></video></noscript></article></body></html>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"de","adaptive":true},{"kind":"video","format":"mp4","height":720,"language":"en"},{"kind":"subtitle","format":"vtt","language":"de"}]}]}]}}
+    },
+    {
+      "name": "unrelated-access-claim-is-not-an-entitlement",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.welt.m.reportage.video123456.Ein-Bericht"},
+      "playbackProvider": "welt",
+      "grants": ["https://www.welt.de"],
+      "responses": [{"url":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html","contentType":"text/html","body":"<html><head><link rel=\"canonical\" href=\"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html\"><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":{\"@id\":\"https://www.welt.de/mediathek/reportage/other.html\"}}</script></head><body><article class=\"c-article-page\"><header class=\"c-article-header\"><h2>Field Test</h2></header><p class=\"c-article-page__intro\">Synthetic report</p><noscript><video width=\"1280\" height=\"720\" src=\"https://cdn.example.org/report.mp4\" type=\"video/mp4\"><track kind=\"captions\" label=\"Deutsch\" srclang=\"de\" src=\"https://cdn.example.org/de.vtt\"><track kind=\"subtitles\" label=\"Deutsch einfach\" srclang=\"de\" src=\"https://cdn.example.org/einfach.vtt\"></video></noscript></article></body></html>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.stale"
     }
   ]
 }

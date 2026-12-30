@@ -136,6 +136,43 @@
         }
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "genre-uses-page-segment",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manhwaonline.org/genre/drama/page/2/",
+          "contentType": "text/html",
+          "body": "<div class=\"list\"><div class=\"list-item\"><div class=\"item-title\"><a href=\"/manga/orbit/\">Orbit</a></div></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwaonline.org/manga/orbit/",
+              "title": "Orbit"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

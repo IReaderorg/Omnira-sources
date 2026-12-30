@@ -96,7 +96,7 @@ fn caption_lang(raw: &str) -> Option<&str> {
     }))
 }
 
-fn video(provider: Provider, url: &str, height: Option<u32>, language: Option<&str>,
+fn video(provider: Provider, url: &str, format: Option<&str>, height: Option<u32>, language: Option<&str>,
     codec: &str) -> Option<Track>
 {
     if !unsigned(url) || height.is_some_and(|n| !(720..=65536).contains(&n)) { return None; }
@@ -107,8 +107,11 @@ fn video(provider: Provider, url: &str, height: Option<u32>, language: Option<&s
         "av1" => "AV1",
         _ => "",
     };
-    let mut track = media::video(url,None,provider.name(),height,None,audio,codec)?;
-    if !codec.is_empty() { track.label.push_str(&format!(" · {codec}")); }
+    let mut track = media::video(url,format,provider.name(),height,None,audio,codec)?;
+    if !codec.is_empty() {
+        track.codec = Some(codec.into());
+        track.label.push_str(&format!(" · {codec}"));
+    }
     if let Some(code) = audio { track.label.push_str(&format!(" · {}", code.to_ascii_uppercase())); }
     Some(track)
 }
@@ -133,32 +136,65 @@ fn caption(row: &Value) -> Option<Track> {
     media::caption(raw,language,None)
 }
 
+// SubtitleKit accepts a single file, a track object or a list. Optional
+// caption metadata must not discard an already usable rendition. Walk
+// only the selected response and its matching, playable video rows.
+fn captions(row: &Value, selected: Selection<'_>, out: &mut Vec<Track>) {
+    let Some(fields) = row.as_object() else { return };
+    for (key, field) in fields.iter().take(128) {
+        if key.len() > 64 || out.len() >= 128 { continue; }
+        let key = key.to_ascii_lowercase().replace(['_', '-'], "");
+        if !matches!(key.as_str(), "sub" | "track" | "tracks" | "texttracks")
+            && !key.ends_with("subs") && !key.contains("subtitle") && !key.contains("caption")
+        { continue; }
+        let rows = field.as_array().map(Vec::as_slice).unwrap_or(std::slice::from_ref(field));
+        for entry in rows.iter().take(128) {
+            if out.len() == 128 { return; }
+            if let Some(track) = caption(entry)
+                && same(entry,selected).is_ok()
+                && !out.iter().any(|item| item.url == track.url)
+            {
+                out.push(track);
+            }
+        }
+    }
+}
+
 fn atlantic(body: &str, selected: Selection<'_>) -> Result<Vec<Track>> {
     let root = json(body)?;
     same(&root,selected)?;
     if !clear(&root) { return Err(Failure::Permission); }
     let mut tracks = vec![];
+    let mut playable = vec![];
     for entry in array(&root,"tracks")? {
         if !clear(entry) { continue; }
         same(entry,selected)?;
         let Some(url) = text(&entry["url"],2048) else { continue };
         let height = numeric(&entry["quality"]).or_else(|| text(&entry["quality"],48).and_then(media::quality));
-        if let Some(track) = video(Provider::Atlantic,url,height,text(&entry["lang"],48),
+        let format = text(&entry["kind"],16).filter(|v| v.eq_ignore_ascii_case("hls"));
+        if let Some(mut track) = video(Provider::Atlantic,url,format,height,text(&entry["lang"],48),
             text(&entry["codec"],32).unwrap_or_default())
+            && !tracks.iter().any(|item: &Track| item.url == track.url)
         {
+            track.size = entry["size"].as_u64().filter(|n| (1..=9_007_199_254_740_991).contains(n));
             tracks.push(track);
+            playable.push(entry);
         }
     }
     if tracks.is_empty() { return Err(Failure::Unavailable); }
-    for key in ["subtitles","captions","subs","tracks","textTracks"] {
-        for entry in array(&root,key)? {
-            if let Some(track) = caption(entry) {
-                same(entry, selected)?;
-                tracks.push(track);
-            }
-        }
+    let mut subs = vec![];
+    captions(&root,selected,&mut subs);
+    for entry in playable {
+        captions(entry,selected,&mut subs);
     }
+    tracks.extend(subs);
     Ok(tracks)
+}
+
+fn vidrift_url(raw: &str) -> String {
+    if raw.starts_with('/') && !raw.starts_with("//") {
+        format!("{}{raw}",Provider::Vidrift.origin())
+    } else { raw.to_owned() }
 }
 
 fn vidrift(body: &str, selected: Selection<'_>) -> Result<Vec<Track>> {
@@ -175,20 +211,21 @@ fn vidrift(body: &str, selected: Selection<'_>) -> Result<Vec<Track>> {
     same(&data,selected)?;
     let rows = array(&data,"orionStreams")?;
     let mut tracks = vec![];
+    let mut allow_fallback = true;
     for item in rows {
-        if !clear(item) { continue; }
+        if !clear(item) { allow_fallback = false; continue; }
         same(item,selected)?;
         let Some(raw) = text(&item["url"],2048) else { continue };
-        let url = if raw.starts_with('/') && !raw.starts_with("//") {
-            format!("{}{raw}",Provider::Vidrift.origin())
-        } else { raw.to_owned() };
+        let url = vidrift_url(raw);
+        if !unsigned(&url) { allow_fallback = false; continue; }
         let height = array(item,"rungs")?.iter().filter_map(|r| numeric(&r["height"])).max();
-        if let Some(track) = video(Provider::Vidrift,&url,height,text(&item["name"],80),"") {
+        if let Some(track) = video(Provider::Vidrift,&url,None,height,text(&item["name"],80),"") {
             tracks.push(track);
         }
     }
-    if rows.is_empty() && let Some(url) = text(&data["evionUrl"],2048)
-        && url.ends_with(".m3u8") && let Some(track) = video(Provider::Vidrift,url,None,None,"")
+    if tracks.is_empty() && allow_fallback && let Some(url) = text(&data["evionUrl"],2048)
+        && url.ends_with(".m3u8")
+        && let Some(track) = video(Provider::Vidrift,&vidrift_url(url),None,None,None,"")
     { tracks.push(track); }
     Ok(tracks)
 }
@@ -222,7 +259,7 @@ fn literal_master(body: &str) -> Result<Track> {
         found = Some(url);
     }
     let url = found.as_deref().ok_or(Failure::Unavailable)?;
-    video(Provider::Bingr,url,None,None,"").ok_or(Failure::Unavailable)
+    video(Provider::Bingr,url,None,None,None,"").ok_or(Failure::Unavailable)
 }
 
 fn watch_page(raw: &str, selected: Selection<'_>) -> bool {
@@ -258,7 +295,7 @@ fn bingr(body: &str, selected: Selection<'_>) -> Result<Vec<Track>> {
         if let Some(url) = web::field(&row,0) { urls.insert(url.to_owned()); }
     }
     let mut candidates = urls.iter().filter(|url| url.ends_with(".m3u8"))
-        .filter_map(|url| video(Provider::Bingr,url,None,None,""));
+        .filter_map(|url| video(Provider::Bingr,url,None,None,None,""));
     let main = candidates.next().ok_or(Failure::Unavailable)?;
     if candidates.next().is_some() { return Err(Failure::InvalidResponse); }
     // Variant, audio and subtitle declarations in the HLS master belong
@@ -273,10 +310,19 @@ pub(super) fn resolve(provider: Provider, choice: Selection<'_>, links: &mut Lin
         Provider::Vidrift => vidrift(&body,choice)?,
         Provider::Atlantic => atlantic(&body,choice)?,
     };
+    publish(tracks,links)
+}
+
+fn publish(tracks: Vec<Track>, links: &mut Links) -> Result<()> {
     if tracks.is_empty() { return Err(Failure::Unavailable); }
-    let mut seen = BTreeSet::new();
+    // Provider selections share a single 64-track budget. All three
+    // resolvers put playable media first. Repeats never consume a slot.
+    let mut count = 0;
     for track in tracks {
-        if seen.insert(track.key.clone()) { links.add(track)?; }
+        if links.add(track)? {
+            count += 1;
+            if count == 64 { break; }
+        }
     }
     Ok(())
 }
@@ -285,9 +331,27 @@ pub(super) fn resolve(provider: Provider, choice: Selection<'_>, links: &mut Lin
 mod tests {
     use super::*;
     use crate::catalogue::Work;
+    use omnira_source_sdk::templates::media::Edition;
 
     fn selected() -> Selection<'static> {
         Selection {work:Work::new("series","tt0000001").unwrap(),tmdb:17,slot:Some((2,3))}
+    }
+
+    #[test]
+    fn a_large_caption_set_keeps_the_video_within_the_provider_budget() {
+        let mut tracks = vec![video(Provider::Atlantic,"https://media.test/main.mp4",
+            None,Some(1080),Some("Hindi"),"").expect("video")];
+        for n in 0..70 {
+            let lang = format!("en-{n:03}");
+            tracks.push(media::caption(&format!("https://media.test/{n}.vtt"),&lang,None)
+                .expect("caption"));
+        }
+        let mut links = Links::default();
+        publish(tracks,&mut links).expect("bounded selection");
+        let result = links.segment(Edition::movie(),"renditions").expect("primary");
+        assert_eq!(result.tracks.len(),64);
+        assert_eq!(result.tracks[0].kind,"video");
+        assert_eq!(result.tracks[63].language.as_deref(),Some("en-062"));
     }
 
     #[test]

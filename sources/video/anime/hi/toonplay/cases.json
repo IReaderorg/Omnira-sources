@@ -223,6 +223,309 @@
         "https://animesalt.streamindia.co.in"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "partial-clear-mirrors-keep-quality-and-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"name\":\"North\",\"url\":\"https://media.example.org/one.m3u8\",\"quality\":\"720p\",\"language\":\"hi\"},{\"name\":\"South\",\"url\":\"https://media.example.org/two.mp4\",\"quality\":\"1080p\",\"language\":\"ja\"},{\"name\":\"Blocked\",\"url\":\"https://media.example.org/bad.mp4\",\"drm\":true}],\"videoPlayerUrls\":[\"https://media.example.org/bad.mp4\",\"https://media.example.org/one.m3u8\",\"https://unsupported.example.org/embed/44\"],\"videoPlayerUrl\":\"https://media.example.org/two.mp4\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.toonplay.series-example.example-2x7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "language": "hi",
+                      "server": "North"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "language": "ja",
+                      "server": "South"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-denial-dominates-untagged-alias",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"name\":\"Locked\",\"url\":\"https://media.example.org/one.m3u8\",\"locked\":true}],\"videoPlayerUrl\":\"https://media.example.org/one.m3u8\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "skip-opaque-player-payloads",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"name\":\"No\",\"url\":\"https://example.org/player?data=abc\"}],\"videoPlayerUrls\":[\"https://example.org/embed/abc\"]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "other-episode-cannot-supply-streams",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"name\":\"North\",\"url\":\"https://media.example.org/one.m3u8\",\"quality\":\"720p\",\"language\":\"hi\"},{\"name\":\"South\",\"url\":\"https://media.example.org/two.mp4\",\"quality\":\"1080p\",\"language\":\"ja\"},{\"name\":\"Blocked\",\"url\":\"https://media.example.org/bad.mp4\",\"drm\":true}],\"videoPlayerUrls\":[\"https://media.example.org/bad.mp4\",\"https://media.example.org/one.m3u8\",\"https://unsupported.example.org/embed/44\"],\"videoPlayerUrl\":\"https://media.example.org/two.mp4\",\"episodeId\":\"example-2x8\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-player-and-other-public-stream",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"url\":\"https://media.example.org/one.m3u8\",\"requiresAuth\":true}],\"videoPlayerUrls\":[\"https://media.example.org/two.mp4\"]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.toonplay.series-example.example-2x7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sidecars-are-bound-to-one-approved-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"url\":\"https://media.example.org/one.m3u8\",\"episodeId\":\"example-2x7\",\"name\":\"North\",\"quality\":\"720p\",\"subtitles\":[{\"url\":\"https://media.example.org/english.vtt\",\"language\":\"en\",\"episodeId\":\"example-2x7\"},{\"url\":\"https://media.example.org/wrong.vtt\",\"language\":\"en\",\"episodeId\":\"example-2x8\"}]}],\"subtitles\":[{\"url\":\"https://captions.example.org/second.vtt\",\"language\":\"de\",\"locked\":true}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.toonplay.series-example.example-2x7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "server": "North"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt",
+                      "server": "North"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unrelated-row-cannot-return-as-an-alias",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.toonplay.series-example.example-2x7"
+      },
+      "grants": [
+        "https://animesalt.streamindia.co.in"
+      ],
+      "playbackProvider": "toonplay",
+      "responses": [
+        {
+          "url": "https://animesalt.streamindia.co.in/api/info?id=series-example",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"id\":\"series-example\",\"seasonsList\":[{\"season\":2,\"episodes\":[{\"id\":\"episode/example-2x7\",\"number\":7,\"title\":\"Fixture\"}]}]}}"
+        },
+        {
+          "url": "https://animesalt.streamindia.co.in/api/extract?url=https%3A%2F%2Fanimesalt.cx%2Fepisode%2Fexample-2x7%2F",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"watchServers\":[{\"url\":\"https://media.example.org/one.m3u8\",\"episodeId\":\"example-2x8\",\"name\":\"Other\"},{\"url\":\"https://media.example.org/playlist\",\"format\":\"hls\",\"name\":\"Home\",\"quality\":\"720p\",\"episodeId\":\"example-2x7\"}],\"videoPlayerUrl\":\"https://media.example.org/one.m3u8\"}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.toonplay.series-example.example-2x7",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "Home"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

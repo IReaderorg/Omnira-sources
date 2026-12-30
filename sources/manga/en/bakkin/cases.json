@@ -71,6 +71,72 @@
           "contentType": "application/json"
         }
       ]
+    },
+    {
+      "name": "reader-link-matches-series-id-not-title",
+      "request": {
+        "op": "search",
+        "query": "https://bakkin.moe/reader/#v=V1&m=Case%2BID&c=c2",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://bakkin.moe/reader/main.php",
+          "body": "{\"one\":{\"dir\":\"Case+ID\",\"name\":\"Wire\",\"author\":\"Ink\",\"volumes\":[]},\"two\":{\"dir\":\"other\",\"name\":\"Case+ID\",\"author\":\"Ink\",\"volumes\":[]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "Case+ID",
+              "title": "Wire",
+              "author": "Ink"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reader-link-duplicate-directory-denied",
+      "request": {
+        "op": "search",
+        "query": "https://bakkin.moe/reader/#m=sample&m=second",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reader-link-foreign-origin-denied",
+      "request": {
+        "op": "search",
+        "query": "https://outside.example.test/reader/#m=sample",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reader-link-duplicate-catalog-match",
+      "request": {
+        "op": "search",
+        "query": "https://bakkin.moe/reader/#m=Case+ID",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://bakkin.moe/reader/main.php",
+          "body": "{\"one\":{\"dir\":\"Case+ID\",\"name\":\"Wire\",\"author\":\"Ink\",\"volumes\":[]},\"two\":{\"dir\":\"Case+ID\",\"name\":\"Wire\",\"author\":\"Ink\",\"volumes\":[]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.invalid_response"
     }
   ]
 }

@@ -18,6 +18,12 @@ use serde_json::Value;
 omnira_source_sdk::export_extended_source!(catalog::Video);
 
 const LINKS: Option<catalog::Links> = Some(resolve);
+const ANIZONE_KEYS: &[&str] = &[
+    "anizone",
+    "anizone-english",
+    "anizone-native",
+    "anizone-part2",
+];
 const ID: &str = "org.omnira.en.bingecloud";
 const NAME: &str = "BingeCloud (AniList)";
 const LANG: &str = "en";
@@ -50,12 +56,26 @@ fn graphql(query: &str, variables: Value) -> Result<Value, Failure> {
     req.headers
         .insert("Accept".into(), "application/json".into());
     let response = catalog::request(req)?;
-    let data: Value = serde_json::from_str(&response).map_err(|_| Failure::InvalidResponse)?;
-    if data
-        .get("errors")
-        .is_some_and(|v| v.as_array().is_none_or(|e| !e.is_empty()))
-    {
-        return Err(Failure::Unavailable);
+    let mut data: Value = serde_json::from_str(&response).map_err(|_| Failure::InvalidResponse)?;
+    if let Some(errors) = data.get("errors") {
+        let errors = errors.as_array().ok_or(Failure::Unavailable)?;
+        if !errors.is_empty() {
+            // Losing optional relations should not lose the current work.
+            // Never join an incomplete relation list or accept an error
+            // affecting the work's own identity or release status.
+            if body["variables"]["index"] != true
+                || !errors
+                    .iter()
+                    .all(|e| e["path"][0] == "Media" && e["path"][1] == "relations")
+            {
+                return Err(Failure::Unavailable);
+            }
+            let media = data
+                .pointer_mut("/data/Media")
+                .and_then(Value::as_object_mut)
+                .ok_or(Failure::Unavailable)?;
+            media.remove("relations");
+        }
     }
     Ok(data)
 }
@@ -132,11 +152,11 @@ fn catalog_page(data: &Value, page: u32) -> Result<BookPage, Failure> {
     })
 }
 
-fn media(id: &str) -> Result<(Value, BookItem), Failure> {
+fn media(id: &str, index: bool) -> Result<(Value, BookItem), Failure> {
     let n = id.parse::<i32>().map_err(|_| Failure::InvalidResponse)?;
     let mut body = graphql(
-        "query($id:Int!){Media(id:$id,type:ANIME,isAdult:false){id type isAdult title{english romaji native} coverImage{large} genres description(asHtml:false) format episodes status nextAiringEpisode{episode}}}",
-        serde_json::json!({"id":n}),
+        "query($id:Int!,$index:Boolean!){Media(id:$id,type:ANIME,isAdult:false){id type isAdult title{english romaji native} coverImage{large} genres description(asHtml:false) format episodes status nextAiringEpisode{episode} relations @include(if:$index){edges{relationType node{id type isAdult title{english romaji native} format episodes status nextAiringEpisode{episode}}}}}}",
+        serde_json::json!({"id":n,"index":index}),
     )?;
     let row = body
         .get_mut("data")
@@ -151,7 +171,7 @@ fn media(id: &str) -> Result<(Value, BookItem), Failure> {
 }
 
 fn details(_: &str, id: &str) -> Result<BookDetails, Failure> {
-    let (row, book) = media(id)?;
+    let (row, book) = media(id, false)?;
     Ok(BookDetails {
         key: book.key,
         title: book.title,
@@ -191,19 +211,98 @@ fn released(row: &Value) -> Result<u32, Failure> {
 }
 
 fn index(req: &Request, id: &str) -> Result<Page, Failure> {
-    let (row, book) = media(id)?;
-    let count = released(&row)?;
-    let name = field(&row["title"]["romaji"]).unwrap_or(&book.title);
+    let (row, book) = media(id, true)?;
+    published(req, id, &row, &book.title)
+}
+
+// BingeCloudProvider.loadFromAniList joins a single same-title Part 2.
+// Only trust the reviewed work's direct relation, never a fuzzy search hit.
+fn sequel<'a>(row: &'a Value, title: &str, after: u32) -> Option<anime::Sequel<'a>> {
+    if row["status"] != "FINISHED"
+        || !matches!(field(&row["format"]), Some("TV" | "TV_SHORT" | "ONA"))
+    {
+        return None;
+    }
+    let base = title.to_lowercase();
+    if base.split_whitespace().any(|word| word == "part") {
+        return None;
+    }
+    let edges = row["relations"]["edges"]
+        .as_array()
+        .filter(|edges| edges.len() <= 64)?;
+    let mut matched = None;
+    for edge in edges {
+        let node = &edge["node"];
+        if edge["relationType"] != "SEQUEL"
+            || node["format"] != row["format"]
+            || node["type"] != "ANIME"
+            || node["isAdult"] != false
+            || node["id"] == row["id"]
+        {
+            continue;
+        }
+        let Some(id) = node["id"]
+            .as_u64()
+            .filter(|n| (1..=i32::MAX as u64).contains(n))
+        else {
+            continue;
+        };
+        let Some(name) = anime::title(&node["title"]).filter(|s| anime::provider_title(s)) else {
+            continue;
+        };
+        let lower = name.to_lowercase();
+        if lower
+            .strip_suffix(" part 2")
+            .map(|s| s.trim_end_matches([' ', ':', '-', '–', '—']))
+            != Some(base.as_str())
+        {
+            continue;
+        }
+        if matched.is_some() {
+            return None;
+        }
+        let aired = released(node).ok()?;
+        if after + aired > 999_999 {
+            return None;
+        }
+        matched = Some(anime::Sequel {
+            id: id.to_string(),
+            title: name,
+            after,
+            aired,
+        });
+    }
+    matched
+}
+
+fn published(req: &Request, id: &str, row: &Value, title: &str) -> Result<Page, Failure> {
+    if row["format"] == "MOVIE" {
+        if row["status"] != "FINISHED" || (!row["episodes"].is_null() && row["episodes"] != 1) {
+            return Err(Failure::Unavailable);
+        }
+        return anime::film(req, title);
+    }
+    let name = field(&row["title"]["romaji"])
+        .filter(|s| anime::provider_title(s))
+        .unwrap_or(title);
+    let base = released(row)?;
+    let split = sequel(row, title, base);
+    let count = base + split.as_ref().map_or(0, |s| s.aired);
     // AniList can publish a four-digit count. A range skips earlier pages
     // without materializing labels for episodes outside this 128-row window.
     let episodes = (0..count).map(|offset| {
         let n = offset + 1;
-        let label = if row["format"] == "MOVIE" && count == 1 {
-            book.title.clone()
-        } else {
-            format!("Episode {n}")
-        };
-        (n, label)
+        (n, format!("Episode {n}"))
     });
-    guide(req, id, name, 1, episodes)
+    let mut page = guide(
+        req,
+        id,
+        name,
+        1,
+        episodes,
+        Some(&row["title"]),
+        split.as_ref(),
+    )?;
+    page.work.title = title.to_owned();
+    Ok(page)
 }

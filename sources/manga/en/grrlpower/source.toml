@@ -1,0 +1,11 @@
+id = "org.omnira.en.grrlpower"
+name = "Grrl Power Comic"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.grrlpowercomic.com"]
+cover_origins = []
+description = "Grrl Power by David Barrack. Browse the public archive by year."

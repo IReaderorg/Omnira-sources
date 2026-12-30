@@ -100,12 +100,21 @@ fn numbers(raw: &str) -> Option<(u32, u32)> {
 fn episodes(path: &str) -> Result<Vec<Episode>> {
     let doc = get(&format!("{}/{path}", Cine::BASE))?;
     let mut items = Vec::new();
-    for entry in rows(
+    for entry in omnira_source_sdk::host::utilities::html_rows(
         &doc,
-        "div.se-c div.se-a ul.episodios li",
-        &[("a", "href"), (".episodiotitle a", ""), (".numerando", "")],
+        &storm_players::available("div.se-c div.se-a ul.episodios li"),
+        &[
+            (
+                &storm_players::available(".episodiotitle a[href]:not([onclick])"),
+                "href",
+            ),
+            (".episodiotitle a", ""),
+            (".numerando", ""),
+        ],
         1024,
-    )? {
+    )
+    .map_err(|_| Fail::InvalidResponse)?
+    {
         let Some(href) = field(&entry, 0).and_then(|x| local(Cine::BASE, x)) else {
             continue;
         };
@@ -115,7 +124,11 @@ fn episodes(path: &str) -> Result<Vec<Episode>> {
         let Some((season, number)) = field(&entry, 2).and_then(numbers) else {
             continue;
         };
-        if href == path || restricted(title) || restricted(href) {
+        if href.trim_end_matches('/') == path.trim_end_matches('/')
+            || restricted(title)
+            || restricted(href)
+            || Cine::kind(href).is_ok()
+        {
             continue;
         }
         items.push(Episode {

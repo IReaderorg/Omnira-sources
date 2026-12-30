@@ -116,15 +116,27 @@ fn details(id: u32, body: &Value) -> Result<Show> {
         .filter_map(|link| link["id"].as_str())
         .collect::<BTreeSet<_>>();
     let mut anilist = None;
+    let mut included = BTreeSet::new();
     for mapping in body["included"].as_array().into_iter().flatten() {
-        let attrs = &mapping["attributes"];
-        if mapping["type"] != "mappings"
-            || attrs["externalSite"] != "anilist/anime"
-            || !mapping["id"]
-                .as_str()
-                .is_some_and(|id| attached.contains(id))
-        {
+        if mapping["type"] != "mappings" {
             continue;
+        }
+        let Some(key) = mapping["id"].as_str().filter(|id| attached.contains(id)) else {
+            continue;
+        };
+        // JSON:API compound documents must identify one resource per
+        // (type, id). Never select one of two conflicting mapping objects.
+        if key.trim().is_empty() || !included.insert(key) {
+            return Err(Failure::Stale);
+        }
+        let attrs = &mapping["attributes"];
+        if attrs["externalSite"] != "anilist/anime" {
+            continue;
+        }
+        if let Some(owner) = mapping["relationships"]["item"].get("data")
+            && (owner["type"] != "anime" || owner["id"] != row["id"])
+        {
+            return Err(Failure::Stale);
         }
         let target = attrs["externalId"]
             .as_str()

@@ -30,6 +30,194 @@
           "has_next_page": false
         }
       }
+    },
+    {
+      "name": "distinct-editions",
+      "request": {
+        "op": "search",
+        "query": "Nubes",
+        "page": 1,
+        "filters": [
+          {
+            "id": "language",
+            "value": "es"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/?title=Nubes&page=1",
+          "contentType": "text/html",
+          "body": "<div class='listupd'><div class='bs'><div class='bsx'><a href='/manga/nubes/' title='Nubes'></a></div><div class='bsx'><a href='/manga/chuva/' title='(Português) Nubes'></a></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nubes",
+              "key": "https://leer.lectovela.com/manga/nubes/"
+            },
+            {
+              "title": "(Português) Nubes",
+              "key": "https://leer.lectovela.com/manga/chuva/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "portuguese-genre",
+      "request": {
+        "op": "search",
+        "query": "Nubes",
+        "page": 1,
+        "filters": [
+          {
+            "id": "language",
+            "value": "pt-BR"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/?title=Nubes&page=1&genre%5B%5D=307",
+          "contentType": "text/html",
+          "body": "<div class='listupd'><div class='bs'><div class='bsx'><a href='/manga/chuva/' title='(Português) Nubes'></a></div></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nubes",
+              "key": "https://leer.lectovela.com/manga/chuva/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://leer.lectovela.com/manga/chuva/"
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/chuva/",
+          "contentType": "text/html",
+          "body": "<div class='bigcontent'><h1 class='entry-title'>(Português) Nubes</h1><p class='lm4-summary-short'>Chuva</p></div><div id='chapterlist'><li><a href='/cap-1/'><span class='lm4-chapter-name'>Capítulo 1</span><span class='lm4-chapter-subtitle'>Chuva</span></a></li></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "Nubes",
+          "description": "Chuva"
+        }
+      }
+    },
+    {
+      "name": "edition-chapters",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/chuva/"
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/chuva/",
+          "contentType": "text/html",
+          "body": "<div class='bigcontent'><h1 class='entry-title'>(Português) Nubes</h1><p class='lm4-summary-short'>Chuva</p></div><div id='chapterlist'><li><a href='/cap-1/'><span class='lm4-chapter-name'>Capítulo 1</span><span class='lm4-chapter-subtitle'>Chuva</span></a></li></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "language": "pt-BR",
+          "title": "Nubes",
+          "parts": [
+            {
+              "key": "cap-1/",
+              "language": "pt-BR",
+              "title": "Capítulo 1 - Chuva"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "edition-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/chuva/",
+        "part_key": "cap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/chuva/",
+          "contentType": "text/html",
+          "body": "<div class='bigcontent'><h1 class='entry-title'>(Português) Nubes</h1><p class='lm4-summary-short'>Chuva</p></div><div id='chapterlist'><li><a href='/cap-1/'><span class='lm4-chapter-name'>Capítulo 1</span><span class='lm4-chapter-subtitle'>Chuva</span></a></li></div>"
+        },
+        {
+          "url": "https://leer.lectovela.com/cap-1/",
+          "contentType": "text/html",
+          "body": "<div id='readerarea'><img data-lm-orig-src='/z.png' src='/placeholder'><img src='/a.png'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "language": "pt-BR",
+          "kind": "manga",
+          "parts": [
+            {
+              "key": "cap-1/",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://leer.lectovela.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://leer.lectovela.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-edition",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/chuva/",
+        "part_key": "otra/"
+      },
+      "responses": [
+        {
+          "url": "https://leer.lectovela.com/manga/chuva/",
+          "contentType": "text/html",
+          "body": "<div class='bigcontent'><h1 class='entry-title'>(Português) Nubes</h1><p class='lm4-summary-short'>Chuva</p></div><div id='chapterlist'><li><a href='/cap-1/'><span class='lm4-chapter-name'>Capítulo 1</span><span class='lm4-chapter-subtitle'>Chuva</span></a></li></div>"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

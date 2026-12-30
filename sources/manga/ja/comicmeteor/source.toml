@@ -1,0 +1,11 @@
+id = "org.omnira.ja.comicmeteor"
+name = "Kiraboshi"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://kirapo.jp"]
+cover_origins = ["https://kirapo.jp"]
+description = "きら星の公開エピソード。通常画像のみ。作品名の検索とレーベル・ジャンル・カテゴリの選択に対応。"

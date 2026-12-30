@@ -240,6 +240,198 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "episode-public-choices-alongside-clear-files",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River Episode 3</h1><div id=\"player\"><iframe data-locked=\"true\" src=\"https://sendvid.com/embed/Nope0033\"></iframe><button class=\"srv\" data-src=\"https://vidoza.net/embed-Blocked3.html\" data-headers=\"required\"></button><button class=\"srv\" data-src=\"https://vidoza.net/embed-Wrong004.html\">Episode 4</button><button class=\"srv\" data-src=\"https://cdn.example.org/secret.mp4\" data-license=\"required\">720p</button><iframe src=\"https://sendvid.com.invalid/embed/Mirror033\"></iframe><button data-url=\"https://vidoza.net/embed-Quiet033.html\">720p Hindi</button><button data-src=\"https://cdn.example.org/video.m3u8\">720p Hindi Audio</button><iframe src=\"https://sendvid.com/embed/Mirror033\" title=\"Episode 3\"></iframe><track kind=\"captions\" src=\"/captions/en.vtt\" srclang=\"en\"><button data-url=\"https://vidoza.net/embed-Quiet033.html\">720p Hindi</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Mirror033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-same-origin-player-with-independent-reviews",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River – Episode 3</h1><div id=\"player\"><iframe src=\"/embed/riv3\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hindidrama.net/embed/riv3",
+          "contentType": "text/html",
+          "body": "<button data-url=\"https://vidoza.net/embed-Quiet033.html\">720p Hindi</button><iframe src=\"https://sendvid.com/embed/Mirror033\" title=\"Episode 3\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Quiet033",
+                      "language": "hi"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.sendvid/e.Mirror033"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-foreign-episode-or-locked-players",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River Episode 3</h1><div id=\"player\"><iframe data-locked=\"true\" src=\"https://sendvid.com/embed/Nope0033\"></iframe><button class=\"srv\" data-src=\"https://vidoza.net/embed-Blocked3.html\" data-headers=\"required\"></button><button class=\"srv\" data-src=\"https://vidoza.net/embed-Wrong004.html\">Episode 4</button><button class=\"srv\" data-src=\"https://cdn.example.org/secret.mp4\" data-license=\"required\">720p</button><iframe src=\"https://sendvid.com.invalid/embed/Mirror033\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "canonical-episode-changed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River Episode 3</h1><link rel=\"canonical\" href=\"/hindi-dubbed/watch-other-river-e3\"><div id=\"player\"><button data-src=\"https://cdn.example.org/video.m3u8\">720p Hindi Audio</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-captions-as-video",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.hindidrama.series.p.hindi-dubbed.watch-quiet-river-e3"
+      },
+      "grants": [
+        "https://hindidrama.net"
+      ],
+      "playbackProvider": "hindidrama",
+      "responses": [
+        {
+          "url": "https://hindidrama.net/hindi-dubbed/watch-quiet-river-e3",
+          "contentType": "text/html",
+          "body": "<h1>Quiet River Episode 3</h1><div id=\"player\"><track kind=\"captions\" src=\"/captions/en.vtt\" srclang=\"en\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

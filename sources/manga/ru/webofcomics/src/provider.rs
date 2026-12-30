@@ -305,7 +305,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let doc = article(path)?;
     let mut chapters = vec![];
     for a in doc
@@ -314,20 +315,30 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         .rev()
     {
         let link = a.attr("href").ok_or(BAD)?;
-        let text = a.text();
-        let mut name = text.clone();
+        let label = a.text();
+        let translators = label
+            .split(" - Перевод: ")
+            .skip(1)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut name = label.clone();
         let mut number = None;
-        if let Some((volume, rest)) = text.split_once(". гл. ")
+        if let Some((volume, rest)) = label.split_once(". гл. ")
             && volume.parse::<u32>().is_ok()
         {
             name = format!("Том {volume}. Глава {rest}");
             number = rest.split_whitespace().next().and_then(|s| s.parse().ok());
         }
-        chapters.push(chapter(path, post(&link)?, &name, number)?);
+        let item = chapter(path, post(&link)?, &name, number)?;
+        publication.credit(&item, Some(&translators));
+        chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

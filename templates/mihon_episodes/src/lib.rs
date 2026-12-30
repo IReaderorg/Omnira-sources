@@ -378,6 +378,199 @@ fn index<C: Config>(key: &str) -> ResultOf<(Edition, Vec<(ChapterItem, String)>)
     }
     Ok((ed, chapters))
 }
+fn parse_details<C: Config>(
+    key: &str,
+    ed: &Edition,
+    path: &str,
+    doc: &Node,
+) -> ResultOf<BookDetails> {
+    let (title, cover, author, tags, synopsis) = match C::MODE {
+        Qtoon => (
+            "h1.title",
+            "img.image",
+            "a.detail-author-link",
+            ".detail-meta-chip[class*='detail-meta-chip--'], ul.tag a",
+            "#syn-clamp",
+        ),
+        Say => (
+            "h1",
+            ".series-v72-cover img",
+            ".series-v72-meta-row strong.series-creator-links",
+            ".series-v72-genres a",
+            ".series-v72-description",
+        ),
+        Susu => (
+            "h1",
+            "img[alt$=cover]",
+            "",
+            "div.mt-4.flex-wrap > span.rounded-full",
+            "p.whitespace-pre-line",
+        ),
+    };
+    let names = if author.is_empty() {
+        String::new()
+    } else {
+        doc.select(author)?
+            .iter()
+            .map(|n| n.text())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let status = match C::MODE {
+        Say => doc
+            .select_first(".series-v72-meta-pair > div:first-child strong")?
+            .map(|n| n.text()),
+        Qtoon
+            if doc
+                .select_first(".detail-meta-chip.chip-ongoing")?
+                .is_some() =>
+        {
+            Some("Ongoing".into())
+        }
+        Qtoon if doc.select_first(".detail-meta-chip.chip-done")?.is_some() => {
+            Some("Completed".into())
+        }
+        _ => None,
+    };
+    Ok(BookDetails {
+        key: key.into(),
+        title: doc.select_first(title)?.ok_or(INVALID)?.text(),
+        author: (!names.is_empty()).then_some(names),
+        status,
+        genres: doc.select(tags)?.iter().map(|n| n.text()).collect(),
+        cover_url: doc
+            .select_first(cover)?
+            .and_then(|n| ed.link(path, &n.attr("src")?).ok()),
+        description: doc.select_first(synopsis)?.map(|n| n.text()),
+    })
+}
+
+// Resolve pasted links through the selected registration. Never forward a URL
+// as a search term or use its authority directly for a request.
+fn pasted<C: Config>(query: &str, filters: &[FilterValue]) -> ResultOf<BookPage> {
+    let (host, raw) = query
+        .strip_prefix("https://")
+        .and_then(|s| s.split_once('/'))
+        .ok_or(DENIED)?;
+    let raw = raw.split('#').next().ok_or(DENIED)?;
+    let (raw, args) = raw.split_once('?').unwrap_or((raw, ""));
+    let raw = raw.trim_end_matches('/');
+    safe_path(raw)?;
+    if raw.len() > 280 || raw.contains("//") || raw.contains(':') {
+        return Err(DENIED.into());
+    }
+    let (ed, route) = match C::MODE {
+        Say => {
+            let host = host.strip_prefix("www.").unwrap_or(host);
+            let idx = C::site()
+                .origins
+                .iter()
+                .position(|s| s.strip_prefix("https://") == Some(host))
+                .ok_or(DENIED)?;
+            if SITE
+                .selected(filters)?
+                .is_some_and(|choice| usize::from(choice == "1") != idx)
+            {
+                return Err(DENIED.into());
+            }
+            let mut fields = raw.split('/');
+            let first = fields.next().ok_or(DENIED)?;
+            let inferred = if first == "series" {
+                None
+            } else {
+                if fields.next() != Some("series") {
+                    return Err(DENIED.into());
+                }
+                Some(
+                    SLANG
+                        .options
+                        .iter()
+                        .find(|(_, lang)| locale(lang) == first)
+                        .ok_or(DENIED)?
+                        .1,
+                )
+            };
+            let slug = fields.next().filter(|s| !s.is_empty()).ok_or(DENIED)?;
+            let lang = SLANG.selected(filters)?.or(inferred).unwrap_or("en");
+            (
+                Edition::new::<C>(idx, lang)?,
+                format!("{}/series/{slug}", locale(lang)),
+            )
+        }
+        Qtoon => {
+            let lang = match QLANG.selected(filters)? {
+                Some(selected) => selected,
+                None => {
+                    let mut langs = args
+                        .split('&')
+                        .filter_map(|entry| entry.strip_prefix("lang="));
+                    let lang = langs.next().unwrap_or("en");
+                    if langs.next().is_some() {
+                        return Err(DENIED.into());
+                    }
+                    lang
+                }
+            };
+            let ed = Edition::new::<C>(0, lang)?;
+            if ed.site.base().strip_prefix("https://") != Some(host) {
+                return Err(DENIED.into());
+            }
+            let route = if raw.starts_with("read/") {
+                let doc = ed.doc(raw)?;
+                let back = doc.select_first("a.rdr-back")?.ok_or(DENIED)?;
+                let link = ed.path(raw, &back)?;
+                link.split('?')
+                    .next()
+                    .ok_or(DENIED)?
+                    .trim_end_matches('/')
+                    .to_owned()
+            } else {
+                raw.to_owned()
+            };
+            (ed, route)
+        }
+        Susu => return Err(UNSUPPORTED.into()),
+    };
+    let pasted_key = |route: &str| -> ResultOf<String> {
+        let route = route.trim_end_matches('/');
+        if !route.contains('/') || route.contains("//") || route.len() > 280 {
+            return Err(DENIED.into());
+        }
+        ed.work(route)
+    };
+    let mut key = pasted_key(&route)?;
+    let path = if C::MODE == Qtoon {
+        format!("{route}?lang={}", ed.lang)
+    } else {
+        route
+    };
+    let doc = ed.doc(&path)?;
+    if C::MODE == Qtoon {
+        let available = doc
+            .select("#episode-list li[data-langs]")?
+            .iter()
+            .any(|row| {
+                row.attr("data-langs")
+                    .is_some_and(|langs| langs.split(',').any(|lang| lang.trim() == ed.lang))
+            });
+        if !available {
+            return Err(DENIED.into());
+        }
+        let canonical = doc.select_first("link[rel=canonical]")?.ok_or(INVALID)?;
+        key = pasted_key(&ed.path(&path, &canonical)?)?;
+    }
+    let details = parse_details::<C>(&key, &ed, &path, &doc)?;
+    Ok(BookPage {
+        books: vec![BookItem {
+            key: details.key,
+            title: details.title,
+            author: details.author,
+            cover_url: details.cover_url,
+        }],
+        has_next_page: false,
+    })
+}
+
 impl<C: Config> Reader for Family<C> {
     fn site(&self) -> &'static Site {
         C::site()
@@ -403,6 +596,18 @@ impl<C: Config> Reader for Family<C> {
         page: u32,
         fields: &[FilterValue],
     ) -> ResultOf<BookPage> {
+        if matches!(C::MODE, Say | Qtoon) && q.contains("://") {
+            if page == 0 {
+                return Err(INVALID.into());
+            }
+            if page > 1 {
+                return Ok(BookPage {
+                    books: vec![],
+                    has_next_page: false,
+                });
+            }
+            return pasted::<C>(q, fields);
+        }
         let (idx, lang) = match C::MODE {
             Say => (
                 usize::from(SITE.selected(fields)? == Some("1")),
@@ -473,65 +678,7 @@ impl<C: Config> Reader for Family<C> {
     }
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
         let (ed, path, doc) = work::<C>(key)?;
-        let (title, cover, author, tags, synopsis) = match C::MODE {
-            Qtoon => (
-                "h1.title",
-                "img.image",
-                "a.detail-author-link",
-                ".detail-meta-chip[class*='detail-meta-chip--'], ul.tag a",
-                "#syn-clamp",
-            ),
-            Say => (
-                "h1",
-                ".series-v72-cover img",
-                ".series-v72-meta-row strong.series-creator-links",
-                ".series-v72-genres a",
-                ".series-v72-description",
-            ),
-            Susu => (
-                "h1",
-                "img[alt$=cover]",
-                "",
-                "div.mt-4.flex-wrap > span.rounded-full",
-                "p.whitespace-pre-line",
-            ),
-        };
-        let names = if author.is_empty() {
-            String::new()
-        } else {
-            doc.select(author)?
-                .iter()
-                .map(|n| n.text())
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
-        let status = match C::MODE {
-            Say => doc
-                .select_first(".series-v72-meta-pair > div:first-child strong")?
-                .map(|n| n.text()),
-            Qtoon
-                if doc
-                    .select_first(".detail-meta-chip.chip-ongoing")?
-                    .is_some() =>
-            {
-                Some("Ongoing".into())
-            }
-            Qtoon if doc.select_first(".detail-meta-chip.chip-done")?.is_some() => {
-                Some("Completed".into())
-            }
-            _ => None,
-        };
-        Ok(BookDetails {
-            key: key.into(),
-            title: doc.select_first(title)?.ok_or(INVALID)?.text(),
-            author: (!names.is_empty()).then_some(names),
-            status,
-            genres: doc.select(tags)?.iter().map(|n| n.text()).collect(),
-            cover_url: doc
-                .select_first(cover)?
-                .and_then(|n| ed.link(&path, &n.attr("src")?).ok()),
-            description: doc.select_first(synopsis)?.map(|n| n.text()),
-        })
+        parse_details::<C>(key, &ed, &path, &doc)
     }
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
         Ok(index::<C>(key)?.1.into_iter().map(|v| v.0).collect())

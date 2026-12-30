@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.nettruyenviet",
+  "cases": [
+    {
+      "name": "exclude-page-furniture-and-preserve-first-occurrence",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://nettruyenviet10.com/truyen-tranh/river/one"
+      },
+      "responses": [
+        {
+          "url": "https://nettruyenviet10.com/truyen-tranh/river/one",
+          "contentType": "text/html",
+          "body": "<div id='chapter-content'><img src='/assets/images/blank.png'><img data-src='/two.png'><img src='/one.png'><img src='/two.png'></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://nettruyenviet10.com/two.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://nettruyenviet10.com/one.png"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,669 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.minotruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.minotruyen",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": false
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "other/episode/2"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "manga-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "MinoTruyen Manga"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books?take=24&page=1&category=manga",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"pageCount\":1},\"data\":{\"books\":[{\"bookId\":42,\"info\":{\"title\":\"Example\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://minotruyenv5.xyz/manga/books/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "manga-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://minotruyenv5.xyz/manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "comics-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "MinoTruyen Comics"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books?take=24&page=1&category=comics",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"pageCount\":1},\"data\":{\"books\":[{\"bookId\":42,\"info\":{\"title\":\"Example\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://minotruyenv5.xyz/comics/books/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "comics-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://minotruyenv5.xyz/comics/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/comics/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hentai-list",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "MinoTruyen Hentai"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books?take=24&page=1&category=hentai",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"pageCount\":1},\"data\":{\"books\":[{\"bookId\":42,\"info\":{\"title\":\"Example\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://minotruyenv5.xyz/hentai/books/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "hentai-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://minotruyenv5.xyz/hentai/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/hentai/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "A B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books?take=24&page=1&category=manga&q=A%20B",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"pageCount\":1},\"data\":{\"books\":[{\"bookId\":42,\"info\":{\"title\":\"Example\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://minotruyenv5.xyz/manga/books/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://minotruyenv5.xyz/manga/books/42"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"book\":{\"bookId\":42,\"info\":{\"title\":\"Example\"}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://minotruyenv5.xyz/manga/books/42",
+          "title": "Example"
+        }
+      }
+    },
+    {
+      "name": "chapter-list",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://minotruyenv5.xyz/manga/books/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://minotruyenv5.xyz/manga/books/42/episode/7",
+              "title": "Two"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":8,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "different-category",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "comics/books/42/episode/7"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "category-mismatch",
+      "request": {
+        "op": "search",
+        "query": "https://minotruyenv5.xyz/manga/books/42",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "MinoTruyen Comics"
+          }
+        ]
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\",\"drmData\":\"unavailable\"}]}]}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "empty-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[]}]}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "legacy-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<p>Unavailable</p>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "no-dynamic-host",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books?take=24&page=1&category=manga",
+          "contentType": "application/json",
+          "body": "{}",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ordered-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/books/42",
+          "language": "vi",
+          "kind": "manga",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "manga/books/42/episode/7",
+              "title": "Two",
+              "segments": [
+                {
+                  "kind": "image",
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://minotruyenv5.xyz/b.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://minotruyenv5.xyz/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://minotruyenv5.xyz/manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://minotruyenv5.xyz/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/999"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "category-genre",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "filters": [
+          {
+            "id": "category",
+            "value": "MinoTruyen Comics"
+          },
+          {
+            "id": "tags",
+            "value": "Action"
+          }
+        ],
+        "query": ""
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/tags?take=50&category=comics",
+          "contentType": "application/json",
+          "body": "{\"data\": {\"tags\": [{\"tagId\": 33, \"name\": \"Action\"}]}}"
+        },
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books?take=24&page=1&category=comics&includeTags=33",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"pageCount\":1},\"data\":{\"books\":[{\"bookId\":42,\"info\":{\"title\":\"Example\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://minotruyenv5.xyz/comics/books/42",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reader-locked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"isLocked\":true,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-reader-book",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"bookId\":25,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "later-protected-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"},{\"imageUrl\":\"/other\",\"drmData\":\"unavailable\"}]},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "protected-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/books/42",
+        "part_key": "manga/books/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://api.cloudkk-v1.xyz/api/books/42/chapters?order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"chapterId\":7,\"chapterNumber\":\"2\",\"title\":\"Two\"}]}}"
+        },
+        {
+          "url": "https://minotruyenv5.xyz/manga/books/42/7",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\">{\"chapterId\":7,\"images\":[{\"order\":2,\"servers\":[{\"imageUrl\":\"/a.png\"}],\"drmData\":\"unavailable\"},{\"order\":1,\"servers\":[{\"imageUrl\":\"/b.png\"}]}]}</script>"
+        }
+      ],
+      "expectError": "source.unsupported"
+    }
+  ]
+}

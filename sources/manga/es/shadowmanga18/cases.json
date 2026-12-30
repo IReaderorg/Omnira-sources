@@ -1,0 +1,529 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.shadowmanga18",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.es.shadowmanga18",
+          "name": "Shadow Manga (+18)",
+          "lang": "es",
+          "nsfw": true,
+          "supports_latest": true,
+          "base_urls": [
+            "https://shademanga.com",
+            "https://media.shademanga.com",
+            "https://cdn.shademanga.com"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/adultos?orden=vistos&pageSize=48",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\"},{\"id\":0,\"titulo\":\"External\",\"externo\":true,\"smId\":9}],\"page\":1,\"totalPages\":2,\"pageTokens\":{\"next\":\"cx_next\"}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://shademanga.com/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "popular-next",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/adultos?orden=vistos&pageSize=48",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\"}],\"page\":1,\"totalPages\":2,\"pageTokens\":{\"next\":\"cx_next\"}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://shademanga.com/api/series-locales/adultos?orden=vistos&pageSize=48&p=cx_next",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\"}],\"page\":2,\"totalPages\":2}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://shademanga.com/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/adultos?orden=recientes&pageSize=48",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\"},{\"id\":0,\"titulo\":\"External\",\"externo\":true,\"smId\":9}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://shademanga.com/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": [
+          {
+            "id": "generos",
+            "value": "Drama"
+          },
+          {
+            "id": "orden",
+            "value": "A-Z"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/adultos?pageSize=24&q=Sample&generos=Drama&orden=az",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://shademanga.com/7",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://shademanga.com/7"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://shademanga.com/7",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://shademanga.com/7"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://shademanga.com/7/episode/22",
+              "title": "Capítulo 2"
+            },
+            {
+              "key": "https://shademanga.com/7/episode/21",
+              "title": "Capítulo 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://shademanga.com/7/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://shademanga.com/api/series-locales/7/capitulos/21/paginas",
+          "method": "GET",
+          "body": "{\"paginas\":[\"https://shademanga.com/pages/z.webp\",\"https://shademanga.com/pages/a.webp\"]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://shademanga.com/pages/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://shademanga.com/pages/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "7"
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "7",
+          "kind": "manga",
+          "language": "es"
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "7",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "7/episode/22",
+              "title": "Capítulo 2"
+            },
+            {
+              "kind": "chapter",
+              "key": "7/episode/21",
+              "title": "Capítulo 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://shademanga.com/api/series-locales/7/capitulos/21/paginas",
+          "method": "GET",
+          "body": "{\"paginas\":[\"https://shademanga.com/pages/z.webp\",\"https://shademanga.com/pages/a.webp\"]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "7",
+          "kind": "manga",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "7/episode/21",
+              "title": "Capítulo 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://shademanga.com/pages/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://shademanga.com/pages/a.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "other/episode/1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/removed"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://shademanga.com/api/series-locales/7/capitulos/21/paginas",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 403,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/7",
+          "method": "GET",
+          "body": "{\"id\":7,\"titulo\":\"Sample\",\"generos\":\"Drama\",\"capitulos\":[{\"id\":21,\"numeroCapitulo\":1},{\"id\":22,\"numeroCapitulo\":2}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://shademanga.com/api/series-locales/7/capitulos/21/paginas",
+          "method": "GET",
+          "body": "",
+          "contentType": "application/json",
+          "status": 429,
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "search-external",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/adultos?pageSize=24&q=Sample",
+          "method": "GET",
+          "body": "{\"items\":[{\"id\":0,\"titulo\":\"Sample\",\"externo\":true,\"smId\":9}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://shademanga.com/ext/9",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "oneshot",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "ext/9",
+        "part_key": "ext/9/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/ext/9",
+          "method": "GET",
+          "body": "{\"smId\":9,\"titulo\":\"Sample\",\"capituloId\":3,\"totalPaginas\":2}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://shademanga.com/api/series-locales/ext/9/paginas",
+          "method": "GET",
+          "body": "{\"paginas\":[\"https://shademanga.com/pages/z.webp\",\"https://shademanga.com/pages/a.webp\"]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "ext/9",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "ext/9/episode/3",
+              "title": "Capítulo 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-external-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "ext/9",
+        "part_key": "ext/9/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://shademanga.com/api/series-locales/ext/9",
+          "method": "GET",
+          "body": "{\"smId\":10,\"titulo\":\"Sample\",\"capituloId\":3,\"totalPaginas\":2}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

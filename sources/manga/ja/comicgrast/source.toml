@@ -1,0 +1,11 @@
+id = "org.omnira.ja.comicgrast"
+name = "Comic Grast"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://novema.jp"]
+cover_origins = ["https://novema.jp"]
+description = "コミックグラストの掲載作品を検索。公開中で画像処理の不要なエピソードのみ対応。"

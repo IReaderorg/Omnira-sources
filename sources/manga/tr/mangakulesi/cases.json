@@ -103,6 +103,46 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "same-site-upload-prefix-applies-only-to-relative-paths",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangakulesi.com/manga/sample/episode/one"
+      },
+      "responses": [
+        {
+          "url": "https://mangakulesi.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"slug\":2,\"SeriesEpisode\":3},\"sample\",[4],{\"slug\":5,\"order\":6},\"one\",\"1.0\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://mangakulesi.com/manga/sample/one/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1},{\"slug\":5,\"images\":2},[4,3],\"https://mangakulesi.com/second.png\",\"/first.png\",\"one\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangakulesi.com/upload/first.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangakulesi.com/second.png"
+          }
+        ]
+      }
     }
   ]
 }

@@ -298,7 +298,7 @@ fn koto(
     )?;
     let file = document(&format!("{ANIKOTO}/ajax/server?get={id}"))?;
     let row = public_result(&file)?;
-    if !direct::clear(row) {
+    if !direct::clear(row) || !super::film::public(&file) || !super::film::public(row) {
         return Err(Failure::Unavailable);
     }
     let url = row["url"].as_str().ok_or(Failure::Unavailable)?;
@@ -310,19 +310,21 @@ fn koto(
     if !direct::same_episode(filename, Some(target.episode)) {
         return Err(Failure::Stale);
     }
+    let until = super::film::deadline(&[&file, row])?;
     if options.offer(
         url,
         target.episode,
         Some(&name),
         Some(edition),
-        row.get("expiresAt").or_else(|| row.get("expires_at")),
+        until,
+        row["quality"].as_str(),
     ) {
         return Err(Failure::Unavailable);
     }
     let id = direct::media_id(url).ok_or(Failure::Unavailable)?;
     super::collect(
         &[json!({"id":id,"url":url,"server":name,"edition":edition,
-        "title":filename,"expiresAt":row.get("expiresAt").or_else(||row.get("expires_at"))})],
+        "title":filename,"expiresAt":until})],
         &[],
         links,
     )

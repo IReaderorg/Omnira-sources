@@ -1,0 +1,11 @@
+id = "org.omnira.vi.moetruyen"
+name = "MoeTruyen"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://moetruyen.net"]
+cover_origins = ["https://moetruyen.net"]
+description = "MoeTruyen · Truyện tranh công khai"

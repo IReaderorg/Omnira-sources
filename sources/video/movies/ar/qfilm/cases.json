@@ -350,6 +350,76 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "control-filters-apply-to-every-option",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<option hidden value=\"https://mirror0.example.org/r.mp4\">720p</option><option disabled value=\"https://mirror1.example.org/r.mp4\">720p</option><option data-drm value=\"https://mirror2.example.org/r.mp4\">720p</option><option data-license value=\"https://mirror3.example.org/r.mp4\">720p</option><option data-encrypted value=\"https://mirror4.example.org/r.mp4\">720p</option><option data-headers value=\"https://mirror5.example.org/r.mp4\">720p</option><option data-password value=\"https://mirror6.example.org/r.mp4\">720p</option><option data-premium value=\"https://mirror7.example.org/r.mp4\">720p</option><option data-key value=\"https://mirror8.example.org/r.mp4\">720p</option><option data-referer value=\"https://mirror9.example.org/r.mp4\">720p</option><option data-preview value=\"https://mirror10.example.org/r.mp4\">720p</option><option data-protected value=\"https://mirror11.example.org/r.mp4\">720p</option><option data-cookie value=\"https://mirror12.example.org/r.mp4\">720p</option><option class=\"ad\" value=\"https://mirror13.example.org/r.mp4\">720p</option><option class=\"trailer\" value=\"https://mirror14.example.org/r.mp4\">720p</option><option class=\"preview\" value=\"https://mirror15.example.org/r.mp4\">720p</option><iframe srcdoc=\"none\" src=\"https://alt.example.org/only.mp4\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "independent-clear-control-survives-rejected-neighbors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.qfilm.movie.p.vid.A1b"
+      },
+      "playbackProvider": "qfilm",
+      "grants": [
+        "https://a.qfilm.tv"
+      ],
+      "responses": [
+        {
+          "url": "https://a.qfilm.tv/embed.php?vid=A1b",
+          "body": "<option hidden value=\"https://mirror0.example.org/r.mp4\">720p</option><option disabled value=\"https://mirror1.example.org/r.mp4\">720p</option><option data-drm value=\"https://mirror2.example.org/r.mp4\">720p</option><option data-license value=\"https://mirror3.example.org/r.mp4\">720p</option><option data-encrypted value=\"https://mirror4.example.org/r.mp4\">720p</option><option data-headers value=\"https://mirror5.example.org/r.mp4\">720p</option><option data-password value=\"https://mirror6.example.org/r.mp4\">720p</option><option data-premium value=\"https://mirror7.example.org/r.mp4\">720p</option><option data-key value=\"https://mirror8.example.org/r.mp4\">720p</option><option data-referer value=\"https://mirror9.example.org/r.mp4\">720p</option><option data-preview value=\"https://mirror10.example.org/r.mp4\">720p</option><option data-protected value=\"https://mirror11.example.org/r.mp4\">720p</option><option data-cookie value=\"https://mirror12.example.org/r.mp4\">720p</option><option class=\"ad\" value=\"https://mirror13.example.org/r.mp4\">720p</option><option class=\"trailer\" value=\"https://mirror14.example.org/r.mp4\">720p</option><option class=\"preview\" value=\"https://mirror15.example.org/r.mp4\">720p</option><iframe srcdoc=\"none\" src=\"https://alt.example.org/only.mp4\"></iframe><option data-quality=\"720p\" value=\"https://mirror99.example.org/r.mp4\">720p</option>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "QFilm",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -292,10 +292,39 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
     direct::page(&req.work_key, items, cursor, ORIGINS[1])
 }
 
-fn directs(reply: &Value) -> Result<Vec<Value>, Failure> {
+fn same_part(row: &Value, episode: &Episode) -> bool {
+    let (identity, scope) = if episode.movie {
+        ("movieId", "movies")
+    } else {
+        ("episodeId", "episode")
+    };
+    row.get(identity).is_none_or(|v| {
+        field(v).is_some_and(|s| {
+            s == episode.key
+                || s == format!("{scope}/{}", episode.key)
+                || s == format!("https://animesalt.cx/{scope}/{}/", episode.key)
+        })
+    }) && row
+        .get("seasonNumber")
+        .is_none_or(|v| coordinate(v) == Some(episode.season))
+        && row
+            .get("episodeNumber")
+            .is_none_or(|v| coordinate(v) == Some(episode.number))
+}
+
+fn directs(reply: &Value, episode: &Episode) -> Result<Vec<Value>, Failure> {
     let data = &reply["data"];
     if !direct::public(data) {
         return Err(Failure::Permission);
+    }
+    if !same_part(reply, episode) || !same_part(data, episode) {
+        return Err(Failure::Stale);
+    }
+    if data["watchServers"]
+        .as_array()
+        .is_some_and(|rows| rows.len() > 64)
+    {
+        return Err(Failure::InvalidResponse);
     }
     let named = data["watchServers"]
         .as_array()
@@ -308,11 +337,11 @@ fn directs(reply: &Value) -> Result<Vec<Value>, Failure> {
         let Some(raw) = player["url"].as_str() else {
             continue;
         };
-        if !direct::public(player) {
+        if !direct::public(player) || !same_part(player, episode) {
             denied.insert(raw);
             continue;
         }
-        options.push(raw);
+        options.push((raw, Some(player)));
     }
     options.extend(
         data["videoPlayerUrls"]
@@ -320,12 +349,13 @@ fn directs(reply: &Value) -> Result<Vec<Value>, Failure> {
             .into_iter()
             .flatten()
             .take(64)
-            .filter_map(Value::as_str),
+            .filter_map(Value::as_str)
+            .map(|url| (url, None)),
     );
-    options.extend(data["videoPlayerUrl"].as_str());
+    options.extend(data["videoPlayerUrl"].as_str().map(|url| (url, None)));
     let mut seen = BTreeSet::new();
     let mut streams = Vec::new();
-    for raw in options {
+    for (raw, server) in options {
         if denied.contains(raw)
             || !seen.insert(raw)
             || !raw.starts_with("https://")
@@ -333,8 +363,37 @@ fn directs(reply: &Value) -> Result<Vec<Value>, Failure> {
         {
             continue;
         }
-        if let Some(mut stream) = direct::stream(raw) {
-            stream["id"] = (streams.len() + 1).into();
+        let Some(origin) = renditions::candidate(raw) else {
+            continue;
+        };
+        let mut stream = match server {
+            Some(row) => {
+                // Preserve the publisher's media hints and rejection flags.
+                // Never identify a server by its response position.
+                let mut stream = row.clone();
+                if stream["server"].is_null() {
+                    stream["server"] = row["name"].clone();
+                }
+                if stream["seekable"].is_null() {
+                    stream["seekable"] = true.into();
+                }
+                if stream["quality"].is_null()
+                    && let Some(file) = direct::stream(raw)
+                {
+                    stream["quality"] = file["quality"].clone();
+                }
+                stream
+            }
+            None => match direct::stream(raw) {
+                Some(file) => file,
+                None => continue,
+            },
+        };
+        if let Some(cues) = stream["subtitles"].as_array_mut() {
+            cues.truncate(32);
+            cues.retain(|cue| direct::public(cue) && same_part(cue, episode));
+        }
+        if renditions::offered(std::slice::from_ref(&stream), &[origin]) {
             streams.push(stream);
         }
     }
@@ -357,6 +416,15 @@ fn resolve(req: &Request, handle: &str) -> Result<Page, Failure> {
         let scope = if episode.movie { "movies" } else { "episode" };
         let target = format!("https://animesalt.cx/{scope}/{key}/");
         let response = api(&format!("extract?url={}", encode_query_component(&target)))?;
-        direct::emit(&directs(&response)?, &[], links)
+        let streams = directs(&response, &episode)?;
+        let captions: Vec<_> = response["data"]["subtitles"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .take(64)
+            .filter(|cue| direct::public(cue) && same_part(cue, &episode))
+            .cloned()
+            .collect();
+        direct::emit(&streams, &captions, links)
     })
 }

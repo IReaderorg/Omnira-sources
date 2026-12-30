@@ -58,6 +58,37 @@
         {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/first\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"}
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "selected-sub-direct-and-protected-mirrors",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},
+      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.aninami.site/api/watch/east/831/sub/first","contentType":"application/json","body":"{\"success\":true,\"results\":{\"streams\":[{\"type\":\"mp4\",\"url\":\"https://www.aninami.site/blocked.mp4\",\"drm\":true},{\"type\":\"embed\",\"url\":\"https://www.aninami.site/frame.mp4\"},{\"type\":\"hls\",\"server\":\"East\",\"quality\":\"720p\",\"url\":\"https://www.aninami.site/sub/first.m3u8\"},{\"type\":\"mp4\",\"server\":\"West\",\"quality\":\"1080p\",\"url\":\"https://www.aninami.site/sub/first.mp4\"}]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.aninami.831.1.east.831.sub.first","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","server":"East","format":"hls","label":"720p","url":"https://www.aninami.site/sub/first.m3u8"},{"kind":"video","server":"West","format":"mp4","label":"1080p","url":"https://www.aninami.site/sub/first.mp4"}]}]}]}},
+      "playbackProvider": "aninami",
+      "grants": ["https://www.aninami.site"]
+    },
+    {
+      "name": "selected-dub-direct-and-protected-mirrors",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},
+      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.aninami.site/api/watch/east/831/dub/first","contentType":"application/json","body":"{\"success\":true,\"results\":{\"streams\":[{\"type\":\"mp4\",\"url\":\"https://www.aninami.site/blocked.mp4\",\"drm\":true},{\"type\":\"embed\",\"url\":\"https://www.aninami.site/frame.mp4\"},{\"type\":\"hls\",\"server\":\"East\",\"quality\":\"720p\",\"url\":\"https://www.aninami.site/dub/first.m3u8\"},{\"type\":\"mp4\",\"server\":\"West\",\"quality\":\"1080p\",\"url\":\"https://www.aninami.site/dub/first.mp4\"}]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.aninami.831.1.east.831.dub.first","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","server":"East","format":"hls","label":"720p","url":"https://www.aninami.site/dub/first.m3u8"},{"kind":"video","server":"West","format":"mp4","label":"1080p","url":"https://www.aninami.site/dub/first.mp4"}]}]}]}},
+      "playbackProvider": "aninami",
+      "grants": ["https://www.aninami.site"]
+    },
+    {
+      "name": "watch-id-changed-before-selection",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},
+      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/replacement\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "playbackProvider": "aninami",
+      "grants": ["https://www.aninami.site"],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "deny-watch-without-provider",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},
+      "responses": [],
+      "grants": ["https://www.aninami.site"],
+      "expectError": "source.permission"
     }
   ]
 }

@@ -89,14 +89,16 @@ fn results(body: &str, offset: u32) -> Result<BookPage> {
     })
 }
 
-fn access(raw: &str) -> Option<bool> {
-    let doc: Value = decode(raw).ok()?;
+fn access(raw: &str, key: &str) -> Result<Option<bool>> {
+    let Ok(doc) = decode::<Value>(raw) else {
+        return Ok(None);
+    };
     let nodes = doc
         .as_array()
         .or_else(|| doc["@graph"].as_array())
         .map_or(std::slice::from_ref(&doc), Vec::as_slice);
     if nodes.len() > 64 {
-        return Some(false);
+        return Ok(Some(false));
     }
     let mut free = None;
     for item in nodes {
@@ -110,6 +112,16 @@ fn access(raw: &str) -> Option<bool> {
         if value.is_null() {
             continue;
         }
+        let main = &item["mainEntityOfPage"];
+        if !main.is_null()
+            && main
+                .as_str()
+                .or_else(|| main["@id"].as_str())
+                .and_then(|url| url.split(['?', '#']).next())
+                != Some(key)
+        {
+            return Err(Fail::Stale);
+        }
         if value == true
             || value
                 .as_str()
@@ -117,10 +129,10 @@ fn access(raw: &str) -> Option<bool> {
         {
             free = Some(true);
         } else {
-            return Some(false);
+            return Ok(Some(false));
         }
     }
-    free
+    Ok(free)
 }
 
 fn rendition(url: &str, mime: &str) -> Option<Track> {
@@ -148,9 +160,15 @@ fn content(node: &Node, query: &str, limit: usize) -> Result<Option<String>> {
 }
 
 fn restricted(node: &Node) -> bool {
-    ["data-drm", "data-license", "data-encrypted", "data-headers", "data-referer"]
-        .iter()
-        .any(|attr| node.attr(attr).is_some())
+    [
+        "data-drm",
+        "data-license",
+        "data-encrypted",
+        "data-headers",
+        "data-referer",
+    ]
+    .iter()
+    .any(|attr| node.attr(attr).is_some())
 }
 
 fn source_video(doc: &Node) -> Result<Node> {
@@ -195,13 +213,33 @@ fn media_path(url: &str) -> &str {
     url.trim().split(['?', '#']).next().unwrap_or_default()
 }
 
+fn source_url(raw: &str) -> Option<String> {
+    if raw.starts_with('/') && !raw.starts_with("//") {
+        let url = format!("{WEB}{raw}");
+        https(&url)?;
+        return Some(url);
+    }
+    https(raw).map(str::to_owned)
+}
+
 fn public_source(row: &Node) -> Option<Track> {
     if restricted(row) {
         return None;
     }
-    let mut track = rendition(&row.attr("src")?, &row.attr("type").unwrap_or_default())?;
+    let url = source_url(&row.attr("src")?)?;
+    let mut track = rendition(&url, &row.attr("type").unwrap_or_default())?;
+    if let Some(lang) = row
+        .attr("srclang")
+        .filter(|s| europe_video::language(s).is_some())
+    {
+        track.label.push_str(&format!(" · {lang}"));
+        track.language = Some(lang);
+    }
     let dimension = |name: &str| {
-        row.attr(name)?.parse::<u32>().ok().filter(|v| (1..=65536).contains(v))
+        row.attr(name)?
+            .parse::<u32>()
+            .ok()
+            .filter(|v| (1..=65536).contains(v))
     };
     track.height = dimension("height");
     track.width = dimension("width");
@@ -226,7 +264,9 @@ fn player_files(
             }
         }
     }
-    if !files.has_video() && let Some(track) = fallback() {
+    if !files.has_video()
+        && let Some(track) = fallback()
+    {
         files.offer(track, None);
     }
     if !files.has_video() {
@@ -259,7 +299,7 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
     }
     let mut allowed = false;
     for node in scripts {
-        match access(&node.text()) {
+        match access(&node.text(), &key)? {
             Some(false) => return Err(Fail::Subscription),
             Some(true) => allowed = true,
             None => {}
@@ -282,9 +322,16 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
     if sources.len() > 128 {
         return Err(Fail::InvalidResponse);
     }
-    let denied: BTreeSet<_> = sources.iter()
+    let captions = select(&video, "track[kind=subtitles], track[kind=captions]")?;
+    if captions.len() > 64 {
+        return Err(Fail::InvalidResponse);
+    }
+    let denied: BTreeSet<_> = sources
+        .iter()
+        .chain(&captions)
         .filter(|row| restricted(row))
         .filter_map(|row| row.attr("src"))
+        .filter_map(|url| source_url(&url))
         .map(|url| media_path(&url).to_owned())
         .collect();
     let eligible = |row: &Node| {
@@ -292,15 +339,9 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
         let path = media_path(track.url.as_deref()?);
         (!denied.contains(path)).then_some(track)
     };
-    let mut tracks = player_files(
-        sources.iter().filter_map(&eligible),
-        || eligible(&video),
-    )?;
-    for row in select(&video, "track[kind=subtitles], track[kind=captions]")?
-        .into_iter()
-        .take(64)
-    {
-        let Some(url) = row.attr("src").filter(|v| https(v).is_some()) else {
+    let mut tracks = player_files(sources.iter().filter_map(&eligible), || eligible(&video))?;
+    for row in captions {
+        let Some(url) = row.attr("src").and_then(|v| source_url(&v)) else {
             continue;
         };
         if restricted(&row) || denied.contains(media_path(&url)) {
@@ -329,7 +370,9 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
             title,
             author: None,
             cover_url: video.attr("poster").filter(|url| {
-                url.starts_with("https://www.welt.de/") && !url.contains('?') && https(url).is_some()
+                url.starts_with("https://www.welt.de/")
+                    && !url.contains('?')
+                    && https(url).is_some()
             }),
             description,
             status: None,
@@ -443,6 +486,8 @@ mod tests {
     }
     #[test]
     fn access_evidence_must_refer_to_the_primary_video_or_article() {
+        let key = format!("{WEB}/{PATH}");
+        let access = |body| super::access(body, &key).expect("access on the selected page");
         for row in [
             r#"{"@type":"VideoObject","isAccessibleForFree":true}"#,
             r#"{"@graph":[{"@type":"NewsArticle","isAccessibleForFree":"True"}]}"#,
@@ -461,14 +506,31 @@ mod tests {
         );
     }
     #[test]
+    fn a_different_article_does_not_make_this_one_free() {
+        let foreign = r#"{"@type":"NewsArticle","isAccessibleForFree":true,"mainEntityOfPage":{"@id":"https://www.welt.de/other.html"}}"#;
+        assert!(matches!(
+            access(foreign, &format!("{WEB}/{PATH}")),
+            Err(Fail::Stale)
+        ));
+        assert_eq!(
+            source_url("/a.mp4").as_deref(),
+            Some("https://www.welt.de/a.mp4")
+        );
+        for path in [
+            "//other.example.org/a.mp4",
+            "/x/../a.mp4",
+            "/foo/%2e%2e/a.mp4",
+            "http://www.welt.de/a.mp4",
+        ] {
+            assert!(source_url(path).is_none());
+        }
+    }
+    #[test]
     fn no_unapproved_transport_or_unrelated_player_candidates() {
         assert!(
-            rendition(
-                "https://video.test/content.m3u8",
-                "application/x-mpegURL",
-            )
-            .expect("HLS")
-            .adaptive
+            rendition("https://video.test/content.m3u8", "application/x-mpegURL",)
+                .expect("HLS")
+                .adaptive
         );
         assert!(
             !rendition("https://video.test/content.mp4", "video/mp4")
@@ -492,9 +554,14 @@ mod tests {
         ];
         let mut links = Links::default();
         player_files(
-            children.into_iter().filter_map(|(url, mime)| rendition(url, mime)),
+            children
+                .into_iter()
+                .filter_map(|(url, mime)| rendition(url, mime)),
             || rendition("https://cdn.test/video.mp4", ""),
-        ).unwrap().publish(&mut links).unwrap();
+        )
+        .unwrap()
+        .publish(&mut links)
+        .unwrap();
         let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
         assert_eq!(tracks[0].key, "video-mp4-0");
         let children = ["https://cdn.test/a.mp4", "https://cdn.test/b.mp4"];
@@ -502,12 +569,17 @@ mod tests {
         player_files(
             children.into_iter().filter_map(|url| rendition(url, "")),
             || panic!("no fallback for a playable player"),
-        ).unwrap().publish(&mut links).unwrap();
+        )
+        .unwrap()
+        .publish(&mut links)
+        .unwrap();
         let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
         assert_eq!(tracks.len(), 2);
         assert_ne!(tracks[0].key, tracks[1].key);
         assert!(!Welt::supports("invalid", false));
-        assert_eq!(media_path("https://cdn.test/movie.mp4?variant=2"),
-            media_path("https://cdn.test/movie.mp4?variant=1"));
+        assert_eq!(
+            media_path("https://cdn.test/movie.mp4?variant=2"),
+            media_path("https://cdn.test/movie.mp4?variant=1")
+        );
     }
 }

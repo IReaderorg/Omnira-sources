@@ -466,6 +466,89 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-host-audio-and-mirror-choices-keep-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.cartoony.series.p.series.23.8"
+      },
+      "playbackProvider": "cartoony",
+      "grants": [
+        "https://cartoony.net"
+      ],
+      "responses": [
+        {
+          "url": "https://cartoony.net/api/episodes?id=23",
+          "body": "[{\"id\":8,\"title\":\"River 2\",\"order_id\":2},{\"id\":7,\"title\":\"River 1\",\"order_id\":1}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://cartoony.net/api/episode?episodeId=8&showId=23",
+          "body": "{\"showId\":23,\"episode\":{\"id\":8,\"servers\":[{\"file\":\"https://media.example.org/one.m3u8\",\"resolution\":720,\"server_name\":\"English\"},{\"file\":\"https://media.example.org/one.m3u8\",\"resolution\":720,\"server_name\":\"English\"},{\"server\":\"Arabic\",\"resolution\":\"720p\",\"file\":\"https://media.example.org/other.m3u8\"},{\"server\":\"Multi Audio\",\"quality\":720,\"url\":\"https://media.example.org/multiple.m3u8\"},{\"file\":\"https://media.example.org/skip.m3u8\",\"requiresSubscription\":true},{\"link\":\"https://vidoza.net/embed-River445.html\"},{\"source_url\":\"https://media.example.org/no.mp4\",\"requiresLogin\":true}],\"downloads\":[\"https://media.example.org/ignore.mp4\"]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Cartoony",
+                      "cast": false,
+                      "download": false,
+                      "language": "en"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Cartoony",
+                      "cast": false,
+                      "download": false,
+                      "language": "ar"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "Cartoony",
+                      "cast": false,
+                      "download": false,
+                      "edition": "Multi Audio"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River445",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

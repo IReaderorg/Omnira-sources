@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Public AnimeWorld index and direct server. No cookies, site scripts,
+//! Public AnimeWorld index and direct servers. No cookies, site scripts,
 //! client emulation or cross-site resolver calls.
 use europe_video::{Fail, decode, https, identifier};
 use omnira_cloud_video::renditions;
@@ -8,9 +8,14 @@ use omnira_regional_video::{
     web::{self, Episode, Hosted, Result, Web, field, rows},
 };
 use omnira_source_sdk::{
+    content::{Page, Request, Track},
     protocol::{BookDetails, BookPage},
     simple::encode_query_component,
-    templates::{Variant, Variants, playback::Links},
+    templates::{
+        Variant, Variants,
+        media::Edition,
+        playback::{Links, load_links},
+    },
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -137,16 +142,33 @@ fn edition(html: &str, mode: usize) -> Result<Option<bool>> {
     Ok(found)
 }
 
+const PUBLIC: &str = concat!(
+    ":not([hidden],[data-locked],[data-premium],[data-drm],[data-license],",
+    "[data-token],[data-protected],[data-headers],.disabled,.locked,.premium)"
+);
+
+fn controls(body: &str, primary: bool) -> Result<Vec<web::Row>> {
+    let server = if primary {
+        "[data-name='9']"
+    } else {
+        "[data-name]"
+    };
+    let selector = format!(
+        ".widget.servers > .widget-body > .server{server}{PUBLIC} .episode{PUBLIC} a{PUBLIC}"
+    );
+    rows(
+        body,
+        &selector,
+        &[("", "data-episode-num"), ("", "data-id")],
+        512,
+    )
+}
+
 fn entries(raw: &str, body: &str) -> Result<Vec<Episode>> {
     let (slug, show) = article(raw).ok_or(Fail::Permission)?;
     let mut seen = BTreeSet::new();
     let mut result = vec![];
-    for row in rows(
-        body,
-        ".widget.servers > .widget-body .server[data-name='9'] .episode a",
-        &[("", "data-episode-num"), ("", "data-id")],
-        512,
-    )? {
+    for row in controls(body, true)? {
         let Some(n) = field(&row, 0)
             .and_then(|s| s.parse::<u32>().ok())
             .filter(|n| *n <= 999_999)
@@ -170,7 +192,7 @@ fn entries(raw: &str, body: &str) -> Result<Vec<Episode>> {
     Ok(result)
 }
 
-fn selected(raw: &str) -> Option<(String, &str)> {
+fn selected(raw: &str) -> Option<(String, u32, &str)> {
     let mut fields = web::route(raw).ok()?.strip_prefix("watch/")?.split('/');
     let path = format!("play/{}.{}", fields.next()?, fields.next()?);
     article(&path)?;
@@ -182,19 +204,53 @@ fn selected(raw: &str) -> Option<(String, &str)> {
         && id.len() <= 48
         && component(id)
         && fields.next().is_none())
-    .then_some((path, id))
+    .then_some((path, n, id))
 }
 
-fn playback(payload: &Value, id: &str, dub: Option<bool>, links: &mut Links) -> Result<()> {
-    if let Some(got) = payload["id"].as_str()
-        && got != id
-    {
+// Retain server 9 as the persisted anchor. A mirror cannot replace an
+// expired anchor or refer to more than one episode on the refreshed page.
+fn servers(rows: &[web::Row], n: u32, anchor: &str) -> Result<Vec<String>> {
+    let mut rejected = BTreeSet::new();
+    let mut candidates = Vec::new();
+    for row in rows {
+        let Some(id) = field(row, 1).filter(|s| component(s) && s.len() <= 48) else {
+            continue;
+        };
+        if field(row, 0).and_then(|s| s.parse::<u32>().ok()) != Some(n) {
+            rejected.insert(id);
+        } else {
+            candidates.push(id);
+        }
+    }
+    if rejected.contains(anchor) || !candidates.contains(&anchor) {
         return Err(Fail::Stale);
+    }
+    // One article and up to three same-origin info responses.
+    let mut result = vec![anchor.to_owned()];
+    for id in candidates {
+        if !rejected.contains(id) && !result.iter().any(|s| s == id) {
+            result.push(id.to_owned());
+            if result.len() == 3 {
+                break;
+            }
+        }
+    }
+    Ok(result)
+}
+
+fn playback(payload: &Value, id: &str, dub: Option<bool>) -> Result<Track> {
+    match &payload["id"] {
+        Value::Null => (),
+        Value::String(value) if value == id => (),
+        Value::Number(value) if value.is_u64() && value.to_string() == id => (),
+        _ => return Err(Fail::Stale),
     }
     if !renditions::direct(payload)
         || payload["target"].as_str() != Some("AnimeWorld")
         || [
             "premium",
+            "token",
+            "accessToken",
             "protected",
             "requiresLogin",
             "requiresAuth",
@@ -224,8 +280,7 @@ fn playback(payload: &Value, id: &str, dub: Option<bool>, links: &mut Links) -> 
             "Sub ITA".into()
         }
     });
-    links.add(v)?;
-    Ok(())
+    Ok(v)
 }
 
 impl<const MODE: usize> Web for World<MODE> {
@@ -234,6 +289,7 @@ impl<const MODE: usize> Web for World<MODE> {
         "org.omnira.it.animeworlddub",
         "org.omnira.ja.animeworldsub",
     ][MODE];
+    const STEPS: Option<web::steps::Handler> = Some(Self::stepped);
     const KEY: &'static str = ["animeworld", "animeworlddub", "animeworldsub"][MODE];
     const NAME: &'static str = ["AnimeWorld", "AnimeWorld Dub", "AnimeWorld Sub"][MODE];
     const LANG: &'static str = ["it", "it", "ja"][MODE];
@@ -320,8 +376,39 @@ impl<const MODE: usize> Web for World<MODE> {
         selected(target).is_some()
     }
 
-    fn load(target: &str, links: &mut Links) -> Result<()> {
-        let (path, id) = selected(target).ok_or(Fail::Permission)?;
+    fn selection(req: &Request, edition: Edition<'_>, target: &str) -> Result<Page> {
+        // Saved selections and non-negotiating hosts keep one article GET
+        // and exactly one info lookup, even when other servers appear.
+        Self::choose(req, edition, target, 2)
+    }
+}
+
+impl<const MODE: usize> World<MODE> {
+    fn stepped(
+        req: &Request,
+        edition: Edition<'_>,
+        target: &str,
+        pages: &mut web::steps::Pages,
+    ) -> Result<Page> {
+        // Dispatch has verified the negotiated handle. The dotted article
+        // and episode info query are not generic player tabs. Construct both
+        // locally from validated components, with the smaller of the host
+        // budget and three distinct IDs from this exact episode.
+        Self::choose(req, edition, target, pages.remaining())
+    }
+
+    fn choose(req: &Request, edition: Edition<'_>, target: &str, budget: usize) -> Result<Page> {
+        if edition.work_kind != "anime" || budget < 2 {
+            return Err(Fail::Permission);
+        }
+        load_links(req, edition, Self::NAME, |_, _, links| {
+            Self::resolve_servers(target, budget - 1, links)?;
+            Ok(None)
+        })
+    }
+
+    fn resolve_servers(target: &str, limit: usize, links: &mut Links) -> Result<()> {
+        let (path, number, id) = selected(target).ok_or(Fail::Permission)?;
         let html = web::fetch::<Self>(&format!("{ROOT}/{path}"))?;
         if !Self::episodes(&path, &html)?
             .iter()
@@ -330,8 +417,39 @@ impl<const MODE: usize> Web for World<MODE> {
             return Err(Fail::Stale);
         }
         let dub = edition(&html, MODE)?;
-        let body = web::fetch::<Self>(&format!("{ROOT}/api/episode/info?id={id}"))?;
-        playback(&decode(&body)?, id, dub, links)
+        let mut seen = BTreeSet::new();
+        let mut first_error = None;
+        for server in servers(&controls(&html, false)?, number, id)?
+            .into_iter()
+            .take(limit)
+        {
+            let url = format!("{ROOT}/api/episode/info?id={server}");
+            let result = web::fetch::<Self>(&url)
+                .and_then(|body| decode(&body))
+                .and_then(|payload| playback(&payload, &server, dub));
+            match result {
+                Ok(track) => {
+                    if seen.insert(track.url.clone()) {
+                        links.add(track)?;
+                    }
+                }
+                Err(
+                    err @ (Fail::InvalidResponse
+                    | Fail::Removed
+                    | Fail::Unavailable
+                    | Fail::Stale
+                    | Fail::Network),
+                ) => {
+                    first_error.get_or_insert(err);
+                }
+                // Never continue past a challenge, a rate limit or an access denial.
+                Err(err) => return Err(err),
+            }
+        }
+        if seen.is_empty() {
+            return Err(first_error.unwrap_or(Fail::Unavailable));
+        }
+        Ok(())
     }
 }
 
@@ -346,7 +464,7 @@ mod tests {
             path("/play/series.14/sub-id").expect("parse the series and subtitle identifiers");
         assert_eq!(
             selected("watch/series/14/2/slot"),
-            Some((key.to_owned(), "slot"))
+            Some((key.to_owned(), 2, "slot"))
         );
         for raw in [
             "watch/series/14/2",
@@ -360,15 +478,34 @@ mod tests {
     }
 
     #[test]
+    fn mirror_ids_must_be_unique_to_the_selected_episode() {
+        let control = |n: &str, id: &str| vec![Some(n.to_owned()), Some(id.to_owned())];
+        let rows = [
+            control("3", "other"),
+            control("4", "other"),
+            control("3", "backup"),
+            control("3", "backup"),
+            control("3", "anchor"),
+            control("3", "second"),
+            control("3", "fourth"),
+        ];
+        assert_eq!(
+            servers(&rows, 3, "anchor").expect("valid primary"),
+            ["anchor", "backup", "second"]
+        );
+        assert!(servers(&rows, 3, "other").is_err());
+        assert!(servers(&rows, 3, "missing").is_err());
+    }
+
+    #[test]
     fn decline_an_embedded_or_protected_response() {
         let mut row = json!({"target":"AnimeWorld","grabber":"https://media.example.org/1.mp4"});
-        let mut links = Links::default();
-        playback(&row, "slot", Some(true), &mut links)
+        playback(&row, "slot", Some(true))
             .expect("accept the clear AnimeWorld video before applying restrictions");
         row["drm"] = true.into();
-        assert!(playback(&row, "slot", Some(true), &mut links).is_err());
+        assert!(playback(&row, "slot", Some(true)).is_err());
         row["drm"] = false.into();
         row["target"] = "Other".into();
-        assert!(playback(&row, "slot", Some(true), &mut links).is_err());
+        assert!(playback(&row, "slot", Some(true)).is_err());
     }
 }

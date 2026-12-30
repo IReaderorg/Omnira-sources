@@ -103,7 +103,7 @@
                       "kind": "video",
                       "key": "tuniflix",
                       "server": "Tuni flix",
-                      "deferred_key": "links.v1.builtin.tuniflix.series.d.e2-1.ep.river-2-1"
+                      "deferred_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
                     }
                   ]
                 }
@@ -122,7 +122,7 @@
                       "kind": "video",
                       "key": "tuniflix",
                       "server": "Tuni flix",
-                      "deferred_key": "links.v1.builtin.tuniflix.series.d.e2-3.ep.river-2-3"
+                      "deferred_key": "links.v1.builtin.tuniflix.steps.series.d.e2-3.ep.river-2-3"
                     }
                   ]
                 }
@@ -204,7 +204,7 @@
                       "kind": "video",
                       "key": "tuniflix",
                       "server": "Tuni flix",
-                      "deferred_key": "links.v1.builtin.tuniflix.movie.d.film.river-film"
+                      "deferred_key": "links.v1.builtin.tuniflix.steps.movie.d.film.river-film"
                     }
                   ]
                 }
@@ -403,6 +403,338 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "two-wrappers-and-cycle",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<h1 class='Title'>River S02E01</h1><iframe src=\"/trembed/river/\"></iframe><iframe src=\"/trid/lake/\"></iframe><iframe src=\"/trembed/river/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trembed/river/",
+          "body": "<iframe src='https://example.org/river.mp4' title='720p'></iframe><iframe src=\"/trid/inner/\"></iframe><iframe src=\"/trembed/river/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trid/lake/",
+          "body": "",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 404
+        },
+        {
+          "url": "https://tuniflix.site/trid/inner/",
+          "body": "<iframe src=\"https://vidoza.net/embed-River021.html\"></iframe><iframe src=\"/trembed/river/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Tuni flix",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River021",
+                      "server": "Vidoza"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-wrapper-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<h1 class='Title'>River S02E01</h1><iframe src=\"/trembed/river/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trembed/river/",
+          "body": "<h1 class=\"Title\">River S02E02</h1><iframe src='https://example.org/river.mp4' title='720p'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-cross-episode-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<h1 class='Title'>River S02E01</h1><iframe src=\"/trembed/river/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trembed/river/",
+          "body": "<iframe src='https://example.org/river.S02E02.mp4' title='720p'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "preserve-good-option-stop-after-denial",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<h1 class='Title'>River S02E01</h1><iframe src=\"/trembed/river/\"></iframe><iframe src=\"/trid/locked/\"></iframe><iframe src=\"/trid/no/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trembed/river/",
+          "body": "<iframe src='https://example.org/river.mp4' title='720p'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trid/locked/",
+          "body": "Denied",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 403
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Tuni flix",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-session-retry",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<h1 class='Title'>River S02E01</h1><iframe src=\"/trembed/river/\"></iframe><iframe src=\"/trid/other/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trembed/river/",
+          "body": "Denied",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 401
+        }
+      ],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "unsafe-wrapper-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<iframe src=\"/trembed/account/login/\"></iframe><iframe src=\"/profile/trembed/mutate/\"></iframe><iframe src=\"/trembed/one/\" data-signed=\"1\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "stop-at-four",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.tuniflix.steps.series.d.e2-1.ep.river-2-1"
+      },
+      "playbackProvider": "tuniflix",
+      "grants": [
+        "https://tuniflix.site"
+      ],
+      "responses": [
+        {
+          "url": "https://tuniflix.site/ep/river-2-1/",
+          "body": "<h1 class='Title'>River S02E01</h1><iframe src=\"/trembed/river/\"></iframe><iframe src=\"/trid/0/\"></iframe><iframe src=\"/trid/1/\"></iframe><iframe src=\"/trid/2/\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trembed/river/",
+          "body": "<iframe src='https://example.org/river.mp4' title='720p'></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://tuniflix.site/trid/0/",
+          "body": "<p>Empty</p>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 200
+        },
+        {
+          "url": "https://tuniflix.site/trid/1/",
+          "body": "<p>Empty</p>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 200
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p",
+                      "server": "Tuni flix",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

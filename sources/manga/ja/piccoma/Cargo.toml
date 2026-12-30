@@ -1,0 +1,17 @@
+[package]
+name = "source_ja_piccoma"
+version = "1.0.0"
+edition.workspace = true
+publish = false
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+omnira_cloud_video = { path = "../../../../templates/cloud_video" }
+omnira_source_sdk.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

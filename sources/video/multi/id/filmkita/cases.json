@@ -102,7 +102,7 @@
                       "kind": "video",
                       "key": "filmkita",
                       "server": "Filmkita",
-                      "deferred_key": "links.v1.builtin.filmkita.series.d.episode.quiet-river-season-2-episode-3"
+                      "deferred_key": "links.v1.builtin.filmkita.steps.series.d.episode.quiet-river-season-2-episode-3"
                     }
                   ]
                 }

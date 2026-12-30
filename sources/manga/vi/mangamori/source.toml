@@ -1,0 +1,11 @@
+id = "org.omnira.vi.mangamori"
+name = "MangaMori"
+lang = "vi"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://mangamori.dev"]
+cover_origins = ["https://mangamori.dev"]
+description = "MangaMori · vi manga"

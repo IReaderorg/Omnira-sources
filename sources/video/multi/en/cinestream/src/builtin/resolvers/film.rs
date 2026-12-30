@@ -13,9 +13,39 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
 
+/// Apply the same access restrictions to listings, selectors and returned
+/// assets before deciding whether to offer a player or a direct rendition.
+pub(in crate::builtin) fn public(row: &Value) -> bool {
+    row.is_object()
+        && crate::renditions::direct(row)
+        && row.get("success").is_none_or(|ok| ok == true)
+        && row["behaviorHints"]
+            .get("notWebReady")
+            .is_none_or(|v| v == false)
+        && [
+            "error",
+            "locked",
+            "premium",
+            "requiresLogin",
+            "vipLocked",
+            "token",
+            "authorization",
+            "embed",
+            "external",
+            "auth",
+            "referrer",
+            "cookie",
+            "password",
+            "challenge",
+            "protected",
+        ]
+        .iter()
+        .all(|key| row[*key].is_null() || row[*key] == false)
+}
+
 /// Match the registered player before treating the path as media. An
 /// unsupported edition or malformed asset on this host is not a file.
-pub(super) fn player_origin(url: &str) -> bool {
+pub(in crate::builtin) fn player_origin(url: &str) -> bool {
     let relay = omnira_regional_video::players::MODIPLAY;
     registered::public_player_origin(url)
         || url
@@ -44,6 +74,37 @@ pub(super) fn player(url: &str, kind: &str) -> Option<Track> {
         return relay.proposed(url).ok();
     }
     registered::public_player_for(url, edition)
+}
+
+/// CSX CineStreamUtils.kt loadSourceNameExtractor reserves these families.
+/// A match here alone never authorizes a service or a direct file.
+pub(in crate::builtin) fn named_page(url: &str) -> bool {
+    let Some((host, _)) = url.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
+        return false;
+    };
+    host.split('.').any(|part| {
+        matches!(
+            part,
+            "hubcloud"
+                | "vcloud"
+                | "gdflix"
+                | "gdlink"
+                | "fastdlserver"
+                | "linksmod"
+                | "hubdrive"
+                | "gofile"
+                | "driveleech"
+                | "driveseed"
+                | "howblogs"
+        )
+    })
+}
+
+pub(super) fn named_file(url: &str) -> Option<Track> {
+    if url.len() > 512 || url.contains(['?', '#', '%', '\\']) || super::anizone::preview(url) {
+        return None;
+    }
+    crate::csx_file_players::proposed(url)
 }
 
 fn proposal(url: &str) -> Option<Track> {
@@ -92,7 +153,7 @@ fn proposal(url: &str) -> Option<Track> {
 
 /// The host owns expiry decisions. A selected reply must never extend the
 /// listing's deadline or drop a malformed explicit restriction.
-pub(super) fn deadline(rows: &[&Value]) -> Result<Option<u64>, Failure> {
+pub(crate) fn deadline(rows: &[&Value]) -> Result<Option<u64>, Failure> {
     let mut until = None;
     for row in rows {
         for key in ["expiresAt", "expires_at"] {
@@ -116,6 +177,40 @@ pub(super) struct Choices {
 }
 
 impl Choices {
+    /// CSX loadSourceNameExtractor handles named file pages before global
+    /// players. A recognized but invalid page must not become direct video.
+    pub(super) fn dispatch(&mut self, url: &str, kind: &str, rows: &[&Value]) -> bool {
+        if player_origin(url) {
+            if let Some(track) = player(url, kind) {
+                self.offer(track, rows);
+            }
+            return true;
+        }
+        if named_page(url) {
+            if let Some(track) = named_file(url) {
+                self.offer(track, rows);
+            }
+            return true;
+        }
+        self.consider(url, rows);
+        false
+    }
+
+    pub(super) fn collect_files(
+        self,
+        streams: &[Value],
+        links: &mut Links,
+    ) -> Result<Self, Failure> {
+        // The final media validator may reject every apparent direct file.
+        // Only an empty result can fall back to independent players.
+        let direct = match super::collect(streams, &[], links) {
+            Ok(()) => true,
+            Err(Failure::Unavailable) => false,
+            Err(error) => return Err(error),
+        };
+        self.finish(direct)
+    }
+
     pub(super) fn consider(&mut self, url: &str, rows: &[&Value]) {
         let Some(track) = proposal(url) else { return };
         self.offer(track, rows);

@@ -1,0 +1,11 @@
+id = "org.omnira.es.skymangas"
+name = "SkyMangas"
+lang = "es"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://skymangas.com","https://api.skymangas.com"]
+cover_origins = ["https://skymangas.com","https://api.skymangas.com"]
+description = "Illustrated series from SkyMangas."

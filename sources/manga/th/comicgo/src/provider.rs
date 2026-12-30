@@ -276,7 +276,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
+    let mut dates = vec![];
     let slug = path.strip_prefix("comic/").ok_or(DENIED)?;
     let list = if n == 1 {
         comic(slug)?["chapters"].take()
@@ -300,11 +302,20 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         } else {
             format!("ตอนที่ {number} {raw}")
         };
-        chapters.push(chapter(path, id, &title, Some(number as f32))?);
+        let item = chapter(path, id, &title, Some(number as f32))?;
+        if row["isSelfTranslated"] == true {
+            publication.credit(&item, Some("แปลเอง"));
+        }
+        dates.push(row["publishedAt"].as_str().unwrap_or_default().to_owned());
+        chapters.push(item);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: more,
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: more,
+        },
     })
 }
 

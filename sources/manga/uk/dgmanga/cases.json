@@ -86,6 +86,89 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "teams-by-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "title/sun"
+      },
+      "responses": [
+        {
+          "url": "https://dgmanga.app/api/chapters/title/sun",
+          "contentType": "application/json",
+          "body": "[{\"_id\":\"part03\",\"title\":\"Сонце\",\"volumeNumber\":1,\"chapterNumber\":3.5,\"teams\":[{\"name\":\"Sky\"},{\"name\":\"Rain\"}],\"updatedAt\":\"2024-01-02T00:00:00Z\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "title/sun/episode/part03",
+              "scanlator": "Sky, Rain"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fallback-update-date",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://dgmanga.app/title/sun",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://dgmanga.app/api/chapters/title/sun",
+          "contentType": "application/json",
+          "body": "[{\"_id\":\"part03\",\"title\":\"Сонце\",\"volumeNumber\":1,\"chapterNumber\":3.5,\"teams\":[{\"name\":\"Sky\"},{\"name\":\"Rain\"}],\"updatedAt\":\"2024-01-02T00:00:00Z\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://dgmanga.app/title/sun/episode/part03",
+              "title": "Том 1 Розділ 3.5",
+              "number": 3.5,
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "title-link-with-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://dgmanga.app/title/sun#chapters",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://dgmanga.app/api/titles/sun",
+          "contentType": "application/json",
+          "body": "{\"_id\":\"sun\",\"title\":\"Сонце\",\"type\":\"manhwa\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://dgmanga.app/title/sun",
+              "title": "Сонце"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

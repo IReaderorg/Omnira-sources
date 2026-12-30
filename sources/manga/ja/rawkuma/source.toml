@@ -1,0 +1,11 @@
+id = "org.omnira.ja.rawkuma"
+name = "Rawkuma"
+lang = "ja"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://rawkuma.net"]
+cover_origins = ["https://rawkuma.net"]
+description = "Rawkuma · ja manga"

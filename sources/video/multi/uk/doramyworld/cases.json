@@ -208,6 +208,79 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "disabled-voice-never-shifts-following-translation",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud"
+      },
+      "playbackProvider": "doramyworld",
+      "grants": [
+        "https://doramy.world"
+      ],
+      "responses": [
+        {
+          "url": "https://doramy.world/dorama/cloud/",
+          "contentType": "text/html",
+          "body": "<button disabled class=\"player-voice-btn\">Озвучення</button><button class=\"player-voice-btn\">Субтитри</button><button class=\"player-voice-btn\" data-premium=\"yes\">Unavailable</button><div class=\"player-episodes\" data-translation=\"0\" data-season=\"1\" ><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/wrong.m3u8\">Серія 7</button></div><div class=\"player-episodes\" data-translation=\"1\" data-season=\"1\" ><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/selected.m3u8\">Серія 7</button></div><div class=\"player-episodes\" data-translation=\"2\" data-season=\"1\" ><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/hidden.m3u8\">Серія 7</button></div><div class=\"player-episodes\" data-translation=\"1\" data-season=\"1\" data-headers><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/locked.m3u8\">Серія 7</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "edition": "Субтитри",
+                      "url": "https://edge.example.org/selected.m3u8",
+                      "server": "Субтитри"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "disabled-translation-cannot-become-an-orphan-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramyworld.series.d.2.7.dorama.cloud"
+      },
+      "playbackProvider": "doramyworld",
+      "grants": [
+        "https://doramy.world"
+      ],
+      "responses": [
+        {
+          "url": "https://doramy.world/dorama/cloud/",
+          "contentType": "text/html",
+          "body": "<button class=\"player-voice-btn\" data-translation=\"3\" data-drm=\"1\">Studio</button><div class=\"player-episodes\" data-translation=\"3\" data-season=\"1\" ><button class=\"player-episode-btn\" data-src=\"https://edge.example.org/denied.m3u8\">Серія 7</button></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
     }
   ]
 }

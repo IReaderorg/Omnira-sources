@@ -51,10 +51,7 @@
         "op": "chapter_content",
         "chapter_key": "oots/chapter/unlisted"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://www.giantitp.com/comics/oots.html",

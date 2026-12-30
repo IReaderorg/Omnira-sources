@@ -1,0 +1,704 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.floresscans",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.floresscans",
+          "name": "Flores Scans",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series?page=1&limit=24&sort=popular",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}],\"pagination\":{\"currentPage\":1,\"totalPages\":2}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://floresscans.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series?page=1&limit=24&sort=latest",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}],\"pagination\":{\"currentPage\":1,\"totalPages\":1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://floresscans.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series?page=1&limit=24&search=Sample&sort=default",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}],\"pagination\":{\"currentPage\":1,\"totalPages\":1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://floresscans.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-filter",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": [
+          {
+            "id": "status",
+            "value": "Devam Ediyor"
+          },
+          {
+            "id": "minChapters",
+            "value": "5"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series?page=1&limit=24&search=Sample&sort=default&status=ONGOING&minChapters=5",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}],\"pagination\":{\"currentPage\":1,\"totalPages\":1}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://floresscans.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://floresscans.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://floresscans.com/manga/sample",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://floresscans.com/manga/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://floresscans.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://floresscans.com/manga/sample"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://floresscans.com/manga/sample/episode/102/bolum-2",
+              "title": "Bölüm 2"
+            },
+            {
+              "key": "https://floresscans.com/manga/sample/episode/101/bolum-1",
+              "title": "Bölüm 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://floresscans.com/manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://api.floresscans.com/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://api.floresscans.com/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "manga/sample",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "tr",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "manga/sample",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "tr",
+          "parts": [
+            {
+              "key": "manga/sample/episode/102/bolum-2",
+              "kind": "chapter",
+              "title": "Bölüm 2"
+            },
+            {
+              "key": "manga/sample/episode/101/bolum-1",
+              "kind": "chapter",
+              "title": "Bölüm 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "manga/sample",
+          "kind": "manga",
+          "language": "tr",
+          "parts": [
+            {
+              "key": "manga/sample/episode/101/bolum-1",
+              "kind": "chapter",
+              "title": "Bölüm 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://api.floresscans.com/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://api.floresscans.com/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "other/episode/101/bolum-1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "secure",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"secure\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "adult-login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}],\"adultLoginRequired\":true}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"another\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-slug",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "relocked",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":true,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"/pages/a.jpg\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-address",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":false,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        },
+        {
+          "url": "https://api.floresscans.com/api/series/sample/chapters",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "[{\"id\":\"102\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-2\",\"number\":2,\"title\":\"Bölüm 2\",\"isLocked\":false},{\"id\":\"103\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-3\",\"number\":3,\"title\":\"Bölüm 3\",\"isLocked\":true},{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false}]"
+        },
+        {
+          "url": "https://api.floresscans.com/api/chapters/101",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"id\":\"101\",\"seriesSlug\":\"sample\",\"slug\":\"bolum-1\",\"number\":1,\"title\":\"Bölüm 1\",\"isLocked\":false,\"deliverySystem\":\"legacy\",\"pages\":[{\"url\":\"/pages/z.jpg\"},{\"url\":\"\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "restricted-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/sample",
+        "part_key": "manga/sample/episode/101/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://api.floresscans.com/api/series/sample",
+          "method": "GET",
+          "contentType": "application/json",
+          "body": "{\"slug\":\"sample\",\"title\":\"Sample\",\"isAdult\":true,\"isEcchi\":false,\"genres\":[\"Adventure\"],\"status\":\"ONGOING\",\"description\":\"Story\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

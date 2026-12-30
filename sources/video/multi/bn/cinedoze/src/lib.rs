@@ -63,23 +63,20 @@ impl Portal for Registration {
     const PLAYERS: &'static [&'static str] = &["GDFlix", "MultiCloud"];
 
     fn controls(body: &str) -> Result<Vec<Row>> {
-        const BUTTON: &str = concat!(
-            "td a[href]:not([onclick]):not([hidden]):not([data-key]):not([data-drm])",
-            ":not([data-cookie]):not([data-headers]):not([data-referer]):not([data-license])",
-            ":not([download]):not([data-encrypted]):not([aria-disabled=true]):not([rel=sponsored])"
-        );
-        let entries = rows(
+        let button = film_controls::public_control("td a[href]");
+        let entries = omnira_source_sdk::host::utilities::html_rows(
             body,
             Self::ANCHORS,
             &[
-                (BUTTON, "href"),
-                (BUTTON, ""),
+                (&button, "href"),
+                (&button, ""),
                 ("td:nth-child(2)", ""),
                 ("td:nth-child(3)", ""),
                 ("td:nth-child(4)", ""),
             ],
             512,
-        )?;
+        )
+        .map_err(|_| omnira_source_sdk::capabilities::Failure::InvalidResponse)?;
         if !entries.is_empty() {
             return Ok(entries
                 .into_iter()
@@ -99,7 +96,7 @@ impl Portal for Registration {
         }
         let mut fallback = Vec::new();
         for root in [".wp-content a[href*='/links/']", "#download a[href]"] {
-            let selector = format!("{root}{}", film_controls::PASSIVE);
+            let selector = film_controls::public_control(root);
             fallback.extend(rows(body, &selector, &[("", "href"), ("", "")], 128)?);
         }
         Ok(fallback)

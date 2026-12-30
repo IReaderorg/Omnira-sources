@@ -251,7 +251,7 @@ fn selected(filters: &[FilterValue], id: &str) -> ResultOf<Vec<&'static str>> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/title/")) {
-        let path = format!("title/{}", raw.split(['/', '?']).next().ok_or(BAD)?);
+        let path = format!("title/{}", raw.split(['/', '?', '#']).next().ok_or(BAD)?);
         validate(&path)?;
         return Ok(one_book(details(&path)?));
     }
@@ -364,8 +364,10 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     let mut chapters = vec![];
+    let mut publication = Publication::default();
+    let mut dates = vec![];
     if n == 1 {
         let data = xhr_json(&format!("{SITE}/api/chapters/title/{}", slug(path)?))?;
         for item in array(&data)? {
@@ -375,12 +377,32 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             let number = item["chapterNumber"].as_f64().ok_or(BAD)?;
             let name = item["chapterName"].as_str().unwrap_or_default();
             let label = format!("Том {volume} Розділ {number} {name}");
-            chapters.push(chapter(path, id, &label, Some(number as f32))?);
+            let item_chapter = chapter(path, id, &label, Some(number as f32))?;
+            let teams = item["teams"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|team| team["name"].as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            publication.credit(&item_chapter, Some(&teams));
+            dates.push(
+                item["createdAt"]
+                    .as_str()
+                    .or_else(|| item["updatedAt"].as_str())
+                    .unwrap_or_default()
+                    .to_owned(),
+            );
+            chapters.push(item_chapter);
         }
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    upload_dates(&mut chapters, &dates);
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication,
     })
 }
 

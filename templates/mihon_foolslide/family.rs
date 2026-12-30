@@ -25,21 +25,119 @@ pub fn filters() -> Vec<FilterDef> {
     vec![]
 }
 
-fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem, i64)>, bool)> {
-    let url = match listing {
-        "search" => format!("{BASE}{MODIFIER}/search/"),
-        "latest" => format!("{BASE}{MODIFIER}/latest/{n}/"),
-        _ => format!("{BASE}{MODIFIER}/directory/{n}/"),
-    };
-    let doc = if listing == "search" {
-        let mut req = HostHttpRequest::post(&url, format!("search={}", encode(q)));
-        req.headers.insert(
-            "content-type".into(),
-            "application/x-www-form-urlencoded".into(),
-        );
-        Node::parse(&response(http::request(&req)?)?)?
+// The grants on a reader also cover its other pages. A reader operation must
+// still belong to this installation's exact path and the selected series.
+fn route(url: &str) -> Reply<&str> {
+    let raw = path(url)?;
+    let lower = raw.to_ascii_lowercase();
+    if ["%2f", "%5c", "%25", "%3f", "%23"]
+        .iter()
+        .any(|s| lower.contains(s))
+    {
+        return Err(DENIED.into());
+    }
+    if MODIFIER.is_empty() {
+        Ok(raw)
     } else {
-        document(&url)?
+        raw.strip_prefix(MODIFIER.trim_start_matches('/'))
+            .and_then(|p| p.strip_prefix('/'))
+            .ok_or_else(|| DENIED.into())
+    }
+}
+
+fn series_slug(url: &str) -> Reply<&str> {
+    let slug = route(url)?
+        .strip_prefix("series/")
+        .ok_or(DENIED)?
+        .trim_end_matches('/');
+    if slug.is_empty() || slug.contains('/') {
+        return Err(DENIED.into());
+    }
+    Ok(slug)
+}
+
+fn chapter_route(url: &str) -> Reply<(&str, &str)> {
+    route(url)?
+        .strip_prefix("read/")
+        .and_then(|s| s.split_once('/'))
+        .filter(|(slug, tail)| !slug.is_empty() && !tail.is_empty())
+        .ok_or_else(|| DENIED.into())
+}
+
+fn chapter_link(series: &str, href: &str) -> Reply<String> {
+    let key = link(series, href)?;
+    if chapter_route(&key)?.0 != series_slug(series)? {
+        return Err(DENIED.into());
+    }
+    Ok(key)
+}
+
+fn public(doc: &Node) -> Reply<()> {
+    if doc.select_first("form input[name='adult']")?.is_some() {
+        return Err(DENIED.into());
+    }
+    Ok(())
+}
+
+// The first page is an anonymous search form. A later page is reachable
+// only through a public anchor from this query, never by guessing an offset.
+fn search(q: &str, n: u32) -> Reply<Option<(String, Node, bool)>> {
+    if n > 4 {
+        return Err(LIMIT.into());
+    }
+    let mut url = format!("{BASE}{MODIFIER}/search/");
+    let mut req = HostHttpRequest::post(&url, format!("search={}", encode(q)));
+    req.headers.insert(
+        "content-type".into(),
+        "application/x-www-form-urlencoded".into(),
+    );
+    let mut visited = std::collections::BTreeSet::new();
+    for number in 1..=n {
+        if !visited.insert(url.clone()) {
+            return Err(INVALID.into());
+        }
+        req.allow_redirects = false;
+        req.use_cookies = false;
+        let reply = http::request(&req)?;
+        if reply.final_url != url {
+            return Err(DENIED.into());
+        }
+        let doc = Node::parse(&response(reply)?)?;
+        public(&doc)?;
+        let next = doc
+            .select_first("a[href]:has(span.next)")?
+            .and_then(|node| node.attr("href"))
+            .filter(|s| !s.trim().is_empty() && !s.starts_with('#'));
+        if number == n {
+            return Ok(Some((url, doc, next.is_some())));
+        }
+        let Some(href) = next else { return Ok(None) };
+        url = link(&url, &href)?;
+        if !route(&url)?.starts_with("search/") {
+            return Err(DENIED.into());
+        }
+        req = HostHttpRequest::get(&url);
+    }
+    Err(LIMIT.into())
+}
+
+fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem, i64)>, bool)> {
+    let (url, doc, more, reference) = if listing == "search" {
+        let Some((url, doc, more)) = search(q, n)? else {
+            return Ok((vec![], false));
+        };
+        (url, doc, more, None)
+    } else {
+        let section = if listing == "latest" {
+            "latest"
+        } else {
+            "directory"
+        };
+        let url = format!("{BASE}{MODIFIER}/{section}/{n}/");
+        let (doc, reference) = dated_document(&url)?;
+        public(&doc)?;
+        let more = doc.select_first("div.next")?.is_some();
+        (url, doc, more, reference)
     };
     let selector = if SLUG == "juinjutsuteamreader" && listing != "latest" {
         "div.series_element"
@@ -55,7 +153,7 @@ fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem, i64)>, boo
             .map(|v| v.replace("/thumb_", "/"));
         let date = if SLUG == "noranofansub" {
             label(&row, "div.element div.meta_r")?
-                .and_then(|s| utilities::date(s.split_once(", ")?.1).ok())
+                .and_then(|s| upload_date(s.split_once(", ")?.1, reference.as_deref(), false))
                 .unwrap_or(0)
         } else {
             0
@@ -70,14 +168,11 @@ fn directory(listing: &str, q: &str, n: u32) -> Reply<(Vec<(BookItem, i64)>, boo
             date,
         ));
     }
-    Ok((
-        rows,
-        listing != "search" && doc.select_first("div.next")?.is_some(),
-    ))
+    Ok((rows, more))
 }
 
 pub fn browse(listing: &str, q: &str, n: u32, _: &[FilterValue]) -> Reply<BookPage> {
-    if n > 1 && (listing == "search" || listing == "latest" && SLUG == "noranofansub") {
+    if n > 1 && listing == "latest" && SLUG == "noranofansub" {
         return Ok(BookPage {
             books: vec![],
             has_next_page: false,
@@ -128,8 +223,50 @@ fn fact(info: &Node, keys: &[&str]) -> Reply<Option<String>> {
     Ok(None)
 }
 
+// Juin Jutsu puts the field label in a child element, with the value and
+// a separate line of search terms in the surrounding div's own text.
+fn italian_field(info: &Node, selector: &str) -> Reply<Option<String>> {
+    let Some(node) = info.select_first(selector)? else {
+        return Ok(None);
+    };
+    let html = node.outer_html();
+    let mut inner = html
+        .split_once('>')
+        .and_then(|(_, body)| body.rsplit_once("</"))
+        .ok_or(INVALID)?
+        .0;
+    let mut plain = String::new();
+    for child in node.select(":scope > *")? {
+        let markup = child.outer_html();
+        let (before, after) = inner.split_once(&markup).ok_or(INVALID)?;
+        plain.push_str(before);
+        if markup.starts_with("<br") {
+            plain.push('\n');
+        }
+        inner = after;
+    }
+    plain.push_str(inner);
+    if plain.contains('<') {
+        return Ok(None);
+    }
+    let decoded = utilities::entities(&plain)?;
+    let field = decoded
+        .trim()
+        .trim_start_matches(':')
+        .trim()
+        .lines()
+        .filter(|line| {
+            !(selector == "div.trama" && line.starts_with("Capitoli ") && line.contains(" ITA, "))
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    Ok((!field.trim().is_empty()).then(|| field.trim().to_owned()))
+}
+
 pub fn details(key: &str) -> Reply<BookDetails> {
+    series_slug(key)?;
     let doc = document(key)?;
+    public(&doc)?;
     let custom = SLUG == "juinjutsuteamreader";
     let info = doc.select_first(if custom { "div.info_comic" } else { "div.info" })?;
     let image = doc
@@ -149,7 +286,10 @@ pub fn details(key: &str) -> Reply<BookDetails> {
                 .replace('_', " ")
         });
     let (author, description) = match info {
-        Some(info) if custom => (label(&info, "div.autore")?, label(&info, "div.trama")?),
+        Some(info) if custom => (
+            italian_field(&info, "div.autore")?,
+            italian_field(&info, "div.trama")?,
+        ),
         Some(info) => {
             let writer = fact(&info, &["author", "autore"])?;
             let artist = fact(&info, &["artist"])?;
@@ -157,7 +297,11 @@ pub fn details(key: &str) -> Reply<BookDetails> {
                 (Some(a), Some(b)) if a != b => Some(format!("{a}, {b}")),
                 (a, b) => a.or(b),
             };
-            (credit, fact(&info, &["synopsis", "description", "trama"])?)
+            let mut summary = fact(&info, &["synopsis", "description", "trama"])?;
+            if summary.is_none() && matches!(SLUG, "seinagi" | "seinagies" | "seinagiadulto") {
+                summary = fact(&info, &["descripción"])?;
+            }
+            (credit, summary)
         }
         None => (None, None),
     };
@@ -166,7 +310,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         let rows = doc.select("div.group div.element, div.list div.element")?;
         if let Some(last) = rows.last()
             && let Some(href) = last.select_first("a[title]")?.and_then(|a| a.attr("href"))
-            && let Ok(chapter_url) = link(key, &href)
+            && let Ok(chapter_url) = chapter_link(key, &href)
         {
             // A missing cover cannot authorize a different host or age confirmation.
             match pages(&chapter_url) {
@@ -187,7 +331,31 @@ pub fn details(key: &str) -> Reply<BookDetails> {
     })
 }
 
+fn italian_numbers(tail: &str) -> Reply<(Option<u32>, f32)> {
+    let mut fields = tail.trim_end_matches('/').split('/');
+    if fields.next() != Some("it") {
+        return Err(INVALID.into());
+    }
+    let digits = |s: &&str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let volume = fields
+        .next()
+        .filter(digits)
+        .ok_or(INVALID)?
+        .parse::<u32>()
+        .map_err(|_| INVALID)?;
+    let chapter = fields.next().filter(digits).ok_or(INVALID)?;
+    let part = fields.next().filter(digits).unwrap_or("0");
+    let n = format!("{chapter}.{part}")
+        .parse::<f32>()
+        .map_err(|_| INVALID)?;
+    if !n.is_finite() {
+        return Err(INVALID.into());
+    }
+    Ok(((volume != 0).then_some(volume), n))
+}
+
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
+    series_slug(key)?;
     let custom = SLUG == "juinjutsuteamreader";
     let selector = if custom {
         "div.group_comic div.element"
@@ -196,6 +364,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     };
     let mut out = vec![];
     let (doc, reference) = dated_document(key)?;
+    public(&doc)?;
     let names = series_names(
         label(&doc, if custom { "div.title_high" } else { "h1.title" })?,
         None,
@@ -205,23 +374,19 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         if custom && a.text().trim().bytes().all(|b| b.is_ascii_digit()) {
             continue;
         }
-        let mut c = chapter(link(key, &a.attr("href").ok_or(INVALID)?)?, a.text())?;
+        let mut c = chapter(
+            chapter_link(key, &a.attr("href").ok_or(INVALID)?)?,
+            a.text(),
+        )?;
         c.series = names.clone();
         c.date_upload = label(&row, "div.meta_r")?.and_then(|s| {
             upload_date(&s, reference.as_deref(), false)
                 .or_else(|| upload_date(s.split_once(", ")?.1, reference.as_deref(), false))
         });
         if custom {
-            let fields: Vec<_> = path(&c.key)?.trim_end_matches('/').split('/').collect();
-            c.volume = fields
-                .get(3)
-                .and_then(|s| s.parse().ok())
-                .filter(|n| *n > 0);
-            if let Some(number) = fields.get(4) {
-                c.number = format!("{number}.{}", fields.get(5).unwrap_or(&"0"))
-                    .parse()
-                    .ok();
-            }
+            let (volume, number) = italian_numbers(chapter_route(&c.key)?.1)?;
+            c.volume = volume;
+            c.number = Some(number);
         }
         out.push(c);
     }
@@ -229,8 +394,16 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 }
 
 pub fn pages(key: &str) -> Reply<Vec<String>> {
-    let body = get(key)?;
-    let (_, json) = body.split_once("var pages = ").ok_or(INVALID)?;
+    chapter_route(key)?;
+    let doc = document(key)?;
+    public(&doc)?;
+    let script = doc
+        .select("script:not([src])")?
+        .into_iter()
+        .map(|node| node.outer_html())
+        .find(|s| s.contains("var pages = "))
+        .ok_or(INVALID)?;
+    let (_, json) = script.split_once("var pages = ").ok_or(INVALID)?;
     let list = serde_json::Deserializer::from_str(json)
         .into_iter::<Vec<serde_json::Value>>()
         .next()
@@ -245,14 +418,41 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
 }
 
 fn from_link(url: &str) -> Reply<BookDetails> {
-    let route = path(url)?
-        .strip_prefix(MODIFIER.trim_start_matches('/'))
-        .ok_or(DENIED)?
-        .trim_start_matches('/');
-    let mut pieces = route.split('/');
+    let mut pieces = route(url)?.split('/');
     if !matches!(pieces.next(), Some("series" | "read")) {
         return Err(DENIED.into());
     }
-    let slug = pieces.next().ok_or(DENIED)?;
+    let slug = pieces.next().filter(|s| !s.is_empty()).ok_or(DENIED)?;
     details(&format!("{BASE}{MODIFIER}/series/{slug}/"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn match_the_series_and_reader_root_before_opening_a_chapter() {
+        let work = format!("{BASE}{MODIFIER}/series/sample/");
+        let episode = format!("{BASE}{MODIFIER}/read/sample/en/1/2/");
+        assert_eq!(
+            chapter_link(&work, &episode).as_deref(),
+            Ok(episode.as_str())
+        );
+        for bad in [
+            format!("{BASE}{MODIFIER}/read/other/en/1/2/"),
+            format!("{BASE}{MODIFIER}/read/sample%2Fother/en/1/2/"),
+            format!("{BASE}{MODIFIER}read/sample/en/1/2/"),
+            format!("{BASE}{MODIFIER}/account/sample/"),
+        ] {
+            assert!(chapter_link(&work, &bad).is_err());
+        }
+    }
+
+    #[test]
+    fn italian_reader_keeps_split_chapters_in_their_original_volume() {
+        assert_eq!(italian_numbers("it/2/4/5/").ok(), Some((Some(2), 4.5)));
+        assert_eq!(italian_numbers("it/0/4/").ok(), Some((None, 4.0)));
+        assert!(italian_numbers("en/2/4/5/").is_err());
+        assert!(italian_numbers("it/2/index/").is_err());
+    }
 }

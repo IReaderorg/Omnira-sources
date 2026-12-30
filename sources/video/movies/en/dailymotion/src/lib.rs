@@ -149,9 +149,17 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
         if quality != "auto" && h.is_none() {
             continue;
         }
-        for entry in values.as_array().into_iter().flatten().take(4) {
+        // Bound scanning separately from the number of alternatives offered.
+        // Denied and missing callbacks should not consume all four slots.
+        let start = streams.len();
+        for entry in values.as_array().into_iter().flatten().take(32) {
+            if streams.len() - start == 4 {
+                break;
+            }
             if !public(entry)
-                || text(&entry["url"], 4096).is_none()
+                || text(&entry["url"], 4096)
+                    .and_then(renditions::candidate)
+                    .is_none()
                 || !entry.is_object()
             {
                 continue;
@@ -184,8 +192,10 @@ fn metadata(v: &Value, links: &mut Links) -> Result<(), Failure> {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .take(4)
+                .take(32)
                 .filter_map(|x| text(x, 4096))
+                .filter(|url| renditions::candidate(url).is_some())
+                .take(4)
             {
                 let mut row = json!({"url":url,"lang":lang});
                 if let Some(label) = group["label"].as_str().and_then(renditions::caption_label) {

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "source": "org.omnira.de.kellerkino",
+  "cases": [
+    {
+      "name": "two-home-strips-one-title",
+      "request": {"op":"book_list","listing_id":"filme","page":1,"filters":[]},
+      "responses": [{"url":"https://www.kellerkino.com/","contentType":"text/html","body":"<section class=\"top-strip\"><a class=\"top-cover\" href=\"/film/bericht/\"><img alt=\"Bericht\"/></a></section><section class=\"movie-list-section\"><a class=\"movie-thumb\" href=\"/film/bericht/\"><img alt=\"Bericht\"/></a><a class=\"movie-thumb\" href=\"https://other.example.org/foreign\"><img alt=\"Other\"/></a></section>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.kellerkino.com/film/bericht/","title":"Bericht"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-explicit-next",
+      "request": {"op":"search","query":"Nord West","page":2,"filters":[]},
+      "responses": [{"url":"https://www.kellerkino.com/seite/2/?s=Nord%20West","contentType":"text/html","body":"<article class=\"movie-card\"><h2><a href=\"/film/bericht/\">Bericht</a></h2></article><a class=\"next page-numbers\" href=\"/seite/3/?s=Nord%20West\">Weiter</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.kellerkino.com/film/bericht/","title":"Bericht"}],"has_next_page":true}}
+    },
+    {
+      "name": "public-film",
+      "request": {"op":"book_details","book_key":"https://www.kellerkino.com/film/bericht/"},
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.kellerkino.com/film/bericht/","title":"Bericht","description":"Doku"}}
+    },
+    {
+      "name": "untrusted-article",
+      "request": {"op":"book_details","book_key":"https://other.example.org/film/bericht/"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-never-runs-players",
+      "request": {"op":"content","version":1,"work_key":"film/bericht/"},
+      "expect": {"kind":"content","work":{"kind":"movie","key":"film/bericht/","parts":[]}}
+    },
+    {
+      "name": "index-only-reviewed-shapes",
+      "request": {"op":"resolve","version":1,"work_key":"film/bericht/"},
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"d.film.bericht","kind":"movie","title":"Bericht","segments":[{"key":"main","tracks":[{"deferred_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"}]}]}]}}
+    },
+    {
+      "name": "select-two-distinct-installed-players",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.Example3"},{"kind":"video","deferred_key":"extract/org.omnira.en.vidozapublic/public1.Example4"}]}]}]}}
+    },
+    {
+      "name": "unknown-frame-not-a-media-file",
+      "request": {"op":"resolve","version":1,"work_key":"film/bericht/"},
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://server.example.org/film.mp4\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "preview-and-denied-frames-are-not-media",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe title=\"Trailer\" src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-drm=\"true\" src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "changed-canonical",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/anderer/\"><article class=\"movie-detail\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-on-reopen",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "responses": [{"url":"https://www.kellerkino.com/film/bericht/","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.kellerkino.com/film/bericht/\"><article class=\"movie-detail\" data-premium=\"true\"><h1>Bericht</h1><section class=\"movie-description\">Doku</section><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://unlisted.example.org/film.mp4\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe src=\"https://vidoza.net/embed-Example4.html\"></iframe></article>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-silent-provider-grant",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.movie.d.film.bericht"},
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-edition",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kellerkino.series.d.film.bericht"},
+      "playbackProvider": "kellerkino",
+      "grants": ["https://www.kellerkino.com"],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+id = "org.omnira.ja.zerosumonline"
+name = "Zerosum Online"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://zerosumonline.com","https://api.zerosumonline.com"]
+cover_origins = ["https://zerosumonline.com"]
+description = "ゼロサムオンラインの連載作品と公開エピソード。閲覧には API への送信許可が必要です。"

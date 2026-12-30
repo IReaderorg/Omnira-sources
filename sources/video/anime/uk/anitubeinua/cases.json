@@ -196,6 +196,74 @@
         }
       ],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "denied-iframe-keeps-neighbor-and-voice-alignment",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init([\"UA\",\"Dub\",\"NSFW\"],[[{\"name\":\"Серія 3\",\"code\":\"<iframe data-drm=\\\"1\\\" src=\\\"https://csst.online/embed/restricted\\\"></iframe>\"},{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://csst.online/embed/day_3\\\"></iframe>\"}],[{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://monstro.site/embed/alt_3\\\"></iframe>\"}],[{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://monstro.online/embed/restricted\\\"></iframe>\"}]],0);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/123-day.html",
+          "parts": [
+            {
+              "key": "a123.e3",
+              "number": "3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.day_3",
+                      "edition": "UA"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.uk.csst/site.alt_3",
+                      "edition": "Dub"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "no-cookie-or-header-iframe",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/123-day.html"
+      },
+      "responses": [
+        {
+          "url": "https://anitube.in.ua/anime/123-day.html",
+          "contentType": "text/html",
+          "body": "<div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init([\"UA\"],[[{\"name\":\"Серія 3\",\"code\":\"<iframe data-headers=\\\"yes\\\" src=\\\"https://monstro.online/embed/day_3\\\"></iframe>\"},{\"name\":\"Серія 3\",\"code\":\"<iframe data-cookie=\\\"required\\\" src=\\\"https://csst.online/embed/day_3\\\"></iframe>\"}]],0);</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
     }
   ]
 }

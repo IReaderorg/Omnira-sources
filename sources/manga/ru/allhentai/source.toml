@@ -1,0 +1,11 @@
+id = "org.omnira.ru.allhentai"
+name = "AllHentai"
+lang = "ru"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://20.allhen.online"]
+cover_origins = ["https://20.allhen.online"]
+description = "AllHentai · ru manga"

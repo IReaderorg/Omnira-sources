@@ -409,6 +409,286 @@
         }
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "json-stream-array",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script type=\"application/json\">{\"streamLinks\":[{\"server\":\"Primary\",\"language\":\"DUB_ITA\",\"quality\":\"Q_2K_PLUS\",\"url\":\"https://cdn.example.org/film.mp4\"},{\"server\":\"Second\",\"language\":\"SUB_ITA\",\"isActive\":false,\"url\":\"https://cdn.example.org/no.m3u8\"}]}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Dub ITA","language":"it","label":"1440p","url":"https://cdn.example.org/film.mp4"}]}]}]}}
+    },
+    {
+      "name": "spaced-protected-no-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const entry={streamLinks : [ {drm:true,url:\"https://cdn.example.org/no.m3u8\"} ]}</script><video src=\"https://cdn.example.org/else.mp4\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "ambiguous-mixed-stream-arrays",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const a={streamLinks:[{url:\"https://cdn.example.org/film.mp4\"}]},b={\"streamLinks\": []}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "literal-with-matching-html5-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"}]}</script><video  src=\"https://cdn.example.org/ep1.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep1.vtt\"><track data-drm=\"1\" kind=\"captions\" srclang=\"en\" src=\"https://cdn.example.org/no.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"},{"kind":"subtitle","format":"vtt","edition":"Sub ITA","language":"it","server":"East","url":"https://cdn.example.org/ep1.vtt"}]}]}]}}
+    },
+    {
+      "name": "foreign-caption-cannot-cross-episodes",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"}]}</script><video  src=\"https://cdn.example.org/ep1.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep2.vtt\"><track data-drm=\"1\" kind=\"captions\" srclang=\"en\" src=\"https://cdn.example.org/no.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"}]}]}]}}
+    },
+    {
+      "name": "unmatched-player-does-not-lend-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"}]}</script><video  src=\"https://cdn.example.org/other.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep1.vtt\"><track data-drm=\"1\" kind=\"captions\" srclang=\"en\" src=\"https://cdn.example.org/no.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"}]}]}]}}
+    },
+    {
+      "name": "protected-player-does-not-lend-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"}]}</script><video data-protected=\"true\" src=\"https://cdn.example.org/ep1.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep1.vtt\"><track data-drm=\"1\" kind=\"captions\" srclang=\"en\" src=\"https://cdn.example.org/no.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"}]}]}]}}
+    },
+    {
+      "name": "separate-cuts-do-not-share-sidecars",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"},{\"url\":\"https://cdn.example.org/dub.mp4\",\"language\":\"DUB_ITA\",\"server\":\"West\"}]}</script><video  src=\"https://cdn.example.org/ep1.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep1.vtt\"><track data-drm=\"1\" kind=\"captions\" srclang=\"en\" src=\"https://cdn.example.org/no.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"},{"kind":"video","format":"mp4","edition":"Dub ITA","language":"it","server":"West"}]}]}]}}
+    },
+    {
+      "name": "drop-wrong-episode-keep-selected-video",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"},{\"url\":\"https://cdn.example.org/ep2.mp4\",\"language\":\"SUB_ITA\",\"server\":\"Wrong\"}]}</script><video  src=\"https://cdn.example.org/ep1.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep1.vtt\"><track data-drm=\"1\" kind=\"captions\" srclang=\"en\" src=\"https://cdn.example.org/no.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"},{"kind":"subtitle","format":"vtt","edition":"Sub ITA","language":"it","server":"East","url":"https://cdn.example.org/ep1.vtt"}]}]}]}}
+    },
+    {
+      "name": "html5-foreign-episode-only",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video src=\"https://cdn.example.org/ep2.mp4\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "html5-foreign-caption-keep-video",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video src=\"https://cdn.example.org/direct.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep2.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4"}]}]}]}}
+    },
+    {
+      "name": "html5-selected-episode-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video src=\"https://cdn.example.org/direct.mp4\"><track kind=\"subtitles\" srclang=\"it\" src=\"https://cdn.example.org/ep1.vtt\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4"},{"kind":"subtitle","format":"vtt","language":"it","url":"https://cdn.example.org/ep1.vtt"}]}]}]}}
+    },
+    {
+      "name": "ambiguous-cut-retain-alternative",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/mix.mp4\",\"language\":\"DUB_ITA\",\"quality\":\"Q_1080P\",\"server\":\"West\"},{\"url\":\"https://cdn.example.org/mix.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_1080P\",\"server\":\"West\"},{\"url\":\"https://cdn.example.org/ep1.mp4\",\"quality\":\"Q_720P\",\"language\":\"SUB_ITA\",\"server\":\"East\"}]}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","edition":"Sub ITA","label":"720p","server":"East","url":"https://cdn.example.org/ep1.mp4"}]}]}]}}
+    },
+    {
+      "name": "ambiguous-cut-only",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/mix.mp4\",\"language\":\"DUB_ITA\",\"quality\":\"Q_1080P\",\"server\":\"West\"},{\"url\":\"https://cdn.example.org/mix.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_1080P\",\"server\":\"West\"}]}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-foreign-parent",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"Episode 2\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"720p\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-italian-foreign-parent",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"Episodio 2\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"720p\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-range-only",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodi 1 e 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-conflicting-title-and-label",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video src=\"https://cdn.example.org/opaque.mp4\" title=\"Episodio 1\" label=\"Episode 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-sibling-backup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episode 2\"><source src=\"https://cdn.example.org/backup.mp4\" label=\"Episode 1\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/backup.mp4"}]}]}]}}
+    },
+    {
+      "name": "bound-reused-file-backup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodio 1\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodio 2\"><source src=\"https://cdn.example.org/backup.mp4\" label=\"Episodio 1\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/backup.mp4"}]}]}]}}
+    },
+    {
+      "name": "bound-reused-file-denied",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Ep 2\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Ep 1\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-foreign-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Episodio 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/opaque.mp4"}]}]}]}}
+    },
+    {
+      "name": "bound-reused-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Episode 1\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Episode 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/opaque.mp4"}]}]}]}}
+    },
+    {
+      "name": "bound-valid-caption-backup",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodio 1\"><track src=\"https://cdn.example.org/foreign.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Episode 2\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Episodio 1\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/opaque.mp4"},{"kind":"subtitle","format":"vtt","language":"it","url":"https://cdn.example.org/clear.vtt"}]}]}]}}
+    },
+    {
+      "name": "bound-protected-backup-denied",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episode 2\"><source data-drm=\"1\" src=\"https://cdn.example.org/backup.mp4\" label=\"Episode 1\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-unrelated-parent",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episode 1\"></video><video title=\"\"><source src=\"https://cdn.example.org/backup.mp4\" label=\"Episode 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-literal-foreign-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\"}]}</script><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Ep 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/opaque.mp4","edition":"Sub ITA","label":"720p","server":"East"}]}]}]}}
+    },
+    {
+      "name": "bound-literal-foreign-video",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\"}]}</script><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodio 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-literal-independent-cut",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\"},{\"url\":\"https://cdn.example.org/backup.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\"}]}</script><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodio 2\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/backup.mp4","edition":"Sub ITA","label":"720p","server":"East"}]}]}]}}
+    },
+    {
+      "name": "bound-literal-wrong-parent",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\"}]}</script><video title=\"Episodio 2\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Italiano\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-literal-correct-caption",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\"}]}</script><video title=\"\"><source src=\"https://cdn.example.org/opaque.mp4\" label=\"Episodio 1\"><track src=\"https://cdn.example.org/clear.vtt\" srclang=\"it\" kind=\"subtitles\" label=\"Ep 1\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/opaque.mp4","edition":"Sub ITA","label":"720p","server":"East"},{"kind":"subtitle","format":"vtt","language":"it","url":"https://cdn.example.org/clear.vtt","edition":"Sub ITA","server":"East"}]}]}]}}
+    },
+    {
+      "name": "bound-literal-reuse",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\",\"title\":\"Episodio 1\"},{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\",\"title\":\"Episode 2\"},{\"url\":\"https://cdn.example.org/backup.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\",\"title\":\"Episode 1\"}]}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/backup.mp4","edition":"Sub ITA","label":"720p","server":"East"}]}]}]}}
+    },
+    {
+      "name": "bound-literal-range-denied",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\",\"title\":\"Episodi 1 e 2\"}]}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-literal-upper-video",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/opaque.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\",\"title\":\"Episode 1\"}]}</script><VIDEO SRC=\"https://cdn.example.org/opaque.mp4\" TITLE=\"Episode 2\"></VIDEO>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "bound-literal-unrelated-parent",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>{\"streamLinks\":[{\"url\":\"https://cdn.example.org/backup.mp4\",\"language\":\"SUB_ITA\",\"quality\":\"Q_720P\",\"server\":\"East\",\"title\":\"Episode 1\"}]}</script><video title=\"Ep 2\" src=\"https://cdn.example.org/opaque.mp4\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","url":"https://cdn.example.org/backup.mp4","edition":"Sub ITA","label":"720p","server":"East"}]}]}]}}
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "org.omnira.en.theinterpretationofshadows"
+name = "The Interpretation of Shadows"
+lang = "en"
+version = 1
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://tioscomic.com"]
+cover_origins = ["https://tioscomic.com"]
+description = "The Interpretation of Shadows by nyoomian. Public English chapters."

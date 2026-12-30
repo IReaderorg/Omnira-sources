@@ -51,10 +51,7 @@
         "op": "chapter_content",
         "chapter_key": "swordscomic/chapter/unlisted"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://swordscomic.com/archive/pages/",

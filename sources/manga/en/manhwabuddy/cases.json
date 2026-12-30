@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manhwabuddy",
+  "cases": [
+    {
+      "name": "carousel-is-not-paginated",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manhwabuddy.com/",
+          "contentType": "text/html",
+          "body": "<div class=\"item-move\"><div class=\"name\"><a href=\"/manhwa/orbit/\">Orbit</a></div></div><ul id=\"pagination\"><li class=\"next\"><a href=\"/next/\">Next</a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwabuddy.com/manhwa/orbit/",
+              "title": "Orbit"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

@@ -377,6 +377,22 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "selected-id-retains-quality-and-language",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.filmfrei24.m.125"},
+      "playbackProvider": "filmfrei24",
+      "grants": ["https://filmfrei24.com"],
+      "responses": [{"url":"https://filmfrei24.com/beta/api.php?q=catalog&part=core","contentType":"application/json","body":"{\"top10\":[\"s:11\",\"f:125\"],\"films\":[{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55,\"quality\":\"1080p\",\"lang\":\"de-DE\"},{\"t\":\"f\",\"id\":\"126\",\"soon\":1,\"title\":\"Bald\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55,\"quality\":\"480p\",\"lang\":\"fr\"}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://filmfrei24.com/beta/api.php?q=play&type=f&id=Tag%20%26%20Nacht","contentType":"application/json","body":"{\"ok\":true,\"ready\":true,\"type\":\"f\",\"id\":\"125\",\"title\":\"Tag & Nacht\",\"sub\":\"2018 | Action\",\"src\":\"https://vod.example.org/tag.mp4\",\"vtt\":\"https://vod.example.org/sprites.vtt\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.filmfrei24.m.125","parts":[{"key":"selection","segments":[{"tracks":[{"kind":"video","format":"mp4","adaptive":false,"key":"main","label":"FilmFrei24 · 1080p","language":"de-DE","url":"https://vod.example.org/tag.mp4"}]}]}]}}
+    },
+    {
+      "name": "ambiguous-catalog-hints-do-not-override-a-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.filmfrei24.m.125"},
+      "playbackProvider": "filmfrei24",
+      "grants": ["https://filmfrei24.com"],
+      "responses": [{"url":"https://filmfrei24.com/beta/api.php?q=catalog&part=core","contentType":"application/json","body":"{\"top10\":[\"s:11\",\"f:125\"],\"films\":[{\"t\":\"f\",\"id\":\"125\",\"soon\":0,\"title\":\"Tag & Nacht\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55,\"quality\":\"360p / 1080p\",\"lang\":\"de/fr\"},{\"t\":\"f\",\"id\":\"126\",\"soon\":1,\"title\":\"Bald\",\"year\":\"2018\",\"genres\":[\"Drama\"],\"votes\":55,\"quality\":\"480p\",\"lang\":\"fr\"}]}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://filmfrei24.com/beta/api.php?q=play&type=f&id=Tag%20%26%20Nacht","contentType":"application/json","body":"{\"ok\":true,\"ready\":true,\"type\":\"f\",\"id\":\"125\",\"title\":\"Tag & Nacht\",\"sub\":\"2018 | Action\",\"src\":\"https://vod.example.org/master.m3u8\",\"vtt\":\"https://vod.example.org/sprites.vtt\"}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.filmfrei24.m.125","parts":[{"key":"selection","segments":[{"tracks":[{"key":"main","kind":"video","format":"hls","adaptive":true,"label":"FilmFrei24","url":"https://vod.example.org/master.m3u8"}]}]}]}}
     }
   ]
 }

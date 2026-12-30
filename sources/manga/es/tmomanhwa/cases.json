@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.tmomanhwa",
+  "cases": [
+    {
+      "name": "spanish-sibling-status-and-link-commas",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://tmomanhwa.com/manhwa/orbit/"
+      },
+      "responses": [
+        {
+          "url": "https://tmomanhwa.com/manhwa/orbit/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"main-info-title\">Orbit</h1><div class=\"info-item\"><span class=\"sh\">Autores:</span><div><a>Noa<span>, </span></a><a>Ari</a></div></div><div class=\"info-item\"><span class=\"sh\">Géneros:</span><div><a>Drama<span>, </span></a><a>Magia</a></div></div><ul class=\"main-info-list\"><li><h5>Estado:</h5><div>Completed</div></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://tmomanhwa.com/manhwa/orbit/",
+          "title": "Orbit",
+          "author": "Noa, Ari",
+          "genres": [
+            "Drama",
+            "Magia"
+          ],
+          "status": "Completed"
+        }
+      }
+    }
+  ]
+}

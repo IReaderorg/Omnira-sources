@@ -24,6 +24,9 @@ mod blogger;
 pub use blogger::validate;
 use blogger::{alternate, entries, local, tagged};
 
+#[path = "summary.rs"]
+mod summary;
+
 fn post(path: &str) -> ResultOf<Value> {
     validate(path)?;
     let response = json(&format!(
@@ -77,7 +80,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for label in EXCLUDE {
         query.push_str(&format!("-label:\"{label}\" "));
     }
-    if !q.is_empty() {
+    let linked_label = if summary::enabled() {
+        summary::linked_label(q)?
+    } else {
+        None
+    };
+    if let Some(label) = linked_label {
+        query.push_str(&format!("label:\"{label}\""));
+    } else if !q.is_empty() {
         query.push_str(q);
     } else if mode == "search" {
         for f in filters.iter().filter(|f| f.value != "All") {
@@ -86,11 +96,19 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     }
     let query = encode(query.trim());
     let page = format!("max-results=21&start-index={}", (n - 1) * 20 + 1);
-    let api = format!("{SITE}/feeds/posts/default/?alt=json");
+    let feed = if summary::enabled() {
+        "summary"
+    } else {
+        "default"
+    };
+    let api = format!("{SITE}/feeds/posts/{feed}/?alt=json");
     let mut books = vec![];
-    let data = if q.starts_with(&format!("{SITE}/")) {
+    let data = if linked_label.is_none() && q.starts_with(&format!("{SITE}/")) {
         if n != 1 {
             return Ok(empty);
+        }
+        if summary::enabled() {
+            return Ok(one_book(details(local(q)?)?));
         }
         let row = post(local(q)?)?;
         serde_json::json!({"feed":{"entry":[row]}})
@@ -104,11 +122,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     };
     let rows = entries(&data)?;
     for row in rows.iter().take(20) {
-        if EXCLUDE.iter().any(|tag| tagged(row, tag)) {
+        if EXCLUDE.iter().any(|tag| tagged(row, tag))
+            || (summary::enabled() && !SERIES.iter().any(|tag| tagged(row, tag)))
+        {
             continue;
         }
         let mut thumb = row["media$thumbnail"]["url"].as_str().map(str::to_string);
-        if thumb.is_none()
+        if !summary::enabled()
+            && thumb.is_none()
             && let Some(html) = row["content"]["$t"].as_str()
         {
             thumb = Node::parse(html)?
@@ -141,10 +162,15 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
     let profile = doc.select_first(PROFILE)?.ok_or(BAD)?;
-    let row = post(path)?;
-    if EXCLUDE.iter().any(|tag| tagged(&row, tag)) {
-        return Err(DENIED.into());
-    }
+    let title = if summary::enabled() {
+        summary::heading(&doc)?
+    } else {
+        let row = post(path)?;
+        if EXCLUDE.iter().any(|tag| tagged(&row, tag)) {
+            return Err(DENIED.into());
+        }
+        required(&row["title"]["$t"])?.into()
+    };
     let mut genres = vec![];
     if !TAGS.is_empty() {
         genres.extend(profile.select(TAGS)?.iter().map(Node::text));
@@ -187,7 +213,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     };
     Ok(BookDetails {
         key,
-        title: required(&row["title"]["$t"])?.into(),
+        title,
         author,
         status,
         description,
@@ -279,7 +305,21 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         return Err(LIMIT.into());
     }
     let doc = document(&format!("{SITE}/{path}"))?;
-    let feed = feed_url(&doc, path)?;
+    let (feed, label) = if summary::enabled() {
+        let Some((feed, label)) = summary::index(&doc)? else {
+            return Ok(ChapterPage {
+                chapters: if n == 1 {
+                    vec![chapter(path, path, "One-shot", None)?]
+                } else {
+                    vec![]
+                },
+                has_next_page: false,
+            });
+        };
+        (feed, Some(label))
+    } else {
+        (feed_url(&doc, path)?, None)
+    };
     let mut start = 1;
     let mut chapters = vec![];
     // Blogger may cut a response at its byte limit before 150 entries.
@@ -295,13 +335,31 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         start += list.len();
         let more = !list.is_empty() && start <= total;
         if index == n {
+            let mut dates = vec![];
             for row in list.iter().filter(|r| tagged(r, CHAPTER)) {
-                chapters.push(chapter(
-                    path,
-                    alternate(row)?,
-                    required(&row["title"]["$t"])?,
-                    None,
-                )?);
+                let normalized;
+                let title = if let Some(label) = &label {
+                    if tagged(row, "Series") || !tagged(row, label) {
+                        continue;
+                    }
+                    dates.push(
+                        row["published"]["$t"]
+                            .as_str()
+                            .unwrap_or_default()
+                            .to_owned(),
+                    );
+                    normalized = required(&row["title"]["$t"])?
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    normalized.as_str()
+                } else {
+                    required(&row["title"]["$t"])?
+                };
+                chapters.push(chapter(path, alternate(row)?, title, None)?);
+            }
+            if label.is_some() {
+                upload_dates(&mut chapters, &dates);
             }
         }
         if !more || index == n {
@@ -314,9 +372,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     Err(BAD.into())
 }
 
-pub fn images(_: &str, id: &str) -> ResultOf<Images> {
+pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     validate(id)?;
     let doc = document(&format!("{SITE}/{id}"))?;
+    if summary::enabled() {
+        return summary::images(&doc, path == id);
+    }
     let mut urls = vec![];
     if SITE_ID == "traducoesdolipe" {
         let script = doc

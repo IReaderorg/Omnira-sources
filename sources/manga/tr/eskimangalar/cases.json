@@ -103,6 +103,34 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "broken-episode-reference-is-not-an-absent-slug",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eskimangalar.com/manga/sample/episode/one"
+      },
+      "responses": [
+        {
+          "url": "https://eskimangalar.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"slug\":2,\"SeriesEpisode\":3},\"sample\",[4],{\"slug\":5,\"order\":6},\"one\",\"1.0\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://eskimangalar.com/manga/sample/one/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1},{\"slug\":9,\"images\":2},[3],\"a.png\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.invalid_response"
     }
   ]
 }

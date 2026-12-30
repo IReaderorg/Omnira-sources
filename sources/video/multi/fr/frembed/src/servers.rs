@@ -60,6 +60,7 @@ fn file(value: &str, name: &str, version: &str, quality: Option<u32>) -> Option<
         // so it says nothing about the language of a separate text file.
         caption.key.push_str(&format!(":{variant}:{}", label.replace(' ', "-")));
         caption.label = format!("{label} · {variant}");
+        caption.edition = Some(variant.into());
         return Some(caption);
     }
     let quality = quality.or_else(|| {
@@ -70,6 +71,7 @@ fn file(value: &str, name: &str, version: &str, quality: Option<u32>) -> Option<
     });
     let mut track = media::video(&url,None,label,quality,None,lang,&stable)?;
     track.label.push_str(&format!(" · {variant}"));
+    track.edition = Some(variant.into());
     Some(track)
 }
 
@@ -92,21 +94,48 @@ fn collect(body: &str, selected: Choice) -> Result<Option<Vec<Track>>> {
             if list.len() > 64 { return Err(Failure::InvalidResponse); }
             empty |= list.is_empty();
             listed |= !list.is_empty();
-            for item in list {
+            let mut named = Vec::new();
+            for (index, item) in list.iter().enumerate() {
                 if !selected.matches(item) { return Err(Failure::Stale); }
                 if !public(item) || (!item["host"].is_null() && !public(&item["host"])) { continue; }
                 let host = &item["host"];
                 let label = [&item["label"],&host["name"],&host["slug"]].into_iter()
-                    .find_map(|name| text(name,48).and_then(media::label)).unwrap_or(Api::NAME);
+                    .find_map(|name| text(name,48).and_then(media::label));
                 if [&item["label"],&host["name"],&host["slug"]].into_iter()
                     .filter_map(|v| v.as_str()).any(|s| s.to_ascii_lowercase().contains("uqload"))
                 { continue; }
                 let lang = text(&item["lang"],16).unwrap_or("VF");
                 let Some(url) = text(&item["url"],2048) else { continue };
-                let quality = media::quality(label);
-                if let Some(t) = file(url,label,lang,quality)
-                    && seen.insert((url.to_owned(),lang.to_owned())) && identities.insert(t.key.clone())
-                { tracks.push(t); }
+                let quality = label.and_then(media::quality);
+                let Some(mut track) = file(url, label.unwrap_or(Api::NAME), lang, quality) else {
+                    continue;
+                };
+                if label.is_none() && track.kind == "video" {
+                    track.server = Some(format!("Serveur {}", index + 1));
+                }
+                if seen.insert((url.to_owned(), lang.to_ascii_uppercase())) {
+                    named.push(track);
+                }
+            }
+            // Preserve all unambiguous keys. For same-host mirrors with an
+            // identical label and quality, bind both alternatives to their
+            // query-free public file, never to the displayed row number.
+            let mut unique = BTreeSet::new();
+            let duplicates: BTreeSet<_> = named
+                .iter()
+                .filter(|track| !unique.insert(track.key.clone()))
+                .map(|track| track.key.clone())
+                .collect();
+            for mut track in named {
+                if duplicates.contains(&track.key) {
+                    use std::hash::{DefaultHasher, Hash, Hasher};
+                    let mut hash = DefaultHasher::new();
+                    track.url.hash(&mut hash);
+                    track.key.push_str(&format!("-{:x}", hash.finish()));
+                }
+                if identities.insert(track.key.clone()) {
+                    tracks.push(track);
+                }
             }
             if !list.is_empty() { continue; }
         }
@@ -136,6 +165,12 @@ fn collect(body: &str, selected: Choice) -> Result<Option<Vec<Track>>> {
     // Preserve the server response's order within each group, with media
     // before optional text. Subtitle-only replies cannot advance playback.
     tracks.sort_by_key(|track| track.kind == "subtitle");
+    let editions: BTreeSet<_> = tracks
+        .iter()
+        .filter(|t| t.kind == "video")
+        .map(|t| t.edition.clone())
+        .collect();
+    tracks.retain(|t| t.kind != "subtitle" || editions.contains(&t.edition));
     Ok(Some(tracks))
 }
 
@@ -175,6 +210,23 @@ mod tests {
         }
         assert!(matches!(collect(r#"{"links":[]}"#,choice),Ok(None)));
         assert!(matches!(collect(r#"{"links":[{"url":"https://media.example.org/file.mp4","lang":"VF"}]}"#,choice),Ok(Some(ref v)) if v.len()==1));
+    }
+
+    #[test]
+    fn unnamed_server_keys_follow_the_public_file_not_the_list_position() {
+        let selected = choice("cloudstream/movie/6").unwrap();
+        let mut data = serde_json::json!({"links":[
+            {"url":"https://media.example.org/a.mp4"},
+            {"url":"https://media.example.org/b.mp4"},
+            {"url":"https://media.example.org/vo.vtt","lang":"VO"}
+        ]});
+        let first = collect(&data.to_string(), selected).unwrap().unwrap();
+        assert_eq!(first.len(), 2);
+        assert_ne!(first[0].key, first[1].key);
+        data["links"].as_array_mut().unwrap().swap(0, 1);
+        let second = collect(&data.to_string(), selected).unwrap().unwrap();
+        assert_eq!(first[0].key, second[1].key);
+        assert_eq!(first[1].key, second[0].key);
     }
 
     #[test]

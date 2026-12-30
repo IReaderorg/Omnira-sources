@@ -103,6 +103,51 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "combined-filters-stay-on-the-registered-catalog",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 2,
+        "filters": [
+          {
+            "id": "status",
+            "value": "Tamamlandı"
+          },
+          {
+            "id": "category",
+            "value": "Aksiyon"
+          },
+          {
+            "id": "country",
+            "value": "Çin"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://afroditscans.com/manga/__data.json?page=2&x-sveltekit-invalidated=001&search=River&sort=new&category=aksiyon&status=2&country=3",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},[2],{\"slug\":3,\"name\":4},\"sample\",\"River\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://afroditscans.com/manga/sample",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readmanga18",
+  "cases": [
+    {
+      "name": "embedded-badge-is-not-title-text",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://readmanga18.com/manga/orbit/"
+      },
+      "responses": [
+        {
+          "url": "https://readmanga18.com/manga/orbit/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Orbit <span>18+</span></h1></div><div class=\"minfo\">Status: <i>Ongoing</i></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://readmanga18.com/manga/orbit/",
+          "title": "Orbit",
+          "status": "Ongoing"
+        }
+      }
+    },
+    {
+      "name": "literal-title-token-survives",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://readmanga18.com/manga/orbit/"
+      },
+      "responses": [
+        {
+          "url": "https://readmanga18.com/manga/orbit/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>Orbit 18+</h1></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://readmanga18.com/manga/orbit/",
+          "title": "Orbit 18+"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.harimangacouk",
+  "cases": [
+    {
+      "name": "home-list-next-page",
+      "request": {
+        "op": "search",
+        "query": "Orbit",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.harimanga.co.uk/home/page/2?s=Orbit&post_type=wp-manga&op=&author=&artist=&release=&adult=&orderby=views",
+          "contentType": "text/html",
+          "body": "<div class=\"c-tabs-item__content\"><h3 class=\"widget-title\"><a href=\"/manga/orbit/\">Orbit</a></h3><img data-src=\"/cover.png\" src=\"/fallback.png\"></div><a aria-label=\"Next\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.harimanga.co.uk/manga/orbit",
+              "title": "Orbit",
+              "cover_url": "https://www.harimanga.co.uk/cover.png"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    }
+  ]
+}

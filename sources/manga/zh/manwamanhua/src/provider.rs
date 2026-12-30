@@ -1,6 +1,56 @@
 use crate::{SITE, reader::*};
 use omnira_source_sdk::{simple::encode_query_component as encode, templates::catalog::Select};
 
+#[derive(Default)]
+pub struct Preferences;
+impl Profile for Preferences {
+    fn fields() -> Vec<Field> {
+        vec![Field {
+            key: "pref_dedupe_taiwan".into(),
+            kind: "switch".into(),
+            label: "隐藏重复的台版章节".into(),
+            hint: Some("同一章节另有非台版时，不显示台版".into()),
+            defaults: vec!["false".into()],
+            ..Field::default()
+        }]
+    }
+}
+
+const TAIWAN: &str = "台版";
+
+// A note on the regular edition may describe a correction. Remove only a
+// complete trailing note for comparison, never from the displayed name.
+fn regular_name(title: &str) -> &str {
+    let Some(rest) = title.strip_suffix([')', '）']) else {
+        return title;
+    };
+    let Some((name, note)) = rest.rsplit_once(['(', '（']) else {
+        return title;
+    };
+    if note.contains([')', '）']) {
+        title
+    } else {
+        name.trim_end()
+    }
+}
+
+fn taiwan_name(mut title: &str) -> String {
+    let mut name = String::new();
+    while let Some((before, rest)) = title.split_once(['(', '（']) {
+        let Some((note, after)) = rest.split_once([')', '）']) else {
+            break;
+        };
+        if note.contains(TAIWAN) {
+            name.push_str(before.trim_end());
+        } else {
+            name.push_str(&title[..title.len() - after.len()]);
+        }
+        title = after;
+    }
+    name.push_str(title);
+    name
+}
+
 const SORT: Select<'static> = Select {
     id: "sort",
     label: "排序",
@@ -228,7 +278,8 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
-pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, _: u32) -> ResultOf<Index> {
+    let mut publication = Publication::default();
     let response = chapter_json(
         &format!("{SITE}/api/{path}/chapters"),
         &format!("{SITE}/{path}"),
@@ -249,9 +300,30 @@ pub fn chapters(path: &str, _: u32) -> ResultOf<ChapterPage> {
         rows.push((row["sortId"].as_f64().ok_or(BAD)?, id, item));
     }
     rows.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-    Ok(ChapterPage {
-        chapters: rows.into_iter().map(|(_, _, c)| c).collect(),
-        has_next_page: false,
+    if settings::get("pref_dedupe_taiwan").as_deref() == Some("true") {
+        let names = rows
+            .iter()
+            .map(|(_, _, c)| c.title.as_str())
+            .filter(|s| !s.contains(TAIWAN))
+            .flat_map(|s| [s.to_owned(), regular_name(s).to_owned()])
+            .collect::<std::collections::BTreeSet<_>>();
+        rows.retain(|(_, _, c)| {
+            !c.title.contains(TAIWAN) || !names.contains(&taiwan_name(&c.title))
+        });
+    }
+    let mut chapters = Vec::with_capacity(rows.len());
+    for (_, _, item) in rows {
+        if item.title.contains(TAIWAN) {
+            publication.credit(&item, Some(TAIWAN));
+        }
+        chapters.push(item);
+    }
+    Ok(Index {
+        publication,
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
     })
 }
 

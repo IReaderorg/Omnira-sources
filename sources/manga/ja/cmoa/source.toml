@@ -1,0 +1,11 @@
+id = "org.omnira.ja.cmoa"
+name = "C'moA"
+lang = "ja"
+version = 2
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = true
+origins = ["https://www.cmoa.jp"]
+cover_origins = ["https://www.cmoa.jp"]
+description = "コミックシーモア。無料巻と立ち読みで、通常画像として配信されるマンガのみ対応。"

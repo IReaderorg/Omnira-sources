@@ -11,7 +11,8 @@ use super::{
 pub(super) const CLEAR: &str = concat!(
     "[href]:not([onclick]):not([data-drm]):not([data-license]):not([data-key])",
     ":not([data-encrypted]):not([data-headers]):not([data-cookie]):not([data-referer])",
-    ":not([data-preview]):not([data-trailer]):not([hidden]):not(.trailer):not(.ad)"
+    ":not([data-preview]):not([data-trailer]):not([hidden]):not(.trailer):not(.ad)",
+    ":not(:is([data-locked],[data-premium],[data-token],[data-protected],[data-private]))"
 );
 
 pub(super) fn landing(site: Site, raw: &str) -> Result<String, Failure> {
@@ -93,7 +94,12 @@ pub(super) fn matches_season(label: &str, season: u32) -> bool {
         if word == "season" {
             return tokens.next().and_then(coordinate) == Some(season);
         }
-        if word.strip_prefix('s').and_then(coordinate) == Some(season) {
+        if word
+            .strip_prefix("season")
+            .or_else(|| word.strip_prefix('s'))
+            .and_then(coordinate)
+            == Some(season)
+        {
             return true;
         }
     }
@@ -141,9 +147,47 @@ pub(super) fn add_page(
         *foreign = true;
         return;
     };
-    if !pages.iter().any(|(other, _)| *other == url) {
-        pages.push((url, quality.into()));
+    pages.push((url, quality.into()));
+}
+
+// A directory can be linked repeatedly. A single address under conflicting
+// audio or quality headings cannot identify either delivery reliably.
+pub(super) fn finish_pages(
+    pages: Vec<(String, String)>,
+    foreign: bool,
+) -> Result<Vec<(String, String)>, Failure> {
+    if pages.is_empty() && foreign {
+        return Err(Failure::Permission);
     }
+    let mut seen = std::collections::BTreeMap::new();
+    for (url, hint) in &pages {
+        let first = seen.entry(url.as_str()).or_insert(Some(hint.as_str()));
+        if first.is_some_and(|value| !value.eq_ignore_ascii_case(hint)) {
+            *first = None;
+        }
+    }
+    // Retain the publisher's first-seen order within the lookup budget.
+    Ok(pages
+        .iter()
+        .filter(|(url, _)| seen.remove(url.as_str()).flatten().is_some())
+        .cloned()
+        .collect())
+}
+
+// A season directory may be called "Episodes", but an explicit episode
+// or another season cannot inherit the selected season heading.
+pub(super) fn index_control(site: Site, season: u32, label: &str, href: &str) -> bool {
+    let lower = label.trim().to_ascii_lowercase();
+    let title = match lower.as_str() {
+        "episodes" | "single episodes" | "episode list" | "episode links" | "episode" => "",
+        _ => label,
+    };
+    let path = href
+        .strip_prefix(site.origin)
+        .unwrap_or(href)
+        .trim_end_matches('/');
+    let scope = Scope::Episode(season, u32::MAX);
+    scope.permits(title, path.strip_suffix("/episodes").unwrap_or(path))
 }
 
 fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, String)>, Failure> {
@@ -168,7 +212,7 @@ fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, Stri
         let Some(hint) = active.as_deref() else {
             continue;
         };
-        if direct::excluded(label) || super::preview(label) {
+        if !index_control(site, s, label, href) {
             continue;
         }
         if matches!(site, VEGA | ROG) {
@@ -180,12 +224,10 @@ fn season_pages(site: Site, choices: &[Row], s: u32) -> Result<Vec<(String, Stri
                 continue;
             }
         }
-        add_page(site, href, hint, &mut pages, &mut foreign);
+        let hint = delivery_hint(label, hint);
+        add_page(site, href, &hint, &mut pages, &mut foreign);
     }
-    if pages.is_empty() && foreign {
-        return Err(Failure::Permission);
-    }
-    Ok(pages)
+    finish_pages(pages, foreign)
 }
 
 fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<Row> {
@@ -201,13 +243,7 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
             selected = Scope::Season(s, e).permits(title, "");
             group.clear();
             if selected {
-                let source = if direct::audio(title) == (None, None) {
-                    hint
-                } else {
-                    title
-                };
-                let resolution = quality(title).or_else(|| quality(hint)).unwrap_or_default();
-                group = delivery(source, resolution);
+                group = delivery_hint(title, hint);
             }
             continue;
         };
@@ -231,6 +267,16 @@ fn episode_files(site: Site, media: &[Row], s: u32, e: u32, hint: &str) -> Vec<R
         ]);
     }
     files
+}
+
+pub(super) fn delivery_hint(title: &str, hint: &str) -> String {
+    let source = if direct::audio(title) == (None, None) {
+        hint
+    } else {
+        title
+    };
+    let resolution = quality(title).or_else(|| quality(hint)).unwrap_or_default();
+    delivery(source, resolution)
 }
 
 pub(super) fn with_delivery(title: &str, hint: &str) -> String {
@@ -262,7 +308,7 @@ fn episode_index(site: Site, body: &str, season: u32) -> Result<Vec<(String, Str
             "div.thecontent.clearfix > h4:not([href]), div.thecontent.clearfix > h4 + * a{CLEAR}"
         ),
         DRIVE => format!("h5:not([href]), h5 + * a{CLEAR}"),
-        _ => format!("h3:not([href]), h4:not([href]), h3 + * a{CLEAR}, h4 + * a{CLEAR}"),
+        _ => format!(":is(h3,h4):not([href]), :is(h3,h4) + * a{CLEAR}"),
     };
     season_pages(site, &links_from(body, &selector)?, season)
 }
@@ -286,10 +332,7 @@ fn film_index(site: Site, body: &str) -> Result<Vec<(String, String)>, Failure> 
             add_page(site, href, &hint, &mut pages, &mut foreign);
         }
     }
-    if pages.is_empty() && foreign {
-        return Err(Failure::Permission);
-    }
-    Ok(pages)
+    finish_pages(pages, foreign)
 }
 
 fn film_pages(links: &[Row]) -> Result<Vec<(String, String)>, Failure> {
@@ -303,25 +346,22 @@ fn film_pages(links: &[Row]) -> Result<Vec<(String, String)>, Failure> {
         let text = label.as_deref().unwrap_or_default();
         let Some(href) = href else {
             current = (text.len() <= 512 && Scope::Film.permits(text, ""))
-                .then(|| quality(text).unwrap_or_default());
+                .then(|| delivery_hint(text, ""));
             continue;
         };
-        if let Some(hint) = current
+        if let Some(hint) = current.as_deref()
             && Scope::Film.permits(text, href)
         {
             add_page(
                 DRIVE,
                 href,
-                quality(text).unwrap_or(hint),
+                &delivery_hint(text, hint),
                 &mut pages,
                 &mut foreign,
             );
         }
     }
-    if pages.is_empty() && foreign {
-        return Err(Failure::Permission);
-    }
-    Ok(pages)
+    finish_pages(pages, foreign)
 }
 
 pub(super) fn resolve(
@@ -366,7 +406,7 @@ pub(super) fn resolve(
         } else if let Some((s, e)) = target.episode {
             let selector = match site {
                 BOLLY => format!("article h3 a{CLEAR}"),
-                DRIVE => format!("h5:not([href]), h5 + * a{CLEAR}, h5 + * + * a{CLEAR}"),
+                DRIVE => format!("h5:not([href]), :is(h5 + * a,h5 + * + * a){CLEAR}"),
                 _ => format!("h4:not([href]), h4 + * a{CLEAR}"),
             };
             Ok(episode_files(
@@ -459,6 +499,27 @@ mod tests {
     }
 
     #[test]
+    fn duplicate_directories_cannot_claim_incompatible_editions() {
+        let pages = season_pages(
+            ROG,
+            &[
+                header("Season 2 Hindi Dubbed 720p"),
+                anchor("/both/", "Single Episodes"),
+                anchor("/only/", "Single Episodes"),
+                header("Season 2 Tamil Dubbed 720p"),
+                anchor("/both/", "Single Episodes"),
+                header("Season 2 Hindi Dubbed 720p"),
+                anchor("/both/", "Single Episodes"),
+            ],
+            2,
+        )
+        .unwrap();
+        assert_eq!(pages.len(), 1);
+        assert!(pages[0].0.ends_with("/only/"));
+        assert_eq!(direct::audio(&pages[0].1), (Some("hi"), Some("Dubbed")));
+    }
+
+    #[test]
     fn sister_sites_require_the_production_country_not_the_audio_label() {
         let local = super::super::indian_production(&json!({"country":"Canada, India"}));
         assert!(ROG.eligible("movie", local));
@@ -521,6 +582,28 @@ mod tests {
             with_delivery("English audio 480p", "Hindi audio 720p"),
             "English audio 480p"
         );
+    }
+
+    #[test]
+    fn a_wrong_season_or_episode_index_never_spends_a_lookup() {
+        for site in [BOLLY, VEGA, ROG, DRIVE] {
+            let pages = season_pages(
+                site,
+                &[
+                    header("Season02 720p"),
+                    anchor("/s20/", "Single Episodes"),
+                    anchor("/other/", "V-Cloud Season 20"),
+                    anchor("/s2/episode3/", "Episodes"),
+                    anchor("/season2/episodes/", "Single Episodes"),
+                ],
+                2,
+            )
+            .unwrap();
+            assert_eq!(
+                pages,
+                [(format!("{}/season2/episodes/", site.origin), "720p".into())]
+            );
+        }
     }
 
     #[test]

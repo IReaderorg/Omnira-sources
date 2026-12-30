@@ -24,6 +24,26 @@
       "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.movie.tt1234567","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/en.vtt","language":"en","kind":"subtitle"}]}]}]}}
     },
     {
+      "name": "subtitle-response-shortens-row-expiry",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.movie.tt1234567"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"movie\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/movie/tt1234567.json","contentType":"application/json","body":"{\"subtitles\":[{\"lang\":\"en\",\"url\":\"https://media.test/en.vtt\",\"expires_at\":4102444900}],\"video_id\":\"tt1234567\",\"expiresAt\":4102444800}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expect": {"kind":"content","work":{"key":"links.v1.svc.2.subtitles.movie.tt1234567","parts":[{"key":"subtitles","segments":[{"key":"subtitles","kind":"subtitle","tracks":[{"url":"https://media.test/en.vtt","language":"en","kind":"subtitle","expires_at":4102444800}]}]}]}}
+    },
+    {
+      "name": "subtitle-reject-invalid-response-expiry",
+      "request": {"op":"resolve","version":1,"role":"subtitle_provider","slot":2,"manifest":"https://service.test/region/manifest.json","work_key":"links.v1.svc.2.subtitles.movie.tt1234567"},
+      "grants": ["https://service.test","https://media.test"],
+      "responses": [
+        {"url":"https://service.test/region/manifest.json","contentType":"application/json","body":"{\"resources\":[\"stream\",\"subtitles\"],\"types\":[\"movie\"],\"idPrefixes\":[\"tt\"]}","expectRequest":{"cookie":false,"credential":"none"}},
+        {"url":"https://service.test/region/subtitles/movie/tt1234567.json","contentType":"application/json","body":"{\"subtitles\":[{\"lang\":\"en\",\"url\":\"https://media.test/en.vtt\"}],\"expiresAt\":\"invalid\"}","expectRequest":{"cookie":false,"credential":"none"}}
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
       "name": "home-permalinks",
       "request": {
         "op": "book_list",

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 inputs!(
     public,
     page,
+    public_link,
     clean,
     terms,
     option_fields,
@@ -46,6 +47,28 @@ fn artwork(slug: &str, name: &str) -> ResultOf<String> {
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
     let mut seen = BTreeSet::new();
+    if q.starts_with("https://") {
+        if n > 1 {
+            return Ok(BookPage {
+                books,
+                has_next_page: false,
+            });
+        }
+        let route = public_link(q, &[])?
+            .split('?')
+            .next()
+            .ok_or(DENIED)?
+            .trim_end_matches('/')
+            .strip_prefix("catalogue/")
+            .ok_or(DENIED)?;
+        let path = if route.contains('/') {
+            validate(route)?;
+            route.to_owned()
+        } else {
+            format!("{}/scans/original", clean(route)?)
+        };
+        return Ok(one_book(details(&path)?));
+    }
     if mode == "latest" {
         let data = xhr_json(&format!("{SITE}/api/recently-added"))?;
         for item in array(&data["items"])? {
@@ -112,6 +135,10 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
     for item in array(&data[key])? {
         let slug = clean(required(&item["slug"])?)?;
         for version in versions.get(slug).into_iter().flatten() {
+            let path = format!("{slug}/scans/{version}");
+            if !seen.insert(path.clone()) {
+                continue;
+            }
             let mut name = scalar(&item["anime"])?;
             if version != "original" {
                 name.push_str(&format!(": {}", version.replace('-', " ")));
@@ -120,11 +147,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
                 .or_else(|| string(&item["wallpaper"]))
                 .map(|v| artwork(slug, &v))
                 .transpose()?;
-            books.push(book(
-                &format!("{slug}/scans/{version}"),
-                &name,
-                art.as_deref(),
-            )?);
+            books.push(book(&path, &name, art.as_deref())?);
         }
     }
     Ok(BookPage {
@@ -143,7 +166,9 @@ fn edition<'a>(scans: &'a Value, version: &str) -> ResultOf<&'a Value> {
     {
         return Ok(found);
     }
-    if scans.is_object() && (version == "original" || scans["slug"] == version) {
+    if scans.is_object()
+        && (scans["slug"] == version || (version == "original" && scans["slug"].is_null()))
+    {
         return Ok(scans);
     }
     Err("source.removed".into())
@@ -154,6 +179,9 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         &page(&format!("{SITE}/catalogue/{slug}"))?,
         &["/options/SCANS_OPTIONS", "/anime", "/synopsis"],
     )?;
+    if data["slug"] != slug {
+        return Err(DENIED.into());
+    }
     let options = &data["options"];
     let scans = edition(&options["SCANS_OPTIONS"], version)?;
     let mut title = scalar(&data["anime"])?;
@@ -291,14 +319,26 @@ fn plan(path: &str) -> ResultOf<Plan> {
     }
     Ok(plan)
 }
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     if n != 1 {
         return Err("source.removed".into());
     }
     let plan = plan(path)?;
     let mut chapters = vec![];
+    // Keep exactly the folder table that authorized this selection. Refreshing
+    // it again could switch editions or change the numbering of direct scans.
+    let mut routes = serde_json::Map::new();
     for &i in plan.folders.keys().chain(plan.recent.iter()) {
         let number = plan.number(i);
+        let route = if let Some((template, count)) = plan.folders.get(&i) {
+            if *count == 0 {
+                continue;
+            }
+            object!({"template":template,"count":count})
+        } else {
+            object!({"number":number})
+        };
+        routes.insert(i.to_string(), route);
         let name = plan
             .special
             .get(&i)
@@ -311,9 +351,15 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             (!plan.special.contains_key(&i)).then_some(number as f32),
         )?);
     }
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: false,
+    Ok(Index {
+        page: ChapterPage {
+            chapters,
+            has_next_page: false,
+        },
+        publication: Publication {
+            current_index: Some(Value::Object(routes)),
+            ..Publication::default()
+        },
     })
 }
 fn link(raw: &str) -> ResultOf<String> {
@@ -322,12 +368,11 @@ fn link(raw: &str) -> ResultOf<String> {
     }
     Ok(format!("{PAGES}/{}", raw.trim_start_matches('/')).replace(' ', "%20"))
 }
-pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let (slug, version) = parts(path)?;
-    let plan = plan(path)?;
-    let folder = id.parse::<i32>().map_err(|_| BAD)?;
-    if let Some((template, count)) = plan.folders.get(&folder) {
-        if *count > 1024 {
+pub fn images(selection: &Selection<'_>, id: &str) -> ResultOf<Images> {
+    let route = selection.index()?.get(id).ok_or(DENIED)?;
+    if let Some(template) = route["template"].as_str() {
+        let count = route["count"].as_u64().ok_or(BAD)?;
+        if count > 1024 {
             return Err(LIMIT.into());
         }
         let first = template
@@ -342,15 +387,13 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         }
         let key = format!("{{{first}}}");
         let mut urls = vec![];
-        for i in start..start + *count {
+        for i in start..start + count {
             urls.push(link(&template.replace(&key, &format!("{i:0width$}")))?);
         }
         return direct(urls);
     }
-    if !plan.recent.contains(&folder) {
-        return Err(DENIED.into());
-    }
-    let number = plan.number(folder);
+    let (slug, version) = parts(selection)?;
+    let number = route["number"].as_i64().ok_or(DENIED)?;
     let data = xhr_json(&format!(
         "{SITE}/api/scans-direct?anime={slug}&version={version}&chapitre={number}"
     ))?;

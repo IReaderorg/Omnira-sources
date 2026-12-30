@@ -235,8 +235,18 @@ enum Scope {
     Episode(u32, u32),
 }
 
+impl ImdbTarget<'_> {
+    // A selected IMDb response can omit coordinates. Any markers that
+    // accompany its files must still refer to this exact selection.
+    pub(in crate::builtin) fn permits_media(&self, label: &str, path: &str) -> bool {
+        self.episode
+            .map_or(Scope::Film, |(s, e)| Scope::Episode(s, e))
+            .permits(label, path)
+    }
+}
+
 fn pair(value: &str) -> Option<(u32, u32)> {
-    let (season, episode) = value.strip_prefix('s')?.split_once('e')?;
+    let (season, episode) = value.strip_prefix('s')?.split_once(['e', 'x'])?;
     Some((coordinate(season)?, coordinate(episode)?))
 }
 
@@ -260,6 +270,15 @@ fn heading(title: &str, raw: &str, episode: Episode) -> Option<Scope> {
     match (episode, words.as_slice()) {
         (None, []) => Some(Scope::Film),
         (Some((s, e)), [tag]) if pair(tag) == Some((s, e)) => Some(Scope::Episode(s, e)),
+        (Some((s, e)), [tag])
+            if tag
+                .strip_prefix("season")
+                .or_else(|| tag.strip_prefix('s'))
+                .and_then(coordinate)
+                == Some(s) =>
+        {
+            Some(Scope::Season(s, e))
+        }
         (Some((s, e)), ["season", n]) if coordinate(n) == Some(s) => Some(Scope::Season(s, e)),
         (Some((s, e)), ["season", n, "episode", m])
             if coordinate(n) == Some(s) && coordinate(m) == Some(e) =>
@@ -499,19 +518,17 @@ pub(super) fn routed(
         Scope::Film
     };
     let selector = if site == SKY {
-        "div.Bolly > a[href]"
+        "div.Bolly > a"
     } else if site == MLS {
         let sections = rows(&html, ".post-section-title.download", &[("", "")])?;
         if !text(&sections)?.eq_ignore_ascii_case("Download Now") {
             return Err(Failure::Unavailable);
         }
-        ".post-content .post-section-title:not([href]), .post-content p > a.Dbtn[href]:not(.watch)"
+        ".post-content .post-section-title:not([href]), .post-content p > a.Dbtn:not(.watch)"
     } else {
-        "div.thecontent.clearfix > h5:not([href]), div.thecontent.clearfix > h5:not([href]) + * a[href]"
+        "div.thecontent.clearfix > h5:not([href]), div.thecontent.clearfix > h5:not([href]) + * a"
     };
-    let selector = format!(
-        "{selector}:not([onclick]):not([data-drm]):not([data-headers]):not([data-referer]):not([data-license]):not([data-trailer]):not([data-preview]):not([data-cookie]):not([data-key])"
-    );
+    let selector = format!("{selector}{}", steps::CLEAR);
     let media = rows(
         &html,
         &selector,

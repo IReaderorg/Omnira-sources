@@ -13,7 +13,9 @@ pub struct Choice {
 
 fn number(title: &str) -> Option<u32> {
     let mut nums = title
-        .split(|c: char| !c.is_ascii_digit())
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty() && media::quality(token).is_none())
+        .flat_map(|token| token.split(|c: char| !c.is_ascii_digit()))
         .filter(|s| !s.is_empty());
     let n: u32 = nums.next()?.parse().ok()?;
     (nums.next().is_none() && (1..=999_999).contains(&n)).then_some(n)
@@ -25,6 +27,12 @@ fn restricted(value: &Value) -> bool {
         "drm",
         "license",
         "headers",
+        "requiresLogin",
+        "requiresAuth",
+        "requiresSubscription",
+        "requiresPayment",
+        "cookie",
+        "referer",
         "encrypted",
         "restricted",
         "premium",
@@ -132,7 +140,7 @@ pub fn read(body: &str, movie: bool, selected: Option<u32>) -> Result<BTreeMap<u
                 file,
                 Some("hls"),
                 label,
-                media::quality(title),
+                media::quality(title).or_else(|| media::quality(name)),
                 None,
                 None,
                 fallback,
@@ -198,6 +206,9 @@ mod tests {
         );
         assert!(read(&html.repeat(2), true, None).is_err());
         assert_eq!(number("2 сезон 3 серія"), None);
+        assert_eq!(number("2 сезон 3 серія 720p"), None);
+        assert_eq!(number("Серія 2 [1080p]"), Some(2));
+        assert_eq!(number("1080p"), None);
         assert_eq!(super::super::selection("ep-0/dorama/10-sky.html"), None);
         assert_eq!(super::super::selection("ep-3/cinema/10-sky.html"), None);
     }

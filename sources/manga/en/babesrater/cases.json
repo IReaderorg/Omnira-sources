@@ -5,5 +5,5 @@
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://babesrater.com/example.png"}]}},
  {"name":"unlisted","request":{"op":"chapter_content","chapter_key":"person/example/chapter/gallery/unknown"},
  "responses":[{"method":"GET","url":"https://babesrater.com/person/example","contentType":"text/html","body":"<div></div>"}],
- "expect":{"kind":"error","message":"source.permission"}}
+ "expectError": "source.permission"}
 ]}

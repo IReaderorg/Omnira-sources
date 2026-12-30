@@ -69,8 +69,12 @@ impl Table {
             ]
             .iter()
             .any(|key| {
-                self.field(obj, key).is_some_and(|v| {
-                    !matches!(v, Value::Null | Value::Bool(false)) && v != 0 && v != ""
+                // An absent flag is optional. A present but broken table
+                // reference cannot establish that the choice is public.
+                obj.get(*key).is_some_and(|reference| {
+                    self.get(reference).is_none_or(|v| {
+                        !matches!(v, Value::Null | Value::Bool(false)) && v != 0 && v != ""
+                    })
                 })
             })
     }
@@ -96,6 +100,9 @@ impl Table {
 
     fn sources(&self, providers: &Value) -> Result<Vec<Track>> {
         let map = providers.as_object().ok_or(Fail::InvalidResponse)?;
+        if !self.open(providers) {
+            return Err(Fail::Permission);
+        }
         if map.len() > 24 {
             return Err(Fail::InvalidResponse);
         }
@@ -197,7 +204,10 @@ pub fn parts(html: &str, work: Work<'_>, selected: Option<u32>) -> Result<Parts>
         };
         match work {
             Work::Movie(_) => {
-                let data = table.field(players, "1").unwrap_or(players);
+                let data = match players.get("1") {
+                    Some(pointer) => table.get(pointer).ok_or(Fail::InvalidResponse)?,
+                    None => players,
+                };
                 let sources = table.sources(data)?;
                 if !sources.is_empty() {
                     if found {

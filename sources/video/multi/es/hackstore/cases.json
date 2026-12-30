@@ -1,0 +1,823 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.hackstore",
+  "cases": [
+    {
+      "name": "slider",
+      "request": {
+        "op": "book_list",
+        "page": 1,
+        "listing_id": "premieres",
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/sliders?type=movies&listing=0",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":7,\"type\":\"movies\",\"slug\":\"rio\",\"title\":\"El río\",\"overview\":\"Un viaje.\",\"genres\":[3118]},{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"},{\"_id\":7,\"type\":\"movies\",\"slug\":\"../other\",\"title\":\"El río\",\"overview\":\"Un viaje.\",\"genres\":[3118]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El río",
+              "key": "https://hackstore2.com/movies/rio"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "catalog",
+      "request": {
+        "op": "book_list",
+        "page": 2,
+        "listing_id": "animes",
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/listing?post_type=animes&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"posts\":[{\"_id\":9,\"type\":\"animes\",\"slug\":\"lago\",\"title\":\"El lago\"},{\"_id\":9,\"type\":\"animes\",\"slug\":\"lago\",\"title\":\"El lago\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El lago",
+              "key": "https://hackstore2.com/animes/lago"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "typed-search",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "query": "El río",
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/search?post_type=movies&query=El%20r%C3%ADo&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"posts\":[{\"_id\":7,\"type\":\"movies\",\"slug\":\"rio\",\"title\":\"El río\",\"overview\":\"Un viaje.\",\"genres\":[3118]}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/search?post_type=tvshows&query=El%20r%C3%ADo&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"posts\":[{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/search?post_type=animes&query=El%20r%C3%ADo&page=1",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"posts\":[{\"_id\":9,\"type\":\"animes\",\"slug\":\"lago\",\"title\":\"El lago\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El río",
+              "key": "https://hackstore2.com/movies/rio"
+            },
+            {
+              "title": "El puente",
+              "key": "https://hackstore2.com/tvshows/puente"
+            },
+            {
+              "title": "El lago",
+              "key": "https://hackstore2.com/animes/lago"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "movie-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://hackstore2.com/movies/rio"
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=rio&post_type=movies",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":7,\"type\":\"movies\",\"slug\":\"rio\",\"title\":\"El río\",\"overview\":\"Un viaje.\",\"genres\":[3118]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "El río",
+          "description": "Un viaje.",
+          "genres": [
+            "Documental"
+          ]
+        }
+      }
+    },
+    {
+      "name": "passive",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "tvshows/puente"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "series",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "movie-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "movies/rio",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=rio&post_type=movies",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":7,\"type\":\"movies\",\"slug\":\"rio\",\"title\":\"El río\",\"overview\":\"Un viaje.\",\"genres\":[3118]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "movies.rio.7",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.hackstore.steps.movies.rio.7"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "series-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "tvshows/puente",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "series",
+          "parts": [
+            {
+              "key": "tvshows.puente.8.2.5.85",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "anime-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "animes/lago",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=lago&post_type=animes",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":9,\"type\":\"animes\",\"slug\":\"lago\",\"title\":\"El lago\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=9",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "animes.lago.9.2.5.85",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "links.v1.builtin.hackstore.steps.animes.lago.9.2.5.85"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-coordinate",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "tvshows/puente",
+        "role": "playback_index"
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"},{\"_id\":95,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "movie-player",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.movies.rio.7",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=rio&post_type=movies",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":7,\"type\":\"movies\",\"slug\":\"rio\",\"title\":\"El río\",\"overview\":\"Un viaje.\",\"genres\":[3118]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/player?post_id=7",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://goodstream.one/embed/River007\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/downloads?post_id=7",
+          "contentType": "application/json",
+          "body": "{\"data\":[]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Goodstream",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River007",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-server-options",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/player?post_id=85",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://goodstream.one/embed/River007\"},{\"url\":\"https://goodstream.one/embed/River007\"},{\"url\":\"https://example.org/unknown\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/downloads?post_id=85",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://vidoza.net/embed-River007.html\",\"quality\":\"1080p\",\"server\":\"Latino\"},{\"url\":\"magnet:fixture\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "series",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Goodstream",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River007",
+                      "cast": false,
+                      "download": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "Vidoza 1080p",
+                      "language": "es-419",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River007",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "missing-player-fallback",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/player?post_id=85",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 404
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/downloads?post_id=85",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://vidoza.net/embed-River007.html\",\"quality\":\"1080p\",\"server\":\"Latino\"},{\"url\":\"magnet:fixture\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "series",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "Vidoza 1080p",
+                      "language": "es-419",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River007",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed-episode-id",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":93,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "changed-work-id",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":12,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "stop-on-denial",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/player?post_id=85",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expectError": "source.permission"
+    },
+    {
+      "name": "keep-player-on-failed-alternative",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/player?post_id=85",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://goodstream.one/embed/River007\"},{\"url\":\"https://goodstream.one/embed/River007\"},{\"url\":\"https://example.org/unknown\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/downloads?post_id=85",
+          "contentType": "application/json",
+          "body": "{}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 429
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "series",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Goodstream",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.River007",
+                      "cast": false,
+                      "download": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-only",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.tvshows.puente.8.2.5.85",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://hackstore2.com/api/rest/single?post_name=puente&post_type=tvshows",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"_id\":8,\"type\":\"tvshows\",\"slug\":\"puente\",\"title\":\"El puente\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/episodes?post_id=8",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"_id\":85,\"season_number\":2,\"episode_number\":5,\"title\":\"El regreso\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/player?post_id=85",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"https://goodstream.one/embed/River007\",\"headers\":{\"Referer\":\"fixture\"}},{\"url\":\"https://vidoza.net/embed-River007.html\",\"quality\":\"1080p\",\"server\":\"Latino\",\"drm\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://hackstore2.com/api/rest/downloads?post_id=85",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"url\":\"magnet:fixture\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "forged-handle",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.movies.rio.07",
+        "version": 1
+      },
+      "responses": [],
+      "grants": [
+        "https://hackstore2.com"
+      ],
+      "playbackProvider": "hackstore",
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-approval",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.hackstore.steps.movies.rio.7",
+        "version": 1
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    }
+  ]
+}

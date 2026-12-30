@@ -11,7 +11,7 @@
       "name":"foreign-root",
       "request":{"op":"chapter_content","chapter_key":"demo/chapter/2"},
       "responses":[{"url":"https://leslie-victims.pages.dev/manga.json","contentType":"application/json","body":"[{\"id\":\"demo\",\"chapters\":[\"2\"],\"chapter_roots\":{\"2\":{\"url\":\"https://other.invalid/book\",\"mode\":\"count\",\"data\":1}}}]"}],
-      "expect":{"kind":"error","message":"source.permission"}
+      "expectError": "source.permission"
     }
   ]
 }

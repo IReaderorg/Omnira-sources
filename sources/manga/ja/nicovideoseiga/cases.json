@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.nicovideoseiga",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.nicovideoseiga","name":"Nicovideo Seiga","lang":"ja","nsfw":false,"version":2,"supports_latest":false,"base_urls":["https://sp.manga.nicovideo.jp","https://api.nicomanga.jp","https://deliver.cdn.nicomanga.jp"]}}
+    },
+    {
+      "name": "last-ranking",
+      "request": {"op":"book_list","listing_id":"popular","page":5},
+      "responses": [{"url":"https://sp.manga.nicovideo.jp/manga/ajax/ranking?span=total&category=all&page=5","body":"[{\"id\":71,\"title\":\"Paper\",\"author\":\"Ink\"}]","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://sp.manga.nicovideo.jp/comic/71","title":"Paper","author":"Ink"}],"has_next_page":false}}
+    },
+    {
+      "name": "ranking-end",
+      "request": {"op":"book_list","listing_id":"popular","page":6},
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "keyword-offset",
+      "request": {"op":"search","query":"紙 & B","page":3,"filters":[]},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents?mode=keyword&sort=score&q=%E7%B4%99%20%26%20B&limit=20&offset=40","body":"{\"data\":{\"result\":[{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}],\"extra\":{\"has_next\":true}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://sp.manga.nicovideo.jp/comic/71","title":"Paper","author":"Ink"}],"has_next_page":true}}
+    },
+    {
+      "name": "single-result",
+      "request": {"op":"book_details","book_key":"https://sp.manga.nicovideo.jp/comic/71"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://sp.manga.nicovideo.jp/comic/71","title":"Paper","author":"Ink","description":"Origami","status":"Ongoing"}}
+    },
+    {
+      "name": "different-product",
+      "request": {"op":"book_details","book_key":"https://sp.manga.nicovideo.jp/comic/71"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":[{\"id\":51,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "free-order",
+      "request": {"op":"chapters","book_key":"https://sp.manga.nicovideo.jp/comic/71"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://sp.manga.nicovideo.jp/comic/71/episode/5","title":"Act 1","number":1,"date_upload":1700000001000},{"key":"https://sp.manga.nicovideo.jp/comic/71/episode/8","title":"Act 2","number":2,"date_upload":1700000002000}],"has_next_page":false}}
+    },
+    {
+      "name": "illustrated",
+      "request": {"op":"resolve","version":1,"work_key":"comic/71","part_key":"comic/71/episode/5"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/episodes/5/frames?enable_webp=true","body":"{\"data\":{\"result\":[{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp/b.webp\"}},{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp/a.webp\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"comic/71","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"comic/71/episode/5","title":"Act 1","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://deliver.cdn.nicomanga.jp/b.webp"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://deliver.cdn.nicomanga.jp/a.webp"}]}],"number":"1"}]}}
+    },
+    {
+      "name": "anonymous-pages",
+      "request": {"op":"chapter_content","chapter_key":"https://sp.manga.nicovideo.jp/comic/71/episode/5"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/episodes/5/frames?enable_webp=true","body":"{\"data\":{\"result\":[{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp/b.webp\"}},{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp/a.webp\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://deliver.cdn.nicomanga.jp/b.webp"},{"kind":"image_url","url":"https://deliver.cdn.nicomanga.jp/a.webp"}]}
+    },
+    {
+      "name": "withdrawn",
+      "request": {"op":"resolve","version":1,"work_key":"comic/71","part_key":"comic/71/episode/4"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "sale-not-public",
+      "request": {"op":"resolve","version":1,"work_key":"comic/71","part_key":"comic/71/episode/9"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "advance-sale",
+      "request": {"op":"resolve","version":1,"work_key":"comic/71","part_key":"comic/71/episode/7"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "not-free-cdn",
+      "request": {"op":"resolve","version":1,"work_key":"comic/71","part_key":"comic/71/episode/5"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/episodes/5/frames?enable_webp=true","body":"{\"data\":{\"result\":[{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp/b.webp\"}},{\"meta\":{\"source_url\":\"https://private.example.org/z.png\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-suffix-confusion",
+      "request": {"op":"chapter_content","chapter_key":"https://sp.manga.nicovideo.jp/comic/71/episode/5"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/episodes/5/frames?enable_webp=true","body":"{\"data\":{\"result\":[{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp.example.org/x.png\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "provider-denied",
+      "request": {"op":"resolve","version":1,"work_key":"comic/71","part_key":"comic/71/episode/5"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/episodes/5/frames?enable_webp=true","body":"{\"data\":{\"result\":[]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"},"status":403}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "partial-batch",
+      "request": {"op":"chapter_content","chapter_key":"https://sp.manga.nicovideo.jp/comic/71/episode/5"},
+      "responses": [{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71","body":"{\"data\":{\"result\":{\"id\":71,\"meta\":{\"title\":\"Paper\",\"display_author_name\":\"Ink\",\"description\":\"<p>Origami</p>\",\"serial_status\":\"serial\"}}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/contents/71/episodes","body":"{\"data\":{\"result\":[{\"id\":8,\"meta\":{\"number\":2,\"title\":\"Act 2\",\"created_at\":1700000002},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":5,\"meta\":{\"number\":1,\"title\":\"Act 1\",\"created_at\":1700000001},\"own_status\":{\"sell_status\":\"free\"}},{\"id\":4,\"meta\":{\"number\":3,\"title\":\"Act 3\",\"created_at\":1700000003},\"own_status\":{\"sell_status\":\"publication_finished\"}},{\"id\":9,\"meta\":{\"number\":4,\"title\":\"Act 4\",\"created_at\":1700000004},\"own_status\":{\"sell_status\":\"selling\"}},{\"id\":7,\"meta\":{\"number\":5,\"title\":\"Act 5\",\"created_at\":1700000005},\"own_status\":{\"sell_status\":\"pre_selling\"}}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://api.nicomanga.jp/api/v1/app/manga/episodes/5/frames?enable_webp=true","body":"{\"data\":{\"result\":[{\"meta\":{\"source_url\":\"https://deliver.cdn.nicomanga.jp/b.webp\"}}],\"extra\":{\"has_next\":true}}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.limit"
+    }
+  ]
+}

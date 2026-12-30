@@ -1,0 +1,11 @@
+id = "org.omnira.de.meinecloud"
+name = "MeineCloud"
+lang = "de"
+version = 1
+abi = 1
+draft = true
+supported_types = ["movie", "series"]
+nsfw = false
+origins = ["https://meinecloud.click"]
+cover_origins = []
+description = "Öffentliche Wiedergabequellen eines ausgewählten Films oder einer Folge."

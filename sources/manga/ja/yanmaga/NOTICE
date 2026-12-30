@@ -1,0 +1,8 @@
+Adapted to Rust from Keiyoushi extensions-source, src/ja/yanmaga.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/ja/yanmaga
+Copyright the original contributors. Apache License 2.0, see repository LICENSE.
+Upstream registration 2126618372106431410 (ja). Omnira changes include ABI 1,
+bounded anonymous reading and explicit image origin review. No media rights are granted.
+Also based on lib/speedbinb SpeedBinbReader.kt and SpeedBinbInterceptor.kt
+at the revision above. Only explicitly linked ordinary page files are supported.
+No transformation or protected viewer handling is included.

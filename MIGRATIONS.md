@@ -2,6 +2,12 @@
 
 Read this before selecting or revisiting a provider. Paths are relative to the named checkout. The upstream projects are read-only references. No app or extension checkout is needed to build a guest. Use the [author guide](AUTHORING.md), the [SDK](https://github.com/IReaderorg/Omnira/blob/d993f3ade94f4b9e38eb5d93d0c4318bceee9d79/engine/source_sdk/src/lib.rs) and a compatible prebuilt CLI. Keep trials out of public indexes.
 
+## CineStream subtitle response binding
+
+At CSX `13903aa1`, `ProviderRegistry.kt` 43–45 calls `CineStreamExtractors.kt` 968–1001. The [CineStream add-on](sources/video/multi/en/cinestream/src/addon.rs) binds external captions to the exact resource chosen from the reviewed manifest. A Kitsu stream can use mapped IMDb captions only with explicit coordinates. Conflicting responses fail closed. Incompatible rows drop independently. The earlier of resource and track expiry applies. A failed optional caption call leaves playable video and inline captions intact.
+
+On unversioned edits to `e191550d`, six new identity and expiry cases failed on the retained v13 guest. All 209 offline CLI cases passed on both revised raw and optimized typed WASM, including four indexes with two approved subtitle services. Recheck the final versioned package, then permitted playback, timing, switching and expiry recovery. No change to origins, grants, registration or redistribution rights.
+
 ## CineStream v13 · selected mirrors and subtitles
 
 The Cloudstream and CSX revisions [below](#cinestream-v11-independent-subtitle-lookup) still apply. The provider registry has no additions. CSX routes standard and anime lookups from `CineStreamProvider.kt` through `ProviderRegistry.kt` to `CineStreamExtractors.kt`, including `invokeMovies4u`, `invokeAkwam` and `invokeAnineko`. Cloudstream records links and subtitle callbacks independently in `PlayerGeneratorViewModel.kt`.
@@ -20,7 +26,7 @@ Test Source, FreeWebNovel, Blender Open Movies and CineStream passed 13, 11, 14 
 
 ## CineStream v11 independent subtitle lookup
 
-The user resumed subtitle support only. Cloudstream `e873fe0c2ea4023d0acf24634a44720ed6fe7de4` receives separate video and subtitle callbacks in `app/src/main/java/com/lagradost/cloudstream3/ui/player/PlayerGeneratorViewModel.kt`. In CSX `13903aa1c788a5cdd725b88d38bf2b9c1565a134`, `CineStream/src/main/kotlin/com/megix/CineStreamProvider.kt` dispatches the standard and anime paths via `ProviderRegistry.kt` to `CineStreamExtractors.kt`. Rechecked the 64 registry keys against the inventory below. No additions or removals.
+The user resumed subtitle support only. Cloudstream `e873fe0c2ea4023d0acf24634a44720ed6fe7de4` receives separate video and subtitle callbacks in `app/src/main/java/com/lagradost/cloudstream3/ui/player/PlayerGeneratorViewModel.kt`. In CSX `13903aa1c788a5cdd725b88d38bf2b9c1565a134`, `CineStream/src/main/kotlin/com/megix/CineStreamProvider.kt` dispatches the standard and anime paths via `ProviderRegistry.kt` to `CineStreamExtractors.kt`. Rechecked all 63 active keys against the inventory below. The 64th declaration, `p_vidlink`, is commented out.
 
 In [CineStream routes](sources/video/multi/en/cinestream/src/routes.rs), a host supporting `source.subtitle_providers` v1 receives the exact movie or episode coordinates for each configured service slot in the playback index. Older hosts retain the existing video and inline-caption flows. Configure a reviewed public HTTPS Stremio manifest and any additional caption file origins in Source settings. A selected subtitle lookup reads that manifest and its advertised subtitle resource without requesting a stream. [Add-on routing](sources/video/multi/en/cinestream/src/addon.rs) checks the prefix, namespace and episode. [Track collection](templates/cloud_video/src/renditions/callbacks.rs) keeps supported direct files on approved origins and drops duplicates and incompatible cuts. Version 11 used the published SDK 0.1.2 types directly. Version 12 uses the SDK helpers described above. A host and CLI implementing this capability are required.
 
@@ -198,9 +204,15 @@ On the unversioned change based on `767c8f4f`, the original PlavioHD WASM missed
 
 At the Cloudstream and CSX revisions [above](#cinestream-v11-independent-subtitle-lookup), `VegaMovies/src/main/kotlin/com/megix/VegaMovies.kt` registers VegaMoviesProvider, RogmoviesProvider and VCloud. `VegaMoviesProvider.kt` loads the article’s IMDb link and Cinemeta metadata, groups episode links by season and number, then calls the selected extractor through `loadLinks`. The registry is unchanged.
 
-[CSX articles](templates/csx_catalog/src/guest.rs) opt into the [shared listing hook](templates/video_listings/src/lib.rs) and reuse reviewed SDK 0.1.3 subtitle slots. A playable part needs one matching article link and typed Cinemeta identity. Episodes also require explicit article coordinates and a unique matching video ID. Missing or conflicting evidence leaves the original servers and inline captions alone. Other article families lack this verified mapping. Revisit with a trusted work ID and exact episode evidence.
+[CSX articles](templates/csx_catalog/src/guest.rs) opt into the [shared listing hook](templates/video_listings/src/lib.rs) and reuse reviewed SDK 0.1.3 subtitle slots. For VegaMovies and Rogmovies a playable part needs one matching article link and typed Cinemeta identity. Episodes also require explicit article coordinates and a unique matching video ID. Missing or conflicting evidence leaves the original servers and inline captions alone.
 
 On unversioned edits to the v2 guests, CLI `182e9018` passed 24 offline cases and one mirror fixture per locked release WASM. Each separate lookup used two anonymous requests and no video request. Recheck the final packages and confirm permitted playback, timing and switching in the isolated player. Live services and redistribution remain unverified.
+
+### Subtitle identity for CSX articles without metadata grants
+
+In CSX `13903aa1` each module's `src/main/kotlin/com/megix/` provider reads an IMDb title link. See `Bollyflix` (`BollyflixProvider.kt` 115-119), `MoviesDrive` (`MoviesDriveProvider.kt` 102-116) and `Moviesmod` (`MoviesmodProvider.kt` 95-106, also TopMovies). Omnira's [article parser](templates/csx_catalog/src/details.rs) uses a single canonical title in the IMDb block or a labelled IMDb link in the article body. It never follows the link or calls another metadata service. Episodes need both positive numbers on the same row. Only playable parts can offer the reader's approved subtitle services.
+
+On unversioned edits to `e191550d`, the four original guests each failed the new movie, episode and service lookup cases. After the change all 142 offline cases passed across the six guests on raw and optimized WASM. The four new bindings need one article request per index and two anonymous requests per chosen service. The optimized VegaMovies and Rogmovies bytes were unchanged. Recheck final versioned packages, then selection, timing and fallback with permitted media. Revisit excluded layouts with an unambiguous work and episode binding. Live playback and redistribution remain unverified.
 
 ### Regional video drafts
 
@@ -264,6 +276,10 @@ The CLI selected CineStream v6 and VaPlayer for Big Buck Bunny and Sintel. Both 
 
 `ProviderRegistry.kt` at the pinned revision has 63 active keys. Line 92 comments out `p_vidlink`. `Settings.kt` (28–34, 151–167) selects and orders the enabled handlers. `CineStreamExtractors.kt` (50–87) runs eligible callbacks concurrently. User-configured Stremio manifests are separate. The second column gives line numbers in ProviderRegistry.kt and CineStreamExtractors.kt. U marks a helper line in CineStreamUtils.kt.
 
+Current inventory at `e191550d` includes 25 [provider-specific video handlers](sources/video/multi/en/cinestream/src/builtin.rs) and one separately approved Stremio subtitle adapter. The other 37 keys still lack a supported path. The v8 trial descriptions below are historical. Normal builds now include the conditional handlers. Availability still depends on identity, region, host capabilities, permissions and a permitted response.
+
+`CineStream.kt` 22–69 registers three optional main APIs and 36 extractors. Only CineStream has a matching guest here. Simkl and TMDB need separately authorized account or service integrations. Twelve extractor registrations map to 11 local identities (GdFlix2 and GDFlix share one). The others require an approved exact origin or a publisher-supported session, player or clear-media path. See [public file relays](extractors/hubcloud_mov/src/reference.rs), [player routing](extractors/sendnow_public/src/routes.rs) and [the regional players](templates/regional_video/src/players.rs). Mapping a host never authorizes its use.
+
 CineStream v7 added the public [Internet Archive Movies & Shows](https://archive-addon.onrender.com/) preset independently of those keys. The compiled preview with SHA-256 `57ef1d775e56e464521da2032daf81e623a675884c112fcd66a4344003aa8f47` reached lookup HTTP 200 followed by an approved media redirect and HTTP 206. The isolated Omnira browser player advanced from 4 to 10 seconds for *Big Buck Bunny* and from 389 to 400 seconds for *Pioneer One*, S1E1 at 480p. The tested choices did not include captions. This evidence applies to that preview only.
 
 The v8 coding checkpoint is unverified. The normal guest and the trial guest have distinct package bytes. The first v8 normal build reached HTTP 206 on the same two public examples using the CLI. No v8 player result is recorded. The long anime catalog still returned source.limit after a successful response. TokyoInsider paths contain literal parentheses. Recheck these paths with the updated host. Preserve the encoded-separator, origin, and redirect restrictions.
@@ -287,9 +303,9 @@ For normal packaging, build with `cargo build --locked --offline --release --tar
 | `p_vidrock` | 55 / 3027–3065 | Server entries contain protected URLs. Needs unencrypted provider-issued media and an explicit TMDB mapping. |
 | `p_moviebox` | 59 / 2615–2814 | Session bootstrap, authenticated search POST and further detail/play requests. Needs a public, entitlement-aware GET contract. |
 | `p_movieblast` | 64 / 4217–4297 | Both lookups require build credentials. Playback uses generated signatures and app-specific headers. Needs a sanctioned anonymous variant. |
-| `p_fibwatch` | 68 / 4300–4428 | Search and detail exhaust the budget before resolution. Episodes require two more lookups beyond that. Needs a pinned origin and a permitted direct response within two GETs. |
+| `p_fibwatch` | 68 / 4300–4428 | The film branch in `regional/fibwatch.rs` uses search, detail and switcher with a matching IMDb title. Episodes would add the episode index and page, exceeding four requests. Require an authorized shorter route with exact season and episode. Never default to the first episode. |
 | `p_allmovieland` | 72 / 1070–1126 | A script selects another host, followed by protected playlist requests and POST. Needs an approved fixed-origin direct response. |
-| `p_hdhub4u` | 76 / 1835 | Pingora search and article use distinct origins before U1626 delegates the link. Need a single reviewed search and media origin or an independently reviewed handoff. |
+| `p_hdhub4u` | 76 / 1835 | `regional/hdhub.rs` uses the fixed recent list and matching public title. External Pingora, unapproved mirrors and redirect chains stay unavailable. |
 | `p_hexa` | 80 / 797–855 | External credential and protected-response service. Needs a provider-owned clear rendition endpoint and explicit TMDB identity. |
 | `p_fshare` | 84 / 3441–3490 | Film page supplies a player token and hidden field. CSX sends browser playback headers. Needs evidence of an anonymous, non-credential public media identifier and a header-free playback contract. |
 | `p_videasy` | 88 / 696–791 | Seed and protected lookup precede an external service POST. Needs an authorized clear response including caption URLs. |
@@ -308,16 +324,16 @@ For normal packaging, build with `cargo build --locked --offline --release --tar
 | `p_vegamovies` | 148 / 2075 | Trial. Match the production region and IMDb item before following sibling landing pages. V-Cloud and other wrapped transfers require a separately approved extractor. |
 | `p_rogmovies` | 153 / 2075 | Trial. Separate regional registration, approved origin, matching production country and direct playback only. Shared links cannot substitute for the selected title. |
 | `p_bollyflix` | 157 / 1701 | Trial. Match the IMDb article, quality heading and clear sibling link. Series additionally require explicit episode coordinates. FastDLServer, GDFlix and protected links are unsupported. |
-| `p_topmovies` | 162 / 2237 | Search, article and server page lead to a protected redirect chain. Require clear approved files without that chain. |
+| `p_topmovies` | 162 / 2237 | `regional/steps.rs` and `mod_pages.rs` handle the India branch with a matching IMDb title and explicit episode controls. Protected redirects require a separately supported route. |
 | `p_vidup` | 166 / 4435–4534 | Bootstrap and external processing precede protected server/stream POSTs. Needs provider-issued direct tracks. |
 | `p_meowtv` | 170 / 3732–3782 | A protected reply is sent to an external service. Needs public clear renditions with explicit TMDB mapping. |
-| `p_moviesmod` | 174 / 2281, 2298 | Search and article precede an extra link page and protected intermediary. Need a direct link service for the selected edition and episode. |
-| `p_movies4u` | 179 / 1484 | Upstream supplies a synthetic cookie and browser identity, then loads another download or season page. Need anonymous official access and one exact media response. |
+| `p_moviesmod` | 174 / 2281, 2298 | `regional/steps.rs` and `mod_pages.rs` support the non-India branch and verified anime mappings. Only identified editions and episodes with public controls qualify. Opaque intermediaries remain blocked. |
+| `p_movies4u` | 179 / 1484 | `regional/articles.rs` uses anonymous public article and season controls. A page requiring the upstream synthetic cookie or browser identity needs a different authorized access method. |
 | `p_dudefilms` | 184 / 3072 | Search and article expose additional button or episode pages. Need explicit episode media within two requests. |
-| `p_uhdmovies` | 189 / 2187 | Search and article lead to DriveSeed or DriveLeech, script redirects or protected wrappers. Need an authorized direct file endpoint. |
+| `p_uhdmovies` | 189 / 2187 | `regional/articles.rs` accepts clear public controls and independent extractor proposals. Protected wrappers or script redirects still need a permitted media path. |
 | `p_moviesdrive` | 194 / 2122 | Trial. Select the numbered episode and explicit direct result. Film and intermediary-only results need a reviewed resolver for U466, HubCloud, GDFlix or GDLink. |
 | `p_hindmoviez` | 199 / 1133 | Third page and signed HShare flow precede U690. Require an operator-issued playback integration with exact episode coordinates. |
-| `p_4khdhub` | 204 / 1931 | Detail rows delegate to HubCloud or HubDrive or U1030 redirect logic. Need clear file evidence, approved root and immutable work match. |
+| `p_4khdhub` | 204 / 1931 | `regional/ultra.rs` selects exact public titles and reviewed file handoffs. No external domain selection or protected redirect expansion. |
 | `p_primesrc` | 209 / 2383–2410 | Trial. IMDb lookup followed by the public server identifier on the same origin. Keep individual direct successes. Challenges and external players require an approved alternative. |
 | `p_projectfreetv` | 214 / 2415–2460 | Trial. Requires an exact IMDb identity, film or episode year, season evidence and permitted direct media. Embed-only streams need a separately authorized extractor. |
 | `p_mlsbd` | 218 / 1743 | Trial for films. Uses public search and the selected article's Download Now section with direct `a.Dbtn` links. Confirm current root and matching identity. CSX's combined shows lack episode identity. Wrapper, player and external unlock pages need a different authorized delivery path. |

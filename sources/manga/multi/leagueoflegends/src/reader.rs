@@ -182,18 +182,33 @@ impl Reader for Provider {
         if !self.chapters(work)?.iter().any(|c| c.key == key) {
             return Err(DENIED.into());
         }
-        let (_, code) = locale(work)?;
-        let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
-        let row = fetch(&format!(
-            "{}/comics/{code}/{path}/index.json",
-            SITE.origins[2]
-        ))?;
-        let mut images = vec![];
-        for spread in row["desktop-pages"].as_array().ok_or(INVALID)? {
-            for image in spread.as_array().ok_or(INVALID)? {
-                images.push(image["uri"].as_str().ok_or(INVALID)?.to_string());
-            }
-        }
-        Ok(images)
+        read_pages(work, key)
     }
+
+    fn listed_pages(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(read_pages(work, &chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn read_pages(work: &str, key: &str) -> ResultOf<Vec<String>> {
+    let (_, code) = locale(work)?;
+    let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
+    let row = fetch(&format!(
+        "{}/comics/{code}/{path}/index.json",
+        SITE.origins[2]
+    ))?;
+    let mut images = vec![];
+    for spread in row["desktop-pages"].as_array().ok_or(INVALID)? {
+        for image in spread.as_array().ok_or(INVALID)? {
+            images.push(image["uri"].as_str().ok_or(INVALID)?.to_string());
+        }
+    }
+    Ok(images)
 }

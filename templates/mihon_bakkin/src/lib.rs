@@ -11,16 +11,36 @@ pub trait Config: Default {
 #[derive(Default)]
 pub struct Family<C: Config>(PhantomData<C>);
 
+fn valid_directory(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 80
+        && !matches!(s, "." | "..")
+        && !s.contains(['/', '\\', '#', '?', '%'])
+        && !s.chars().any(char::is_control)
+}
+
 fn directory(row: &Value) -> ResultOf<&str> {
     row["dir"]
         .as_str()
-        .filter(|s| {
-            !s.is_empty()
-                && s.len() <= 80
-                && !matches!(*s, "." | "..")
-                && !s.contains(['/', '\\', '#', '?', '%'])
-        })
+        .filter(|s| valid_directory(s))
         .ok_or_else(|| INVALID.into())
+}
+
+// Only the series directory in a public reader fragment identifies a work.
+// Neither the pasted URL nor its volume/chapter coordinates become a request.
+fn reader_book(site: &Site, query: &str) -> ResultOf<BookItem> {
+    let fragment = query
+        .strip_prefix(site.base())
+        .and_then(|path| path.strip_prefix("/reader/#"))
+        .ok_or(DENIED)?;
+    let mut matches = fragment
+        .split('&')
+        .filter_map(|pair| pair.strip_prefix("m="));
+    let key = links::decode(matches.next().ok_or(DENIED)?, false)?;
+    if !valid_directory(&key) || matches.next().is_some() {
+        return Err(DENIED.into());
+    }
+    book(site, &series(site, &key)?)
 }
 
 fn name(row: &Value) -> ResultOf<String> {
@@ -108,8 +128,10 @@ impl<C: Config> Reader for Family<C> {
 
     fn browse(&self, _: &str, query: &str, page: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
         let mut books = vec![];
-        let query = query.to_lowercase();
-        if page == 1 {
+        if page == 1 && query.contains("://") {
+            books.push(reader_book(self.site(), query)?);
+        } else if page == 1 {
+            let query = query.to_lowercase();
             for row in catalog(self.site())? {
                 let item = book(self.site(), &row)?;
                 if item.title.to_lowercase().contains(&query) {

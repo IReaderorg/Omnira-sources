@@ -224,6 +224,127 @@
           ]
         }
       }
+    },
+    {
+      "name": "literal-movie-with-its-own-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.uakino.movie.h.filmy.37-ice"
+      },
+      "playbackProvider": "uakino",
+      "grants": [
+        "https://uakino.best"
+      ],
+      "responses": [
+        {
+          "url": "https://uakino.best/filmy/37-ice.html",
+          "contentType": "text/html",
+          "body": "<script>new Playerjs({\"file\":\"https://edge.example.org/ice.mp4\",\"subtitle\":\"[Українська]https://cc.example.org/ice.vtt\"});</script><script>trailer({file:'https://edge.example.org/ad.mp4',subtitle:'[English]https://cc.example.org/other.vtt'})</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.uakino.movie.h.filmy.37-ice",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "uk",
+                      "label": "Українська",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "exact-episode-keeps-voices-and-renditions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.uakino.series.h.ep-33.seriesss.34-sun"
+      },
+      "playbackProvider": "uakino",
+      "grants": [
+        "https://uakino.best"
+      ],
+      "responses": [
+        {
+          "url": "https://uakino.best/seriesss/34-sun.html",
+          "contentType": "text/html",
+          "body": "<div class=\"playlists-ajax\" data-news_id=\"34\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://uakino.best/engine/ajax/playlists.php?news_id=34&xfield=playlist",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"response\":\"<div class=\\\"playlists-videos\\\"><li data-file=\\\"[720p]https://edge.example.org/ep3.m3u8,[1080p]https://edge.example.org/ep3.mp4\\\" data-voice=\\\"UA\\\">3</li><li data-file=\\\"https://edge.example.org/second.m3u8\\\" data-voice=\\\"Voice B\\\">3</li><li data-file=\\\"https://edge.example.org/ignored.m3u8\\\" data-headers=\\\"yes\\\">3</li><li data-file=\\\"https://edge.example.org/ep4.m3u8\\\">4</li></div>\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.uakino.series.h.ep-33.seriesss.34-sun",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "server": "UA",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "server": "UA"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "server": "Voice B"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

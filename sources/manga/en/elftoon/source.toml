@@ -1,0 +1,11 @@
+id = "org.omnira.en.elftoon"
+name = "Elf Toon"
+lang = "en"
+version = 3
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://elftoon.net"]
+cover_origins = ["https://elftoon.net"]
+description = "Elf Toon · en manga"

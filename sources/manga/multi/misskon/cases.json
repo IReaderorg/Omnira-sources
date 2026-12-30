@@ -36,10 +36,7 @@
         "op": "chapter_content",
         "chapter_key": "../demo/chapter/other"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": []
     }
   ]

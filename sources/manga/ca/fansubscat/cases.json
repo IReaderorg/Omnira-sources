@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "sample/chapter/10"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://api.fansubs.cat/manga/chapters/sample",

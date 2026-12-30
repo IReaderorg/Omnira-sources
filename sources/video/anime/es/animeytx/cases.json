@@ -1,0 +1,728 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.animeytx",
+  "cases": [
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "filters": [],
+        "page": 1,
+        "listing_id": "latest"
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/",
+          "contentType": "text/html",
+          "body": "<article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article><article class=\"aniyt-anime-card\"><a class=\"aniyt-anime-poster\" href=\"/tv/rio/\"></a><div class=\"aniyt-anime-body\"><h3><a>El río</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El puente",
+              "key": "https://animeyt.cc/rio-3/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "directory",
+      "request": {
+        "op": "book_list",
+        "filters": [],
+        "page": 1,
+        "listing_id": "tv"
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/",
+          "contentType": "text/html",
+          "body": "<article class=\"aniyt-anime-card\"><a class=\"aniyt-anime-poster\" href=\"/tv/rio/\"></a><div class=\"aniyt-anime-body\"><h3><a>El río</a></h3></div></article><article class=\"aniyt-anime-card\"><a class=\"aniyt-anime-poster\" href=\"/tv/rio/\"></a><div class=\"aniyt-anime-body\"><h3><a>El río</a></h3></div></article><article class=\"aniyt-anime-card\"><a class=\"aniyt-anime-poster\" href=\"https://elsewhere.example.org/tv/rio/\"></a><div class=\"aniyt-anime-body\"><h3><a>El río</a></h3></div></article><div class=\"aniyt-pagination\"><a class=\"next\"></a></div>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El río",
+              "key": "https://animeyt.cc/tv/rio/"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "airing-pagination",
+      "request": {
+        "op": "book_list",
+        "filters": [],
+        "page": 2,
+        "listing_id": "airing"
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/page/2/?estado=emision",
+          "contentType": "text/html",
+          "body": "<article class=\"aniyt-anime-card\"><a class=\"aniyt-anime-poster\" href=\"/tv/rio/\"></a><div class=\"aniyt-anime-body\"><h3><a>El río</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El río",
+              "key": "https://animeyt.cc/tv/rio/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "El rio",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/?s=El+rio",
+          "contentType": "text/html",
+          "body": "<article class=\"aniyt-anime-card\"><a class=\"aniyt-anime-poster\" href=\"/tv/rio/\"></a><div class=\"aniyt-anime-body\"><h3><a>El río</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "El río",
+              "key": "https://animeyt.cc/tv/rio/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "watch-parent-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://animeyt.cc/rio-3/"
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/rio/#episodes\"></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://animeyt.cc/rio-3/",
+          "title": "El río",
+          "description": "Viaje."
+        }
+      }
+    },
+    {
+      "name": "passive",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "tv/rio/"
+      },
+      "responses": [],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": []
+        }
+      }
+    },
+    {
+      "name": "selected-episode",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "work_key": "tv/rio/",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "d.e3.tv.rio.-.rio-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "animeytx",
+                      "kind": "video",
+                      "server": "AnimeYTX",
+                      "deferred_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-alias",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "work_key": "rio-3/",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/rio/#episodes\"></a>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "d.e3.tv.rio.-.rio-3",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "animeytx",
+                      "kind": "video",
+                      "server": "AnimeYTX",
+                      "deferred_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-film",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "work_key": "lago/",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/lago/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><iframe title=\"Subtitulado 1080p\" src=\"https://vidoza.net/embed-River003.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "d.film.lago",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "animeytx",
+                      "kind": "video",
+                      "server": "AnimeYTX",
+                      "deferred_key": "links.v1.builtin.animeytx.anime.d.film.lago"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "film-player",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.film.lago",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/lago/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><iframe title=\"Subtitulado 1080p\" src=\"https://vidoza.net/embed-River003.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "label": "Vidoza 1080p",
+                      "edition": "Subtitulado",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River003"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "independent-mirrors",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/rio/#episodes\"></a><iframe src=\"https://mytsumi.com/embed/example\"></iframe><iframe data-token=\"1\" src=\"https://vidoza.net/embed-Locked03.html\"></iframe><iframe title=\"Latino 720p\" data-src=\"https://www.mediafire.com/file/River003/Rio.E03.mp4/file\"></iframe><iframe title=\"Subtitulado 1080p\" src=\"https://vidoza.net/embed-River003.html\"></iframe><iframe title=\"Latino 720p\" data-src=\"https://www.mediafire.com/file/River003/Rio.E03.mp4/file\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "label": "MediaFire 720p",
+                      "language": "es-419",
+                      "edition": "Latino",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River003.Rio.E03.mp4",
+                      "download": false,
+                      "cast": false
+                    },
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "label": "Vidoza 1080p",
+                      "edition": "Subtitulado",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River003"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "separate-public-file",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/rio/#episodes\"></a><iframe title=\"Latino 720p\" data-src=\"https://www.mediafire.com/file/River003/Rio.E03.mp4/file\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "MediaFire",
+                      "label": "MediaFire 720p",
+                      "language": "es-419",
+                      "edition": "Latino",
+                      "deferred_key": "extract/org.omnira.en.mediafirepublic/mf1f.River003.Rio.E03.mp4",
+                      "download": false,
+                      "cast": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-sibling",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/rio/#episodes\"></a><iframe src=\"https://mytsumi.com/embed/example\"></iframe><iframe data-token=\"1\" src=\"https://vidoza.net/embed-Locked03.html\"></iframe><iframe title=\"Latino 720p\" data-src=\"https://www.mediafire.com/file/River003/Rio.E04.mp4/file\"></iframe><iframe title=\"Subtitulado 1080p\" src=\"https://vidoza.net/embed-River003.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "Vidoza",
+                      "label": "Vidoza 1080p",
+                      "edition": "Subtitulado",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.River003"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-coordinate",
+      "request": {
+        "op": "resolve",
+        "role": "playback_index",
+        "work_key": "tv/rio/",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-4/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "moved-control",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-4/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "foreign-work",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/otra/#episodes\"></a><iframe title=\"Latino 720p\" data-src=\"https://www.mediafire.com/file/River003/Rio.E03.mp4/file\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "blocked-only",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<div class=\"aniyt-detail-copy\"><h1>El río</h1></div><div class=\"aniyt-detail-synopsis\"><p>Viaje.</p></div><article class=\"aniyt-episode-card\"><a class=\"aniyt-episode-media\" href=\"/rio-3/\"></a><span class=\"aniyt-card-code\">Episodio 3</span><div class=\"aniyt-episode-body\"><h3><a>El puente</a></h3></div></article>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://animeyt.cc/rio-3/",
+          "contentType": "text/html",
+          "body": "<a class=\"aniyt-watch-series-poster\" href=\"/tv/rio/#episodes\"></a><iframe src=\"https://mytsumi.com/embed/example\"></iframe><iframe data-token=\"1\" src=\"https://vidoza.net/embed-Locked03.html\"></iframe>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "unapproved-provider",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-redirect",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          },
+          "status": 302
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "verification",
+      "request": {
+        "op": "resolve",
+        "work_key": "links.v1.builtin.animeytx.anime.d.e3.tv.rio.-.rio-3",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://animeyt.cc/tv/rio/",
+          "contentType": "text/html",
+          "body": "<title>Just a moment...</title>",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "playbackProvider": "animeytx",
+      "grants": [
+        "https://animeyt.cc"
+      ],
+      "expectError": "source.verification"
+    }
+  ]
+}

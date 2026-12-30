@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "manga/12/chapter/7"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://readbagabondo.com/api/mihon/mangas/12/chapters",

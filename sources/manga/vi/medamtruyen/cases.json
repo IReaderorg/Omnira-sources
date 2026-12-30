@@ -1,0 +1,526 @@
+{
+  "version": 1,
+  "source": "org.omnira.vi.medamtruyen",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.vi.medamtruyen",
+          "name": "MeDamTruyen",
+          "lang": "vi",
+          "nsfw": true,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"day-charts\"><div class=\"sidebar-comic-block\"><a class=\"comic-block-link\" href=\"/truyen/sample\"></a><h3 class=\"comic-block-title\">Sample</h3></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://saytongtaii.site/truyen/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen-moi-cap-nhat/?trang=1",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div class=\"comic-list-item\"><a class=\"comic-block-link\" href=\"/truyen/sample\"></a><h3 class=\"comic-block-title\">Sample</h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://saytongtaii.site/truyen/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "Sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/wp-admin/admin-ajax.php",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"title\":\"Sample\",\"link\":\"https://saytongtaii.site/truyen/sample\",\"img\":false}]}",
+          "expectRequest": {
+            "body": "action=searchtax&keyword=Sample",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://saytongtaii.site/truyen/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://saytongtaii.site/truyen/sample"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://saytongtaii.site/truyen/sample",
+          "title": "Sample"
+        }
+      }
+    },
+    {
+      "name": "search-by-url",
+      "request": {
+        "op": "search",
+        "query": "https://saytongtaii.site/truyen/sample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://saytongtaii.site/truyen/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://saytongtaii.site/truyen/sample"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://saytongtaii.site/truyen/sample/episode/sample-chap-2/",
+              "title": "Chap 2"
+            },
+            {
+              "key": "https://saytongtaii.site/truyen/sample/episode/sample-chap-1/",
+              "title": "Chap 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "offline-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://saytongtaii.site/truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://saytongtaii.site/pages/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://saytongtaii.site/pages/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "illustrated-catalog",
+      "request": {
+        "op": "content",
+        "work_key": "truyen/sample",
+        "version": 1
+      },
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen/sample",
+          "kind": "manga",
+          "language": "vi",
+          "metadata": {
+            "omnira.illustrated": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "resolve-index",
+      "request": {
+        "op": "resolve",
+        "work_key": "truyen/sample",
+        "version": 1
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen/sample",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "key": "truyen/sample/episode/sample-chap-2/",
+              "kind": "chapter",
+              "title": "Chap 2"
+            },
+            {
+              "key": "truyen/sample/episode/sample-chap-1/",
+              "kind": "chapter",
+              "title": "Chap 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-pages",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "truyen/sample",
+          "kind": "manga",
+          "language": "vi",
+          "parts": [
+            {
+              "key": "truyen/sample/episode/sample-chap-1/",
+              "kind": "chapter",
+              "title": "Chap 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://saytongtaii.site/pages/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://saytongtaii.site/pages/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "other/episode/sample-chap-1/"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "removed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/absent"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-403",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 403,
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "http-429",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "login",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "đăng nhập</strong> để xem nội dung chương này<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "password-form",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<form class=\"post-password-form\"></form><div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" ></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected-attribute",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "truyen/sample",
+        "part_key": "truyen/sample/episode/sample-chap-1/"
+      },
+      "responses": [
+        {
+          "url": "https://saytongtaii.site/truyen/sample/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<h2 class=\"comic-title\">Sample</h2><div class=\"chapter-list\"><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-2/\">Chap 2</a></div><div class=\"chapter-item\"><i class=\"fa-lock\"></i><a class=\"chapter-link\" href=\"/sample-chap-3/\">Chap 3</a></div><div class=\"chapter-item\"><a class=\"chapter-link\" href=\"/sample-chap-1/\">Chap 1</a></div></div>"
+        },
+        {
+          "url": "https://saytongtaii.site/sample-chap-1/",
+          "method": "GET",
+          "contentType": "text/html",
+          "body": "<div id=\"view-chapter\"><img data-src=\"/pages/z.jpg\"><img src=\"/pages/a.jpg\" data-obfuscated=\"yes\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+Adapted to Rust from Keiyoushi extensions-source, src/ja/piccoma.
+https://github.com/keiyoushi/extensions-source/tree/79b9d048914d49008d943dbc4aacd8e6dea07af5/src/ja/piccoma
+Copyright the original contributors. Apache License 2.0, see repository LICENSE.
+Upstream registration 7159690625157327655 (ja). Omnira changes include ABI 1,
+bounded anonymous reading and explicit image origin review. No media rights are granted.
+This package also links the existing GPL-3.0-or-later omnira_cloud_video
+embedded literal reader. The upstream Keiyoushi portions remain Apache-2.0.

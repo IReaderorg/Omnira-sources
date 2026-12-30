@@ -120,7 +120,6 @@
         "version": 1,
         "work_key": "links.v1.builtin.esplay-latino-1.movie.item7"
       },
-      "playbackProvider": "esplay-latino-1",
       "grants": [],
       "responses": [],
       "expectError": "source.permission"
@@ -170,6 +169,177 @@
             "cookie": false
           }
         }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "alternate-players-retain-esplay",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pelicula/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain/",
+          "contentType": "text/html",
+          "body": "<ul><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción 1 720p</span></li><li data-server=\"aHR0cHM6Ly9mb3JlaWduLmludmFsaWQvZW1iZWQvU2FtcGxlMDM=\" ><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9IaWRkZW4=\" data-locked><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QcmVtaWVy\" ><span>Latino Opción 1 Premium</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOA==\" ><span>Latino Opción 1 1080p</span></li><li data-server=\"aHR0cHM6Ly9wZWxpc3BsdXMuZXNwbGF5LmlvL3BsYXllci5odG1sI3NhbXBsZTAx\" ><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción 1 720p</span></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "pelicula/rain/",
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "esplay-latino-1",
+                      "deferred_key": "links.v1.builtin.esplay-latino-1.movie.sample01",
+                      "language": "es-419"
+                    },
+                    {
+                      "kind": "video",
+                      "key": "frame-latino-1",
+                      "deferred_key": "links.v1.builtin.frame-latino-1.movie.d.rain",
+                      "language": "es-419"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "eligible-option-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frame-latino-1.movie.d.rain"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain/",
+          "contentType": "text/html",
+          "body": "<ul><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción 1 720p</span></li><li data-server=\"aHR0cHM6Ly9mb3JlaWduLmludmFsaWQvZW1iZWQvU2FtcGxlMDM=\" ><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9IaWRkZW4=\" data-locked><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QcmVtaWVy\" ><span>Latino Opción 1 Premium</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOA==\" ><span>Latino Opción 1 1080p</span></li><li data-server=\"aHR0cHM6Ly9wZWxpc3BsdXMuZXNwbGF5LmlvL3BsYXllci5odG1sI3NhbXBsZTAx\" ><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción 1 720p</span></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.frame-latino-1.movie.d.rain",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Sample09",
+                      "language": "es-419"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.Sample08",
+                      "language": "es-419"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "playbackProvider": "frame-latino-1",
+      "grants": [
+        "https://pelisflixhd.love"
+      ]
+    },
+    {
+      "name": "another-language-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frame-latino-1.movie.d.rain"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain/",
+          "contentType": "text/html",
+          "body": "<li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Castellano Opción 1 720p</span></li>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "frame-latino-1",
+      "grants": [
+        "https://pelisflixhd.love"
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "no-paid-buttons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pelicula/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain/",
+          "contentType": "text/html",
+          "body": "<div data-premium><ul><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción 1 720p</span></li><li data-server=\"aHR0cHM6Ly9mb3JlaWduLmludmFsaWQvZW1iZWQvU2FtcGxlMDM=\" ><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9IaWRkZW4=\" data-locked><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QcmVtaWVy\" ><span>Latino Opción 1 Premium</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOA==\" ><span>Latino Opción 1 1080p</span></li><li data-server=\"aHR0cHM6Ly9wZWxpc3BsdXMuZXNwbGF5LmlvL3BsYXllci5odG1sI3NhbXBsZTAx\" ><span>Latino Opción 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción 1 720p</span></li></ul></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "no-catalog-override",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frame-latino-1.movie.d.rain"
+      },
+      "responses": [],
+      "grants": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "invalid-choice-before-network",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.frame-latino-01.movie.d.rain"
+      },
+      "responses": [],
+      "playbackProvider": "frame-latino-01",
+      "grants": [
+        "https://pelisflixhd.love"
       ],
       "expectError": "source.permission"
     }

@@ -89,6 +89,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 }
 fn panels(doc: &Node) -> ResultOf<Vec<(String, String)>> {
     let mut out = vec![];
+    let mut seen = std::collections::BTreeSet::new();
     for script in doc.select("script")? {
         let text = script.text();
         if !text.contains("panneauScan(\"nom\", \"url\")") {
@@ -104,7 +105,10 @@ fn panels(doc: &Node) -> ResultOf<Vec<(String, String)>> {
             let Some((path, _)) = tail.split_once("\")") else {
                 continue;
             };
-            if path.contains("va") || path == "url" {
+            if path.contains("va")
+                || path == "url"
+                || !seen.insert(path.trim_matches('/').to_owned())
+            {
                 continue;
             }
             for piece in path.trim_matches('/').split('/') {
@@ -164,6 +168,21 @@ fn chapter_names(doc: &Node, count: usize) -> ResultOf<Vec<String>> {
     }
     Ok(result)
 }
+// The count service uses the first text node, excluding nested badges.
+// Only reparse the escaped text, never the contents of a nested element.
+fn work_title(doc: &Node) -> ResultOf<Option<String>> {
+    let Some(heading) = doc.select_first("#titreOeuvre")? else {
+        return Ok(None);
+    };
+    let markup = heading.outer_html();
+    let (_, inner) = markup.split_once('>').ok_or(BAD)?;
+    let text = inner.split('<').next().ok_or(BAD)?.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    let title = Node::parse(text)?.text();
+    Ok(Some(title.trim().into()))
+}
 fn identity(path: &str, sub: &str) -> ResultOf<(Node, String)> {
     let url = format!(
         "{SITE}/{}/{}",
@@ -172,14 +191,20 @@ fn identity(path: &str, sub: &str) -> ResultOf<(Node, String)> {
     );
     let doc = page(&url)?;
     let main = select(&doc, "a:has(#imgOeuvre.grayscale)@href")?;
-    let mut name = field(&doc, "#titreOeuvre")?;
+    let mut name = None;
     if let Some(link) = main {
         let other = route(&url, &link)?;
-        if other != sub
-            && let Some(title) = field(&page(&format!("{SITE}/{other}"))?, "#titreOeuvre")?
-        {
-            name = Some(title);
+        let main_url = format!("{SITE}/{other}");
+        if main_url != url {
+            match page(&main_url) {
+                Ok(main_doc) => name = work_title(&main_doc)?,
+                Err(code) if code == "source.removed" => {}
+                Err(code) => return Err(code),
+            }
         }
+    }
+    if name.is_none() {
+        name = work_title(&doc)?;
     }
     let name = name.ok_or(BAD)?;
     if name.contains(['/', '\\']) || name.starts_with('.') {
@@ -187,12 +212,19 @@ fn identity(path: &str, sub: &str) -> ResultOf<(Node, String)> {
     }
     Ok((doc, encode(&name)))
 }
-pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     let parts = panels(&page(&format!("{SITE}/{path}"))?)?;
     let start = (n as usize - 1).saturating_mul(2);
+    // Use physical chapter IDs for ordering. A special can be nonnumeric
+    // or sit between two ranges with different displayed chapter numbers.
     let mut chapters = vec![];
+    let mut publication = Publication::default();
+    let mut seen = std::collections::BTreeSet::new();
     for (group, sub) in parts.iter().skip(start).take(2) {
         let (doc, title) = identity(path, sub)?;
+        if !seen.insert(title.clone()) {
+            continue;
+        }
         let counts = xhr_json(&format!("{SITE}/{COUNTS}?oeuvre={title}"))?;
         let names = chapter_names(&doc, counts.as_object().ok_or(BAD)?.len())?;
         for (i, name) in names.iter().enumerate() {
@@ -204,22 +236,18 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             if !group.is_empty() {
                 label.push_str(&format!(" ({group})"));
             }
-            chapters.push(chapter(
-                path,
-                &format!("{id}/{title}"),
-                &label,
-                name.parse().ok(),
-            )?);
+            let item = chapter(path, &format!("{id}/{title}"), &label, name.parse().ok())?;
+            publication.credit(&item, Some(group));
+            chapters.push((i, item));
         }
     }
-    chapters.sort_by(|a, b| {
-        a.number
-            .unwrap_or_default()
-            .total_cmp(&b.number.unwrap_or_default())
-    });
-    Ok(ChapterPage {
-        chapters,
-        has_next_page: start.saturating_add(2) < parts.len(),
+    chapters.sort_by_key(|(position, _)| *position);
+    Ok(Index {
+        page: ChapterPage {
+            chapters: chapters.into_iter().map(|(_, item)| item).collect(),
+            has_next_page: start.saturating_add(2) < parts.len(),
+        },
+        publication,
     })
 }
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {

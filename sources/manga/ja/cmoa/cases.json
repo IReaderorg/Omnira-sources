@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.cmoa",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.cmoa","name":"C'moA","lang":"ja","nsfw":true,"version":2,"supports_latest":true,"base_urls":["https://www.cmoa.jp"]}}
+    },
+    {
+      "name": "daily",
+      "request": {"op":"book_list","listing_id":"popular","page":1},
+      "responses": [{"url":"https://www.cmoa.jp/search/purpose/ranking/all?period=daily&daily=all","body":"<ul><li class=\"search_result_box\"><div class=\"search_result_box_left\"><a href=\"/title/72/\" class=\"title\"></a></div><div class=\"search_result_box_right_sec1\"><a class=\"title\">Paper</a></div></li><li class=\"next\"></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.cmoa.jp/title/72","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "new",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://www.cmoa.jp/newrelease/?page=1","body":"<ul class=\"title_list\"><li class=\"title_wrap\"><div class=\"text_box\"><p class=\"title_name\">Paper</p></div><div class=\"thum_box\"><a href=\"/title/72/\"></a></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.cmoa.jp/title/72","title":"Paper"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-options",
+      "request": {"op":"search","query":"A & B","page":2,"filters":[{"id":"free_cam_flg","value":"はい"},{"id":"genre_id","value":"少女マンガ"},{"id":"author_nm","value":"Ink"}]},
+      "responses": [{"url":"https://www.cmoa.jp/search/result?word=A%20%26%20B&author_nm=Ink&genre_id=20&sort=10&free_cam_flg=1&page=2","body":"<ul><li class=\"search_result_box\"><div class=\"search_result_box_left\"><a href=\"/title/72/\" class=\"title\"></a></div><div class=\"search_result_box_right_sec1\"><a class=\"title\">Paper</a></div></li><li class=\"next\"></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.cmoa.jp/title/72","title":"Paper"}],"has_next_page":true}}
+    },
+    {
+      "name": "work",
+      "request": {"op":"book_details","book_key":"https://www.cmoa.jp/title/72"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.cmoa.jp/title/72","title":"Paper","author":"Ink","status":"Completed"}}
+    },
+    {
+      "name": "all-public-volumes",
+      "request": {"op":"chapters","book_key":"https://www.cmoa.jp/title/72"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://www.cmoa.jp/title/72/episode/f-1","title":"Vol 1"},{"key":"https://www.cmoa.jp/title/72/episode/p-2","title":"試し読み · Vol 2"}],"has_next_page":false}}
+    },
+    {
+      "name": "direct-free",
+      "request": {"op":"resolve","version":1,"work_key":"title/72","part_key":"title/72/episode/f-1"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/reader/browserviewer/content_id/1/","body":"<main id=\"content\" ><div data-ptimg=\"https://www.cmoa.jp/images/z.webp\"></div><div data-ptimg=\"https://www.cmoa.jp/images/a.jpg\"></div><div data-ptimg=\"https://www.cmoa.jp/images/a.jpg\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"title/72","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"title/72/episode/f-1","title":"Vol 1","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://www.cmoa.jp/images/z.webp"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://www.cmoa.jp/images/a.jpg"}]},{"key":"page-3","kind":"image","tracks":[{"key":"image-3","url":"https://www.cmoa.jp/images/a.jpg"}]}]}]}}
+    },
+    {
+      "name": "direct-sample",
+      "request": {"op":"chapter_content","chapter_key":"https://www.cmoa.jp/title/72/episode/p-2"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/reader/browserviewer/content_id/2/","body":"<main id=\"content\" ><div data-ptimg=\"https://www.cmoa.jp/images/z.webp\"></div><div data-ptimg=\"https://www.cmoa.jp/images/a.jpg\"></div><div data-ptimg=\"https://www.cmoa.jp/images/a.jpg\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.cmoa.jp/images/z.webp"},{"kind":"image_url","url":"https://www.cmoa.jp/images/a.jpg"},{"kind":"image_url","url":"https://www.cmoa.jp/images/a.jpg"}]}
+    },
+    {
+      "name": "no-purchase-implicit",
+      "request": {"op":"resolve","version":1,"work_key":"title/72","part_key":"title/72/episode/f-3"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-trial-upgrade",
+      "request": {"op":"resolve","version":1,"work_key":"title/72","part_key":"title/72/episode/f-2"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid-replacement",
+      "request": {"op":"resolve","version":1,"work_key":"title/72","part_key":"title/72/episode/f-1"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>1</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-work",
+      "request": {"op":"chapters","book_key":"https://www.cmoa.jp/title/72"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/91/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "too-many-volumes",
+      "request": {"op":"chapters","book_key":"https://www.cmoa.jp/title/72"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>15</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.limit"
+    },
+    {
+      "name": "protected-session",
+      "request": {"op":"resolve","version":1,"work_key":"title/72","part_key":"title/72/episode/f-1"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/1.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 1</a></h3><div class=\"GA_free free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/reader/browserviewer/content_id/1/","body":"<main id=\"content\" data-ptbinb=\"/metadata\"><div data-ptimg=\"https://www.cmoa.jp/images/z.webp\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "incomplete-paged-index",
+      "request": {"op":"chapters","book_key":"https://www.cmoa.jp/title/72"},
+      "responses": [{"url":"https://www.cmoa.jp/title/72?page=1&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"><li><div class=\"thum_box\"><img src=\"/cover/3.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 3</a></h3></li><li><div class=\"thum_box\"><img src=\"/cover/2.jpg\"></div><h3 class=\"title_details_title_name_h2\"><a>Paper：Vol 2</a></h3><div class=\"GA_free\"></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://www.cmoa.jp/title/72?page=2&order=down","body":"<section class=\"brCramb\"><a href=\"/title/72/\">Paper</a></section><div class=\"title_details_author_name\"><a>Ink</a></div><div class=\"volume\">完結</div><div class=\"pagination\"><ul><li><a>2</a></li></ul></div><ul class=\"title_vol_vox_vols\"></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

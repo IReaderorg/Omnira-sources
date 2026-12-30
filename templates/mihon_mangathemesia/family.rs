@@ -965,12 +965,36 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
 }
 
 fn script_pages(body: &str) -> Reply<Vec<String>> {
-    // A theme or advert can contain a different images array. Limit the search
-    // to the actual reader invocation when it is present.
-    let body = body.split_once("ts_reader.run(").map_or(body, |(_, args)| {
-        args.split_once("</script>")
-            .map_or(args, |(source, _)| source)
-    });
+    // Ads can also follow the reader in the same script. Limit the search to
+    // the argument, skipping parentheses inside quoted URLs.
+    let body = if let Some((_, args)) = body.split_once("ts_reader.run(") {
+        let args = args
+            .split_once("</script>")
+            .map_or(args, |(source, _)| source);
+        let mut quote = None;
+        let mut escaped = false;
+        let end = args
+            .find(|c: char| {
+                if escaped {
+                    escaped = false;
+                } else if let Some(delimiter) = quote {
+                    if c == delimiter {
+                        quote = None;
+                    } else if c == '\\' {
+                        escaped = true;
+                    }
+                } else if matches!(c, '"' | '\'') {
+                    quote = Some(c);
+                } else {
+                    return c == ')';
+                }
+                false
+            })
+            .ok_or(INVALID)?;
+        &args[..end]
+    } else {
+        body
+    };
     let mut candidates = Vec::new();
     for key in ["images", "imageUrls"] {
         for (at, _) in body.match_indices(key).take(128) {
@@ -1261,6 +1285,12 @@ mod tests {
         let source = r#"images: ["/ad.jpg"]; ts_reader.run({"imageUrls":["/b","/a"]});"#;
         let pages = script_pages(source).expect("reader payload after unrelated image list");
         assert_eq!(pages, ["/b", "/a"]);
+        assert!(script_pages(r#"ts_reader.run({});images=["/ad.jpg"];"#).is_err());
+        let quoted = r#"ts_reader.run({"images":["/p(1).png","/2.png"]});"#;
+        assert_eq!(
+            script_pages(quoted).expect("quoted URL"),
+            ["/p(1).png", "/2.png"]
+        );
         assert!(script_pages(r#"preloadimages: ["/unrelated.jpg"]"#).is_err());
     }
 }

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "source": "org.omnira.multi.manhwa18cc",
+  "cases": [
+    {
+      "name": "edition",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.multi.manhwa18cc",
+          "lang": "multi",
+          "version": 3,
+          "name": "Manhwa18.cc",
+          "nsfw": true,
+          "base_urls": [
+            "https://manhwa18.cc"
+          ]
+        }
+      }
+    },
+    {
+      "name": "all-language-webtoon-search",
+      "request": {
+        "op": "search",
+        "query": "Dune",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://manhwa18.cc/search?q=Dune&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail\"><h3><a href=\"/webtoon/dune-raw\">Dune</a></h3></div><div class=\"page-item-detail\"><h3><a href=\"/webtoon/river\">River</a></h3></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhwa18.cc/webtoon/dune-raw",
+              "title": "Dune"
+            },
+            {
+              "key": "https://manhwa18.cc/webtoon/river",
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    }
+  ]
+}

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! CSX 13903aa1, invokeJust4Anime (4543–4619). Use only a crosswalk
 //! reviewed with the selected Kitsu work. No fallback to its numeric ID.
-use super::anime_direct::{self, clear, code, number, positive};
+use super::anime_direct::{self, code, number, positive};
+use super::film;
 use crate::renditions;
 use omnira_source_sdk::{
     capabilities::Failure,
-    content::{Page, Request, Segment},
+    content::{Page, Request, Segment, Track},
     host::settings,
-    templates::{extractor, media::Edition, playback::Links},
+    templates::{extractor::Routing, media::Edition, playback::Links},
 };
 use serde_json::{Value, json};
 
@@ -23,6 +24,11 @@ struct Server {
     code: String,
     kind: &'static str,
     episode_id: Option<String>,
+    expires_at: Option<u64>,
+}
+
+fn clear(row: &Value) -> bool {
+    anime_direct::clear(row) && film::public(row)
 }
 
 fn data(doc: &Value) -> Result<&Value, Failure> {
@@ -82,6 +88,7 @@ impl<'a> Selection<'a> {
         // Sort public pairs independently of callback order. The single-
         // choice path and the negotiated path share the same validation.
         let mut available = std::collections::BTreeMap::new();
+        let mut ambiguous = std::collections::BTreeSet::new();
         for row in servers {
             let Some(provider) = row["code"].as_str().and_then(code) else {
                 continue;
@@ -96,7 +103,15 @@ impl<'a> Selection<'a> {
             }
             let episode_id = match &row["episodeId"] {
                 Value::Null => None,
-                id => Some(id.as_str().and_then(code).ok_or(Failure::InvalidResponse)?),
+                id => {
+                    let Some(id) = id.as_str().and_then(code) else {
+                        continue;
+                    };
+                    Some(id)
+                }
+            };
+            let Ok(until) = film::deadline(&[doc, data, row]) else {
+                continue;
             };
             let Some(types) = row["types"].as_array().filter(|v| v.len() <= 16) else {
                 continue;
@@ -113,15 +128,20 @@ impl<'a> Selection<'a> {
                     "hsub" => 1,
                     _ => 2,
                 };
-                if let Some(old) = available.insert((rank, provider, tag), episode_id)
-                    && old != episode_id
-                {
-                    return Err(Failure::Stale);
+                let entry = available
+                    .entry((rank, provider, tag))
+                    .or_insert((episode_id, until));
+                if entry.0 != episode_id {
+                    ambiguous.insert((rank, provider, tag));
                 }
+                entry.1 = entry.1.into_iter().chain(until).min();
             }
         }
+        // Quarantine only the contradictory server/edition pair. A pinned
+        // choice may never silently fall back to a different pair.
+        available.retain(|key, _| !ambiguous.contains(key));
         if available.is_empty() {
-            return Err(if self.server.is_some() {
+            return Err(if self.server.is_some() || !ambiguous.is_empty() {
                 Failure::Stale
             } else {
                 Failure::Unavailable
@@ -129,7 +149,8 @@ impl<'a> Selection<'a> {
         }
         Ok(available
             .into_iter()
-            .map(|((_, provider, kind), id)| Server {
+            .map(|((_, provider, kind), (id, expires_at))| Server {
+                expires_at,
                 code: provider.into(),
                 kind,
                 episode_id: id.map(str::to_owned),
@@ -150,12 +171,19 @@ impl<'a> Selection<'a> {
 
     fn editions(
         &self,
+        many: bool,
+        routing: Routing,
         mut get: impl FnMut(&str) -> Result<Value, Failure>,
     ) -> Result<Vec<Segment>, Failure> {
-        if self.server.is_some() {
+        if many && self.server.is_some() {
             return Err(Failure::InvalidResponse);
         }
-        let servers = self.declared(&get(&self.availability())?)?;
+        let available = get(&self.availability())?;
+        let servers = if many {
+            self.declared(&available)?
+        } else {
+            vec![self.choose(&available)?]
+        };
         // Prefer a distinct available voice or subtitle mode before more
         // mirrors of the same edition. Availability consumes one of four GETs.
         let mut seen = std::collections::BTreeSet::new();
@@ -166,6 +194,7 @@ impl<'a> Selection<'a> {
             }
         }
         let mut groups = Vec::new();
+        let mut mirrors = Vec::new();
         let mut error = Failure::Unavailable;
         for index in alternates
             .iter()
@@ -188,22 +217,30 @@ impl<'a> Selection<'a> {
                 break;
             }
             let mut links = Links::default();
-            if let Err(reason) = self.collect(server, &doc, &mut links) {
-                error = reason;
-                if matches!(reason, Failure::Unavailable | Failure::Removed) {
-                    continue;
+            let picks = match self.collect(server, &doc, &mut links) {
+                Ok(picks) => picks,
+                Err(reason) => {
+                    error = reason;
+                    if matches!(reason, Failure::Unavailable | Failure::Removed) {
+                        continue;
+                    }
+                    break;
                 }
-                break;
-            }
+            };
             let key = format!("{}.{}", server.code, server.kind);
-            let mut segment = links.segment(Edition::anime(), &key)?;
-            for track in &mut segment.tracks {
-                track.key = format!("{key}.{}", track.key);
+            if routing != Routing::Direct && !picks.tracks.is_empty() {
+                mirrors.push((key.clone(), picks.tracks));
             }
-            groups.push(segment);
-        }
-        if groups.is_empty() {
-            return Err(error);
+            if picks.direct {
+                let mut segment =
+                    links.segment(Edition::anime(), if many { &key } else { "renditions" })?;
+                if many {
+                    for track in &mut segment.tracks {
+                        track.key = format!("{key}.{}", track.key);
+                    }
+                }
+                groups.push(segment);
+            }
         }
         // Share the original 64-track response budget across successful
         // groups. Redistribute unused slots while keeping sidecar room.
@@ -229,6 +266,10 @@ impl<'a> Selection<'a> {
             remaining -= group.tracks.len();
             count -= 1;
         }
+        attach_mirrors(&mut groups, mirrors, many, routing, remaining);
+        if groups.is_empty() {
+            return Err(error);
+        }
         Ok(groups)
     }
 
@@ -239,7 +280,12 @@ impl<'a> Selection<'a> {
         )
     }
 
-    fn collect(&self, server: &Server, doc: &Value, links: &mut Links) -> Result<(), Failure> {
+    fn collect(
+        &self,
+        server: &Server,
+        doc: &Value,
+        links: &mut Links,
+    ) -> Result<film::Choices, Failure> {
         let data = data(doc)?;
         self.check_work(data)?;
         let episode = &data["episode"];
@@ -258,20 +304,35 @@ impl<'a> Selection<'a> {
             || episode["title"]
                 .as_str()
                 .is_some_and(super::anizone::preview)
-            || data["provider"]
-                .as_str()
-                .is_some_and(|name| name != server.code.as_str())
+            || (!data["provider"].is_null() && data["provider"] != server.code.as_str())
         {
             return Err(Failure::Unavailable);
         }
+        let inherited = json!({"expiresAt":server.expires_at});
+        let until = film::deadline(&[&inherited, doc, data, episode])?;
+        let limit = json!({"expiresAt":until});
+        let accepts = |row: &Value| {
+            clear(row)
+                && self.check_work(row).is_ok()
+                && (row["episodeNumber"].is_null()
+                    || number(&row["episodeNumber"]) == Some(self.episode))
+                && (row["episodeId"].is_null() || row["episodeId"] == episode["id"])
+                && (row["provider"].is_null() || row["provider"] == server.code.as_str())
+                && (row["isDub"].is_null() || row["isDub"].as_bool() == Some(dub))
+                && (row["edition"].is_null()
+                    || row["edition"].as_str().and_then(anime_direct::edition) == Some(server.kind))
+        };
         let mut streams = Vec::new();
         for row in data["sources"].as_array().into_iter().flatten().take(128) {
-            if !clear(row) || (!row["isDub"].is_null() && row["isDub"].as_bool() != Some(dub)) {
+            if !accepts(row) {
                 continue;
             }
             let Some(url) = row["url"].as_str() else {
                 continue;
             };
+            if film::player_origin(url) || film::named_page(url) {
+                continue;
+            }
             let Some(id) = anime_direct::media_id(url) else {
                 continue;
             };
@@ -307,9 +368,10 @@ impl<'a> Selection<'a> {
             let name = variant.as_deref().unwrap_or(&server.code);
             let mut stream = json!({"url":url,"id":id,"quality":row["quality"],
                 "server":name,"edition":server.kind,"format":format});
-            if let Some(expiry) = row.get("expiresAt").or_else(|| row.get("expires_at")) {
-                stream["expiresAt"] = expiry.clone();
-            }
+            let Ok(expires) = film::deadline(&[&limit, row]) else {
+                continue;
+            };
+            stream["expiresAt"] = json!(expires);
             streams.push(stream);
         }
         let captions = data["subtitles"]
@@ -317,9 +379,13 @@ impl<'a> Selection<'a> {
             .into_iter()
             .flatten()
             .take(64)
-            .filter(|row| clear(row))
+            .filter(|row| accepts(row))
             .filter_map(|row| {
                 let url = row["url"].as_str()?;
+                let file = url.split('?').next()?.rsplit('/').next()?;
+                if !anime_direct::same_episode(file, Some(self.episode)) {
+                    return None;
+                }
                 let id = anime_direct::media_id(url)?;
                 let label = row["language"].as_str().and_then(renditions::caption_label);
                 let lang = row["lang"]
@@ -327,12 +393,44 @@ impl<'a> Selection<'a> {
                     .and_then(anime_direct::language)
                     .or_else(|| label.and_then(anime_direct::language))
                     .unwrap_or("und");
-                let expires = row.get("expiresAt").or_else(|| row.get("expires_at"));
+                let expires = film::deadline(&[&limit, row]).ok()?;
                 Some(json!({"url":url, "id":id, "lang":lang, "label":label,
                     "format":row["format"],"expiresAt":expires}))
             })
             .collect::<Vec<_>>();
-        super::collect(&streams, &captions, links)
+        let mut choices = film::Choices::default();
+        // CSX invokes loadSourceNameExtractor separately for each iframe.
+        // Never fetch a player with the anime API grant or forward a referrer.
+        for row in data["iframe"].as_array().into_iter().flatten().take(64) {
+            let Some(url) = row["url"].as_str() else {
+                continue;
+            };
+            if !accepts(row)
+                || row["category"]
+                    .as_str()
+                    .and_then(anime_direct::edition)
+                    .is_some_and(|cut| cut != server.kind)
+                || row["server"].as_str().is_some_and(super::anizone::preview)
+                || !anime_direct::same_episode(
+                    url.rsplit('/').next().unwrap_or_default(),
+                    Some(self.episode),
+                )
+            {
+                continue;
+            }
+            choices.dispatch(url, "anime", &[row, &limit]);
+        }
+        let direct = match super::collect(&streams, &captions, links) {
+            Ok(()) => true,
+            Err(Failure::Unavailable) => false,
+            Err(reason) => return Err(reason),
+        };
+        for track in &mut choices.tracks {
+            track.key = format!("{}.{}.{}", server.code, server.kind, track.key);
+            track.edition = Some(server.kind.into());
+            track.label = format!("{} / {}", server.code, track.label);
+        }
+        choices.finish(direct)
     }
 }
 
@@ -344,32 +442,85 @@ fn request(url: &str) -> Result<Value, Failure> {
     serde_json::from_str(&body).map_err(|_| Failure::InvalidResponse)
 }
 
-pub(crate) fn grouped(request_data: &Request, id: &str) -> Result<Page, Failure> {
-    if !crate::STEPS.supported() || !crate::EDITIONS.supported() {
-        return Err(Failure::Unsupported);
+// One extractor budget covers the complete reply. Take a mirror from each
+// server before taking a second one from any server.
+fn attach_mirrors(
+    groups: &mut Vec<Segment>,
+    mirrors: Vec<(String, Vec<Track>)>,
+    many: bool,
+    routing: Routing,
+    remaining: usize,
+) {
+    let count = mirrors
+        .iter()
+        .map(|(_, tracks)| tracks.len())
+        .sum::<usize>();
+    if count == 0
+        || remaining == 0
+        || routing == Routing::Direct
+        || (routing == Routing::Single && (count != 1 || !groups.is_empty()))
+    {
+        return;
     }
-    if settings::get("playback.provider").as_deref() != Some("just4anime") {
-        return Err(Failure::Permission);
-    }
-    let selected = Selection::parse(id)?;
-    extractor::respond(request_data, |key, cursor| {
-        if cursor.is_some() {
-            return Err(Failure::Stale);
+    let separate = groups.is_empty() || (many && groups.len() < 3);
+    let mut pending = Vec::new();
+    for (key, tracks) in mirrors {
+        // Plain handles allow a single segment. Never let its direct
+        // subtitles be inherited by an independently extracted video.
+        let index = if separate {
+            None
+        } else if let Some(index) = groups
+            .iter()
+            .position(|g| (!many || g.key == key) && !g.tracks.iter().any(|t| t.kind == "subtitle"))
+        {
+            Some(index)
+        } else {
+            continue;
+        };
+        for (rank, track) in tracks.into_iter().enumerate() {
+            pending.push((rank, index, track));
         }
-        let edition = Edition::anime();
-        let part = edition.part("selection", "CineStream", selected.editions(request)?);
-        Ok(Page {
-            work: edition.work(key, "CineStream", vec![part]),
-            next_cursor: None,
-        })
-    })
+    }
+    pending.sort_by_key(|(rank, _, _)| *rank);
+    let mut extra = Vec::new();
+    for (_, index, track) in pending.into_iter().take(remaining.min(16)) {
+        if let Some(i) = index {
+            groups[i].tracks.push(track);
+        } else {
+            extra.push(track);
+        }
+    }
+    if !extra.is_empty() {
+        let key = if groups.is_empty() && count == 1 {
+            "handoff"
+        } else {
+            "mirrors"
+        };
+        groups.push(Edition::anime().segment(key, extra));
+    }
 }
 
-pub(super) fn resolve(id: &str, links: &mut Links) -> Result<(), Failure> {
-    let selected = Selection::parse(id)?;
-    let server = selected.choose(&request(&selected.availability())?)?;
-    let sources = request(&selected.sources_url(&server))?;
-    selected.collect(&server, &sources, links)
+pub(crate) fn selected(req: &Request, id: &str) -> Result<Page, Failure> {
+    let many = id.strip_prefix("many:");
+    if many.is_some() && (!crate::STEPS.supported() || !crate::EDITIONS.supported()) {
+        return Err(Failure::Unsupported);
+    }
+    if settings::get("playback.provider").as_deref() != Some("just4anime")
+        || !req
+            .playback_links()?
+            .is_some_and(|h| h.starts_with("builtin.just4anime."))
+    {
+        return Err(Failure::Permission);
+    }
+    let (key, cursor) = req.extraction()?;
+    if cursor.is_some() {
+        return Err(Failure::Stale);
+    }
+    let selected = Selection::parse(many.unwrap_or(id))?;
+    let groups = selected.editions(many.is_some(), Routing::negotiated(), request)?;
+    let edition = Edition::anime();
+    let part = edition.part("selection", "CineStream", groups);
+    Ok(edition.work(key, "CineStream", vec![part]).into())
 }
 
 #[cfg(test)]
@@ -386,11 +537,78 @@ mod tests {
     }
 
     #[test]
+    fn only_the_selected_episode_and_edition_can_delegate_a_frame() {
+        let chosen = Selection::parse("kitsu:42:2:anilist:7300:server:alpha:sub").unwrap();
+        let mut first = sample();
+        first["data"]["expiresAt"] = json!(2100000000);
+        let sources = json!({"data":{"type":"sub","episode":{"number":2},"iframe":[
+            {"url":"https://csst.online/embed/Quiet009","quality":"720p","expiresAt":2200000000_u64},
+            {"url":"https://csst.online/embed/ep3"},
+            {"url":"https://csst.online/embed/Quiet004","category":"dub"},
+            {"url":"https://csst.online/embed/Quiet005","headers":{}},
+            {"url":"https://csst.online/embed/Quiet006","episodeNumber":3},
+            {"url":"https://csst.online/embed/Quiet007","locked":true},
+            {"url":"https://sendvid.com/embed/Quiet009"}
+        ],"subtitles":[{"url":"https://cc.example.org/ep2.vtt","lang":"en"}]}});
+        let lookup = |routing| {
+            let mut replies = [first.clone(), sources.clone()].into_iter();
+            chosen.editions(false, routing, |_| Ok(replies.next().unwrap()))
+        };
+        assert!(matches!(lookup(Routing::Direct), Err(Failure::Unavailable)));
+        let groups = lookup(Routing::Single).unwrap();
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].key, "handoff");
+        let [track] = groups[0].tracks.as_slice() else {
+            panic!("one reviewed frame")
+        };
+        assert_eq!(track.label, "alpha / CSST 720p");
+        assert_eq!(track.edition.as_deref(), Some("sub"));
+        assert_eq!(track.expires_at, Some(2_100_000_000));
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.uk.csst/csst.Quiet009")
+        );
+        assert!(track.url.is_none() && !track.cast && !track.download);
+    }
+
+    #[test]
+    fn mirror_budget_and_caption_scope_are_shared_across_voices() {
+        let chosen = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
+        let mut first = sample();
+        first["data"]["servers"][3]["types"] = json!(["sub"]);
+        let frames: Vec<_> = (0..20)
+            .map(|n| json!({"url":format!("https://csst.online/embed/Quiet{n}")}))
+            .collect();
+        let mut replies = [first,
+           json!({"data":{"episode":{"number":2},"sources":[{"url":"https://a.example.org/ep2.mp4"}],
+             "subtitles":[{"url":"https://a.example.org/ep2.vtt","lang":"en"},{"url":"https://a.example.org/ep3.vtt","lang":"fr"}],
+             "iframe":frames}}),
+           json!({"data":{"episode":{"number":2},"iframe":frames}})
+        ].into_iter();
+        let groups = chosen
+            .editions(true, Routing::Choices, |_| Ok(replies.next().unwrap()))
+            .unwrap();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].tracks.len(), 2);
+        assert_eq!(groups[0].tracks[1].language.as_deref(), Some("en"));
+        assert_eq!(groups[1].tracks.len(), 16);
+        assert!(groups[1].tracks.iter().all(|t| t.deferred_key.is_some()));
+        for cut in ["sub", "dub"] {
+            assert!(
+                groups[1]
+                    .tracks
+                    .iter()
+                    .any(|t| t.edition.as_deref() == Some(cut))
+            );
+        }
+    }
+
+    #[test]
     fn named_editions_share_one_lookup_and_keep_caption_sets_separate() {
         let selected = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
         let mut urls = Vec::new();
         let parts = selected
-            .editions(|url| {
+            .editions(true, Routing::Direct, |url| {
                 urls.push(url.to_owned());
                 match urls.len() {
                     1 => Ok(sample()),
@@ -419,7 +637,7 @@ mod tests {
         let mut count = 0;
         let selected = Selection::parse("kitsu:42:2:anilist:7300").unwrap();
         let parts = selected
-            .editions(|_| {
+            .editions(true, Routing::Direct, |_| {
                 count += 1;
                 match count {
                     1 => Ok(sample()),
@@ -434,7 +652,7 @@ mod tests {
         assert_eq!(count, 3);
         let chosen = Selection::parse("kitsu:42:2:anilist:7300:server:dub:dub").unwrap();
         assert!(matches!(
-            chosen.editions(|_| panic!("explicit choice")),
+            chosen.editions(true, Routing::Direct, |_| panic!("explicit choice")),
             Err(Failure::InvalidResponse)
         ));
     }

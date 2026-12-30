@@ -1,0 +1,7 @@
+Kellerkino — movie catalog and selected public player references
+Adapted from Bnyro, GermanProviders b18b9ef0730a2499cb7be9d4f1339539c643b7b2
+KellerKino v1, src/main/kotlin/com/bnyro/{KellerKinoPlugin,KellerKino}.kt
+GPL-3.0-or-later. https://www.gnu.org/licenses/gpl-3.0.html
+The code license grants no rights to media. No redistribution or download grant.
+Only public, unprotected movie pages with independently approved player
+references are supported. No script execution, session or player impersonation.

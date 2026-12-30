@@ -4,7 +4,7 @@
 mod controls;
 pub mod coordinate;
 pub mod frames;
-pub use controls::{PASSIVE, buttons};
+pub use controls::{PASSIVE, buttons, public_control};
 #[path = "../../../extractors/hubcloud_mov/src/reference.rs"]
 pub mod registry;
 #[path = "../../../extractors/sendnow_public/src/routes.rs"]

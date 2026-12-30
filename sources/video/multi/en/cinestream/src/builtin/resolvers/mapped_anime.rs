@@ -84,7 +84,7 @@ fn reanime(
     options: &mut Servers,
 ) -> Result<(), Failure> {
     selection.verify(body)?;
-    if body["success"] != true {
+    if !super::film::public(body) || body["success"] != true {
         return Err(Failure::Unavailable);
     }
     if body
@@ -99,7 +99,7 @@ fn reanime(
         .ok_or(Failure::InvalidResponse)?;
     let mut rows = Vec::new();
     for item in servers {
-        if selection.verify(item).is_err() {
+        if !super::film::public(item) || selection.verify(item).is_err() {
             continue;
         }
         let (Some(name), Some(edition), Some(url)) = (
@@ -119,12 +119,16 @@ fn reanime(
         {
             continue;
         }
+        let Ok(until) = super::film::deadline(&[body, item]) else {
+            continue;
+        };
         if options.offer(
             url,
             selection.episode,
             Some(name),
             Some(edition),
-            item.get("expiresAt").or_else(|| item.get("expires_at")),
+            until,
+            item["quality"].as_str(),
         ) {
             continue;
         }
@@ -133,7 +137,7 @@ fn reanime(
         };
         rows.push(json!({"id":id,"url":url,"server":name,"edition":edition,
             "quality":item["quality"],"title":url.split('?').next().and_then(|s|s.rsplit('/').next()),
-            "expiresAt":item.get("expiresAt").or_else(||item.get("expires_at"))}));
+            "expiresAt":until}));
     }
     collect(&rows, &[], links)
 }
@@ -337,7 +341,7 @@ fn tosho_link(
             .split(|c: char| !c.is_ascii_alphanumeric())
             .find_map(direct::edition)
     };
-    if options.offer(url, selection.episode, None, edition, None) {
+    if options.release(url, selection.episode, edition, title) {
         return None;
     }
     let id = selection.accepts(url)?;
@@ -368,7 +372,7 @@ fn tosho(
             continue;
         };
         let files = row
-            .select("div.links > a")
+            .select("div.links > a:not([hidden]):not([data-locked]):not([data-premium]):not([data-token]):not([data-headers]):not([data-drm]):not([data-protected]):not([data-private])")
             .map_err(|_| Failure::InvalidResponse)?;
         if files.len() > remaining {
             return Err(Failure::InvalidResponse);
