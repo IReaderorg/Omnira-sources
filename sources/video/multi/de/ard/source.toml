@@ -1,7 +1,7 @@
 id = "org.omnira.de.ard"
 name = "ARD Mediathek"
 lang = "de"
-version = 5
+version = 6
 last_updated = "20261230"
 abi = 1
 public_preview = true
