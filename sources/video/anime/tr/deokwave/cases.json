@@ -269,6 +269,138 @@
           ]
         }
       }
+    },
+    {
+      "name": "trim-anime-id-and-use-local-title",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/search_api.php?q=Nehir",
+          "contentType": "application/json",
+          "body": "{\"animes\":[{\"animeid\":\" nehir \",\"name_english\":\" \",\"name\":\"Nehir\"},{\"animeid\":\"https://unknown.invalid/anime/nehir\",\"name\":\"Başka\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://deokwave.com/anime/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "season-map-prevents-reinserting-locked-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script>var animeIdJs = 'nehir'; var allSezonlar = {\"2\":{\"3\":{}, \"1\":{\"locked\":true}}};</script><a href='/watch/nehir/season/2/episode/1'>1. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "anime/nehir/",
+          "parts": [
+            {
+              "key": "p.watch.nehir.season.2.episode.3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "whitespace-and-padded-map-indices",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script>var animeIdJs = 'nehir'; var   allSezonlar = {\"02\":{\"03\":{}, \"5\":{\"locked\":true}}};</script>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "kind": "anime",
+          "key": "anime/nehir/",
+          "parts": [
+            {
+              "key": "p.watch.nehir.season.2.episode.3",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-map-does-not-fall-back-to-anchors",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "anime/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://deokwave.com/anime/nehir/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><script>var animeIdJs = 'nehir'; var allSezonlar = {\"2\":{\"3\":{\"locked\":true}, \"5\":{\"locked\":true}}};</script><a href='/watch/nehir/season/2/episode/3'>3. Bölüm</a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.deokwave",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

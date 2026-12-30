@@ -4,23 +4,182 @@
   "cases": [
     {
       "name": "bounded-discovery-schema",
-      "request": {"op": "discovery", "version": 1, "operation": "schema"},
-      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Son Eklenenler"}, {"key": "genres-1", "kind": "genres", "label": "Aksiyon … Müzik"}, {"key": "genres-2", "kind": "genres", "label": "Oyun … Zaman Yolculuğu"}]}}
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "schema"
+      },
+      "expect": {
+        "kind": "discovery",
+        "schema": {
+          "sections": [
+            {
+              "key": "latest",
+              "kind": "home",
+              "label": "Son Eklenenler"
+            },
+            {
+              "key": "genres-1",
+              "kind": "genres",
+              "label": "Aksiyon … Müzik"
+            },
+            {
+              "key": "genres-2",
+              "kind": "genres",
+              "label": "Oyun … Zaman Yolculuğu"
+            }
+          ]
+        }
+      }
     },
     {
       "name": "last-genre-menu",
-      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2"}},
-      "expect": {"kind": "discovery", "page": {"actions": [{"section": "genres-2", "target": "oyun", "label": "Oyun"}, {"section": "genres-2", "target": "parodi", "label": "Parodi"}, {"section": "genres-2", "target": "psikolojik", "label": "Psikolojik"}, {"section": "genres-2", "target": "romantik", "label": "Romantik"}, {"section": "genres-2", "target": "saglik", "label": "Sağlık"}, {"section": "genres-2", "target": "samuray", "label": "Samuray"}, {"section": "genres-2", "target": "seinen", "label": "Seinen"}, {"section": "genres-2", "target": "seytanlar", "label": "Şeytanlar"}, {"section": "genres-2", "target": "shoujo", "label": "Shoujo"}, {"section": "genres-2", "target": "strateji-oyunu", "label": "Strateji Oyunu"}, {"section": "genres-2", "target": "super-guc", "label": "Süper Güç"}, {"section": "genres-2", "target": "ters-harem", "label": "Ters Harem"}, {"section": "genres-2", "target": "uzay", "label": "Uzay"}, {"section": "genres-2", "target": "vahset", "label": "Vahşet"}, {"section": "genres-2", "target": "vampir", "label": "Vampir"}, {"section": "genres-2", "target": "yaris", "label": "Yarış"}, {"section": "genres-2", "target": "zaman-yolculugu", "label": "Zaman Yolculuğu"}]}}
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "query",
+        "query": {
+          "section": "genres-2"
+        }
+      },
+      "expect": {
+        "kind": "discovery",
+        "page": {
+          "actions": [
+            {
+              "section": "genres-2",
+              "target": "oyun",
+              "label": "Oyun"
+            },
+            {
+              "section": "genres-2",
+              "target": "parodi",
+              "label": "Parodi"
+            },
+            {
+              "section": "genres-2",
+              "target": "psikolojik",
+              "label": "Psikolojik"
+            },
+            {
+              "section": "genres-2",
+              "target": "romantik",
+              "label": "Romantik"
+            },
+            {
+              "section": "genres-2",
+              "target": "saglik",
+              "label": "Sağlık"
+            },
+            {
+              "section": "genres-2",
+              "target": "samuray",
+              "label": "Samuray"
+            },
+            {
+              "section": "genres-2",
+              "target": "seinen",
+              "label": "Seinen"
+            },
+            {
+              "section": "genres-2",
+              "target": "seytanlar",
+              "label": "Şeytanlar"
+            },
+            {
+              "section": "genres-2",
+              "target": "shoujo",
+              "label": "Shoujo"
+            },
+            {
+              "section": "genres-2",
+              "target": "strateji-oyunu",
+              "label": "Strateji Oyunu"
+            },
+            {
+              "section": "genres-2",
+              "target": "super-guc",
+              "label": "Süper Güç"
+            },
+            {
+              "section": "genres-2",
+              "target": "ters-harem",
+              "label": "Ters Harem"
+            },
+            {
+              "section": "genres-2",
+              "target": "uzay",
+              "label": "Uzay"
+            },
+            {
+              "section": "genres-2",
+              "target": "vahset",
+              "label": "Vahşet"
+            },
+            {
+              "section": "genres-2",
+              "target": "vampir",
+              "label": "Vampir"
+            },
+            {
+              "section": "genres-2",
+              "target": "yaris",
+              "label": "Yarış"
+            },
+            {
+              "section": "genres-2",
+              "target": "zaman-yolculugu",
+              "label": "Zaman Yolculuğu"
+            }
+          ]
+        }
+      }
     },
     {
       "name": "last-genre-catalog",
-      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "zaman-yolculugu"}},
-      "responses": [{"url": "https://asyaanimeleri.top/genres/zaman-yolculugu/", "contentType": "text/html", "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article>", "expectRequest": {"credential": "none", "cookie": false}}],
-      "expect": {"kind": "discovery", "page": {"items": [{"book_url": "https://asyaanimeleri.top/series/nehir/", "title": "Nehir"}]}}
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "query",
+        "query": {
+          "section": "genres-2",
+          "target": "zaman-yolculugu"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/genres/zaman-yolculugu/",
+          "contentType": "text/html",
+          "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "discovery",
+        "page": {
+          "items": [
+            {
+              "book_url": "https://asyaanimeleri.top/series/nehir/",
+              "title": "Nehir"
+            }
+          ]
+        }
+      }
     },
     {
       "name": "foreign-genre-target",
-      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "latest"}},
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "query",
+        "query": {
+          "section": "genres-2",
+          "target": "latest"
+        }
+      },
       "expectError": "source.stale"
     },
     {
@@ -318,6 +477,205 @@
       },
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "ignore-self-pager",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/?s=Nehir&paged=2",
+          "contentType": "text/html",
+          "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article><div class=\"pagination\"><a class=\"next\" href=\"/?s=Nehir&amp;paged=2\">3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyaanimeleri.top/series/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ignore-external-pager",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/?s=Nehir&paged=2",
+          "contentType": "text/html",
+          "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article><div class=\"pagination\"><a class=\"next\" href=\"https://outside.example.test/?s=Nehir&amp;paged=3\">3</a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyaanimeleri.top/series/nehir/"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-number-and-compact-turkish-suffix",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/nehir/"
+      },
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2.Bölüm</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "d.d.nehir.e2.rel.2-bolum",
+              "number": "2",
+              "title": "Su"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "repeated-link-does-not-change-selection",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum"
+      },
+      "playbackProvider": "asyaanimeleri",
+      "grants": [
+        "https://asyaanimeleri.top"
+      ],
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul><meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://asyaanimeleri.top/nehir-2-bolum/",
+          "contentType": "text/html",
+          "body": "<div id=\"pembed\"><iframe src=\"https://csst.online/embed/BlueRiver\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "handoff",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.BlueRiver"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-player-heading",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyaanimeleri.anime.d.d.nehir.e2.rel.2-bolum"
+      },
+      "playbackProvider": "asyaanimeleri",
+      "grants": [
+        "https://asyaanimeleri.top"
+      ],
+      "responses": [
+        {
+          "url": "https://asyaanimeleri.top/series/nehir/",
+          "contentType": "text/html",
+          "body": "<meta property=\"og:title\" content=\"Nehir - Asya Animeleri\"><ul class=\"eplister\"><li><a href=\"/nehir-2-bolum/\"><span class=\"epl-num\">2</span><span class=\"epl-title\">Su</span></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://asyaanimeleri.top/nehir-2-bolum/",
+          "contentType": "text/html",
+          "body": "<h1>Nehir S1E4</h1><div id=\"pembed\"><iframe src=\"https://csst.online/embed/BlueRiver\"></iframe></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.asyaanimeleri",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

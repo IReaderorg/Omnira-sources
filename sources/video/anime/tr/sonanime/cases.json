@@ -324,6 +324,149 @@
       },
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "root-relative-anime-link",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.sonanime.com/api/anime/search?q=Nehir",
+          "contentType": "application/json",
+          "body": "[{\"anime_link\":\"/anime/nehir/\",\"anime_name\":\"Nehir\"},{\"anime_link\":\"https://other.invalid/anime/other\",\"anime_name\":\"Nehir\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://api.sonanime.com/api/anime/link/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "null-first-season-keeps-the-numbered-second-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "api/anime/link/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://api.sonanime.com/api/anime/link/nehir",
+          "contentType": "application/json",
+          "body": "{\"anime_link\":\"https://sonanime.com/anime/nehir\",\"anime_name\":\"Nehir\",\"episodes\":[{\"anime_season\":null,\"episode_number\":3,\"episode_link_720\":\"https://cdn.example.org/first.mp4\"},{\"anime_season\":\"2\",\"episode_number\":3,\"episode_link_1080\":\"/video/current.mp4\",\"episode_link_720\":\"https://cdn.example.org/second.m3u8\",\"episode_link_480\":\"https://vidoza.net/embed-Example3.html\",\"episode_link_360\":\"https://unknown.invalid/unknown\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "kind": "anime",
+          "parts": [
+            {
+              "key": "p.nehir.1.3",
+              "number": "3",
+              "collection_key": "s1"
+            },
+            {
+              "key": "p.nehir.2.3",
+              "number": "3",
+              "collection_key": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "padded-episode-coordinates-and-qualities",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.sonanime.anime.p.nehir.2.3"
+      },
+      "playbackProvider": "sonanime",
+      "grants": [
+        "https://api.sonanime.com"
+      ],
+      "responses": [
+        {
+          "url": "https://api.sonanime.com/api/anime/link/nehir",
+          "contentType": "application/json",
+          "body": "{\"anime_link\":\"https://sonanime.com/anime/nehir\",\"anime_name\":\"Nehir\",\"episodes\":[{\"anime_season\":1,\"episode_number\":\" 3 \",\"episode_link_720\":\" https://cdn.example.org/first.mp4 \"},{\"anime_season\":\"2\",\"episode_number\":\" 3 \",\"episode_link_1080\":\" /video/current.mp4 \",\"episode_link_720\":\" https://cdn.example.org/second.m3u8 \",\"episode_link_480\":\" https://vidoza.net/embed-Example3.html \",\"episode_link_360\":\" https://unknown.invalid/unknown \"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.sonanime.anime.p.nehir.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "mp4",
+                      "url": "https://sonanime.com/video/current.mp4"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza 480p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.sonanime",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }
