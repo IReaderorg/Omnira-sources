@@ -502,6 +502,33 @@
           "version": 5
         }
       }
+    },
+    {
+      "name": "parent-card-keeps-members-only-exclusion",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/",
+          "contentType": "text/html",
+          "body": "<article class='movie-box'><a href='/dizi/nehir' title='Nehir'><img src='/img/poster.jpg'>Members only</a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

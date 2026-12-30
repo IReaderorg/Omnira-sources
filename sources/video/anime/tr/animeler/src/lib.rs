@@ -5,7 +5,7 @@ mod cards;
 mod release;
 use omnira_source_sdk::{capabilities::Failure, protocol::BookPage};
 const LAYOUT: cards::Layout = cards::Layout {
-    containers: "article.mac",
+    containers: "article.mac, div.anime-grid-modern > div, div.anime-grid-modern > article",
     title: ".mac__title, h3",
     grid: Some("article.mac a[href],div.anime-grid-modern a[href]"),
 };
