@@ -61,7 +61,7 @@ up to 128 ABI 1 packages. Readers that only support sources ignore that array.
 
 ## Public SDK and ABI 1
 
-The [public SDK](https://docs.rs/omnira_source_sdk/0.1.2/omnira_source_sdk/) is pinned in Cargo.toml. Workspace guests inherit `omnira_source_sdk.workspace = true`. Independent crates can use `omnira_source_sdk = "=0.1.2"` from [crates.io](https://crates.io/crates/omnira_source_sdk/0.1.2). Cargo fetches it automatically. Implement `Source` and call
+The [public SDK](https://docs.rs/omnira_source_sdk/0.1.3/omnira_source_sdk/) is pinned in Cargo.toml. Workspace guests inherit `omnira_source_sdk.workspace = true`. Independent crates can use `omnira_source_sdk = "=0.1.3"` from [crates.io](https://crates.io/crates/omnira_source_sdk/0.1.3). Cargo fetches it automatically. Implement `Source` and call
 `export_source!(YourType)`. The SDK exposes manifest, listings, filters,
 browsing, search, details, chapter pages and ordered text, HTML or image
 content. A custom implementation can call `host::{http, html, settings,

@@ -476,7 +476,7 @@ fn independent_subtitle_targets_are_bound_to_each_reviewed_episode() {
     .work;
     assert_eq!(work.parts.len(), 2);
     assert!(!work.parts[0].metadata.contains_key("omnira.subtitles"));
-    super::advertise_subtitles(&mut work);
+    super::advertise_subtitles(&mut work).expect("valid episode targets");
     for (index, part) in work.parts.iter().enumerate() {
         let metadata = &part.metadata["omnira.subtitles"];
         assert_eq!(metadata.version, 1);

@@ -9,7 +9,7 @@ use crate::{
 use omnira_cloud_video::identity::{Episode, Ids, Kind, Namespace, Seasons, Selection};
 use omnira_source_sdk::{
     capabilities::{Failure, PLAYBACK_LINKS},
-    content::{MetadataValue, Page, Request, Segment, Track, Work},
+    content::{Page, Request, Segment, Track, Work, subtitles},
     host::settings,
     templates::{
         media::{Edition, season},
@@ -357,7 +357,7 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
         index_page(item, &meta, &servers(), services, providers, cursor)?
     };
     if services && SUBTITLES.supported() {
-        advertise_subtitles(&mut page.work);
+        advertise_subtitles(&mut page.work)?;
     }
     if providers && crate::CONTEXT.supported() {
         builtin::request_context(&mut page.work);
@@ -367,29 +367,26 @@ pub fn index(request: &Request, online: bool) -> Result<Page, Failure> {
 
 // Use the same public coordinates and eligible slots as the episode's
 // service choices, independently of which server the viewer selects.
-// TODO: use content::subtitles::{advertise, respond} after SDK 0.1.3 ships.
-fn advertise_subtitles(work: &mut Work) {
+fn advertise_subtitles(work: &mut Work) -> Result<(), Failure> {
     for part in &mut work.parts {
-        let values: BTreeMap<_, _> = part
+        let slots: BTreeMap<_, _> = part
             .segments
             .iter()
             .flat_map(|segment| &segment.tracks)
             .filter_map(|track| {
                 let (slot, target) = track
                     .deferred_key
-                    .as_ref()?
+                    .as_deref()?
                     .strip_prefix("links.v1.svc.")?
                     .split_once('.')?;
-                matches!(slot, "1" | "2").then(|| (format!("slot{slot}"), target.to_owned()))
+                Some((slot.parse::<u8>().ok()?, target.to_owned()))
             })
             .collect();
-        if !values.is_empty() {
-            part.metadata.insert(
-                "omnira.subtitles".into(),
-                MetadataValue { version: 1, values },
-            );
+        for (slot, target) in slots {
+            subtitles::advertise(part, slot, &target)?;
         }
     }
+    Ok(())
 }
 
 // Keep the continuation tied to a real episode, even if a season spans pages.
@@ -634,20 +631,7 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
             &allowed,
             catalog::endpoint_get,
         )?;
-        let edition = Edition::movie();
-        let part = edition.part(
-            "subtitles",
-            "Subtitles",
-            vec![Segment {
-                key: "subtitles".into(),
-                kind: "subtitle".into(),
-                tracks,
-                ..Default::default()
-            }],
-        );
-        return Ok(edition
-            .work(&request.work_key, "Subtitles", vec![part])
-            .into());
+        return subtitles::respond(request, tracks);
     }
     if kind == "series" && matches!(route, Route::Direct) {
         Selection::target_for(Kind::Series, &id, None, Seasons::WithSpecials)?;
