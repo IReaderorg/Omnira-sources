@@ -238,12 +238,18 @@
       "expectError": "source.permission"
     },
     {
+      "name": "sidecar-without-selected-asset-denied",
+      "request": {"op":"resolve","version":1,"work_key":"details/serial_collection","part_key":"ep-second"},
+      "expectError": "source.permission"
+    },
+    {
       "name": "sidecar-part-reselection",
       "request": {
         "op": "resolve",
         "version": 1,
         "work_key": "details/serial_collection",
-        "part_key": "ep-second"
+        "part_key": "ep-second",
+        "asset_key": "v-second-mp4"
       },
       "responses": [
         {
