@@ -761,6 +761,208 @@
           ]
         }
       }
+    },
+    {
+      "name": "thumbnail-before-placeholder",
+      "request": {
+        "op": "book_list",
+        "listing_id": "corea-del-sur",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/pais/corea-del-sur/page/2/",
+          "contentType": "text/html",
+          "body": "<article class=\"item\"><div class=\"poster\"><img src=\"/blank.gif\" data-src=\"/img/river.jpg\"><a href=\"/series/river/\"></a></div><div class=\"data\"><h3><a>Río</a></h3></div></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doramafox.es/series/river/",
+              "title": "Río",
+              "cover_url": "https://doramafox.es/img/river.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "duplicate-layout",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1><ul class=\"episodios\"><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.2-3.episodes.river-2x3",
+              "title": "Puente",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-coordinates",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1><ul class=\"episodios\"><li><a href=\"/episodes/river-2x7/\"><div class=\"numerando\">2 - 1</div><div class=\"episodiotitle\">Puente</div></a></li><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.2-3.episodes.river-2x3",
+              "title": "Puente",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-title",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1><ul class=\"episodios\"><li><a href=\"/episodes/river-2x1/\"><div class=\"numerando\">2 - 1</div><div class=\"episodiotitle\">Trailer</div></a></li><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/river/",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "d.2-3.episodes.river-2x3",
+              "title": "Puente",
+              "number": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "same-slot-other-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/river/"
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/series/river/",
+          "contentType": "text/html",
+          "body": "<h1>Río</h1><ul class=\"episodios\"><li><a href=\"/episodes/river-2x3/\"><div class=\"numerando\">2 - 3</div><div class=\"episodiotitle\">Puente</div></a></li><li><a href=\"/episodes/new-2x3/\"><div class=\"numerando\">2 - 3</div></a></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "reject-forged-coordinate-before-network",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.doramaslatinox.series.d.2-4.episodes.river-2x3"
+      },
+      "playbackProvider": "doramaslatinox",
+      "grants": [
+        "https://doramafox.es"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "search-retains-local-cover",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://doramafox.es/?s=River",
+          "contentType": "text/html",
+          "body": "<div class=\"result-item\"><article><div class=\"image\"><div class=\"thumbnail\"><img src=\"/s.jpg\" data-src=\"https://other.example.org/foreign.jpg\"></div></div><div class=\"details\"><div class=\"title\"><a href=\"/series/river/\">Río</a></div></div></article></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://doramafox.es/series/river/",
+              "title": "Río",
+              "cover_url": "https://doramafox.es/s.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     }
   ]
 }

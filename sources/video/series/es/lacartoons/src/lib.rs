@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use storm_players::{Episode, Player, local};
 
 struct Cartoons;
-omnira_source_sdk::export_extended_source!(Guest<Cartoons, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Cartoons, 5>);
 
 const PLAYER: Player = Player {
     id: "org.omnira.es.sendvid",
@@ -24,15 +24,20 @@ const PLAYER: Player = Player {
     attribute: "src",
 };
 
-fn picture(raw: &str) -> Option<String> {
-    let path = raw
-        .strip_prefix(Cartoons::BASE)
-        .unwrap_or(raw)
-        .strip_prefix('/')?;
-    if path.starts_with('/') || path.contains(['?', '#', ':', '\\']) || path.contains("..") {
-        return None;
-    }
-    europe_video::https(&format!("{}/{path}", Cartoons::BASE)).map(str::to_owned)
+fn picture(page: &str, row: &web::Row) -> Option<String> {
+    [2, 3].into_iter().find_map(|i| {
+        let raw = field(row, i)?;
+        if raw.contains(['?', '#', '\\']) || raw.contains("..") || raw.contains('%') {
+            return None;
+        }
+        let url = web::direct_url(page, raw)?;
+        let path = url.strip_prefix(Cartoons::BASE)?.strip_prefix('/')?;
+        if path.starts_with('/') || path.contains(':') {
+            return None;
+        }
+        europe_video::https(&url)?;
+        Some(url)
+    })
 }
 
 fn restricted(value: &str) -> bool {
@@ -42,12 +47,17 @@ fn restricted(value: &str) -> bool {
         .any(|s| lower.contains(*s))
 }
 
-fn catalog(html: &str, next: Option<u32>) -> Result<BookPage> {
+fn catalog(html: &str, next: Option<(usize, u32)>) -> Result<BookPage> {
     let mut result = web::empty();
     for entry in rows(
         html,
         ".categorias .conjuntos-series a",
-        &[("", "href"), ("p.nombre-serie", ""), ("img", "src")],
+        &[
+            ("", "href"),
+            ("p.nombre-serie", ""),
+            ("img", "data-src"),
+            ("img", "src"),
+        ],
         256,
     )? {
         let Some(path) = field(&entry, 0).and_then(|x| local(Cartoons::BASE, x)) else {
@@ -67,13 +77,21 @@ fn catalog(html: &str, next: Option<u32>) -> Result<BookPage> {
             key,
             title: title.into(),
             author: None,
-            cover_url: field(&entry, 2).and_then(picture),
+            cover_url: picture(Cartoons::BASE, &entry),
         });
     }
-    if let Some(n) = next {
+    if let Some((category, n)) = next {
+        let expected = format!("{}/?Categoria_id={category}&page={n}", Cartoons::BASE);
         let selector = format!("a[href$='&page={n}']");
-        result.has_next_page =
-            !result.books.is_empty() && !rows(html, &selector, &[("", "href")], 32)?.is_empty();
+        result.has_next_page = !result.books.is_empty()
+            && rows(html, &selector, &[("", "href")], 32)?
+                .iter()
+                .any(|row| {
+                    field(row, 0)
+                        .and_then(|href| web::direct_url(Cartoons::BASE, href))
+                        .as_deref()
+                        == Some(&expected)
+                });
     }
     Ok(result)
 }
@@ -197,7 +215,7 @@ impl Site for Cartoons {
             "{}/?Categoria_id={category}&page={page}",
             Self::BASE
         ))?;
-        catalog(&html, (page < 1000).then_some(page + 1))
+        catalog(&html, (page < 1000).then_some((category, page + 1)))
     }
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
@@ -232,6 +250,7 @@ impl Site for Cartoons {
             &[
                 ("h2.text-center", ""),
                 ("h2.text-center span", ""),
+                (".imagen-serie img", "data-src"),
                 (".imagen-serie img", "src"),
             ],
             1,
@@ -252,10 +271,10 @@ impl Site for Cartoons {
                     .map(str::to_owned)
             });
         Ok(BookDetails {
+            cover_url: picture(&key, row),
             key,
             title: text(main, 512).ok_or(Fail::InvalidResponse)?.into(),
             description,
-            cover_url: field(row, 2).and_then(picture),
             author: None,
             status: None,
             genres: tag.into_iter().map(str::to_owned).collect(),

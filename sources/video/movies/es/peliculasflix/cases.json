@@ -342,6 +342,111 @@
         "https://pelisflixhd.love"
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "poster-over-site-logo",
+      "request": {
+        "op": "book_list",
+        "listing_id": "home",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/",
+          "contentType": "text/html",
+          "body": "<section><dl><div class=\"movie-item\"><img src=\"/logo.png\"><img class=\"poster\" src=\"/film.jpg\"><a href=\"/pelicula/rain\"></a><div class=\"item-detail\"><p>Rain</p></div></div><div class=\"movie-item\"><a href=\"https://example.org/pelicula/other\"></a><div class=\"item-detail\"><p>Other</p></div></div></dl></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://pelisflixhd.love/pelicula/rain",
+              "title": "Rain",
+              "cover_url": "https://pelisflixhd.love/film.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "lazy-film-image",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://pelisflixhd.love/pelicula/rain"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain",
+          "contentType": "text/html",
+          "body": "<h1 class=\"title\"><span itemprop=\"name\">Rain</span></h1><img alt=\"poster\" data-src=\"/art/rain.jpg\" src=\"data:,\">",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://pelisflixhd.love/pelicula/rain",
+          "title": "Rain",
+          "cover_url": "https://pelisflixhd.love/art/rain.jpg"
+        }
+      }
+    },
+    {
+      "name": "quality-when-label-is-a-server",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esplay-latino-1.movie.item7"
+      },
+      "playbackProvider": "esplay-latino-1",
+      "grants": [
+        "https://pelisplus.esplay.io"
+      ],
+      "responses": [
+        {
+          "url": "https://pelisplus.esplay.io/video/item7",
+          "contentType": "application/json",
+          "body": "{\"file\":\"https://edge.example.org/example.mp4\",\"id\":\"item7\",\"label\":\"ESPlay\",\"quality\":\"1080p\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "language": "es-419",
+                      "edition": "Latino"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

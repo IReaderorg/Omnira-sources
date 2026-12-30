@@ -40,6 +40,7 @@ fn split(raw: &str) -> Option<(&str, &'static str)> {
     }
     let (s, e) = coords(slot)?;
     if slot != format!("{s}-{e}")
+        || !episode::agrees((Some(s), Some(e)), &[path])
         || !matches!(local(path)?.0, "episodes" | "episodios" | "episodio")
     {
         return None;
@@ -72,9 +73,29 @@ fn catalog(url: &str, search: bool, page: u32) -> Result<BookPage> {
             ],
         )
     };
-    let mut result = web::catalog::<Registration>(&body, query, &fields, page < 1000)?;
-    result.books.retain(|v| !excluded(&v.title));
-    result.has_next_page &= !result.books.is_empty();
+    let mut result = web::empty();
+    let mut seen = BTreeSet::new();
+    for row in rows(&body, query, &fields, 512)? {
+        let (Some(url), Some(title)) = (field(&row, 0), field(&row, 1).or_else(|| field(&row, 3)))
+        else {
+            continue;
+        };
+        if excluded(title) {
+            continue;
+        }
+        // A lazy poster may sit behind a valid but unrelated placeholder.
+        let Some(mut book) = web::item::<Registration>(url, title, field(&row, 4)) else {
+            continue;
+        };
+        if book.cover_url.is_none() {
+            book.cover_url =
+                web::item::<Registration>(url, title, field(&row, 2)).and_then(|b| b.cover_url);
+        }
+        if seen.insert(book.key.clone()) {
+            result.books.push(book);
+        }
+    }
+    result.has_next_page = page < 1000 && !result.books.is_empty();
     Ok(result)
 }
 
@@ -346,7 +367,7 @@ impl Web for Registration {
                 season: None,
             }]);
         }
-        let mut result = BTreeMap::new();
+        let mut result = BTreeMap::<_, Episode>::new();
         let mut pages = BTreeSet::new();
         for row in rows(
             body,
@@ -365,11 +386,11 @@ impl Web for Registration {
                 continue;
             };
             let target = format!("{s}-{ep}/{link}");
-            if !Self::playable(&target) {
+            if !Self::playable(&target) || field(&row, 2).is_some_and(excluded) {
                 continue;
             }
             let title = field(&row, 2)
-                .filter(|v| v.len() <= 256 && !excluded(v))
+                .filter(|v| v.len() <= 256)
                 .map_or_else(|| format!("Episodio {ep}"), str::to_owned);
             let entry = Episode {
                 target,
@@ -377,6 +398,12 @@ impl Web for Registration {
                 number: Some(ep),
                 season: Some((s, format!("Temporada {s}"))),
             };
+            if result
+                .get(&(s, ep))
+                .is_some_and(|prior| prior.target == entry.target && prior.title == entry.title)
+            {
+                continue;
+            }
             if !pages.insert(link.to_string()) || result.insert((s, ep), entry).is_some() {
                 return Err(Failure::Stale);
             }
@@ -393,7 +420,7 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
 
 #[cfg(test)]
 mod tests {
@@ -402,6 +429,8 @@ mod tests {
     #[test]
     fn never_guess_an_episode_from_missing_or_mixed_numbers() {
         assert_eq!(coords("2 - 03"), Some((2, 3)));
+        assert!(split("2-3/episodes/river-2x3/").is_some());
+        assert!(split("2-3/episodes/river-2x4/").is_none());
         for raw in ["", "0-1", "2", "2--1", "2-1-3", "3-5-6"] {
             assert_eq!(coords(raw), None);
         }

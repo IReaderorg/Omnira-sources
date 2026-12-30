@@ -62,8 +62,17 @@ fn options(json: &Value, series: u64, episode: u64, links: &mut Links) -> Result
         }
         if let Some(server) = source["label"].as_str().and_then(media::label) {
             row["server"] = server.into();
+            if row["quality"].is_null()
+                && row["resolution"].is_null()
+                && let Some(height) = media::quality(server)
+            {
+                row["quality"] = height.into();
+            }
         }
-        match source["audio"].as_str() {
+        let audio = source["audio"]
+            .as_str()
+            .map(|v| v.trim().to_ascii_lowercase());
+        match audio.as_deref() {
             Some("dublado") => {
                 row["edition"] = "Dublado".into();
                 row["lang"] = "pt-BR".into();
@@ -75,7 +84,7 @@ fn options(json: &Value, series: u64, episode: u64, links: &mut Links) -> Result
         }
         // The episode's Portuguese sidecar applies to every non-dubbed
         // native player, even when the optional audio label is absent.
-        if source["audio"] != "dublado"
+        if audio.as_deref() != Some("dublado")
             && let Some(url) = ep["subtitle_url"].as_str().and_then(absolute)
             && matches!(format_from_url(&url), Some("vtt" | "srt"))
         {
@@ -110,7 +119,7 @@ mod tests {
     #[test]
     fn audio_and_caption_eligibility_follow_the_native_video() {
         let data = json!({"episode":{"series_id":4, "subtitle_url":"/sidecar.vtt"},"sources":[
-            {"native_video":true,"url":"//media.example.org/v.mp4","audio":"dublado"},
+            {"native_video":true,"url":"//media.example.org/v.mp4","audio":" DUBLADO "},
             {"native_video":true,"kind":"embed","url":"/embed.mp4","audio":"legendado"},
             {"native_video":false,"url":"/other.mp4","audio":"legendado"},
             {"native_video":true,"drm":true,"url":"/restricted.mp4","audio":"legendado"}

@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Site;
-type AniTube = Guest<Hosted<Site>, 4>;
+type AniTube = Guest<Hosted<Site>, 5>;
 #[path = "../../../../../../templates/regional_genres/reader.rs"]
 mod genres;
 
@@ -45,6 +45,7 @@ fn cards(body: &str, selector: &str, heading: Option<&str>) -> Result<BookPage> 
             (".aniCC, .epiCC", ""),
             ("", "class"),
             ("", ""),
+            (".aniItemImg img, .epiItemImg img", "data-src"),
         ],
         512,
     )?;
@@ -64,9 +65,13 @@ fn cards(body: &str, selector: &str, heading: Option<&str>) -> Result<BookPage> 
         if !include || mature(title) || mature(href) {
             continue;
         }
-        let Some(mut book) = web::item::<Site>(href, title, field(&row, 2)) else {
+        let Some(mut book) = web::item::<Site>(href, title, field(&row, 6)) else {
             continue;
         };
+        if book.cover_url.is_none() {
+            book.cover_url =
+                web::item::<Site>(href, title, field(&row, 2)).and_then(|b| b.cover_url);
+        }
         if field(&row, 3).is_some_and(|s| s.to_lowercase().contains("dublado"))
             && !title.to_lowercase().contains("dublado")
         {
@@ -264,13 +269,29 @@ impl Web for Site {
         let mut info = web::info::<Self>(
             path,
             body,
-            &[("h1", ""), ("#sinopse2", ""), ("#capaAnime img", "src")],
+            &[
+                ("h1", ""),
+                ("#sinopse2", ""),
+                (
+                    "#capaAnime img[data-src^='/']:not([data-src^='//'])",
+                    "data-src",
+                ),
+                ("meta[property='og:title']", "content"),
+                ("#capaAnime img", "src"),
+            ],
             None,
         )?;
         if mature(&info.title) {
             return Err(Fail::Unavailable);
         }
         for row in rows(body, ".boxAnimeSobre .boxAnimeSobreLinha", &[("", "")], 32)? {
+            if let Some(voice) = field(&row, 0).and_then(|v| v.strip_prefix("Tipo de Episódio:"))
+                && voice.trim().eq_ignore_ascii_case("dublado")
+                && !info.title.to_lowercase().contains("dublado")
+                && info.title.len() <= 502
+            {
+                info.title.push_str(" (Dublado)");
+            }
             if let Some(genres) = field(&row, 0).and_then(|v| v.strip_prefix("Gênero:")) {
                 if mature(genres) {
                     return Err(Fail::Unavailable);
@@ -294,15 +315,23 @@ impl Web for Site {
                 result.push(row);
             }
         } else {
+            let mut seen = BTreeMap::new();
             for row in rows(
                 body,
-                ".pagAniListaContainer > a",
+                clear!(".pagAniListaContainer > a[href]:not([onclick])"),
                 &[("", "href"), ("", "")],
                 512,
             )? {
                 if let (Some(href), Some(label)) = (field(&row, 0), field(&row, 1))
+                    && !mature(label)
                     && let Some(ep) = web::episode::<Self>(href, label, number(label))
                 {
+                    if let Some(previous) = seen.insert(ep.target.clone(), ep.number) {
+                        if previous != ep.number {
+                            return Err(Fail::Stale);
+                        }
+                        continue;
+                    }
                     result.push(ep);
                 }
             }
@@ -351,7 +380,11 @@ impl Web for Site {
         let frames = rows(
             body,
             clear!("div[id]"),
-            &[("", "id"), (clear!("iframe.metaframe"), "src")],
+            &[
+                ("", "id"),
+                (clear!("iframe.metaframe:not([srcdoc])"), "src"),
+                (clear!("iframe.metaframe:not([srcdoc])"), "data-src"),
+            ],
             512,
         )?;
         // Validate every binding before publishing the first track. Later
@@ -366,7 +399,11 @@ impl Web for Site {
                 ambiguous.insert(key.to_owned());
                 continue;
             }
-            let Some(url) = field(&row, 1).and_then(direct) else {
+            let src = match field(&row, 1) {
+                Some("about:blank") | None => field(&row, 2),
+                other => other,
+            };
+            let Some(url) = src.and_then(direct) else {
                 continue;
             };
             if let Some(track) = tab_track(&url, label, key) {

@@ -455,6 +455,146 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "series-relative-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "dubbed",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/series?pagination=1&page=2&per_page=50&sort=popular&cat=dublado&format=series",
+          "contentType": "application/json",
+          "body": "{\"series\":[{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\",\"cover_image\":\"art/onda.jpg\"},{\"id\":4,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\"},{\"id\":99,\"title\":\"A Onda\",\"category\":\"dublado\",\"genre\":\"Drama, Ação\",\"adult\":true}],\"has_more\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://animesfhd.net/serie/4",
+              "title": "A Onda (Dublado)",
+              "cover_url": "https://animesfhd.net/art/onda.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "quality-from-native-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "playbackProvider": "animesfhd",
+      "grants": [
+        "https://animesfhd.net"
+      ],
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/episodes/31",
+          "contentType": "application/json",
+          "body": "{\"episode\":{\"series_id\":4,\"subtitle_url\":\"/pt.vtt\"},\"sources\":[{\"native_video\":true,\"url\":\"/api/v/movie\",\"media_kind\":\"s6\",\"audio\":\"legendado\",\"label\":\"Player 720p\"},{\"native_video\":true,\"audio\":\"dublado\",\"url\":\"//media.example.org/dub.mp4\",\"label\":\"FHD\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.animesfhd.4.31",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "adaptive": true,
+                      "format": "hls",
+                      "edition": "Legendado",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "edition": "Dublado",
+                      "language": "pt-BR",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "pt-BR"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "declared-dub-with-case-and-whitespace",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.animesfhd.4.31"
+      },
+      "playbackProvider": "animesfhd",
+      "grants": [
+        "https://animesfhd.net"
+      ],
+      "responses": [
+        {
+          "url": "https://animesfhd.net/api/episodes/31",
+          "contentType": "application/json",
+          "body": "{\"episode\":{\"series_id\":4,\"subtitle_url\":\"/pt.vtt\"},\"sources\":[{\"native_video\":true,\"audio\":\" Dublado \",\"url\":\"//media.example.org/dub.mp4\",\"label\":\"B\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "edition": "Dublado",
+                      "language": "pt-BR",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

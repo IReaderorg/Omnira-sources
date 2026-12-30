@@ -484,6 +484,97 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "next-page-is-another-category",
+      "request": {
+        "op": "book_list",
+        "listing_id": "otros",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/?Categoria_id=8&page=1",
+          "contentType": "text/html",
+          "body": "<div class=\"categorias\"><div class=\"conjuntos-series\"><a href=\"/serie/muestra\"><p class=\"nombre-serie\">Ejemplo</p></a></div></div><a href=\"/?Categoria_id=3&amp;page=2\"></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.lacartoons.com/serie/muestra",
+              "title": "Ejemplo"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "lazy-card",
+      "request": {
+        "op": "search",
+        "query": "Ejemplo",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/?Titulo=Ejemplo",
+          "contentType": "text/html",
+          "body": "<div class=\"categorias\"><div class=\"conjuntos-series\"><a href=\"/serie/muestra\"><img src=\"/blank.gif\" data-src=\"images/sea.jpg\"><p class=\"nombre-serie\">Ejemplo</p></a></div></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.lacartoons.com/serie/muestra",
+              "title": "Ejemplo",
+              "cover_url": "https://www.lacartoons.com/images/sea.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "refuse-foreign-lazy-image",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.lacartoons.com/serie/muestra"
+      },
+      "responses": [
+        {
+          "url": "https://www.lacartoons.com/serie/muestra",
+          "contentType": "text/html",
+          "body": "<h2 class=\"text-center\">Mar</h2><div class=\"imagen-serie\"><img src=\"images/sea.jpg\" data-src=\"//else.example.org/x.jpg\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://www.lacartoons.com/serie/muestra",
+          "title": "Mar",
+          "cover_url": "https://www.lacartoons.com/serie/images/sea.jpg"
+        }
+      }
     }
   ]
 }
