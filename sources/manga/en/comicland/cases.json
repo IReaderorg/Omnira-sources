@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.comicland",
+  "cases": [
+    {
+      "name": "keyword-encoded-second-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/search?q=Night%20%26%20Sky&offset=20&limit=20",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"has_more\":true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comicland.org/comic/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-retain-usable-alias-after-damaged-hit",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/search?q=Night%20%26%20Sky&offset=20&limit=20",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"id\":\"../foreign\",\"slug\":\"../foreign\",\"title\":\"Broken\"},{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"},{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"has_more\":true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://comicland.org/comic/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-cannot-recover-malformed-list",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/search?q=Night%20%26%20Sky&offset=20&limit=20",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[{\"id\":\"../foreign\",\"slug\":\"../foreign\",\"title\":\"Broken\"}],\"has_more\":true}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "keyword-empty-last-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/search?q=Night%20%26%20Sky&offset=20&limit=20",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"items\":[],\"has_more\":true}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword-denied-no-fallback",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/search?q=Night%20%26%20Sky&offset=20&limit=20",
+          "contentType": "application/json",
+          "body": "{}",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "no-matches-optional-list",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/search?q=Night%20%26%20Sky&offset=20&limit=20",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"has_more\":false}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "optional-null-chapter-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comicland.org/comic/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/detail?slug=night",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\",\"chapters\":null}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "edition-slug-mismatch",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comicland.org/comic/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/detail?slug=night",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":\"97\",\"slug\":\"foreign\",\"title\":\"Nightfall\",\"chapters\":[{\"chapter_index\":1,\"title\":\"One\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-comic",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://comicland.org/comic/night"
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/detail?slug=night",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\",\"chapters\":[{\"chapter_index\":1.5,\"title\":\"Special\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://comicland.org/comic/night",
+          "title": "Nightfall"
+        }
+      }
+    },
+    {
+      "name": "fractional-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comicland.org/comic/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/comic/detail?slug=night",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\",\"chapters\":[{\"chapter_index\":1.5,\"title\":\"Special\"}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://comicland.org/comic/night/chapter/1.5",
+              "title": "Special"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "fractional-chapter-ordered-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comicland.org/comic/night/chapter/1.5"
+      },
+      "responses": [
+        {
+          "url": "https://api.comicland.org/api/chapter/pages_by_index?slug=night&index=1.5",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"pages\":[\"/b.webp\",\"/a.webp\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comicland.org/b.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comicland.org/a.webp"
+          }
+        ]
+      }
+    }
+  ]
+}

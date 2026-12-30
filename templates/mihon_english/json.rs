@@ -137,7 +137,10 @@ fn labels(v: &Value) -> Vec<String> {
 
 fn title(v: &Value) -> Reply<String> {
     if SLUG == "mangauno"
-        && let Some(s) = v["english_title"].as_str().filter(|s| !s.is_empty())
+        && let Some(s) = v["english_title"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
     {
         return Ok(s.into());
     }
@@ -223,35 +226,54 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         _ => return Err(UNSUPPORTED.into()),
     };
     let data = api(&route)?;
-    let list = &data["data"];
+    if SLUG == "arvenscansnet" {
+        check_page(&data["meta"], "current_page", u64::from(n))?;
+    } else if SLUG == "manhwah" {
+        check_page(&data["meta"], "page", u64::from(n))?;
+    }
+    let payload = &data["data"];
     let list = if SLUG == "comicland" {
-        list.get("list")
-            .filter(|v| v.is_array())
-            .unwrap_or(&list["items"])
+        // Both collection names are optional for a valid empty result.
+        let page = payload.as_object().ok_or(INVALID)?;
+        match ["list", "items"]
+            .iter()
+            .filter_map(|name| page.get(*name))
+            .find(|v| !v.is_null())
+        {
+            Some(rows) => array(rows)?,
+            None => &[][..],
+        }
     } else {
-        list
+        array(payload)?
     };
     let mut books = vec![];
-    for item in array(list)? {
-        let key = format!(
-            "{BASE}/{PREFIX}/{}",
-            id(&item[if SLUG == "manhwah" { "id" } else { "slug" }])?
-        );
+    let identity = if SLUG == "manhwah" { "id" } else { "slug" };
+    for item in list {
+        let (Ok(slug), Ok(name)) = (id(&item[identity]), title(item)) else {
+            continue;
+        };
+        if name.trim().is_empty() {
+            continue;
+        }
         books.push(BookItem {
-            key,
-            title: title(item)?,
+            key: format!("{BASE}/{PREFIX}/{slug}"),
+            title: name,
             author: None,
             cover_url: poster(item),
         });
     }
+    if !list.is_empty() && books.is_empty() {
+        return Err(INVALID.into());
+    }
+    // The server's page size includes rows we could not display.
     let has_next_page = match SLUG {
         "comicland" => data["data"]["has_more"]
             .as_bool()
-            .unwrap_or(books.len() == 20),
+            .unwrap_or(list.len() == 20),
         "toongrab" => data["totalPages"]
             .as_u64()
             .is_some_and(|t| t > u64::from(n)),
-        "mangauno" => books.len() >= 24,
+        "mangauno" => list.len() >= 24,
         _ => data["meta"]["total_pages"]
             .as_u64()
             .is_some_and(|t| t > u64::from(n)),
@@ -260,6 +282,15 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
         books,
         has_next_page,
     })
+}
+
+fn check_page(meta: &Value, field: &str, expected: u64) -> Reply<()> {
+    if let Some(value) = meta.get(field)
+        && value.as_u64().or_else(|| value.as_str()?.parse().ok()) != Some(expected)
+    {
+        return Err(INVALID.into());
+    }
+    Ok(())
 }
 
 fn series(key: &str) -> Reply<String> {
@@ -277,13 +308,26 @@ fn series(key: &str) -> Reply<String> {
 }
 
 fn detail(slug: &str) -> Reply<Value> {
-    match SLUG {
-        "arvenscansnet" => api(&format!("works/{slug}")),
-        "comicland" => Ok(api(&format!("comic/detail?slug={slug}"))?["data"].take()),
-        "mangauno" | "toongrab" => api(&format!("manga/{slug}")),
-        "manhwah" => Ok(api(&format!("comics/{slug}"))?["data"].take()),
-        _ => Err(UNSUPPORTED.into()),
+    let result = match SLUG {
+        "arvenscansnet" => api(&format!("works/{slug}"))?,
+        "comicland" => api(&format!("comic/detail?slug={slug}"))?["data"].take(),
+        "mangauno" | "toongrab" => api(&format!("manga/{slug}"))?,
+        "manhwah" => api(&format!("comics/{slug}"))?["data"].take(),
+        _ => return Err(UNSUPPORTED.into()),
+    };
+    // Some responses omit an identity. A supplied identity must belong to
+    // the requested work before its details or chapters can enter the library.
+    let returned = match SLUG {
+        "arvenscansnet" | "manhwah" => result.get("id"),
+        "mangauno" => result["manga"].get("slug"),
+        _ => result.get("slug"),
+    };
+    if let Some(actual) = returned
+        && id(actual)? != slug
+    {
+        return Err(DENIED.into());
     }
+    Ok(result)
 }
 
 pub fn details(key: &str) -> Reply<BookDetails> {
@@ -328,6 +372,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
 fn chapter_data(slug: &str) -> Reply<Vec<Value>> {
     if matches!(SLUG, "arvenscansnet" | "toongrab") {
         let mut rows = vec![];
+        let mut seen = std::collections::BTreeSet::new();
         for page in 1..=8 {
             let (mut data, field, count) = if SLUG == "toongrab" {
                 let tail = if page == 1 {
@@ -342,10 +387,26 @@ fn chapter_data(slug: &str) -> Reply<Vec<Value>> {
                 let data = api(&format!(
                     "works/{slug}/chapters?page={page}&limit=100&order=desc"
                 ))?;
+                check_page(&data["meta"], "current_page", page)?;
                 let total = data["meta"]["total_pages"].as_u64().ok_or(INVALID)?;
                 (data, "data", total)
             };
-            rows.append(data[field].as_array_mut().ok_or(INVALID)?);
+            let batch = data[field].as_array_mut().ok_or(INVALID)?;
+            let identity = if SLUG == "toongrab" {
+                "chapterNumber"
+            } else {
+                "id"
+            };
+            let previous = seen.len();
+            for entry in batch.iter() {
+                if let Ok(key) = id(&entry[identity]) {
+                    seen.insert(key);
+                }
+            }
+            if page > 1 && !batch.is_empty() && previous == seen.len() {
+                return Err(INVALID.into());
+            }
+            rows.append(batch);
             if page >= count {
                 return Ok(rows);
             }
@@ -353,6 +414,9 @@ fn chapter_data(slug: &str) -> Reply<Vec<Value>> {
         return Err(LIMIT.into());
     }
     let mut data = detail(slug)?;
+    if SLUG == "comicland" && data.is_object() && data["chapters"].is_null() {
+        return Ok(Vec::new());
+    }
     let mut rows = std::mem::take(data["chapters"].as_array_mut().ok_or(INVALID)?);
     if SLUG == "manhwah"
         && rows.is_empty()

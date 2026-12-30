@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.toongrab",
+  "cases": [
+    {
+      "name": "keyword-encoded-second-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/browse?search=Night%20%26%20Sky&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"totalPages\":3}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toongrab.com/manga/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-retain-usable-alias-after-damaged-hit",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/browse?search=Night%20%26%20Sky&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"../foreign\",\"slug\":\"../foreign\",\"title\":\"Broken\"},{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"},{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"totalPages\":3}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toongrab.com/manga/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-cannot-recover-malformed-list",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/browse?search=Night%20%26%20Sky&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"../foreign\",\"slug\":\"../foreign\",\"title\":\"Broken\"}],\"totalPages\":3}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "keyword-empty-last-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/browse?search=Night%20%26%20Sky&page=2",
+          "contentType": "application/json",
+          "body": "{\"data\":[],\"totalPages\":3}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword-denied-no-fallback",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/browse?search=Night%20%26%20Sky&page=2",
+          "contentType": "application/json",
+          "body": "{}",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "pasted-chapter-opens-series",
+      "request": {
+        "op": "search",
+        "query": "https://toongrab.com/manga/night/chapter-1",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/night",
+          "contentType": "application/json",
+          "body": "{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://toongrab.com/manga/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "book-by-slug",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://toongrab.com/manga/night"
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/night",
+          "contentType": "application/json",
+          "body": "{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://toongrab.com/manga/night",
+          "title": "Nightfall"
+        }
+      }
+    },
+    {
+      "name": "combine-chapters-earliest-first",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://toongrab.com/manga/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/night/chapters?limit=100",
+          "contentType": "application/json",
+          "body": "{\"chapters\":[{\"chapterNumber\":2}],\"totalPages\":2}"
+        },
+        {
+          "url": "https://toongrab.com/api/manga/night/chapters?limit=100&page=2",
+          "contentType": "application/json",
+          "body": "{\"chapters\":[{\"chapterNumber\":1}],\"totalPages\":2}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://toongrab.com/manga/night/chapter-1",
+              "title": "Chapter 1"
+            },
+            {
+              "key": "https://toongrab.com/manga/night/chapter-2",
+              "title": "Chapter 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "stop-repeated-batch",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://toongrab.com/manga/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/night/chapters?limit=100",
+          "contentType": "application/json",
+          "body": "{\"chapters\":[{\"chapterNumber\":2}],\"totalPages\":2}"
+        },
+        {
+          "url": "https://toongrab.com/api/manga/night/chapters?limit=100&page=2",
+          "contentType": "application/json",
+          "body": "{\"chapters\":[{\"chapterNumber\":2}],\"totalPages\":2}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "selected-ordered-panels",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toongrab.com/manga/night/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/night/chapter/1",
+          "contentType": "application/json",
+          "body": "{\"images\":[\"https://toongrab.com/x\",\"https://toongrab.com/y\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://toongrab.com/x"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://toongrab.com/y"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-images-never-cross-origin",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://toongrab.com/manga/night/chapter-1"
+      },
+      "responses": [
+        {
+          "url": "https://toongrab.com/api/manga/night/chapter/1",
+          "contentType": "application/json",
+          "body": "{\"images\":[\"https://unapproved.invalid/one\"]}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

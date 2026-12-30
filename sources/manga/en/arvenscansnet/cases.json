@@ -1,0 +1,283 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.arvenscansnet",
+  "cases": [
+    {
+      "name": "keyword-encoded-second-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/works?sort=updated&search=Night%20%26%20Sky&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"meta\":{\"total_pages\":3,\"current_page\":2}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arventoons.com/series/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-retain-usable-alias-after-damaged-hit",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/works?sort=updated&search=Night%20%26%20Sky&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"../foreign\",\"slug\":\"../foreign\",\"title\":\"Broken\"},{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"},{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"meta\":{\"total_pages\":3,\"current_page\":2}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://arventoons.com/series/night",
+              "title": "Nightfall"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "keyword-cannot-recover-malformed-list",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/works?sort=updated&search=Night%20%26%20Sky&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"../foreign\",\"slug\":\"../foreign\",\"title\":\"Broken\"}],\"meta\":{\"total_pages\":3,\"current_page\":2}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "keyword-empty-last-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/works?sort=updated&search=Night%20%26%20Sky&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[],\"meta\":{\"total_pages\":3,\"current_page\":2}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword-denied-no-fallback",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/works?sort=updated&search=Night%20%26%20Sky&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{}",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "search-stale-server-page",
+      "request": {
+        "op": "search",
+        "query": "Night & Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/works?sort=updated&search=Night%20%26%20Sky&page=2&limit=24",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}],\"meta\":{\"current_page\":1,\"total_pages\":3}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "book-resolves-identifier",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://arventoons.com/series/night"
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/resolve/work/night",
+          "contentType": "application/json",
+          "body": "{\"work_id\":\"97\"}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97",
+          "contentType": "application/json",
+          "body": "{\"id\":\"97\",\"slug\":\"night\",\"title\":\"Nightfall\"}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97/genres",
+          "contentType": "application/json",
+          "body": "{\"data\":[]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://arventoons.com/series/night",
+          "title": "Nightfall"
+        }
+      }
+    },
+    {
+      "name": "chapter-skip-paid",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arventoons.com/series/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/resolve/work/night",
+          "contentType": "application/json",
+          "body": "{\"work_id\":\"97\"}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"locked\",\"coins\":5,\"chapter_number\":2},{\"id\":\"public\",\"coins\":0,\"chapter_number\":1}],\"meta\":{\"current_page\":1,\"total_pages\":1}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://arventoons.com/reader/public?work=series/night",
+              "title": "Chapter 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "selected-server-images",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arventoons.com/reader/public?work=series/night"
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/resolve/work/night",
+          "contentType": "application/json",
+          "body": "{\"work_id\":\"97\"}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"locked\",\"coins\":5,\"chapter_number\":2},{\"id\":\"public\",\"coins\":0,\"chapter_number\":1}],\"meta\":{\"current_page\":1,\"total_pages\":1}}"
+        },
+        {
+          "url": "https://api.arventoons.com/chapters/public",
+          "contentType": "application/json",
+          "body": "{\"images\":[\"https://arventoons.com/first.webp\",\"https://arventoons.com/second.webp\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://arventoons.com/first.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://arventoons.com/second.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-locked-never-loads",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://arventoons.com/reader/locked?work=series/night"
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/resolve/work/night",
+          "contentType": "application/json",
+          "body": "{\"work_id\":\"97\"}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"locked\",\"coins\":5,\"chapter_number\":2},{\"id\":\"public\",\"coins\":0,\"chapter_number\":1}],\"meta\":{\"current_page\":1,\"total_pages\":1}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-list-rejects-repeated-server-page",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://arventoons.com/series/night",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.arventoons.com/resolve/work/night",
+          "contentType": "application/json",
+          "body": "{\"work_id\":\"97\"}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"public\",\"coins\":0,\"chapter_number\":1}],\"meta\":{\"current_page\":1,\"total_pages\":3}}"
+        },
+        {
+          "url": "https://api.arventoons.com/works/97/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"public\",\"coins\":0,\"chapter_number\":1}],\"meta\":{\"current_page\":1,\"total_pages\":3}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}
