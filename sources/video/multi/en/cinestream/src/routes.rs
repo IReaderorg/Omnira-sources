@@ -252,26 +252,35 @@ fn is_film(item: Title<'_>, meta: &Value) -> bool {
     item.kind == "movie" || (item.kind == "anime" && meta["type"] == "movie")
 }
 
-fn film_row<'a>(item: Title<'_>, meta: &'a Value) -> &'a Value {
-    // The full-length video can be on the work or its exact child video.
-    // Never use the first trailer or a similarly named video as a fallback.
-    if renditions::offered(rows(meta, "streams"), CATALOG_ORIGINS) {
-        return meta;
-    }
+// Check exactly the same resource identity at listing time as on
+// refresh. A stale first row must not mask another usable mirror.
+fn direct_offer(row: &Value, id: &str) -> bool {
+    direct_streams(rows(row, "streams"), id)
+}
+
+fn direct_streams(streams: &[Value], id: &str) -> bool {
+    streams.iter().take(128).any(|stream| {
+        addon::resource_binding(stream, id).is_ok()
+            && renditions::offered(std::slice::from_ref(stream), CATALOG_ORIGINS)
+    })
+}
+
+fn film_child(item: Title<'_>, meta: &Value) -> Option<usize> {
     let id = work_id(item);
-    rows(meta, "videos")
-        .iter()
-        .take(128)
-        .find(|row| {
-            catalog::field(&row["id"]) == Some(id.as_str())
-                && row["episode"].is_null()
-                && row["season"].is_null()
-                && !row["type"].as_str().is_some_and(|ty| {
-                    ty.eq_ignore_ascii_case("trailer") || ty.eq_ignore_ascii_case("preview")
-                })
-                && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
-        })
-        .unwrap_or(meta)
+    if direct_offer(meta, &id) {
+        return None;
+    }
+    rows(meta, "videos").iter().take(128).position(|row| {
+        catalog::field(&row["id"]) == Some(id.as_str())
+            && row["episode"].is_null()
+            && row["number"].is_null()
+            && row["season"].is_null()
+            && (row["type"].is_null()
+                || row["type"].as_str().is_some_and(|ty| {
+                    ty.eq_ignore_ascii_case("movie") || ty.eq_ignore_ascii_case("video")
+                }))
+            && direct_offer(row, &id)
+    })
 }
 
 fn servers() -> Vec<(u8, String)> {
@@ -290,10 +299,11 @@ fn tracks(
     id: &str,
     imdb: Option<String>,
     row: &Value,
+    direct: bool,
 ) -> Result<Vec<Track>, Failure> {
     let mut target = format!("{kind}.{}", id.replace(':', "."));
     let mut tracks = Vec::new();
-    if renditions::offered(rows(row, "streams"), CATALOG_ORIGINS) {
+    if direct {
         tracks.push(Track::playback_server(
             "direct",
             "video",
@@ -446,13 +456,16 @@ fn project_index(
         let mapped = (item.kind == "anime")
             .then(|| anime_mapping(&ids, None))
             .flatten();
+        let film = film_child(item, meta).map_or(meta, |i| &meta["videos"][i]);
+        let id = work_id(item);
         let tracks = tracks(
             providers,
             services,
             item.kind,
-            &work_id(item),
+            &id,
             mapped,
-            film_row(item, meta),
+            film,
+            direct_offer(film, &id),
         )?;
         if allow_listings || !tracks.is_empty() {
             let title = catalog::title(meta).ok_or(Failure::InvalidResponse)?;
@@ -469,22 +482,23 @@ fn project_index(
         let mut ordered = Vec::with_capacity(videos.len());
         let ambiguous = ambiguous_specials(item, videos);
         let mut identities = BTreeSet::new();
+        // Keep the first listing's title, mapping and ordering. Only a
+        // matching coordinate can contribute a later usable direct file.
+        let mut direct = BTreeSet::new();
         for ep in videos {
             let Some((s, n)) = coordinates(item, ep) else {
                 continue;
             };
-            if s == 0
-                && (ambiguous.contains(&n)
-                    || !allow_listings
-                        && !providers.enabled
-                        && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS))
-            {
+            if s == 0 && ambiguous.contains(&n) {
                 continue;
             }
+            if !rows(ep, "streams").is_empty() && direct_offer(ep, &episode_id(item, s, n)) {
+                direct.insert((s, n));
+            }
             if !allow_listings
-                && services.is_empty()
+                && (s == 0 || services.is_empty())
                 && !providers.enabled
-                && !renditions::offered(rows(ep, "streams"), CATALOG_ORIGINS)
+                && !direct.contains(&(s, n))
             {
                 continue;
             }
@@ -510,7 +524,15 @@ fn project_index(
             let mapped = (item.kind == "anime")
                 .then(|| anime_mapping(&ids, Some(ep)))
                 .flatten();
-            let tracks = tracks(providers, services, item.kind, &id, mapped, ep)?;
+            let tracks = tracks(
+                providers,
+                services,
+                item.kind,
+                &id,
+                mapped,
+                ep,
+                direct.contains(&(s, n)),
+            )?;
             if !allow_listings && tracks.is_empty() {
                 continue;
             }
@@ -553,9 +575,9 @@ fn project_index(
     Ok(Page { work, next_cursor })
 }
 
-fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, Failure> {
+fn inline(item: Title<'_>, id: &str, meta: &Value) -> Result<Option<usize>, Failure> {
     if is_film(item, meta) && work_id(item) == id {
-        return Ok(film_row(item, meta));
+        return Ok(film_child(item, meta));
     }
     let videos = rows(meta, "videos");
     if videos.len() > MAX_ROWS {
@@ -564,11 +586,12 @@ fn inline<'a>(item: Title<'_>, id: &str, meta: &'a Value) -> Result<&'a Value, F
     let ambiguous = ambiguous_specials(item, videos);
     videos
         .iter()
-        .find(|row| {
+        .position(|row| {
             coordinates(item, row).is_some_and(|(s, n)| {
                 (s != 0 || !ambiguous.contains(&n)) && episode_id(item, s, n) == id
-            }) && renditions::offered(rows(row, "streams"), CATALOG_ORIGINS)
+            }) && direct_offer(row, id)
         })
+        .map(Some)
         .ok_or(Failure::Stale)
 }
 
@@ -686,14 +709,16 @@ pub fn resolve(request: &Request, handle: &str) -> Result<Page, Failure> {
                 _ => return Err(Failure::InvalidResponse),
             };
             let item = Title::parse(&path)?;
-            let meta = item.load(catalog::DIRECT_FIELDS)?;
-            let row = inline(item, &id, &meta)?;
-            renditions::collect(
-                rows(row, "streams"),
-                rows(row, "subtitles"),
-                CATALOG_ORIGINS,
-                links,
-            )?;
+            let mut meta = item.load(catalog::DIRECT_FIELDS)?;
+            let selected = match inline(item, &id, &meta)? {
+                Some(index) => &mut meta["videos"][index],
+                None => &mut meta,
+            };
+            if !direct_offer(selected, &id) {
+                return Err(Failure::Unavailable);
+            }
+            let (streams, captions) = addon::bound_media(selected, &id, None, CATALOG_ORIGINS)?;
+            renditions::collect(&streams, &captions, CATALOG_ORIGINS, links)?;
         }
         Ok(None)
     })

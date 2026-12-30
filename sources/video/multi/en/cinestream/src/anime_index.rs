@@ -7,7 +7,7 @@ use super::{
 use omnira_source_sdk::{capabilities::Failure, content::Page};
 use serde::{Deserialize, Deserializer, de};
 use serde_json::{Map, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub(super) fn fields() -> Vec<&'static str> {
     // Only the TV resolver looks up individual episodes by broadcast date.
@@ -183,15 +183,37 @@ pub(super) fn page(
     if head["type"] == "movie" {
         return ordinary();
     }
-    let mut seen = BTreeSet::new();
+    let mut seen = BTreeMap::<u32, usize>::new();
     let mut order = Vec::with_capacity(meta.videos.len());
-    for (i, v) in meta.videos.iter().enumerate() {
+    let mut videos = meta.videos;
+    for i in 0..videos.len() {
+        let (earlier, rest) = videos.split_at_mut(i);
+        let v = &mut rest[0];
         let Some((s, n)) =
             episode_coordinates(item, &v.id, &v.season, &v.episode, &v.number, &v.kind)
         else {
             continue;
         };
-        if seen.insert(n) {
+        if let Some(&first) = seen.get(&n) {
+            // The compact long-list path projects only one row per absolute
+            // episode. Preserve its mapping while recovering a missing file.
+            let (first_season, _, index) = order[first];
+            if first_season == s
+                && let Some(streams) = v.streams.as_array()
+            {
+                let id = super::episode_id(item, s, n);
+                let previous: &mut Video = &mut earlier[index];
+                if super::direct_streams(streams, &id)
+                    && !super::direct_streams(
+                        previous.streams.as_array().map_or(&[], Vec::as_slice),
+                        &id,
+                    )
+                {
+                    previous.streams = std::mem::take(&mut v.streams);
+                }
+            }
+        } else {
+            seen.insert(n, order.len());
             order.push((s, n, i));
         }
     }
@@ -200,7 +222,6 @@ pub(super) fn page(
         let (s, n, _) = order[i];
         key == format!("s{s}-e{n}")
     })?;
-    let mut videos = meta.videos;
     let selected = order[start..]
         .iter()
         .take(PAGE_PARTS)
@@ -234,7 +255,10 @@ mod tests {
             json!({"id":"kitsu:990012:1200","number":1200,"title":"Duplicate"}),
             Value::Null,
         ]);
-        videos[221]["streams"] = json!([{"url":format!("{}/file.mp4",catalog::META)}]);
+        videos[221]["streams"] =
+            json!([{"url":format!("{}/stale.mp4",catalog::META),"videoId":"kitsu:990012:1201"}]);
+        videos[1422]["streams"] =
+            json!([{"url":format!("{}/file.mp4",catalog::META),"videoId":"kitsu:990012:1200"}]);
         let meta = json!({"id":"kitsu:990012", "type":"series", "name":"Show", "videos":videos});
         let text = json!({"meta":meta}).to_string();
         let services = [(1, "first.test".into()), (2, "second.test".into())];
@@ -249,6 +273,12 @@ mod tests {
                 serde_json::to_value(&result.work).unwrap(),
                 serde_json::to_value(&expected.work).unwrap()
             );
+            if let Some(part) = result.work.parts.iter().find(|part| part.key == "s1-e1200") {
+                assert_eq!(
+                    part.segments[0].tracks[0].deferred_key.as_deref(),
+                    Some("links.v1.direct.anime.kitsu.990012.1200")
+                );
+            }
             count += result.work.parts.len();
             assert!(count <= 1421);
             cursor = result.next_cursor;
