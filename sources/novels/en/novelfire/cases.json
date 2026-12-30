@@ -5,7 +5,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelfire","name":"Novelfire","lang":"en","version":3,"nsfw":false,"base_urls":["https://novelfire.net"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelfire","name":"Novelfire","lang":"en","version":4,"nsfw":false,"base_urls":["https://novelfire.net"]}}
     },
     {
       "name": "listing",
@@ -66,6 +66,18 @@
       "request": {"op":"book_list","listing_id":"latest","page":1},
       "responses": [{"url":"https://novelfire.net/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort=date&tagcon=and&page=1","body":"<title>Just a moment</title>"}],
       "expectError": "source.verification"
+    },
+    {
+      "name": "filtered-page-with-next-link",
+      "request": {"op":"book_list","listing_id":"latest","page":1},
+      "responses": [{"url":"https://novelfire.net/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort=date&tagcon=and&page=1","body":"<li class=\"novel-item\"><a href=\"https://outside.invalid/book/moon\" title=\"Moon\"><h4 class=\"novel-title\">Moon</h4></a></li><ul class=\"pagination\"><li><a href=\"?page=2\">Next</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "catalog-stop-at-page-cap",
+      "request": {"op":"book_list","listing_id":"latest","page":100},
+      "responses": [{"url":"https://novelfire.net/search-adv?ctgcon=and&totalchapter=0&ratcon=min&rating=0&status=-1&sort=date&tagcon=and&page=100","body":"<li class=\"novel-item\"><a href=\"/book/moon\" title=\"Moon\"><h4 class=\"novel-title\">Moon</h4></a></li><ul class=\"pagination\"><li><a href=\"?page=101\">Next</a></li></ul>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://novelfire.net/book/moon","title":"Moon"}],"has_next_page":false}}
     }
   ]
 }

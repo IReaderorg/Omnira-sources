@@ -11,7 +11,7 @@ pub struct LightNovelPub;
 
 impl Profile for LightNovelPub {
     const ID: &'static str = "org.omnira.en.lightnovelpub";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "LightNovelPub";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.webnovelpub.me";
@@ -109,7 +109,7 @@ impl Profile for LightNovelPub {
                     ".pagination li.PagedList-skipToNext:not(.disabled, [aria-disabled=true])",
                 )?
                 .is_some();
-        Ok(book_page(books, more))
+        Ok(catalog_page(books, more))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {

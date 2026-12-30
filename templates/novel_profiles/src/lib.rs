@@ -160,11 +160,19 @@ pub fn choice<'a>(fields: &'a [FilterValue], key: &str) -> Option<&'a str> {
         .map(|f| f.value.as_str())
 }
 
-pub fn book_page(mut books: Vec<BookItem>, more: bool) -> BookPage {
+pub fn book_page(books: Vec<BookItem>, more: bool) -> BookPage {
+    let mut page = catalog_page(books, more);
+    page.has_next_page &= !page.books.is_empty();
+    page
+}
+
+/// Preserve explicit continuation even when every card was filtered.
+/// Callers estimating pagination from a page limit use book_page instead.
+pub fn catalog_page(mut books: Vec<BookItem>, more: bool) -> BookPage {
     let mut keys = BTreeSet::new();
     books.retain(|b| !b.title.is_empty() && keys.insert(b.key.clone()));
     BookPage {
-        has_next_page: more && !books.is_empty(),
+        has_next_page: more,
         books,
     }
 }

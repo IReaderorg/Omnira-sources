@@ -170,7 +170,7 @@ fn volume(html: &str, page: u32) -> R<ChapterPage> {
 
 impl Profile for LnMtl {
     const ID: &'static str = "org.omnira.en.lnmtl";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "LnMtl";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://lnmtl.com";
@@ -211,7 +211,7 @@ impl Profile for LnMtl {
         let more = Node::parse(&html)?
             .select_first(".pagination li:last-child:not(.disabled)")?
             .is_some();
-        Ok(book_page(books, more))
+        Ok(catalog_page(books, page < 100 && more))
     }
 
     fn book_html(key: &str, html: &str) -> R<BookDetails> {
