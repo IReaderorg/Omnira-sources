@@ -27,7 +27,7 @@ fn chapter_number(title: &str) -> Option<f32> {
 
 impl Profile for Wuxiaworld {
     const ID: &'static str = "org.omnira.en.wuxiaworld";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Wuxiaworld";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.wuxiaworld.com";
@@ -41,6 +41,9 @@ impl Profile for Wuxiaworld {
             Some(q) => Self::json(&format!("/api/novels/search?query={}", encode(q)))?,
             None => Self::json("/api/novels")?,
         };
+        // This endpoint returns the entire directory. A repeated slug or
+        // malformed card must not displace a public book onto another page.
+        let mut seen = BTreeSet::new();
         let entries: Vec<_> = array(&data["items"])?
             .iter()
             .filter(|row| {
@@ -49,14 +52,21 @@ impl Profile for Wuxiaworld {
                     && row["isFree"].as_bool() == Some(true)
                     && public_chapter(row).is_ok()
             })
+            .filter_map(|row| {
+                let slug = segment(string(row, "slug").trim_end_matches('/')).ok()?;
+                let title = string(row, "name").trim();
+                if title.is_empty() || !seen.insert(slug) {
+                    return None;
+                }
+                Some((slug, title, row))
+            })
             .collect();
         let (range, more) = page_window(entries.len(), page, 100)?;
         let mut books = Vec::new();
-        for row in &entries[range] {
-            let slug = segment(string(row, "slug").trim_end_matches('/'))?;
+        for &(slug, title, row) in &entries[range] {
             books.push(BookItem {
                 key: Self::key(&format!("/novel/{slug}"))?,
-                title: required(string(row, "name"))?,
+                title: title.into(),
                 author: optional(string(row, "authorName")),
                 cover_url: Self::cover(string(row, "coverUrl")),
             });

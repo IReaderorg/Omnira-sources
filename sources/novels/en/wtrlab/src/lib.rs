@@ -81,7 +81,7 @@ fn web_chapter(doc: &Node, url: &str, order: &str) -> R<Vec<Part>> {
 
 impl Profile for WtrLab {
     const ID: &'static str = "org.omnira.en.wtrlab";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "WTRLab";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wtr-lab.com";
@@ -110,7 +110,7 @@ impl Profile for WtrLab {
             .filter_map(|v| book(v).ok())
             .collect();
         let count = scalar(&result["count"]).parse::<u32>().unwrap_or_default();
-        Ok(book_page(
+        Ok(catalog_page(
             entries,
             query.is_none() && page < 100 && page * 10 < count,
         ))
