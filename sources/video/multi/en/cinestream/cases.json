@@ -348,6 +348,35 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "declined-kitsu-fingerprinted-poster",
+      "request": {
+        "op": "book_list",
+        "listing_id": "trending",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-trending/skip=0.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[{\"type\":\"anime\",\"id\":\"kitsu:900003\",\"name\":\"Example anime\",\"poster\":\"https://media.kitsu.app/anime/900003/poster_image/medium-0123456789abcdef0123456789abcdef.jpeg\"}],\"hasMore\":false}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example anime",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
