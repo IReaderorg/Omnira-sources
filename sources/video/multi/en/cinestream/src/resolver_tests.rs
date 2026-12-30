@@ -502,3 +502,62 @@ fn independent_captions_never_fall_back_to_stream_or_invent_an_episode() {
         );
     }
 }
+
+#[test]
+fn stream_and_separate_captions_keep_their_own_resource_identity() {
+    let mut links = Links::default();
+    resolve_with(
+        MANIFEST,
+        "kitsu:44:27",
+        "anime",
+        Some("tt52:3:8"),
+        ORIGINS,
+        &mut links,
+        |_, path| match path {
+            "/region/manifest.json" => Ok(json!({"resources":[
+                {"name":"stream","types":["anime"],"idPrefixes":["kitsu:"]},
+                {"name":"subtitles","types":["series"],"idPrefixes":["tt"]}
+            ]})),
+            "/region/stream/anime/kitsu:44:27.json" => Ok(json!({
+                "videoId":"kitsu:44:27",
+                "expiresAt": 2100000000,
+                "streams":[
+                    {"url":"https://media.test/other.mp4","videoId":"tt52:3:8"},
+                    {"url":"https://media.test/story.mp4","subtitles":[
+                        {"lang":"de","url":"https://media.test/other.vtt","videoId":"tt52:3:8"},
+                        {"lang":"es","url":"https://media.test/es.vtt","behaviorHints":{"video_id":"kitsu:44:27"}}
+                    ]}
+                ],
+                "subtitles":[{"lang":"pl","video_id":"kitsu:44:28","url":"https://media.test/pl.vtt"}]
+            })),
+            "/region/subtitles/series/tt52:3:8.json" => Ok(json!({
+                "expiresAt": 2110000000,
+                "subtitles":[
+                    {"lang":"de","video_id":"kitsu:44:27","url":"https://media.test/de.vtt"},
+                    {"lang":"en","videoId":"tt52:3:8","url":"https://media.test/en.vtt"}
+                ]
+            })),
+            _ => panic!("unexpected resource"),
+        },
+    )
+    .unwrap();
+    let tracks = links.segment(Edition::anime(), "main").unwrap().tracks;
+    assert_eq!(tracks.len(), 3);
+    assert_eq!(
+        tracks[0].url.as_deref(),
+        Some("https://media.test/story.mp4")
+    );
+    assert_eq!(tracks[0].expires_at, Some(2100000000));
+    let mut captions: Vec<_> = tracks[1..]
+        .iter()
+        .map(|t| (t.language.as_deref(), t.expires_at))
+        .collect();
+    captions.sort();
+    assert_eq!(
+        captions,
+        [
+            (Some("en"), Some(2110000000)),
+            (Some("es"), Some(2100000000))
+        ]
+    );
+}

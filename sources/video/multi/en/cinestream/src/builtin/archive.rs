@@ -34,7 +34,11 @@ pub(super) fn resolve(
                     streams.truncate(128);
                     let mut seen = std::collections::BTreeSet::new();
                     streams.retain_mut(|stream| {
-                        prepare(stream, episode)
+                        // Validate before de-duplicating the path. A stale row
+                        // must never shadow the matching copy of the file.
+                        addon::resource_binding(stream, id).is_ok()
+                            && super::eligibility::deadline(&[stream]).is_ok()
+                            && prepare(stream, episode)
                             && stream["id"].as_u64().is_some_and(|id| seen.insert(id))
                     });
                     // Prefer the widely decodable files on older devices.
@@ -84,8 +88,11 @@ fn filter_captions(item: &mut Value, episode: Option<(u32, u32)>) {
         subs.truncate(32);
         subs.retain(|row| {
             file(row).is_some_and(|path| {
-                !matches!(episode, Some((0, _)))
-                    || matches_selection(row["title"].as_str().unwrap_or_default(), path, episode)
+                let title = row["title"].as_str().unwrap_or_default();
+                let label = row["label"].as_str().unwrap_or_default();
+                title.len() <= 1024
+                    && label.len() <= 256
+                    && selection_evidence(&format!("{title} {label}"), path, episode, true)
             })
         });
     }
@@ -150,7 +157,34 @@ fn prepare(row: &mut Value, episode: Option<(u32, u32)>) -> bool {
 // These listings can contain multiple seasons. Require the requested
 // episode in the response and reject any conflicting file coordinates.
 fn matches_selection(title: &str, path: &str, expected: Option<(u32, u32)>) -> bool {
+    selection_evidence(title, path, expected, false)
+}
+
+fn selection_evidence(
+    title: &str,
+    path: &str,
+    expected: Option<(u32, u32)>,
+    caption: bool,
+) -> bool {
     let special = matches!(expected, Some((0, _)));
+    // The generic coordinate reader intentionally excludes season zero.
+    // Specials keep the stricter filename-only rule below. Ordinary
+    // sidecars may inherit their parent, never contradict it.
+    if !special {
+        use omnira_regional_video::episode;
+        let Some(coords) = episode::explicit(title).and_then(|v| episode::include(v, path)) else {
+            return false;
+        };
+        match expected {
+            Some((s, e)) if episode::merge((Some(s), Some(e)), coords).is_some() => {
+                if !caption && coords != (Some(s), Some(e)) {
+                    return false;
+                }
+            }
+            None if coords == (None, None) => {}
+            _ => return false,
+        }
+    }
     let mut matched = false;
     let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
     if special && (name.contains('%') || title.len() > 1024) {
@@ -204,7 +238,7 @@ fn matches_selection(title: &str, path: &str, expected: Option<(u32, u32)>) -> b
             after_marker = true;
         }
     }
-    matched == expected.is_some()
+    !special || matched
 }
 
 #[cfg(test)]

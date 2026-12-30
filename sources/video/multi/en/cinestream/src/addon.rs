@@ -246,7 +246,7 @@ fn lookup<'a>(
 // Compare against the resource actually requested. Native Kitsu and mapped
 // IMDb requests may use different episode numbers on the very same service.
 // A subtitle record's own "id" is not a work or episode identifier.
-fn caption_binding(row: &Value, target: &str) -> Result<(), Failure> {
+pub(super) fn resource_binding(row: &Value, target: &str) -> Result<(), Failure> {
     check(row)?;
     for scope in [row, &row["behaviorHints"]] {
         if ["videoId", "video_id"]
@@ -255,6 +255,24 @@ fn caption_binding(row: &Value, target: &str) -> Result<(), Failure> {
         {
             return Err(Failure::Stale);
         }
+    }
+    Ok(())
+}
+
+// Inline captions use the stream namespace even if a separate subtitle
+// request uses a mapped ID. Apply the response lifetime to every child.
+fn bind_row(row: &mut Value, target: &str, limit: Option<u64>) -> Result<(), Failure> {
+    resource_binding(row, target)?;
+    let own = deadline(&[row])?;
+    if let Some(end) = own.into_iter().chain(limit).min() {
+        row["expiresAt"] = end.into();
+    }
+    Ok(())
+}
+
+fn caption_binding(row: &Value, target: &str) -> Result<(), Failure> {
+    resource_binding(row, target)?;
+    for scope in [row, &row["behaviorHints"]] {
         // An independent lookup has no evidence of the selected file or cut.
         if ["videoHash", "videoSize", "filename", "cut"]
             .iter()
@@ -337,12 +355,28 @@ pub(super) fn resolve_with(
             origin,
             &format!("{prefix}/stream/{stream_type}/{stream_id}.json"),
         )?;
-        check(&body)?;
-        let streams = rows(&mut body, "streams").ok_or(Failure::InvalidResponse)?;
+        resource_binding(&body, stream_id)?;
+        if !renditions::direct(&body) {
+            return Err(Failure::Unavailable);
+        }
+        let expiry = deadline(&[&body])?;
+        let mut streams = rows(&mut body, "streams").ok_or(Failure::InvalidResponse)?;
+        streams.retain_mut(|row| {
+            if bind_row(row, stream_id, expiry).is_err() {
+                return false;
+            }
+            if let Some(subtitles) = row.get_mut("subtitles").and_then(Value::as_array_mut) {
+                subtitles.truncate(MAX_ROWS);
+                subtitles.retain_mut(|sub| bind_row(sub, stream_id, expiry).is_ok());
+            }
+            true
+        });
         if !renditions::offered(&streams, allowed_origins) {
             return Err(Failure::Unavailable);
         }
-        (streams, rows(&mut body, "subtitles").unwrap_or_default())
+        let mut inline = rows(&mut body, "subtitles").unwrap_or_default();
+        inline.retain_mut(|row| bind_row(row, stream_id, expiry).is_ok());
+        (streams, inline)
     };
     // Caption discovery is optional. Its failure cannot erase a successfully
     // resolved stream or any inline captions returned alongside it.

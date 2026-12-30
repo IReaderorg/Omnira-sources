@@ -1,0 +1,1280 @@
+{
+  "version": 1,
+  "source": "org.omnira.local.cinestream",
+  "cases": [
+    {
+      "name": "malformed-cards-do-not-hide-neighboring-hits",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://v3-cinemeta.strem.io/catalog/movie/top/search=Example.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[false,\"stale\",null,{\"id\":\"tt9000001\",\"name\":\"Example film\",\"type\":\"movie\"}]}"
+        },
+        {
+          "url": "https://v3-cinemeta.strem.io/catalog/series/top/search=Example.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[false,\"stale\",null,{\"id\":\"tt9000002\",\"name\":\"Example series\",\"type\":\"series\"}]}"
+        },
+        {
+          "url": "https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-airing/search=Example.json",
+          "contentType": "application/json",
+          "body": "{\"metas\":[false,\"stale\",null,{\"id\":\"kitsu:900003\",\"name\":\"Example airing anime\",\"type\":\"anime\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/movie/tt9000001.json",
+              "title": "Example film"
+            },
+            {
+              "key": "https://v3-cinemeta.strem.io/meta/series/tt9000002.json",
+              "title": "Example series"
+            },
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example airing anime"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-kitsu-selection-uses-id-instead-of-title-ranking",
+      "request": {
+        "op": "search",
+        "query": "kitsu:900003",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A900003.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:900003\",\"name\":\"Example airing anime\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example airing anime"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-kitsu-missing-anime-tries-only-same-id-series",
+      "request": {
+        "op": "search",
+        "query": "kitsu:900003",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A900003.json",
+          "contentType": "application/json",
+          "body": "",
+          "status": 404
+        },
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/series/kitsu%3A900003.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:900003\",\"name\":\"Example airing anime\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://v3-cinemeta.strem.io/anime/900003/",
+              "title": "Example airing anime"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exact-kitsu-rejects-another-work",
+      "request": {
+        "op": "search",
+        "query": "kitsu:900003",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A900003.json",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"type\":\"series\",\"id\":\"kitsu:900004\",\"name\":\"Example airing anime\"}}"
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "exact-kitsu-denial-prevents-alternate-category",
+      "request": {
+        "op": "search",
+        "query": "kitsu:900003",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anime-kitsu.strem.fun/meta/anime/kitsu%3A900003.json",
+          "contentType": "application/json",
+          "body": "",
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-season-sidecar",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/sample.S03E03.vtt\"},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/sidecar.vtt\",\"title\":\"S02E04\"},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-sidecar-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/sidecar.vtt\",\"videoId\":\"tt9100037:2:4\"},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-nested-identity",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/sidecar.vtt\",\"behaviorHints\":{\"video_id\":\"tt9100037:3:3\"}},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "caption-range",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/sample.S02E03-04.vtt\"},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "trailer-sidecar",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/trailer.vtt\"},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-response-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}],\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/sample.S02E04.vtt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-stream-id",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}],\"videoId\":\"tt9100037:2:4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "wrong-stream-hints",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"video_id\":\"tt9100037:3:3\"},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "stream-range",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03-04\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "split-season-contradicts-filename",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"Season 3 Episode 3\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "response-bound-to-different-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}],\"videoId\":\"tt9100037:2:4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "response-expiry-bounds-both-caption-and-stream",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}],\"expiresAt\":2100000000}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive",
+                      "expires_at": 2100000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en",
+                      "expires_at": 2100000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bad-expiry-does-not-authorize-stream",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}]}],\"expiresAt\":\"broken\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "wrong-stream-cannot-shadow-same-file-success",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - 360p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}],\"videoId\":\"tt9100037:2:4\"},{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\"}],\"videoId\":\"tt9100037:2:3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-correct-caption-and-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\",\"video_id\":\"tt9100037:2:3\"}],\"videoId\":\"tt9100037:2:3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "separate-episode-file-under-confirmed-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/episode-03.mp4\",\"title\":\"Season 2 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\",\"video_id\":\"tt9100037:2:3\"}],\"videoId\":\"tt9100037:2:3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "response-needing-custom-headers-is-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\",\"video_id\":\"tt9100037:2:3\"}],\"videoId\":\"tt9100037:2:3\"}],\"behaviorHints\":{\"proxyHeaders\":{\"request\":{\"X-Test\":\"no\"}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "shorter-item-expiry-is-preserved",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\",\"video_id\":\"tt9100037:2:3\",\"expiresAt\":2080000000}],\"videoId\":\"tt9100037:2:3\",\"expiresAt\":2090000000}],\"expires_at\":2100000000}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive",
+                      "expires_at": 2090000000
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en",
+                      "expires_at": 2080000000
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "restricted-caption-keeps-independent-success",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.series.tt9100037.2.3"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/series/tt9100037:2:3.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/sample.S02E03.720p.mp4\",\"title\":\"S02E03 - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"es\",\"url\":\"https://archive.org/download/sample/denied.vtt\",\"behaviorHints\":{\"authenticationRequired\":true}},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\",\"video_id\":\"tt9100037:2:3\"}],\"videoId\":\"tt9100037:2:3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.series.tt9100037.2.3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode-sidecar-cannot-identify-movie",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.archive.movie.tt9100037"
+      },
+      "grants": [
+        "https://archive-addon.onrender.com"
+      ],
+      "responses": [
+        {
+          "url": "https://archive-addon.onrender.com/manifest.json",
+          "contentType": "application/json",
+          "body": "{\"name\":\"Internet Archive Movies & Shows\",\"resources\":[\"stream\"],\"types\":[\"movie\",\"series\"],\"idPrefixes\":[\"tt\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://archive-addon.onrender.com/stream/movie/tt9100037.json",
+          "contentType": "application/json",
+          "body": "{\"streams\":[{\"url\":\"https://archive.org/download/sample/feature.mp4\",\"title\":\"Movie - MP4 - 480p\",\"behaviorHints\":{\"notWebReady\":false},\"subtitles\":[{\"lang\":\"de\",\"url\":\"https://archive.org/download/sample/S01E01.vtt\"},{\"url\":\"https://archive.org/download/sample/en.vtt\",\"lang\":\"en\",\"video_id\":\"tt9100037\"}],\"videoId\":\"tt9100037\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "playbackProvider": "archive",
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.archive.movie.tt9100037",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "480p",
+                      "format": "mp4",
+                      "seekable": true,
+                      "adaptive": false,
+                      "server": "Internet Archive"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
