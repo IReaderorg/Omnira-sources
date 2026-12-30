@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.galaxynovels",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/","version":1},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div aria-hidden='true'><div class=\"wor-reader-text-surface\"><p>…</p></div></div><div class=\"wor-reader-text-surface\"><p>أبحرنا.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"أبحرنا.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/","version":1},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<form id='challenge-form'></form><div class=\"wor-reader-text-surface\"><p>أبحرنا.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/","version":1},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<form class='post-password-form'></form><div class=\"wor-reader-text-surface\"><p>أبحرنا.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/","version":1},
+      "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div class=\"wor-reader-text-surface\"><div aria-hidden='true'><p>…</p></div><p>أبحرنا.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"أبحرنا.","images":[]}
+    },
+    {
       "name": "busy-reader-surface",
       "request": {"op":"reader_chapter","version":1,"chapter_key":"https://galaxynovels.com/novel/harbor/chapter-1/start/"},
       "responses": [{"url":"https://galaxynovels.com/novel/harbor/chapter-1/start/","body":"<div class='wor-reader-text-surface' aria-busy='true'>انتظر.</div><article itemprop='text'><p>المرفأ.</p><div aria-busy='true'><p>تحميل</p></div></article>"}],
@@ -23,7 +47,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.galaxynovels","name":"GalaxyNovels","version":3,"lang":"ar","nsfw":false,"base_urls":["https://galaxynovels.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.galaxynovels","name":"GalaxyNovels","version":4,"lang":"ar","nsfw":false,"base_urls":["https://galaxynovels.com"]}}
     },
     {
       "name": "new",

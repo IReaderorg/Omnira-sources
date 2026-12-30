@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.kolnovel",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://kolnovel.com/shaag001/","version":1},
+      "responses": [{"url":"https://kolnovel.com/shaag001/","body":"<div aria-hidden='true'><div id=\"kol_content\"><p>…</p></div></div><div id=\"kol_content\"><p>انطلقنا.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"انطلقنا.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://kolnovel.com/shaag001/","version":1},
+      "responses": [{"url":"https://kolnovel.com/shaag001/","body":"<form id='challenge-form'></form><div id=\"kol_content\"><p>انطلقنا.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://kolnovel.com/shaag001/","version":1},
+      "responses": [{"url":"https://kolnovel.com/shaag001/","body":"<form class='post-password-form'></form><div id=\"kol_content\"><p>انطلقنا.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://kolnovel.com/shaag001/","version":1},
+      "responses": [{"url":"https://kolnovel.com/shaag001/","body":"<div id=\"kol_content\"><div aria-hidden='true'><p>…</p></div><p>انطلقنا.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"انطلقنا.","images":[]}
+    },
+    {
       "name": "dossier-row-and-chapter-link-before-legacy-menu",
       "request": {"op":"chapters","book_key":"https://kolnovel.com/series/harbor/","page":1},
       "responses": [{"url":"https://kolnovel.com/series/harbor/?chapter_volume=__kol_all__&chapter_search=&chapter_order=oldest&chapter_page=1","body":"<li data-id=\"5\"><a href=\"/shaag005/\">Related</a></li><li class=\"kol-series-chapter\" data-kol-chapter-row><a href=\"/shaag004/\">4</a><a class=\"kol-series-chapter__link\" href=\"/shaag003/\"><span class=\"kol-series-chapter__number\" data-kol-chapter-number=\"3\">الفصل 3</span><span class=\"kol-series-chapter__title-copy\">غروب</span></a></li><li class=\"kol-series-chapter\" data-kol-chapter-row><a class=\"kol-series-chapter__link\" href=\"/shaag001/\">Volume 2 Chapter 1.5</a></li>"}],
@@ -29,7 +53,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.kolnovel","name":"KolNovel","version":3,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.kolnovel","name":"KolNovel","version":4,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}
     },
     {
       "name": "popular",

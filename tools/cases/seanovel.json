@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.seanovel",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<div aria-hidden='true'><div class=\"chapter-content\"><p>…</p><p>…</p><p>…</p></div></div><div class=\"chapter-content\"><p class=\"skeleton\">...</p><p>المرسى.</p><p class=\"sr-only\">مكرر</p></div><script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expect": {"kind":"reader_chapter","text":"المرسى.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<form id='challenge-form'></form><div class=\"chapter-content\"><p class=\"skeleton\">...</p><p>المرسى.</p><p class=\"sr-only\">مكرر</p></div><script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<form class='post-password-form'></form><div class=\"chapter-content\"><p class=\"skeleton\">...</p><p>المرسى.</p><p class=\"sr-only\">مكرر</p></div><script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://seanovel.org/novels/harbor/chapters/1"},
+      "responses": [{"url":"https://seanovel.org/novels/harbor/chapters/1","body":"<div class=\"chapter-content\"><p class=\"skeleton\">...</p><div aria-hidden='true'><p>…</p></div><p>المرسى.</p><p class=\"sr-only\">مكرر</p></div><script>self.__next_f.push([1,\"d:{\\\"initialParagraphs\\\":[\\\"بدأت الرحلة.\\\",\\\"$L2f\\\", \"])</script><script>self.__next_f.push([1,\"\\\"ثم عدنا.\\\"],\\\"children\\\":\\\"other\\\"}\"])</script>"}],
+      "expect": {"kind":"reader_chapter","text":"المرسى.","images":[]}
+    },
+    {
       "name": "integral-id-without-truncating-a-different-id",
       "request": {"op":"chapters","book_key":"https://seanovel.org/novels/harbor","page":1},
       "responses": [{"url":"https://seanovel.org/api/novel/harbor/chapters?offset=0&limit=100","contentType":"application/json","body":"{\"chapters\":[{\"title\":\"لا رقم\"},{\"id\":\"1.2\",\"title\":\"خاص\"},{\"id\":\"1.00\",\"title\":\"الأول\"}],\"hasMore\":false}"}],
@@ -35,7 +59,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.seanovel","name":"SeaNovel","version":3,"lang":"ar","nsfw":false,"base_urls":["https://seanovel.org"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.seanovel","name":"SeaNovel","version":4,"lang":"ar","nsfw":false,"base_urls":["https://seanovel.org"]}}
     },
     {
       "name": "leading-title",

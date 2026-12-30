@@ -3,9 +3,45 @@
   "source": "org.omnira.en.readfrom",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<div aria-hidden='true'><center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>…</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div></div><center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<form id='challenge-form'></form><center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<form class='post-password-form'></form><center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"chapter_content","chapter_key":"https://readfrom.net/moon/index.html"},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><div aria-hidden='true'><p>…</p></div><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Moonlight."}]}
+    },
+    {
+      "name": "hidden-article-has-no-index",
+      "request": {"op":"chapters","book_key":"https://readfrom.net/moon/index.html","page":1},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<div aria-hidden='true'><center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\"><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div></div>"}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "first-active-pager-and-pages",
+      "request": {"op":"chapters","book_key":"https://readfrom.net/moon/index.html","page":1},
+      "responses": [{"url":"https://readfrom.net/moon/index.html","body":"<center><h2 class=\"title\">Moon</h2></center><div id=\"textToRead\"><center>Notice</center><p>Moonlight.</p></div><div class=\"pages\" aria-hidden=\"true\"><a href=\"/moon/old.html\">2</a></div><div class=\"pages\"><a href=\"/moon/hidden.html\" aria-hidden=\"true\">2</a><a href=\"/moon/index.html\">1</a><a href=\"/moon/page-3.html\">3</a></div>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://readfrom.net/moon/index.html","title":"1","number":1},{"key":"https://readfrom.net/moon/page-3.html","title":"3","number":3}],"has_next_page":false}}
+    },
+    {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readfrom","name":"Read From Net","lang":"en","version":3,"nsfw":false,"base_urls":["https://readfrom.net"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readfrom","name":"Read From Net","lang":"en","version":4,"nsfw":false,"base_urls":["https://readfrom.net"]}}
     },
     {
       "name": "listing",

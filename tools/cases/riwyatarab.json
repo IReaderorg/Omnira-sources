@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.riwyatarab",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://riwayatarab.com/novel/harbor/chapter/one","version":1},
+      "responses": [{"url":"https://api.riwayatarab.com/api/chapters/harbor/one","body":"{\"isAccessible\":true}"},{"url":"https://riwayatarab.com/novel/harbor/chapter/one","body":"<div aria-hidden='true'><div class='chapter-content'><p>…</p><p>…</p></div></div><div class='chapter-content'><p>المد.</p><p>الجزر.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"المد.\n\nالجزر.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://riwayatarab.com/novel/harbor/chapter/one","version":1},
+      "responses": [{"url":"https://api.riwayatarab.com/api/chapters/harbor/one","body":"{\"isAccessible\":true}"},{"url":"https://riwayatarab.com/novel/harbor/chapter/one","body":"<form id='challenge-form'></form><div class='chapter-content'><p>المد.</p><p>الجزر.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://riwayatarab.com/novel/harbor/chapter/one","version":1},
+      "responses": [{"url":"https://api.riwayatarab.com/api/chapters/harbor/one","body":"{\"isAccessible\":true}"},{"url":"https://riwayatarab.com/novel/harbor/chapter/one","body":"<form class='post-password-form'></form><div class='chapter-content'><p>المد.</p><p>الجزر.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://riwayatarab.com/novel/harbor/chapter/one","version":1},
+      "responses": [{"url":"https://api.riwayatarab.com/api/chapters/harbor/one","body":"{\"isAccessible\":true}"},{"url":"https://riwayatarab.com/novel/harbor/chapter/one","body":"<div class='chapter-content'><div aria-hidden='true'><p>…</p></div><p>المد.</p><p>الجزر.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"المد.\n\nالجزر.","images":[]}
+    },
+    {
       "name": "missing-slug-retains-index-on-page-two",
       "request": {"op":"chapters","book_key":"https://riwayatarab.com/novel/harbor","page":2},
       "responses": [{"url":"https://api.riwayatarab.com/api/novels/harbor/chapters?page=2&limit=100","contentType":"application/json","body":"{\"chapters\":[{\"title\":\"أ\"},{\"slug\":\"two\"}],\"pagination\":{\"currentPage\":\"2\",\"totalPages\":\"3\"}}"}],
@@ -17,7 +41,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.riwyatarab","name":"RiwyatArab","version":3,"lang":"ar","nsfw":false,"base_urls":["https://riwayatarab.com","https://api.riwayatarab.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.riwyatarab","name":"RiwyatArab","version":4,"lang":"ar","nsfw":false,"base_urls":["https://riwayatarab.com","https://api.riwayatarab.com"]}}
     },
     {
       "name": "new",

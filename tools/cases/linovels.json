@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.linovels",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://linovels.com/harbor-chapter-1/","version":1},
+      "responses": [{"url":"https://linovels.com/wp-json/wp/v2/posts?slug=harbor-chapter-1&_fields=slug,title,content","body":"[]"},{"url":"https://linovels.com/harbor-chapter-1/","body":"<div aria-hidden='true'><article><p>…</p></article></div><article><p>عدنا إلى المرفأ.</p></article>"}],
+      "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://linovels.com/harbor-chapter-1/","version":1},
+      "responses": [{"url":"https://linovels.com/wp-json/wp/v2/posts?slug=harbor-chapter-1&_fields=slug,title,content","body":"[]"},{"url":"https://linovels.com/harbor-chapter-1/","body":"<form id='challenge-form'></form><article><p>عدنا إلى المرفأ.</p></article>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://linovels.com/harbor-chapter-1/","version":1},
+      "responses": [{"url":"https://linovels.com/wp-json/wp/v2/posts?slug=harbor-chapter-1&_fields=slug,title,content","body":"[]"},{"url":"https://linovels.com/harbor-chapter-1/","body":"<form class='post-password-form'></form><article><p>عدنا إلى المرفأ.</p></article>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://linovels.com/harbor-chapter-1/","version":1},
+      "responses": [{"url":"https://linovels.com/wp-json/wp/v2/posts?slug=harbor-chapter-1&_fields=slug,title,content","body":"[]"},{"url":"https://linovels.com/harbor-chapter-1/","body":"<article><div aria-hidden='true'><p>…</p></div><p>عدنا إلى المرفأ.</p></article>"}],
+      "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
       "name": "merge-same-series-extras-with-complete-label-feed",
       "request": {"op":"chapters","book_key":"https://linovels.com/harbor/","page":1},
       "responses": [{"url":"https://linovels.com/harbor/","body":"<h1>المرفأ</h1><a href=\"/search/label/Harbor/\">المرفأ</a><a href=\"/other-chapter-1/\">Related</a><a href=\"/harbor-chapter-2/\">2</a><a href=\"/harbor-chapter-1/\">1</a>"},{"url":"https://linovels.com/feeds/posts/default/-/Harbor?alt=json&max-results=150&start-index=1","contentType":"application/json","body":"{\"feed\":{\"entry\":[{\"title\":{\"$t\":\"الفصل 1\"},\"link\":{\"rel\":\"alternate\",\"href\":\"https://linovels.com/harbor-chapter-1/\"}},{\"title\":{\"$t\":\"الفصل 3\"},\"link\":{\"rel\":\"alternate\",\"href\":\"https://linovels.com/harbor-chapter-3/\"}}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"}],
@@ -23,7 +47,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.linovels","name":"Linovels","version":3,"lang":"ar","nsfw":false,"base_urls":["https://linovels.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.linovels","name":"Linovels","version":4,"lang":"ar","nsfw":false,"base_urls":["https://linovels.com"]}}
     },
     {
       "name": "series",

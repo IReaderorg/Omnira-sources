@@ -142,7 +142,7 @@ impl Profile for Novel {
         body::<Self>(
             key,
             &Self::get(key)?.body,
-            &[&visible_section(".reading-content")],
+            &[".reading-content"],
             "",
             ".theam-chobf, nav, button",
         )

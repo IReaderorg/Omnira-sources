@@ -3,6 +3,30 @@
   "source": "org.omnira.zh.quanben",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.quanben.io/n/harbor/1.html","version":1},
+      "responses": [{"url":"https://www.quanben.io/n/harbor/1.html","body":"<div aria-hidden='true'><div id=\"contentbody\"><p>…</p><p>…</p></div></div><div id=\"contentbody\"><p>海面很平静。</p><p>风来了。</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"海面很平静。\n\n风来了。","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.quanben.io/n/harbor/1.html","version":1},
+      "responses": [{"url":"https://www.quanben.io/n/harbor/1.html","body":"<form id='challenge-form'></form><div id=\"contentbody\"><p>海面很平静。</p><p>风来了。</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.quanben.io/n/harbor/1.html","version":1},
+      "responses": [{"url":"https://www.quanben.io/n/harbor/1.html","body":"<form class='post-password-form'></form><div id=\"contentbody\"><p>海面很平静。</p><p>风来了。</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.quanben.io/n/harbor/1.html","version":1},
+      "responses": [{"url":"https://www.quanben.io/n/harbor/1.html","body":"<div id=\"contentbody\"><div aria-hidden='true'><p>…</p></div><p>海面很平静。</p><p>风来了。</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"海面很平静。\n\n风来了。","images":[]}
+    },
+    {
       "name": "amp-and-relative-deduplicate-within-book",
       "request": {"op":"chapters","book_key":"https://www.quanben.io/n/harbor/","page":1},
       "responses": [{"url":"https://www.quanben.io/n/harbor/list.html","body":"<ul class='list3'><li><a href='/n/elsewhere/1.html'>外篇</a></li><li><a href='2.html'>第二章</a></li><li><a href='/n/harbor/1.html'></a></li><li><a href='/amp/n/harbor/1.html'>第一章</a></li><li><a href='/n/harbor/1.html'>重复</a></li><li><a href='https://example.org/n/harbor/3.html'>广告</a></li></ul>"}],
@@ -11,7 +35,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.quanben","name":"Quanben","version":3,"lang":"zh","nsfw":false,"base_urls":["https://www.quanben.io"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.quanben","name":"Quanben","version":4,"lang":"zh","nsfw":false,"base_urls":["https://www.quanben.io"]}}
     },
     {
       "name": "genre",

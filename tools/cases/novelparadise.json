@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.novelparadise",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","version":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","body":"<div aria-hidden='true'><div class=\"chapter-content\"><p>…</p><div class=\"ads\">إعلان</div></div></div><div class=\"chapter-content\"><p>عدنا إلى المرفأ.</p><div class=\"ads\">إعلان</div></div>"}],
+      "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","version":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","body":"<form id='challenge-form'></form><div class=\"chapter-content\"><p>عدنا إلى المرفأ.</p><div class=\"ads\">إعلان</div></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","version":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","body":"<form class='post-password-form'></form><div class=\"chapter-content\"><p>عدنا إلى المرفأ.</p><div class=\"ads\">إعلان</div></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","version":1},
+      "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor/chapter-1/","body":"<div class=\"chapter-content\"><div aria-hidden='true'><p>…</p></div><p>عدنا إلى المرفأ.</p><div class=\"ads\">إعلان</div></div>"}],
+      "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
       "name": "old-and-new-series-rows",
       "request": {"op":"chapters","book_key":"https://www.novelsparadise.site/np-light/series/harbor","page":1},
       "responses": [{"url":"https://www.novelsparadise.site/np-light/series/harbor","body":"<section class=\"chapter-list\"><a class=\"chapter-row\" href=\"#open\">Menu</a><a href=\"./chapter-12/\"><span>١٢ - البداية · +٢٠٢٦-١٠-٢٥ ١٦:١٤:٥٥</span></a><a href=\"https://novelsparadise.site/np-light/series/harbor/chapter-11/\">١١</a><a href=\"chapter-11/#reader\">duplicate</a></section>"}],
@@ -23,7 +47,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelparadise","name":"NovelParadise","version":3,"lang":"ar","nsfw":false,"base_urls":["https://www.novelsparadise.site"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelparadise","name":"NovelParadise","version":4,"lang":"ar","nsfw":false,"base_urls":["https://www.novelsparadise.site"]}}
     },
     {
       "name": "completed",

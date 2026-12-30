@@ -195,6 +195,16 @@ pub fn reader_document(html: &str) -> R<Node> {
     Ok(doc)
 }
 
+// Root lists are in priority order. Filter before select_first so that
+// an inactive copy cannot discard the visible article that follows it.
+fn article_selector(css: &str) -> String {
+    let visible = css
+        .split(',')
+        .map(|s| visible_section(s.trim()))
+        .collect::<Vec<_>>();
+    reader_selector(&visible.join(", "))
+}
+
 pub fn body<P: Profile>(
     key: &str,
     html: &str,
@@ -203,8 +213,17 @@ pub fn body<P: Profile>(
     skip: &str,
 ) -> R<Vec<Part>> {
     let doc = reader_document(html)?;
+    if doc
+        .select_first("#challenge-form, #cf-challenge-running")?
+        .is_some()
+    {
+        return Err("source.verification".into());
+    }
+    if doc.select_first(".post-password-form")?.is_some() {
+        return Err("source.authentication".into());
+    }
     for selector in roots {
-        let Some(root) = doc.select_first(&reader_selector(selector))? else {
+        let Some(root) = doc.select_first(&article_selector(selector))? else {
             continue;
         };
         let skip = if skip.is_empty() {
@@ -216,7 +235,7 @@ pub fn body<P: Profile>(
         let title = if heading.is_empty() {
             None
         } else {
-            text(&doc, &reader_selector(heading))?
+            text(&doc, &article_selector(heading))?
         };
         return with_title(pages, title);
     }

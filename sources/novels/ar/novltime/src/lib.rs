@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.novltime";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "NovelTime";
     const BASE: &'static str = "https://novltime.com";
     const DESCRIPTION: &'static str = "نوفل تايم";

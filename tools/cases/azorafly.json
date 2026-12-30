@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.azorafly",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://azorafly.com/series/harbor/one","version":1},
+      "responses": [{"url":"https://azorafly.com/series/harbor/one","body":"<div aria-hidden='true'><div class='novel-reader-content'><p>…</p></div></div><div class='novel-reader-content'><p>الميناء.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"الميناء.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://azorafly.com/series/harbor/one","version":1},
+      "responses": [{"url":"https://azorafly.com/series/harbor/one","body":"<form id='challenge-form'></form><div class='novel-reader-content'><p>الميناء.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://azorafly.com/series/harbor/one","version":1},
+      "responses": [{"url":"https://azorafly.com/series/harbor/one","body":"<form class='post-password-form'></form><div class='novel-reader-content'><p>الميناء.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://azorafly.com/series/harbor/one","version":1},
+      "responses": [{"url":"https://azorafly.com/series/harbor/one","body":"<div class='novel-reader-content'><div aria-hidden='true'><p>…</p></div><p>الميناء.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"الميناء.","images":[]}
+    },
+    {
       "name": "quoted-total-keeps-next-page",
       "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
       "responses": [{"url":"https://api.azorafly.com/api/query?page=1&perPage=18&view=archive&seriesType=NOVEL&orderBy=lastChapterAddedAt&orderDirection=desc","body":"{\"totalCount\":\"19\",\"posts\":[{\"id\":\"18\",\"slug\":\"harbor\",\"seriesType\":\"NOVEL\",\"postTitle\":\"المرفأ\"}]}"}],
@@ -23,7 +47,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.azorafly","name":"AzoraFly","version":3,"lang":"ar","nsfw":false,"base_urls":["https://azorafly.com","https://api.azorafly.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.azorafly","name":"AzoraFly","version":4,"lang":"ar","nsfw":false,"base_urls":["https://azorafly.com","https://api.azorafly.com"]}}
     },
     {
       "name": "novels",

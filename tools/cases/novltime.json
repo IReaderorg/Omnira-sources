@@ -3,6 +3,30 @@
   "source": "org.omnira.ar.novltime",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://novltime.com/ar/novel/harbor/chapter/first?chapterId=c8","version":1},
+      "responses": [{"url":"https://novltime.com/api/v1/chapters/c8","body":"{\"data\":{\"isAccessible\":true}}"},{"url":"https://novltime.com/ar/novel/harbor/chapter/first","body":"<div aria-hidden='true'><div class='chapter-body'><p>…</p><p>…</p></div></div><div class='chapter-body'><p>البحر.</p><p>القارب.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"البحر.\n\nالقارب.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://novltime.com/ar/novel/harbor/chapter/first?chapterId=c8","version":1},
+      "responses": [{"url":"https://novltime.com/api/v1/chapters/c8","body":"{\"data\":{\"isAccessible\":true}}"},{"url":"https://novltime.com/ar/novel/harbor/chapter/first","body":"<form id='challenge-form'></form><div class='chapter-body'><p>البحر.</p><p>القارب.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://novltime.com/ar/novel/harbor/chapter/first?chapterId=c8","version":1},
+      "responses": [{"url":"https://novltime.com/api/v1/chapters/c8","body":"{\"data\":{\"isAccessible\":true}}"},{"url":"https://novltime.com/ar/novel/harbor/chapter/first","body":"<form class='post-password-form'></form><div class='chapter-body'><p>البحر.</p><p>القارب.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://novltime.com/ar/novel/harbor/chapter/first?chapterId=c8","version":1},
+      "responses": [{"url":"https://novltime.com/api/v1/chapters/c8","body":"{\"data\":{\"isAccessible\":true}}"},{"url":"https://novltime.com/ar/novel/harbor/chapter/first","body":"<div class='chapter-body'><div aria-hidden='true'><p>…</p></div><p>البحر.</p><p>القارب.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"البحر.\n\nالقارب.","images":[]}
+    },
+    {
       "name": "keep-cursor-after-slugless-row",
       "request": {"op":"chapters","book_key":"https://novltime.com/ar/novel/harbor?novelId=n8","page":1},
       "responses": [{"url":"https://novltime.com/api/v1/novels/n8/chapters/published?limit=200&sort=asc","contentType":"application/json","body":"{\"data\":[{\"id\":\"c7\"},{\"slug\":\"first\",\"id\":\"c8\",\"order\":1}],\"meta\":{\"hasMore\":true,\"nextCursor\":\"s:3\"}}"}],
@@ -17,7 +41,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novltime","name":"NovelTime","version":3,"lang":"ar","nsfw":false,"base_urls":["https://novltime.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novltime","name":"NovelTime","version":4,"lang":"ar","nsfw":false,"base_urls":["https://novltime.com"]}}
     },
     {
       "name": "cursor-and-genre",

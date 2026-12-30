@@ -106,7 +106,7 @@ impl Profile for Novel {
         let mut pages = body::<Self>(
             key,
             &Self::get(key)?.body,
-            &[&visible_section("div.content.py-5")],
+            &["div.content.py-5"],
             "",
             READER_SKIP,
         )?;
