@@ -105,7 +105,15 @@ fn advance(
 
 pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/webtoon/")) {
-        let path = format!("webtoon/{}", decimal(raw.trim_end_matches('/'))?);
+        let path = format!(
+            "webtoon/{}",
+            decimal(
+                raw.split(['?', '#'])
+                    .next()
+                    .ok_or(DENIED)?
+                    .trim_end_matches('/')
+            )?
+        );
         return Ok(one_book(details(&path)?));
     }
     if n > 8 {
@@ -152,7 +160,8 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         }
         return Ok(BookPage {
             books,
-            has_next_page: next(&response).is_some(),
+            has_next_page: n < 8
+                && next(&response).is_some_and(|v| v.len() <= 512 && !seen.contains(v)),
         });
     }
     Ok(BookPage {
@@ -197,12 +206,21 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     if n == 1 {
         let base = format!("{SITE}/api/{path}/episodes");
         let mut url = base.clone();
         let mut seen = std::collections::BTreeSet::new();
         loop {
             let response = xhr_json(&url)?;
+            // The terminal response can omit the default empty items list.
+            if response
+                .as_object()
+                .is_some_and(|obj| !obj.contains_key("items"))
+                && next(&response).is_none()
+            {
+                break;
+            }
             for item in array(&response["items"])? {
                 let title = required(&item["wr_subject"])?;
                 let number = title.split_once('화').and_then(|(text, _)| {
@@ -213,6 +231,14 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 });
                 let id = item["wr_id"].as_u64().ok_or(BAD)?.to_string();
                 chapters.push(chapter(path, &id, title, number)?);
+                dates.push(
+                    item["wr_datetime"]
+                        .as_str()
+                        .and_then(|s| s.split_once(' '))
+                        .filter(|(d, t)| d.len() == 10 && t.len() == 8)
+                        .map(|(d, t)| format!("{d}T{t}+09:00"))
+                        .unwrap_or_default(),
+                );
             }
             let Some(cursor) = next(&response) else { break };
             if seen.len() >= 7 || chapters.len() >= 4096 {
@@ -221,6 +247,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             url = advance(&base, cursor, &mut seen)?;
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage {
         chapters,
         has_next_page: false,
@@ -228,10 +255,17 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
-    linked_images(
-        &format!("episode/{}", decimal(id)?),
-        ".viewer-images img[data-viewer-image]",
-        &["src"],
-        false,
-    )
+    let url = format!("{SITE}/episode/{}", decimal(id)?);
+    let mut urls = vec![];
+    for img in document(&url)?.select(".viewer-images img[data-viewer-image]")? {
+        let src = img
+            .attr("src")
+            .filter(|s| !s.trim().is_empty())
+            .ok_or(BAD)?;
+        urls.push(omnira_source_sdk::host::utilities::join(&url, src.trim())?);
+    }
+    if urls.is_empty() {
+        return Err(BAD.into());
+    }
+    Ok(Images::Direct(urls))
 }

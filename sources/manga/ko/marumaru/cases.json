@@ -86,6 +86,266 @@
           }
         ]
       }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://marumaru112.com/api/works?mediaType=WEBTOON&sort=LATEST&page=0&size=30",
+          "body": "{\"items\": [{\"id\": 2, \"title\": \"물\", \"mediaType\": \"WEBTOON\"}], \"total\": 1, \"page\": 0, \"size\": 30}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://marumaru112.com/webtoon/2",
+              "title": "물"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "paged-search",
+      "request": {
+        "op": "search",
+        "query": "sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://marumaru112.com/api/search?q=sky&page=1&media=WEBTOON&sort=LATEST",
+          "body": "{\"items\": [{\"id\": 3, \"mediaType\": \"NOVEL\", \"title\": \"Other\"}, {\"id\": 2, \"title\": \"물\", \"mediaType\": \"WEBTOON\"}], \"total\": 70, \"page\": 1, \"size\": 30}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://marumaru112.com/webtoon/2",
+              "title": "물"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "linked-work",
+      "request": {
+        "op": "search",
+        "query": "https://marumaru112.com/work/2?tab=series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://marumaru112.com/api/works/2",
+          "body": "{\"work\": {\"id\": 2, \"title\": \"물\", \"mediaType\": \"WEBTOON\"}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://marumaru112.com/webtoon/2",
+              "title": "물"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dated-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://marumaru112.com/webtoon/2",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true, \"published_at\": \"2024-01-01T00:00:00Z\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://marumaru112.com/webtoon/2/episode/9",
+              "title": "2화",
+              "date_upload": 1704067200000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://marumaru112.com/webtoon/2/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "contentType": "application/json",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true}]}"
+        },
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/episodes/9",
+          "body": "{\"item\": {\"body\": [{\"kind\": \"text\"}, {\"kind\": \"image\", \"url\": \"//marumaru112.com/b\"}, {\"kind\": \"image\", \"url\": \" https://marumaru112.com/a \"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://marumaru112.com/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://marumaru112.com/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/2",
+        "part_key": "webtoon/2/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "contentType": "application/json",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true}]}"
+        },
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/episodes/9",
+          "body": "{\"item\": {\"body\": [{\"kind\": \"text\"}, {\"kind\": \"image\", \"url\": \"//marumaru112.com/b\"}, {\"kind\": \"image\", \"url\": \" https://marumaru112.com/a \"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "webtoon/2",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "webtoon/2/episode/9",
+              "title": "2화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://marumaru112.com/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://marumaru112.com/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://marumaru112.com"
+      ]
+    },
+    {
+      "name": "not-ready",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/2",
+        "part_key": "webtoon/2/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "contentType": "application/json",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "still-processing",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/2",
+        "part_key": "webtoon/2/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "contentType": "application/json",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true}]}"
+        },
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/episodes/9",
+          "body": "{\"item\": {\"body\": [{\"kind\": \"notice\"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "ungranted-selected-art",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/2",
+        "part_key": "webtoon/2/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/works/2",
+          "contentType": "application/json",
+          "body": "{\"episodes\": [{\"id\": 3, \"number\": 1, \"ready\": false}, {\"id\": 9, \"number\": 2, \"ready\": true}]}"
+        },
+        {
+          "url": "https://api.storagewebtoon.store/api/v1/reader/A2/episodes/9",
+          "body": "{\"item\": {\"body\": [{\"kind\": \"text\"}, {\"kind\": \"image\", \"url\": \"//marumaru112.com/b\"}, {\"kind\": \"image\", \"url\": \" https://marumaru112.com/a \"}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

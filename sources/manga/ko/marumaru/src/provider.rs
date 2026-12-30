@@ -163,7 +163,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             return Err(DENIED.into());
         }
         return Ok(one_book(lookup(decimal(
-            rest.split('/').next().ok_or(BAD)?,
+            rest.split(['/', '?', '#']).next().ok_or(BAD)?,
         )?)?));
     }
     let filters = if mode == "search" { filters } else { &[] };
@@ -276,6 +276,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
+    let mut dates = vec![];
     if n == 1 {
         let data = xhr_json(&format!("{READER_API}/works/{}", id(path)?))?;
         for row in array(&data["episodes"])? {
@@ -283,6 +284,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 continue;
             }
             let number = row["number"].as_f64().ok_or(BAD)? as f32;
+            dates.push(row["published_at"].as_str().unwrap_or_default().to_owned());
             let mut title = row["title"]
                 .as_str()
                 .unwrap_or_default()
@@ -300,6 +302,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             )?);
         }
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage {
         chapters,
         has_next_page: false,
@@ -313,9 +316,16 @@ pub fn images(_: &str, part: &str) -> ResultOf<Images> {
         if row["kind"] == "image"
             && let Some(src) = row["url"].as_str()
         {
-            origin(src)?;
-            urls.push(src.to_owned());
+            let src = src.trim();
+            if !src.starts_with("https://") && !src.starts_with("//") {
+                return Err(DENIED.into());
+            }
+            urls.push(image(SITE, src)?);
         }
+    }
+    // Notices can replace the entire body while a series is processing.
+    if urls.is_empty() {
+        return Err(UNSUPPORTED.into());
     }
     Ok(Images::Direct(urls))
 }

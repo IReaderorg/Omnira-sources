@@ -98,7 +98,7 @@ fn work(raw: &str) -> ResultOf<String> {
         .ok_or(DENIED)?;
     Ok(format!(
         "comics/{}",
-        decimal(rest.split(['/', '?']).next().ok_or(BAD)?)?
+        decimal(rest.split(['/', '?', '#']).next().ok_or(BAD)?)?
     ))
 }
 
@@ -201,8 +201,16 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let data = xhr_json(&format!("{SITE}/{path}/chapters?sort=latest&page={n}"))?;
     let mut chapters = vec![];
+    let mut dates = vec![];
     for row in array(&data["chapters"])? {
         let id = row["id"].as_u64().ok_or(BAD)?;
+        dates.push(
+            row["date"]
+                .as_str()
+                .filter(|s| s.len() == 10)
+                .map(|s| format!("{}T00:00:00+09:00", s.replace('.', "-")))
+                .unwrap_or_default(),
+        );
         chapters.push(chapter(
             path,
             &id.to_string(),
@@ -210,6 +218,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
             None,
         )?);
     }
+    upload_dates(&mut chapters, &dates);
     Ok(ChapterPage {
         chapters,
         has_next_page: data["has_more"].as_bool().ok_or(BAD)?,
@@ -217,10 +226,12 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let doc = document(&format!("{SITE}/{path}/chapters/{}", decimal(id)?))?;
+    let url = format!("{SITE}/{path}/chapters/{}", decimal(id)?);
+    let doc = document(&url)?;
     let mut urls = vec![];
     for el in doc.select("[data-reader-canvas] [data-reader-page] img[data-reader-image]")? {
-        urls.push(image(SITE, &el.attr("src").ok_or(BAD)?)?);
+        let src = el.attr("src").filter(|s| !s.trim().is_empty()).ok_or(BAD)?;
+        urls.push(omnira_source_sdk::host::utilities::join(&url, src.trim())?);
     }
     Ok(Images::Direct(urls))
 }
