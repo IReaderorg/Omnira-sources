@@ -261,9 +261,12 @@ fn work(req: &Request) -> Result<String, Failure> {
 
 include!("source_preferences.rs");
 
+const COVER_HOSTS: omnira_source_sdk::capabilities::Feature =
+    omnira_source_sdk::capabilities::Feature::new("host.cover_origins", 1);
+
 impl ExtendedSource for Reader {
     fn capabilities(&self) -> Vec<Capability> {
-        let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional()];
+        let mut features = vec![CONTENT.optional(), RESOLVE.optional(), ILLUSTRATED.optional(), COVER_HOSTS.optional()];
         if family::direct().is_some() || family::RELATED.is_some() {
             features.push(omnira_source_sdk::capabilities::DISCOVERY.optional());
         }
@@ -302,12 +305,13 @@ impl ExtendedSource for Reader {
                 };
                 let mut seen=std::collections::BTreeSet::new();
                 let mut items=vec![];
+                let cover_hosts = COVER_HOSTS.supported();
                 for book in books {
                     let key=path(&book.key).map_err(failure)?.to_owned();
                     if query.book_url.as_ref()==Some(&book.key) || book.title.trim().is_empty() || !seen.insert(key.clone()) {continue;}
                     items.push(d::Item {
                         key, kind:KIND.into(), title:book.title, author:book.author,
-                        book_url:book.key, cover_url:book.cover_url.filter(|s|path(s).is_ok()),
+                        book_url:book.key, cover_url:book.cover_url.filter(|s|cover_hosts || path(s).is_ok()),
                         ..d::Item::default()
                     });
                     if items.len()==128 {break;}

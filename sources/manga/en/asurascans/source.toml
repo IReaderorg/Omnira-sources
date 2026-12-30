@@ -1,11 +1,11 @@
 id = "org.omnira.en.asurascans"
 name = "Asura Scans"
 lang = "en"
-version = 3
+version = 4
 abi = 1
 public_preview = true
 supported_types = ["manhwa"]
 nsfw = false
 origins = ["https://asurascans.com", "https://api.asurascans.com"]
-cover_origins = ["https://asurascans.com"]
+cover_origins = ["https://asurascans.com", "https://cdn.asurascans.com"]
 description = "Asura Scans · en · manhwa"

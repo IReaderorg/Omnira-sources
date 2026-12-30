@@ -34,7 +34,7 @@ fn refine(url:&mut String,f:&[FilterValue])->Reply<()>{
     let creator=field(f,"creator");
     if !creator.is_empty(){
         let api=ORIGINS[1];
-        let raw=response_from(http::get(&format!("{api}/api/creators"))?,api)?;
+        let raw=response_from(http::get(format!("{api}/api/creators"))?,api)?;
         let data:Value=serde_json::from_str(&raw).map_err(|_|INVALID)?;
         let (param,items)=if field(f,"role")=="Author"{("author","authors")}else{("artist","artists")};
         let canonical=array(&data["data"][items])?.iter().filter_map(Value::as_str)
@@ -63,7 +63,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
     let mut books=Vec::new();
     for item in array(&json["data"])?{
         books.push(BookItem{key:format!("{BASE}/series/{}",id(&item["slug"])?),
-            title:required(&item["title"])?.into(),author:None,cover_url:cover(BASE,scalar(&item["cover"]))});
+            title:required(&item["title"])?.into(),author:None,cover_url:cover(BASE,scalar(&item["cover"]).or_else(||scalar(&item["coverUrl"])))});
     }
     Ok(BookPage{books,has_next_page:json["meta"]["has_more"].as_bool().ok_or(INVALID)?})
 }
@@ -103,7 +103,7 @@ pub fn details(key:&str)->Reply<BookDetails>{
     let description=meta["description"].as_str().and_then(|s|Node::parse(s).ok()).map(|n|n.text());
     Ok(BookDetails{key:format!("{BASE}/series/{}",id(&route["seriesSlug"])?),
         title:required(&meta["title"])?.into(),author:scalar(&meta["author"]).or_else(||scalar(&meta["artist"])),
-        cover_url:cover(BASE,scalar(&meta["coverUrl"])),genres,description,status:scalar(&meta["status"])})
+        cover_url:cover(BASE,scalar(&meta["coverUrl"]).or_else(||scalar(&meta["cover"]))),genres,description,status:scalar(&meta["status"])})
 }
 
 fn related(key:&str)->Reply<Vec<BookItem>>{
@@ -172,6 +172,19 @@ pub fn pages(key:&str)->Reply<Vec<String>>{
 #[cfg(test)]
 mod tests {
     use super::strip_version_query;
+
+    #[test]
+    fn asura_keeps_public_covers_separate_from_chapter_origins() {
+        let cdn = "https://cdn.asurascans.com/asura-images/covers/test.webp";
+        let local = "https://asurascans.com/covers/test.jpg";
+        let cover = |url: &str, modern| super::catalog_cover(super::BASE, Some(url.into()), modern);
+        assert_eq!(cover(&format!("{cdn}?v=1770499638"), true).as_deref(), Some(cdn));
+        assert_eq!(cover(local, false).as_deref(), Some(local));
+        assert!(cover(cdn, false).is_none());
+        assert!(cover(&format!("{cdn}?signature=private"), true).is_none());
+        assert!(cover(&cdn.replace("cdn.", "user@cdn."), true).is_none());
+        assert!(super::link(super::BASE, cdn).is_err());
+    }
 
     #[test]
     fn strip_version_query_removes_numeric_cache_buster_only() {

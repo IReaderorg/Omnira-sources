@@ -9,9 +9,30 @@ pub fn document(url: &str) -> Reply<Node> {
     Node::parse(&get(url)?)
 }
 
-/// Resolve an optional cover under the same local link policy as the reader.
+/// Only the host can fetch a suggested image. It checks each origin against
+/// the installation's grants, including redirects. Page links stay local.
 pub fn cover(base: &str, value: Option<String>) -> Option<String> {
-    value.and_then(|v| super::link(base, &v).ok())
+    // Capability support is constant for a guest instance. Permissions are
+    // never cached here. The host rechecks each individual suggestion.
+    static SUPPORTED: std::sync::LazyLock<bool> =
+        std::sync::LazyLock::new(|| super::COVER_HOSTS.supported());
+    catalog_cover(base, value, *SUPPORTED)
+}
+
+pub fn catalog_cover(base: &str, value: Option<String>, cover_hosts: bool) -> Option<String> {
+    let url = super::absolute(base, &value?).ok()?;
+    if !cover_hosts {
+        super::local(&url).ok()?;
+    }
+    // Public cover versions are cache hints. Never persist a signed query.
+    match url.split_once('?') {
+        None => Some(url),
+        Some((path, query)) => {
+            let version = query.strip_prefix("v=").unwrap_or(query);
+            (!version.is_empty() && version.len() <= 20 && version.bytes().all(|c| c.is_ascii_digit()))
+                .then(|| path.to_owned())
+        }
+    }
 }
 
 /// Require one result, preserving selector and host failures.

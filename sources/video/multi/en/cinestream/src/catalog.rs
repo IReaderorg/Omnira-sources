@@ -403,10 +403,20 @@ fn poster(work: Title<'_>, supplied: &Value, supported: bool) -> Option<String> 
         if id.len() < 7 || !digits(id) || id.bytes().all(|b| b == b'0') {
             return None;
         }
-        let url = format!("https://images.metahub.space/poster/medium/{}/img", work.id);
-        // A missing poster can use the canonical mapping. Never rebind a
-        // conflicting or private poster to another title.
-        return (supplied.is_null() || supplied.as_str() == Some(url.as_str())).then_some(url);
+        // Cinemeta lists small posters, while search and metadata use medium.
+        // Preserve the supplied size, but require the exact public work path.
+        if supplied.is_null() {
+            return Some(format!(
+                "https://images.metahub.space/poster/medium/{}/img",
+                work.id
+            ));
+        }
+        let url = supplied.as_str()?;
+        let (size, path) = url
+            .strip_prefix("https://images.metahub.space/poster/")?
+            .split_once('/')?;
+        return (matches!(size, "small" | "medium") && path.strip_suffix("/img") == Some(work.id))
+            .then(|| url.to_owned());
     }
     if work.kind != "anime" || !digits(work.id) {
         return None;
@@ -723,10 +733,19 @@ mod tests {
             };
             assert_eq!(poster(work, &Value::Null, true).as_deref(), Some(imdb));
             assert_eq!(poster(work, &json!(imdb), true).as_deref(), Some(imdb));
+            let small = imdb.replace("/medium/", "/small/");
+            assert_eq!(
+                poster(work, &json!(small), true).as_deref(),
+                Some(small.as_str())
+            );
+            assert!(poster(work, &json!(small), false).is_none());
             assert!(poster(work, &json!(imdb), false).is_none());
             for other in [
                 imdb.replace("tt9000001", "tt9000002"),
                 imdb.replace("poster", "background"),
+                small.replace("tt9000001", "tt9000002"),
+                format!("{small}?token=fixture"),
+                small.replace("small", "../other"),
                 imdb.replace(".space/", ".space.other.test/"),
                 format!("{imdb}?signature=fixture"),
                 format!("{imdb}#fragment"),
