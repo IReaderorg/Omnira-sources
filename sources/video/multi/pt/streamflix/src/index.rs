@@ -34,7 +34,11 @@ fn categories(action: &str) -> Result<BTreeMap<u32, String>> {
     Ok(labels)
 }
 
-fn category<'a>(row: &Value, labels: &'a BTreeMap<u32, String>) -> Option<&'a str> {
+fn category<'a>(
+    row: &Value,
+    labels: &'a BTreeMap<u32, String>,
+    query: Option<&str>,
+) -> Option<&'a str> {
     let ids = row["category_ids"]
         .as_array()
         .into_iter()
@@ -43,7 +47,11 @@ fn category<'a>(row: &Value, labels: &'a BTreeMap<u32, String>) -> Option<&'a st
     let mut name = None;
     for raw in ids {
         let label = labels.get(&number(raw)?)?;
-        name.get_or_insert(label.as_str());
+        // Search every eligible category. Keep walking after a match so
+        // an unknown or restricted category still excludes the item.
+        if name.is_none() || query.is_some_and(|q| label.to_lowercase().contains(q)) {
+            name = Some(label.as_str());
+        }
     }
     name
 }
@@ -75,7 +83,7 @@ pub(super) fn page(kinds: &[&str], query: Option<&str>, n: u32) -> Result<BookPa
             let Some(id) = number(&row[field]) else {
                 continue;
             };
-            let Some(label) = category(&row, &labels) else {
+            let Some(label) = category(&row, &labels, query) else {
                 continue;
             };
             let Some(name) = row["name"].as_str().and_then(|s| text(s, 256)) else {
@@ -124,10 +132,10 @@ mod tests {
     fn unlisted_categories_cannot_be_hidden_by_a_safe_one() {
         let labels = BTreeMap::from([(1, "Drama".to_string())]);
         assert_eq!(
-            category(&json!({"category_id":"1"}), &labels),
+            category(&json!({"category_id":"1"}), &labels, None),
             Some("Drama")
         );
-        assert!(category(&json!({"category_ids":[1,9]}), &labels).is_none());
+        assert!(category(&json!({"category_ids":[1,9]}), &labels, None).is_none());
         assert!(restricted("🔞"));
         assert!(restricted("Erótico"));
     }
