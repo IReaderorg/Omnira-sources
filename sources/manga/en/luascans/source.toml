@@ -1,0 +1,12 @@
+id = "org.omnira.en.luascans"
+name = "Lua Scans"
+lang = "en"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manhwa", "manga"]
+nsfw = false
+origins = ["https://luacomic.org", "https://api.luacomic.org"]
+cover_origins = ["https://luacomic.org", "https://api.luacomic.org"]
+description = "Public comic catalog and free chapters from Lua Scans."
