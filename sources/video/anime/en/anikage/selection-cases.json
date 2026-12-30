@@ -1,0 +1,1546 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.anikage",
+  "cases": [
+    {
+      "name": "search-page-two-with-text-count",
+      "request": {
+        "op": "search",
+        "query": "Sky",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Sky&sort=popularity&page=2&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sky\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42},{\"slug\":\"unsafe\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42,\"isAdult\":true}],\"count\":\"51\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anikage.cc/anime/sky",
+              "title": "Sky",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "popular-final-filtered-page-uses-provider-count",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sky\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42},{\"slug\":\"unsafe\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42,\"isAdult\":true},{\"slug\":\"sky\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42},{\"slug\":\"../other\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42}],\"count\":\"25\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anikage.cc/anime/sky",
+              "title": "Sky",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-skips-private-and-stale-cards",
+      "request": {
+        "op": "search",
+        "query": "Sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Sky&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"other\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42,\"private\":true},{\"slug\":\"old\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42,\"stale\":true},{\"slug\":\"sky\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42}],\"count\":2}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://anikage.cc/anime/sky",
+              "title": "Sky",
+              "cover_url": null
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "protected-search-response-is-not-a-catalog",
+      "request": {
+        "op": "search",
+        "query": "Sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Sky&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sky\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42},{\"slug\":\"unsafe\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42,\"isAdult\":true}],\"count\":2,\"requiresLogin\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "detail-rejects-stale-envelope",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://anikage.cc/anime/sky"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky",
+          "contentType": "application/json",
+          "body": "{\"anime\":{\"slug\":\"sky\",\"title\":{\"romaji\":\"Sky\"},\"coverImage\":{\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg\"},\"anilistId\":42,\"genres\":[\"Adventure\"],\"status\":\"FINISHED\",\"description\":\"A story\"},\"stale\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "canonical-decimal-episode-numbers-have-the-same-saved-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/sky"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes",
+          "contentType": "application/json",
+          "body": "[{\"number\":\"2\",\"title\":\"Two\"},{\"number\":\"1\"},{\"number\":\"1.5\"},{\"number\":\"003\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"west\",\"subTypes\":[\"sub\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/sky",
+          "parts": [
+            {
+              "key": "e1",
+              "number": "1",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "sub.west"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "e2",
+              "number": "2",
+              "title": "Two",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "sub.east"
+                    },
+                    {
+                      "key": "dub.east",
+                      "deferred_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cursor-matches-same-number-after-serialization",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/sky",
+        "cursor": "e3"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes",
+          "contentType": "application/json",
+          "body": "[{\"number\":\"4\"},{\"number\":\"3\"},{\"number\":1}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/4/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"sky\",\"subTypes\":[\"sub\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "e4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "server-list-conflict-does-not-erase-other-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/sky"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes",
+          "contentType": "application/json",
+          "body": "[{\"number\":2,\"title\":\"Two\"},{\"number\":1},{\"number\":1.5}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},{\"id\":\"east\",\"providerId\":\"other\",\"subTypes\":[\"dub\",\"sub\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/sky",
+          "parts": [
+            {
+              "key": "e2",
+              "number": "2",
+              "title": "Two",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "sub.east"
+                    },
+                    {
+                      "key": "dub.east",
+                      "deferred_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "server-list-stale-does-not-erase-other-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/sky"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes",
+          "contentType": "application/json",
+          "body": "[{\"number\":2,\"title\":\"Two\"},{\"number\":1},{\"number\":1.5}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"west\",\"subTypes\":[\"sub\"]}],\"stale\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/sky",
+          "parts": [
+            {
+              "key": "e2",
+              "number": "2",
+              "title": "Two",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "sub.east"
+                    },
+                    {
+                      "key": "dub.east",
+                      "deferred_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-episode-pages-ignore-mismatched-servers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/sky"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes",
+          "contentType": "application/json",
+          "body": "[{\"number\":2,\"title\":\"Two\"},{\"number\":1},{\"number\":1.5}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"west\",\"subTypes\":[\"sub\"]}],\"episode\":2}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "anime/sky",
+          "parts": [
+            {
+              "key": "e2",
+              "number": "2",
+              "title": "Two",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "sub.east"
+                    },
+                    {
+                      "key": "dub.east",
+                      "deferred_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saved-episode-no-longer-matches",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}],\"episodeNumber\":4}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "saved-slug-no-longer-matches",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}],\"slug\":\"river\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "saved-server-table-stale",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}],\"stale\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "other-server-provider-conflict-keeps-saved-choice",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"west\",\"providerId\":\"old\"},{\"id\":\"west\",\"providerId\":\"new\"},{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"},{\"url\":\"https://anikage.cc/blocked.m3u8\",\"isM3U8\":true,\"quality\":\"720p\",\"drm\":true}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/bad.srt\",\"label\":\"English\",\"requiresAuth\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "url": "https://anikage.cc/video.m3u8"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://anikage.cc/english.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "sub-provider-conflict-does-not-break-dub",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"},{\"id\":\"east\",\"providerId\":\"different\",\"subTypes\":[\"sub\"]}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"},{\"url\":\"https://anikage.cc/blocked.m3u8\",\"isM3U8\":true,\"quality\":\"720p\",\"drm\":true}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/bad.srt\",\"label\":\"English\",\"requiresAuth\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "label": "720p",
+                      "url": "https://anikage.cc/video.m3u8"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://anikage.cc/english.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "saved-audio-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"},{\"url\":\"https://anikage.cc/blocked.m3u8\",\"isM3U8\":true,\"quality\":\"720p\",\"drm\":true}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/bad.srt\",\"label\":\"English\",\"requiresAuth\":true}],\"lang\":\"sub\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "saved-episode-source-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"},{\"url\":\"https://anikage.cc/blocked.m3u8\",\"isM3U8\":true,\"quality\":\"720p\",\"drm\":true}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/bad.srt\",\"label\":\"English\",\"requiresAuth\":true}],\"episode\":\"4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "saved-provider-mismatch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"},{\"url\":\"https://anikage.cc/blocked.m3u8\",\"isM3U8\":true,\"quality\":\"720p\",\"drm\":true}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/bad.srt\",\"label\":\"English\",\"requiresAuth\":true}],\"providerId\":\"other\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "saved-episode-source-wrong-work",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"},{\"url\":\"https://anikage.cc/blocked.m3u8\",\"isM3U8\":true,\"quality\":\"720p\",\"drm\":true}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/bad.srt\",\"label\":\"English\",\"requiresAuth\":true}],\"slug\":\"wrong\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.stale"
+    },
+    {
+      "name": "server-envelope-requiring-login-never-fetches-sources",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}],\"requiresLogin\":true}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "auto-quality-falls-back-to-official-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"quality\":\"auto\",\"label\":\"1080p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.mp4",
+                      "label": "1080p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "dub-prefix-with-auto-uses-rendition-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"quality\":\"Dub Auto\",\"label\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mp4-mime-uses-approved-direct-format",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"type\":\"video/mp4\",\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.mp4",
+                      "label": "720p",
+                      "format": "mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit-language-is-not-the-dub-mode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"quality\":\"480p\",\"audio\":\"Deutsch\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.mp4",
+                      "label": "480p",
+                      "language": "de",
+                      "edition": "Dub"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-promo",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"type\":\"mp4\",\"isPreview\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-private",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"private\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-contradictory-hls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"type\":\"mp4\",\"isM3U8\":true}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "reject-source-for-other-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\",\"episodeNumber\":3}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "preserve-distinct-declared-origin-servers-at-same-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/one.mp4\",\"quality\":\"720p\",\"server\":\"A\"},{\"url\":\"https://anikage.cc/two.mp4\",\"quality\":\"720p\",\"server\":\"B\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/one.mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/two.mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "preserve-clean-and-captioned-versions-in-one-language",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/en.vtt\",\"label\":\"English\"},{\"file\":\"https://anikage.cc/cc.vtt\",\"label\":\"English CC\"},{\"file\":\"https://anikage.cc/es.srt\",\"label\":\"Español\"},{\"file\":\"https://anikage.cc/ja.vtt\",\"label\":\"日本語\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://anikage.cc/en.vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://anikage.cc/cc.vtt",
+                      "language": "en"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://anikage.cc/es.srt",
+                      "language": "es"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://anikage.cc/ja.vtt",
+                      "language": "ja"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "private-caption-does-not-shadow-public-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.mp4\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/secret.vtt\",\"label\":\"English\",\"private\":true},{\"file\":\"https://anikage.cc/en.vtt\",\"label\":\"English\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.mp4"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://anikage.cc/en.vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "wrong-episode-mirror-keeps-valid-base-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/english.vtt\",\"label\":\"English\"}],\"mirrors\":[\"west\",\"north\",\"south\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=west",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/m.mp4\",\"quality\":\"1080p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/other.vtt\",\"label\":\"English\"}],\"episode\":1}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=north",
+          "contentType": "application/json",
+          "body": "{\"stale\":true,\"sources\":[{\"url\":\"https://anikage.cc/video.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "url": "https://anikage.cc/video.m3u8"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://anikage.cc/english.vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mismatched-mirror-only-is-unavailable",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[],\"mirrors\":[\"east\",\"../bad\",\"west\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=west",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/m.mp4\",\"quality\":\"1080p\"}],\"lang\":\"sub\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "legacy-mirror-quality-label-when-unset",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[],\"mirrors\":[\"1080p\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=1080p",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/m.mp4\",\"quality\":\"auto\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "url": "https://anikage.cc/m.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "denied-mirror-never-tried-again",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.sky.2.dub.east.skycdn"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\",\"sub\"]},null,{\"id\":\"../bad\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[],\"mirrors\":[\"east\",\"../bad\",\"west\"]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/2/sources?provider=skycdn&lang=dub&server=west",
+          "contentType": "application/json",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
+      "playbackProvider": "anikage",
+      "expectError": "source.permission"
+    }
+  ]
+}

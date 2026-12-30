@@ -14,7 +14,7 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage, HostHttpRequest},
     templates::media::Edition,
 };
-use selection::{Choice, component, field, public, read, servers};
+use selection::{Choice, component, field, fresh, matches_episode, public, read, servers};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -27,8 +27,21 @@ fn slug(path: &str) -> Result<&str> {
         .filter(|s| component(s, 90))
         .ok_or(Failure::InvalidResponse)
 }
-fn card(row: &Value) -> Option<BookItem> {
+fn envelope(row: &Value) -> Result<()> {
+    if !row.is_object() {
+        return Err(Failure::InvalidResponse);
+    }
+    if !fresh(row) {
+        return Err(Failure::Stale);
+    }
     if !public(row) {
+        return Err(Failure::Unavailable);
+    }
+    Ok(())
+}
+
+fn card(row: &Value) -> Option<BookItem> {
+    if !public(row) || !fresh(row) {
         return None;
     }
     let id = row["slug"].as_str().filter(|s| component(s, 90))?;
@@ -48,6 +61,7 @@ fn browse(text: &str, page: u32) -> Result<BookPage> {
     let body = raghav::json(HostHttpRequest::get(format!(
         "{url}&sort=popularity&page={page}&limit=25&adult=false"
     )))?;
+    envelope(&body)?;
     let rows = body["data"].as_array().ok_or(Failure::InvalidResponse)?;
     let mut seen = BTreeSet::new();
     let books: Vec<_> = rows
@@ -56,10 +70,11 @@ fn browse(text: &str, page: u32) -> Result<BookPage> {
         .filter(|b| seen.insert(b.key.clone()))
         .take(25)
         .collect();
-    let has_next_page = !books.is_empty()
-        && body["count"]
-            .as_u64()
-            .is_some_and(|n| n > u64::from(page) * 25);
+    let count = body["count"]
+        .as_u64()
+        .or_else(|| body["count"].as_str().and_then(positive).map(u64::from));
+    let has_next_page =
+        !rows.is_empty() && page < 1000 && count.is_some_and(|n| n > u64::from(page) * 25);
     Ok(BookPage {
         books,
         has_next_page,
@@ -89,6 +104,7 @@ impl Site for AniKage {
     }
     fn details(path: &str) -> Result<BookDetails> {
         let body = read(slug(path)?)?;
+        envelope(&body)?;
         let row = &body["anime"];
         let item = card(row).ok_or(Failure::Unavailable)?;
         if item.key != format!("{}/{path}", Self::BASE) {
@@ -130,10 +146,16 @@ fn index(req: &Request) -> Result<Page> {
     let response = read(&format!("{id}/episodes"))?;
     let mut entries = BTreeMap::new();
     for ep in response.as_array().ok_or(Failure::InvalidResponse)? {
-        if !public(ep) {
+        if !public(ep) || !fresh(ep) {
             continue;
         }
-        if let Some(n) = ep["number"].as_u64().filter(|n| (1..=999999).contains(n)) {
+        let n = match &ep["number"] {
+            Value::String(raw) => positive(raw),
+            value => value.as_u64().and_then(|n| u32::try_from(n).ok()),
+        };
+        if let Some(n) = n.filter(|n| (1..=999999).contains(n))
+            && matches_episode(ep, id, n)
+        {
             entries.entry(n).or_insert_with(|| {
                 field(&ep["title"])
                     .map(str::to_owned)
@@ -145,7 +167,6 @@ fn index(req: &Request) -> Result<Page> {
         let n = cursor
             .strip_prefix('e')
             .and_then(positive)
-            .map(u64::from)
             .filter(|n| entries.contains_key(n))
             .ok_or(Failure::Stale)?;
         entries.retain(|k, _| *k > n);
@@ -166,13 +187,16 @@ fn index(req: &Request) -> Result<Page> {
     };
     // One episode list and at most three server lists. No speculative source requests.
     let more = entries.len() > 3;
+    let mut listed = Vec::new();
     for (number, title) in entries.into_iter().take(3) {
         let key = format!("e{number}");
         if more {
-            page.next_cursor = Some(key.clone())
+            page.next_cursor = Some(key.clone());
+            listed.push((key.clone(), number, title.clone()));
         }
-        let choices = match servers(id, number as u32) {
+        let choices = match servers(id, number) {
             Ok(v) => v,
+            Err(Failure::Stale) => continue,
             Err(e) if steps::missing(&e) => continue,
             Err(e) => return Err(e),
         };
@@ -202,8 +226,18 @@ fn index(req: &Request) -> Result<Page> {
             page.work.parts.push(part);
         }
     }
+    // A page with a continuation must include real parts. If all three
+    // directory lookups missed, return only the catalogued episodes with
+    // no players so the reader can still advance to the next group.
     if page.work.parts.is_empty() {
-        return Err(Failure::Unavailable);
+        if !more {
+            return Err(Failure::Unavailable);
+        }
+        for (key, number, title) in listed {
+            let mut part = edition.part(&key, &title, vec![]);
+            part.number = Some(number.to_string());
+            page.work.parts.push(part);
+        }
     }
     Ok(page)
 }
@@ -285,7 +319,7 @@ mod tests {
             provider: "sky",
             audio: "dub",
         }
-        .tracks(&response, "sky");
+        .tracks(&response, "sky", &selection::Renditions::default());
         let rows = selection.videos;
         let subs = selection.captions;
         assert_eq!(rows.len(), 1);
