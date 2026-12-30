@@ -49,6 +49,11 @@ pub fn public(row: &Value) -> bool {
             "isPremium",
             "locked",
             "protected",
+            "private",
+            "isPrivate",
+            "isLocked",
+            "subscriptionRequired",
+            "authenticationRequired",
             "isPreview",
             "isTrailer",
             "notWebReady",
@@ -118,6 +123,7 @@ pub fn servers(slug: &str, number: u32) -> Result<BTreeMap<(String, String), Str
     if !matches_episode(&doc, slug, number) || !fresh(&doc) {
         return Err(Failure::Stale);
     }
+    let mut ambiguous = BTreeSet::new();
     let mut out = BTreeMap::new();
     for row in doc["servers"].as_array().ok_or(Failure::InvalidResponse)? {
         if !public(row) || !matches_episode(row, slug, number) || !fresh(row) {
@@ -141,24 +147,31 @@ pub fn servers(slug: &str, number: u32) -> Result<BTreeMap<(String, String), Str
             {
                 continue;
             }
-            if let Some(prev) = out.insert((id.to_owned(), audio.to_owned()), provider.to_owned())
+            // A server may conflict for one audio mode while an independent
+            // server or the other audio mode still has one exact mapping.
+            let key = (id.to_owned(), audio.to_owned());
+            if let Some(prev) = out.insert(key.clone(), provider.to_owned())
                 && prev != provider
             {
-                return Err(Failure::Stale);
+                ambiguous.insert(key);
             }
         }
     }
+    out.retain(|key, _| !ambiguous.contains(key));
     Ok(out)
 }
 
 fn language(label: &str) -> Option<&str> {
-    match label.to_ascii_lowercase().as_str() {
+    match label.to_lowercase().as_str() {
         "english" | "english cc" | "english sdh" | "english forced" => Some("en"),
         "spanish" => Some("es"),
         "japanese" => Some("ja"),
         "indonesian" => Some("id"),
         "french" => Some("fr"),
         "hindi" => Some("hi"),
+        "deutsch" | "german" => Some("de"),
+        "italian" | "italiano" => Some("it"),
+        "arabic" | "العربية" => Some("ar"),
         "portuguese" => Some("pt"),
         "sub" | "dub" => None,
         "español" => Some("es"),
@@ -174,7 +187,7 @@ fn language(label: &str) -> Option<&str> {
     }
 }
 
-fn fresh(row: &Value) -> bool {
+pub fn fresh(row: &Value) -> bool {
     row["stale"].is_null() || row["stale"] == false
 }
 pub fn height(row: &Value) -> Option<u32> {
@@ -234,12 +247,13 @@ pub struct Renditions {
 }
 
 impl Renditions {
+    fn contains(&self, t: &Track) -> bool {
+        self.videos.iter().any(|v| {
+            v.key == t.key || (v.url.is_some() && v.url == t.url && v.language == t.language)
+        })
+    }
     pub fn push(&mut self, t: Track) {
-        if self.videos.len() < 64
-            && !self.videos.iter().any(|v| {
-                v.key == t.key || (v.url.is_some() && v.url == t.url && v.language == t.language)
-            })
-        {
+        if self.videos.len() < 64 && !self.contains(&t) {
             self.videos.push(t);
         }
     }
@@ -290,9 +304,9 @@ impl Renditions {
 
 impl Choice<'_> {
     pub fn load(&self, limit: usize) -> Result<Renditions> {
-        let (mut rows, mirrors) = self.fetch(self.server)?;
+        let (mut rows, mirrors) = self.fetch(self.server, &Renditions::default())?;
         for mirror in mirrors.iter().take(limit.min(2)) {
-            match self.fetch(mirror) {
+            match self.fetch(mirror, &rows) {
                 Ok((other, _)) => rows.merge(other),
                 Err(e) if steps::missing(&e) || e == Failure::Stale => continue,
                 Err(e) => return Err(e),
@@ -300,7 +314,7 @@ impl Choice<'_> {
         }
         Ok(rows)
     }
-    fn fetch(&self, server: &str) -> Result<(Renditions, Vec<String>)> {
+    fn fetch(&self, server: &str, previous: &Renditions) -> Result<(Renditions, Vec<String>)> {
         let Self {
             slug,
             number,
@@ -317,6 +331,7 @@ impl Choice<'_> {
         if !fresh(&body)
             || !matches_episode(&body, slug, *number)
             || !matches_audio(&body, audio)
+            || (!body["serverId"].is_null() && body["serverId"] != server)
             || (!body["server"].is_null() && body["server"] != server)
             || (!body["providerId"].is_null() && body["providerId"] != *provider)
         {
@@ -332,9 +347,24 @@ impl Choice<'_> {
             .take(2)
             .map(str::to_owned)
             .collect();
-        Ok((self.tracks(&body, server), mirrors))
+        Ok((self.tracks(&body, server, previous), mirrors))
     }
-    pub fn tracks(&self, body: &Value, server: &str) -> Renditions {
+    fn matches_file(&self, row: &Value, url: &str) -> bool {
+        use omnira_regional_video::episode;
+        let label = row["label"].as_str().unwrap_or_default();
+        label.len() <= 256
+            && (row["providerId"].is_null() || row["providerId"] == self.provider)
+            && episode::agrees((None, Some(self.number)), &[label, episode::filename(url)])
+    }
+    pub fn tracks(&self, body: &Value, server: &str, previous: &Renditions) -> Renditions {
+        let mode = if self.audio == "dub" { "Dub" } else { "Sub" };
+        let quality = |row: &Value| {
+            height(row).or_else(|| {
+                (server != self.server)
+                    .then(|| media::quality(server))
+                    .flatten()
+            })
+        };
         let mut result = Renditions::default();
         let eligible = |row: &&Value| {
             public(row)
@@ -351,23 +381,28 @@ impl Choice<'_> {
             let Some(url) = row["url"].as_str() else {
                 continue;
             };
-            let declared = match row["type"].as_str().map(str::to_ascii_lowercase).as_deref() {
-                Some("hls" | "m3u8") if row["isM3U8"] != false => Some("hls"),
-                Some("mp4") if row["isM3U8"] != true => Some("mp4"),
+            if !self.matches_file(row, url) {
+                continue;
+            }
+            let declared = match row["type"].as_str() {
                 Some("video" | "") | None if row["isM3U8"] == true => Some("hls"),
                 Some("video" | "") | None => None,
-                _ => continue,
+                Some(kind) => Some(kind),
             };
             let label = field(&row["server"])
                 .and_then(media::label)
                 .unwrap_or(server);
             if let Some(mut t) =
-                media::video(url, declared, label, height(row), None, spoken(row), "")
+                media::video(url, declared, label, quality(row), None, spoken(row), "")
             {
-                if t.format.as_deref() == Some("hls") && row["isM3U8"] == false {
+                // Discard a repeated URL before it claims the new mirror key.
+                if previous.contains(&t)
+                    || (!row["isM3U8"].is_null()
+                        && row["isM3U8"] != (t.format.as_deref() == Some("hls")))
+                {
                     continue;
                 }
-                t.edition = Some(if self.audio == "dub" { "Dub" } else { "Sub" }.into());
+                t.edition = Some(mode.into());
                 t.seekable = true;
                 result.push(t);
             }
@@ -379,15 +414,24 @@ impl Choice<'_> {
         ] {
             for row in body[key].as_array().into_iter().flatten().filter(eligible) {
                 if let Some(url) = row[field].as_str()
+                    && self.matches_file(row, url)
                     && let Some(player) = players::registered(url)
-                    && let Ok(t) = player.proposed(url)
+                    && let Ok(mut t) = player.proposed(url)
                 {
+                    if let Some(q) = quality(row) {
+                        media::describe_choice(&mut t, &format!("{q}p"), "Multi Audio");
+                    }
+                    t.language = spoken(row).map(str::to_owned);
+                    t.edition = Some(mode.into());
                     result.push(t)
                 }
             }
         }
         for sub in body["subtitles"].as_array().into_iter().flatten() {
             if matches_episode(sub, self.slug, self.number)
+                && sub["file"]
+                    .as_str()
+                    .is_some_and(|url| self.matches_file(sub, url))
                 && let Some(track) = sidecar(sub, "file")
             {
                 result.caption(track)
