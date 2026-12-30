@@ -97,7 +97,54 @@ fn results(body: &str, offset: u32) -> Result<BookPage> {
     })
 }
 
-fn access(raw: &str, key: &str) -> Result<Option<bool>> {
+fn check_item(
+    item: &Value,
+    key: &str,
+    clock: europe_video::publication::ResponseTime,
+    deadline: &mut Option<u64>,
+) -> Result<Option<bool>> {
+    let article = matches!(item["@type"].as_str(), Some("NewsArticle" | "Article"));
+    let main = &item["mainEntityOfPage"];
+    for reference in [main, if article { &item["url"] } else { &Value::Null }] {
+        if !reference.is_null()
+            && reference
+                .as_str()
+                .or_else(|| reference["@id"].as_str())
+                .and_then(|url| url.split(['?', '#']).next())
+                != Some(key)
+        {
+            return Err(Fail::Stale);
+        }
+    }
+    let free = match &item["isAccessibleForFree"] {
+        Value::Null => None,
+        Value::Bool(true) => Some(true),
+        Value::String(raw) if raw.eq_ignore_ascii_case("true") => Some(true),
+        _ => return Ok(Some(false)),
+    };
+    let date = |field: &str| match &item[field] {
+        Value::Null => Ok(None),
+        Value::String(s) => Ok(Some(s.as_str())),
+        _ => Err(Fail::InvalidResponse),
+    };
+    for end in [
+        clock.window(date("availabilityStarts")?, date("availabilityEnds")?)?,
+        clock.window(None, date("expires")?)?,
+    ]
+    .into_iter()
+    .flatten()
+    {
+        *deadline = Some(deadline.map_or(end, |old| old.min(end)));
+    }
+    Ok(free)
+}
+
+fn access(
+    raw: &str,
+    key: &str,
+    clock: europe_video::publication::ResponseTime,
+    deadline: &mut Option<u64>,
+) -> Result<Option<bool>> {
     let Ok(doc) = decode::<Value>(raw) else {
         return Ok(None);
     };
@@ -116,33 +163,27 @@ fn access(raw: &str, key: &str) -> Result<Option<bool>> {
         ) {
             continue;
         }
-        let value = &item["isAccessibleForFree"];
-        if value.is_null() {
-            continue;
+        match check_item(item, key, clock, deadline)? {
+            Some(false) => return Ok(Some(false)),
+            Some(true) => free = Some(true),
+            None => {}
         }
-        let main = &item["mainEntityOfPage"];
-        if !main.is_null()
-            && main
-                .as_str()
-                .or_else(|| main["@id"].as_str())
-                .and_then(|url| url.split(['?', '#']).next())
-                != Some(key)
-        {
-            return Err(Fail::Stale);
+        // Linked clips can narrow the article's permission, never grant one.
+        let video = &item["video"];
+        let clips = video
+            .as_array()
+            .map_or(std::slice::from_ref(video), Vec::as_slice);
+        if clips.len() > 16 {
+            return Err(Fail::InvalidResponse);
         }
-        if value == true
-            || value
-                .as_str()
-                .is_some_and(|s| s.eq_ignore_ascii_case("true"))
-        {
-            free = Some(true);
-        } else {
-            return Ok(Some(false));
+        for clip in clips {
+            if clip.is_object() && check_item(clip, key, clock, deadline)? == Some(false) {
+                return Ok(Some(false));
+            }
         }
     }
     Ok(free)
 }
-
 fn rendition(url: &str, mime: &str) -> Option<Track> {
     let url = https(url)?;
     let format = media_format(url, mime)?;
@@ -230,11 +271,15 @@ fn source_url(raw: &str) -> Option<String> {
     https(raw).map(str::to_owned)
 }
 
+fn source_attr(row: &Node) -> Option<String> {
+    row.attr("src").or_else(|| row.attr("data-src"))
+}
+
 fn public_source(row: &Node) -> Option<Track> {
     if restricted(row) {
         return None;
     }
-    let url = source_url(&row.attr("src")?)?;
+    let url = source_url(&source_attr(row)?)?;
     let mut track = rendition(&url, &row.attr("type").unwrap_or_default())?;
     if let Some(lang) = row
         .attr("srclang")
@@ -258,10 +303,11 @@ fn public_source(row: &Node) -> Option<Track> {
 }
 
 fn player_files(
+    deadline: Option<u64>,
     sources: impl Iterator<Item = Track>,
     fallback: impl FnOnce() -> Option<Track>,
 ) -> Result<BroadcastFiles> {
-    let mut files = BroadcastFiles::default();
+    let mut files = BroadcastFiles::until(deadline);
     let mut count = 0;
     for track in sources.take(128) {
         let quality = track.height.map(|h| h.to_string());
@@ -286,7 +332,7 @@ fn player_files(
 fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
     handle(path)?;
     let key = format!("{WEB}/{path}");
-    let body = get(&key)?;
+    let (body, clock) = europe_video::get_timed(&key)?;
     let doc = Node::parse(&body).map_err(|_| Fail::InvalidResponse)?;
     if let Some(canonical) = first(&doc, "link[rel=canonical]")?.and_then(|n| n.attr("href"))
         && canonical.split(['?', '#']).next() != Some(key.as_str())
@@ -306,8 +352,9 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
         return Err(Fail::InvalidResponse);
     }
     let mut allowed = false;
+    let mut deadline = None;
     for node in scripts {
-        match access(&node.text(), &key)? {
+        match access(&node.text(), &key, clock, &mut deadline)? {
             Some(false) => return Err(Fail::Subscription),
             Some(true) => allowed = true,
             None => {}
@@ -338,7 +385,11 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
         .iter()
         .chain(&captions)
         .filter(|row| restricted(row))
-        .filter_map(|row| row.attr("src"))
+        .flat_map(|row| {
+            [row.attr("src"), row.attr("data-src")]
+                .into_iter()
+                .flatten()
+        })
         .filter_map(|url| source_url(&url))
         .map(|url| media_path(&url).to_owned())
         .collect();
@@ -347,9 +398,11 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
         let path = media_path(track.url.as_deref()?);
         (!denied.contains(path)).then_some(track)
     };
-    let mut tracks = player_files(sources.iter().filter_map(&eligible), || eligible(&video))?;
+    let mut tracks = player_files(deadline, sources.iter().filter_map(&eligible), || {
+        eligible(&video)
+    })?;
     for row in captions {
-        let Some(url) = row.attr("src").and_then(|v| source_url(&v)) else {
+        let Some(url) = source_attr(&row).and_then(|v| source_url(&v)) else {
             continue;
         };
         if restricted(&row) || denied.contains(media_path(&url)) {
@@ -377,7 +430,13 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
             key,
             title,
             author: None,
-            cover_url: video.attr("poster").as_deref().and_then(picture),
+            cover_url: match video.attr("poster").as_deref().and_then(picture) {
+                Some(url) => Some(url),
+                None => first(&doc, "head meta[property='og:image']")?
+                    .and_then(|meta| meta.attr("content"))
+                    .as_deref()
+                    .and_then(picture),
+            },
             description,
             status: None,
             genres: vec![],
@@ -387,14 +446,15 @@ fn article(path: &str) -> Result<(BookDetails, BroadcastFiles)> {
 }
 
 impl Service for Welt {
-    const VERSION: u32 = 5;
+    const VERSION: u32 = 6;
     const ID: &'static str = "org.omnira.de.welt";
     const NAME: &'static str = "WELT Mediathek";
     const LANGUAGE: &'static str = "de";
     const DESCRIPTION: &'static str =
         "Frei zugängliche Reportagen, Dokumentationen, Magazine und Gespräche von WELT.";
     const ORIGINS: &'static [&'static str] = &[WEB];
-    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] = &[ROWS];
+    const OPTIONAL_FEATURES: &'static [omnira_source_sdk::capabilities::Feature] =
+        &[ROWS, europe_video::publication::TIME_UTILITY];
     const PROVIDER: &'static str = "welt";
     const RESOLVER: &'static str = WEB;
     const SECTIONS: &'static [(&'static str, &'static str)] = &[
@@ -519,7 +579,10 @@ mod tests {
     #[test]
     fn access_evidence_must_refer_to_the_primary_video_or_article() {
         let key = format!("{WEB}/{PATH}");
-        let access = |body| super::access(body, &key).expect("access on the selected page");
+        let access = |body| {
+            super::access(body, &key, Default::default(), &mut None)
+                .expect("access on the selected page")
+        };
         for row in [
             r#"{"@type":"VideoObject","isAccessibleForFree":true}"#,
             r#"{"@graph":[{"@type":"NewsArticle","isAccessibleForFree":"True"}]}"#,
@@ -541,7 +604,12 @@ mod tests {
     fn a_different_article_does_not_make_this_one_free() {
         let foreign = r#"{"@type":"NewsArticle","isAccessibleForFree":true,"mainEntityOfPage":{"@id":"https://www.welt.de/other.html"}}"#;
         assert!(matches!(
-            access(foreign, &format!("{WEB}/{PATH}")),
+            access(
+                foreign,
+                &format!("{WEB}/{PATH}"),
+                Default::default(),
+                &mut None
+            ),
             Err(Fail::Stale)
         ));
         assert_eq!(
@@ -586,6 +654,7 @@ mod tests {
         ];
         let mut links = Links::default();
         player_files(
+            None,
             children
                 .into_iter()
                 .filter_map(|(url, mime)| rendition(url, mime)),
@@ -599,6 +668,7 @@ mod tests {
         let children = ["https://cdn.test/a.mp4", "https://cdn.test/b.mp4"];
         let mut links = Links::default();
         player_files(
+            None,
             children.into_iter().filter_map(|url| rendition(url, "")),
             || panic!("no fallback for a playable player"),
         )
