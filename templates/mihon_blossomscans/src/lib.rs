@@ -2,14 +2,19 @@
 use mihon_illustrated::*;
 use omnira_source_sdk::{simple::encode_query_component as enc, templates::catalog::Select};
 use serde_json::Value;
-use std::{collections::HashSet, marker::PhantomData};
+use std::{cell::RefCell, collections::HashSet, marker::PhantomData};
 
 pub trait Config: Default {
     fn site() -> &'static Site;
 }
 
 #[derive(Default)]
-pub struct Family<C: Config>(PhantomData<C>);
+pub struct Family<C: Config> {
+    config: PhantomData<C>,
+    // The public index already contains the pages. Consume it only for the
+    // selected part on the current guest, never for a later legacy request.
+    selection: RefCell<Option<(String, Value)>>,
+}
 
 const SORT: Select<'static> = Select {
     id: "sort",
@@ -65,7 +70,12 @@ fn book(site: &Site, row: &Value) -> ResultOf<BookItem> {
             .filter(|s| token(s))
             .ok_or(INVALID)?
             .into(),
-        title: row["title"].as_str().ok_or(INVALID)?.trim().into(),
+        title: row["title"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or(INVALID)?
+            .into(),
         author: row["author"].as_str().map(String::from),
         cover_url: row["cover"].as_str().and_then(|s| image(site, s).ok()),
     })
@@ -120,6 +130,39 @@ fn index<'a>(key: &str, data: &'a Value) -> ResultOf<Vec<(ChapterItem, &'a Value
     Ok(rows)
 }
 
+fn linked_slug<'a>(base: &str, query: &'a str) -> ResultOf<&'a str> {
+    let path = query
+        .strip_prefix(base)
+        .and_then(|s| s.strip_prefix('/'))
+        .and_then(|s| s.split(['?', '#']).next())
+        .ok_or(DENIED)?;
+    safe_path(path)?;
+    let parts = path.trim_end_matches('/').split('/').collect::<Vec<_>>();
+    let slug = match parts.as_slice() {
+        ["serie", slug] => *slug,
+        ["serie", slug, "chapitre", n]
+            if n.parse::<f64>().is_ok_and(|x| x.is_finite() && x >= 0.0) =>
+        {
+            *slug
+        }
+        _ => return Err(DENIED.into()),
+    };
+    if !token(slug) {
+        return Err(DENIED.into());
+    }
+    Ok(slug)
+}
+
+fn page_urls(site: &Site, work: &str, key: &str, data: &Value) -> ResultOf<Vec<String>> {
+    let (_, row) = index(work, data)?
+        .into_iter()
+        .find(|(c, _)| c.key == key)
+        .ok_or(DENIED)?;
+    let pages: Vec<String> =
+        serde_json::from_str(row["pages"].as_str().ok_or(INVALID)?).map_err(|_| INVALID)?;
+    pages.iter().map(|url| image(site, url)).collect()
+}
+
 impl<C: Config> Reader for Family<C> {
     fn site(&self) -> &'static Site {
         C::site()
@@ -142,6 +185,17 @@ impl<C: Config> Reader for Family<C> {
         page: u32,
         fields: &[FilterValue],
     ) -> ResultOf<BookPage> {
+        if q.contains("://") || q.starts_with("//") {
+            let key = linked_slug(self.site().base(), q)?;
+            let mut books = vec![];
+            if page == 1 {
+                books.push(book(self.site(), &series(self.site(), key)?)?);
+            }
+            return Ok(BookPage {
+                books,
+                has_next_page: false,
+            });
+        }
         let sort = match listing {
             "latest" => "recent",
             "popular" => "popularity",
@@ -179,8 +233,8 @@ impl<C: Config> Reader for Family<C> {
         }
         let mut books = vec![];
         for row in data["data"].as_array().ok_or(INVALID)? {
-            if self.site().nsfw || row["adultContent"] != true {
-                books.push(book(self.site(), row)?);
+            if let Ok(item) = book(self.site(), row) {
+                books.push(item);
             }
         }
         Ok(BookPage {
@@ -209,20 +263,59 @@ impl<C: Config> Reader for Family<C> {
     }
 
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        Ok(index(key, &series(self.site(), key)?)?
+        self.selection.take();
+        let data = series(self.site(), key)?;
+        let chapters = index(key, &data)?
             .into_iter()
             .map(|(chapter, _)| chapter)
+            .collect();
+        self.selection.replace(Some((key.to_owned(), data)));
+        Ok(chapters)
+    }
+
+    fn listed_pages(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let (parent, data) = self.selection.take().ok_or(DENIED)?;
+        if parent != work {
+            return Err(DENIED.into());
+        }
+        Ok(page_urls(self.site(), work, &chapter.key, &data)?
+            .into_iter()
+            .map(|url| (url, None))
             .collect())
     }
 
     fn images(&self, work: &str, key: &str) -> ResultOf<Vec<String>> {
-        let data = series(self.site(), work)?;
-        let (_, row) = index(work, &data)?
-            .into_iter()
-            .find(|(c, _)| c.key == key)
-            .ok_or(DENIED)?;
-        let pages: Vec<String> =
-            serde_json::from_str(row["pages"].as_str().ok_or(INVALID)?).map_err(|_| INVALID)?;
-        pages.iter().map(|url| image(self.site(), url)).collect()
+        page_urls(self.site(), work, key, &series(self.site(), work)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn limit_links_to_the_registered_series() {
+        let base = "https://reader.invalid";
+        assert_eq!(
+            linked_slug(base, "https://reader.invalid/serie/le-the/chapitre/1.5"),
+            Ok("le-the")
+        );
+        for q in [
+            "https://reader.invalid.other/serie/test",
+            "https://reader.invalid/serie/..",
+            "https://reader.invalid/serie/test/chapitre/NaN",
+        ] {
+            assert!(linked_slug(base, q).is_err());
+        }
+    }
+
+    #[test]
+    fn do_not_resolve_a_locked_chapter() {
+        let data = serde_json::json!({"chapters":[{"chapterId":"a","number":1,"isPremium":true}]});
+        assert!(matches!(index("w",&data),Ok(rows) if rows.is_empty()));
     }
 }

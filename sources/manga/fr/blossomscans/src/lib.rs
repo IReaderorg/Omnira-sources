@@ -22,5 +22,5 @@ impl mihon_blossomscans::Config for Provider {
     }
 }
 
-type Extension = Guest<mihon_blossomscans::Family<Provider>, 3>;
+type Extension = Guest<mihon_blossomscans::Family<Provider>, 4>;
 omnira_source_sdk::export_extended_source!(Extension);
