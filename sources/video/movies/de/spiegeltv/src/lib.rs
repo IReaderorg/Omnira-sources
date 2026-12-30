@@ -56,6 +56,22 @@ fn card(url: &str, title: &str, seen: &mut BTreeSet<String>) -> Option<BookItem>
     })
 }
 
+fn picture(field: &Value) -> Option<String> {
+    let images = field
+        .as_array()
+        .map_or(std::slice::from_ref(field), Vec::as_slice);
+    images.iter().take(16).find_map(|image| {
+        let raw = image.as_str().or_else(|| image["url"].as_str())?;
+        let path = raw.strip_prefix(WEB).unwrap_or(raw);
+        if !path.starts_with('/') || path.starts_with("//") || path.contains('?') {
+            return None;
+        }
+        let url = format!("{WEB}{path}");
+        https(&url)?;
+        Some(url)
+    })
+}
+
 fn search_page(body: &str, page: u32) -> Result<BookPage> {
     let doc: Value = decode(body)?;
     let rows = doc["results"].as_array().ok_or(Fail::InvalidResponse)?;
@@ -182,7 +198,7 @@ fn article(scripts: impl IntoIterator<Item = String>, path: &str) -> Result<(Boo
             key,
             title: title.into(),
             author: None,
-            cover_url: None,
+            cover_url: picture(&meta["image"]).or_else(|| picture(&video["thumbnailUrl"])),
             status: None,
             genres,
             description: video["description"]
@@ -332,7 +348,7 @@ fn playlist(id: &str, raw: &str, links: &mut Links) -> Result<()> {
 }
 
 impl Service for Spiegel {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.de.spiegeltv";
     const NAME: &'static str = "SPIEGEL TV";
     const LANGUAGE: &'static str = "de";

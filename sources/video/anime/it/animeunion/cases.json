@@ -3,6 +3,34 @@
   "source": "org.omnira.it.animeunion",
   "cases": [
     {
+      "name": "duplicate-with-restriction-has-no-clear-copy",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const x={streamLinks:[{url:\"https://cdn.example.org/locked.mp4\",drm:true},{url:\"https://cdn.example.org/locked.mp4\"}]}</script><video src=\"https://cdn.example.org/t.mp4\"></video>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "lazy-cover",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://animeunion.tv/","contentType":"text/html","body":"<section><h2>Ultimi episodi</h2><a href=\"/anime/fiume\"><img data-src=\"/post.jpg\"><p>Il Fiume</p></a><a href=\"/anime/fiume\"><img data-src=\"/post.jpg\"><p>Il Fiume</p></a></section><section><h2>Nuove serie</h2><a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a></section>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://animeunion.tv/anime/fiume","cover_url":"https://animeunion.tv/post.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "article-cover",
+      "request": {"op":"book_details","book_key":"https://animeunion.tv/anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<meta property=\"og:image\" content=\"/poster.jpg\"><h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">1</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_details","details":{"title":"Il Fiume","key":"https://animeunion.tv/anime/fiume","description":"Il test","genres":["A"],"cover_url":"https://animeunion.tv/poster.jpg"}}
+    },
+    {
+      "name": "protected-duplicate-retains-independent-source",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
+      "playbackProvider": "animeunion",
+      "grants": ["https://animeunion.tv"],
+      "responses": [{"url":"https://animeunion.tv/anime/fiume/1","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/fiume/1\"><script>const entry={streamLinks:[{locked:true,url:\"https://cdn.example.org/test.mp4\"},{isActive:true,language:\"DUB_ITA\",quality:\"Q_1080P\",server:\"D\",url:\"https://cdn.example.org/test.mp4\"},{isActive:true,language:\"SUB_ITA\",quality:\"Q_720P\",server:\"S\",url:\"https://cdn.example.org/test.m3u8\"},{isActive:false,language:\"DUB_ITA\",url:\"https://cdn.example.org/not.mp4\"}]}</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","label":"720p","edition":"Sub ITA","server":"S","format":"hls"}]}]}]}}
+    },
+    {
       "name": "section-bounds",
       "request": {
         "op": "book_list",
