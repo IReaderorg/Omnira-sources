@@ -82,15 +82,15 @@ fn catalog(html: &str, next: Option<(usize, u32)>) -> Result<BookPage> {
     }
     if let Some((category, n)) = next {
         let expected = format!("{}/?Categoria_id={category}&page={n}", Cartoons::BASE);
-        let selector = format!("a[href$='&page={n}']");
+        let reversed = format!("{}/?page={n}&Categoria_id={category}", Cartoons::BASE);
+        let selector = format!("a[href$='&page={n}'], a[href*='?page={n}&Categoria_id=']");
         result.has_next_page = !result.books.is_empty()
             && rows(html, &selector, &[("", "href")], 32)?
                 .iter()
                 .any(|row| {
                     field(row, 0)
                         .and_then(|href| web::direct_url(Cartoons::BASE, href))
-                        .as_deref()
-                        == Some(&expected)
+                        .is_some_and(|v| v == expected || v == reversed)
                 });
     }
     Ok(result)
@@ -135,6 +135,7 @@ fn chapter(raw: &str) -> Option<u32> {
         .strip_prefix("capitulo")
         .or_else(|| folded.strip_prefix("capítulo"))?;
     let title = title.trim_start_matches([' ', '.', ':', '-']);
+    let title = title.strip_prefix('#').unwrap_or(title).trim_start();
     let digits = title.bytes().take_while(u8::is_ascii_digit).count();
     let suffix = title[digits..].trim_start();
     if !suffix.is_empty() && !suffix.starts_with(['-', '–', ':']) {
@@ -148,8 +149,19 @@ fn chapter(raw: &str) -> Option<u32> {
     positive(&title[..digits])
 }
 
-fn episodes(path: &str) -> Result<Vec<Episode>> {
+fn series(path: &str) -> Result<String> {
     let html = get(&format!("{}/{path}", Cartoons::BASE))?;
+    for row in rows(&html, "link[rel='canonical']", &[("", "href")], 2)? {
+        let canonical = field(&row, 0).and_then(|href| local(Cartoons::BASE, href));
+        if canonical.map(|p| p.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(html)
+}
+
+fn episodes(path: &str) -> Result<Vec<Episode>> {
+    let html = series(path)?;
     let mut entries = Vec::new();
     for row in rows(
         &html,
@@ -243,7 +255,7 @@ impl Site for Cartoons {
 
     fn details(path: &str) -> Result<BookDetails> {
         let key = format!("{}/{path}", Self::BASE);
-        let html = get(&key)?;
+        let html = series(path)?;
         let items = rows(
             &html,
             "html",

@@ -4,10 +4,18 @@ use omnira_source_sdk::{
     content::{MetadataValue, Page, Request, Track},
     templates::media::{Edition, season},
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 fn audio(row: &Value) -> Option<&'static str> {
-    match row["audio"].as_str()? {
+    voice(row["audio"].as_str()?)
+}
+
+fn edition_label(body: &Value) -> Option<&'static str> {
+    audio(&body["seo"]).or_else(|| voice(body["series"]["category"].as_str()?))
+}
+
+fn voice(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
         "dublado" => Some("Dublado"),
         "legendado" => Some("Legendado"),
         _ => None,
@@ -52,9 +60,42 @@ fn page_key(cursor: &str) -> Option<(u64, u32, u64)> {
 }
 
 fn order(v: &Value) -> Option<f64> {
-    v["episode_number"]
-        .as_f64()
-        .filter(|n| (0.0..=999_999.0).contains(n))
+    let value = &v["episode_number"];
+    let n = value.as_f64().or_else(|| {
+        let raw = value.as_str()?;
+        let (whole, fraction) = raw
+            .split_once('.')
+            .map_or((raw, None), |(w, f)| (w, Some(f)));
+        let digits = |s: &str| (1..=6).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit());
+        if !digits(whole) || !fraction.is_none_or(digits) {
+            return None;
+        }
+        raw.parse().ok()
+    })?;
+    (0.0..=999_999.0).contains(&n).then_some(n)
+}
+
+fn episode_title(ep: &Value) -> Option<&str> {
+    ep["title"]
+        .as_str()
+        .and_then(|s| text(s, 256))
+        .filter(|s| !s.contains("://"))
+}
+
+fn ordered(body: &Value) -> Result<Vec<&Value>> {
+    let mut episodes: Vec<_> = body["episodes"]
+        .as_array()
+        .filter(|a| a.len() <= 200)
+        .ok_or(Fail::InvalidResponse)?
+        .iter()
+        .filter(|item| clear(item))
+        .collect();
+    episodes.sort_by(|a, b| {
+        order(a)
+            .partial_cmp(&order(b))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    Ok(episodes)
 }
 
 pub(super) fn index(req: &Request) -> Result<Page> {
@@ -67,6 +108,23 @@ pub(super) fn index(req: &Request) -> Result<Page> {
         return Err(Fail::Stale);
     }
     let first = fetch(root, 1)?;
+    // Page one is already available. Revalidate the boundary before
+    // following a second-page cursor left by an older series response.
+    if series == root && page > 1 {
+        if first["has_more"] != true {
+            return Err(Fail::Stale);
+        }
+        if page == 2 {
+            let tail = ordered(&first)?
+                .into_iter()
+                .rev()
+                .filter(|ep| order(ep).is_some() || episode_title(ep).is_some())
+                .find_map(|ep| ep["id"].as_u64().filter(|&id| id > 0));
+            if tail != Some(last) {
+                return Err(Fail::Stale);
+            }
+        }
+    }
     let alt = alternate(&first, root);
     if series != root && alt.is_none_or(|pair| pair.0 != series) {
         return Err(Fail::Stale);
@@ -81,11 +139,14 @@ pub(super) fn index(req: &Request) -> Result<Page> {
         .as_u64()
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| (1..=999_999).contains(n));
-    let label = audio(&body["seo"]).or_else(|| match body["series"]["category"].as_str() {
-        Some("dublado") => Some("Dublado"),
-        Some("legendado") => Some("Legendado"),
-        _ => None,
-    });
+    let label = edition_label(body);
+    if series == root
+        && edition_label(&first)
+            .zip(label)
+            .is_some_and(|(a, b)| a != b)
+    {
+        return Err(Fail::Stale);
+    }
     if (series != root && label != alt.map(|pair| pair.1))
         || first["seo"]["season"] != body["seo"]["season"]
         || first["mal"]["id"]
@@ -96,18 +157,7 @@ pub(super) fn index(req: &Request) -> Result<Page> {
         return Err(Fail::Stale);
     }
 
-    let mut episodes: Vec<_> = body["episodes"]
-        .as_array()
-        .filter(|a| a.len() <= 200)
-        .ok_or(Fail::InvalidResponse)?
-        .iter()
-        .filter(|item| clear(item))
-        .collect();
-    episodes.sort_by(|a, b| {
-        order(a)
-            .partial_cmp(&order(b))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    let episodes = ordered(body)?;
     let edition = Edition::anime();
     let mut work = edition.work(&req.work_key, "AnimesFHD", vec![]);
     work.metadata.insert(
@@ -124,23 +174,23 @@ pub(super) fn index(req: &Request) -> Result<Page> {
         );
         season(&format!("season-{series}"), &name, Some(n))
     });
-    let mut seen = BTreeSet::new();
+    let mut seen = BTreeMap::new();
     let mut tail = None;
     for ep in episodes {
         let Some(ep_id) = ep["id"].as_u64().filter(|n| *n > 0) else {
             continue;
         };
-        if !seen.insert(ep_id) {
+        if let Some(previous) = seen.insert(ep_id, order(ep)) {
+            if previous != order(ep) {
+                return Err(Fail::Stale);
+            }
             continue;
         }
         if page > 1 && ep_id == last {
             return Err(Fail::Stale);
         }
         let number = order(ep).map(|v| v.to_string());
-        let title = ep["title"]
-            .as_str()
-            .and_then(|s| text(s, 256))
-            .filter(|s| !s.contains("://"));
+        let title = episode_title(ep);
         let name = match (title, number.as_ref()) {
             (Some(name), _) => name.to_string(),
             (None, Some(n)) => format!("Episódio {n}"),
@@ -197,6 +247,14 @@ mod tests {
         data["versions"][1]["season"] = 2.into();
         assert_eq!(alternate(&data, 1), None);
         assert_eq!(alternate(&data, 5), None);
+    }
+
+    #[test]
+    fn numeric_text_requires_one_finite_ordinal() {
+        assert_eq!(order(&json!({"episode_number":"02.50"})), Some(2.5));
+        for n in ["", "1.", "-1", "1e2", "1-2", "3.5.1", "NaN"] {
+            assert_eq!(order(&json!({"episode_number":n})), None);
+        }
     }
 
     #[test]

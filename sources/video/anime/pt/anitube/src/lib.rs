@@ -46,6 +46,7 @@ fn cards(body: &str, selector: &str, heading: Option<&str>) -> Result<BookPage> 
             ("", "class"),
             ("", ""),
             (".aniItemImg img, .epiItemImg img", "data-src"),
+            ("a[href*='/anime/'],a[href*='/video/']", "href"),
         ],
         512,
     )?;
@@ -59,7 +60,8 @@ fn cards(body: &str, selector: &str, heading: Option<&str>) -> Result<BookPage> 
                 .is_some_and(|h| field(&row, 5).is_some_and(|s| s.to_lowercase().contains(h)));
             continue;
         }
-        let (Some(href), Some(title)) = (field(&row, 0), field(&row, 1)) else {
+        let (Some(href), Some(title)) = (field(&row, 7).or_else(|| field(&row, 0)), field(&row, 1))
+        else {
             continue;
         };
         if !include || mature(title) || mature(href) {
@@ -92,7 +94,23 @@ fn query(value: &str, page: u32) -> Result<BookPage> {
     };
     let html = web::fetch::<Site>(&format!("{}/{path}?s={value}", Site::BASE))?;
     let mut result = cards(&html, ".aniItem, .epiItem", None)?;
-    result.has_next_page = !result.books.is_empty();
+    if !result.books.is_empty() && page < 1000 {
+        let pager = rows(
+            &html,
+            "a.next.page-numbers, a[rel=next], .page-numbers.current",
+            &[("", "href")],
+            32,
+        )?;
+        let expected = format!("{}/page/{}/?s={value}", Site::BASE, page + 1).replace("%20", "+");
+        // Older layouts omit the entire pager. Keep their existing
+        // non-empty-page fallback, but honor an explicit final page.
+        result.has_next_page = pager.is_empty()
+            || pager.iter().any(|row| {
+                field(row, 0)
+                    .and_then(|href| web::direct_url(Site::BASE, href))
+                    .is_some_and(|href| href.replace("%20", "+") == expected)
+            });
+    }
     Ok(result)
 }
 
@@ -266,6 +284,12 @@ impl Web for Site {
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        for row in rows(body, "link[rel='canonical']", &[("", "href")], 2)? {
+            let canonical = field(&row, 0).and_then(web::path::<Self>);
+            if canonical.map(|s| s.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
+                return Err(Fail::Stale);
+            }
+        }
         let mut info = web::info::<Self>(
             path,
             body,
@@ -352,12 +376,6 @@ impl Web for Site {
             .filter(|value| Self::playable(value))
             .ok_or(Fail::Permission)?;
         Self::details(path, body)?;
-        for row in rows(body, "link[rel='canonical']", &[("", "href")], 2)? {
-            let canonical = field(&row, 0).and_then(web::path::<Self>);
-            if canonical.map(|s| s.trim_end_matches('/')) != Some(path.trim_end_matches('/')) {
-                return Err(Fail::Stale);
-            }
-        }
         let mut labels = BTreeMap::new();
         let mut ambiguous = BTreeSet::new();
         for row in rows(
