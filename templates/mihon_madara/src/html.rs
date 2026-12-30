@@ -197,6 +197,33 @@ pub(crate) fn cover_for(
         .and_then(|u| routes::thumbnail(site, u, archive)))
 }
 
+pub(crate) fn reader_images(reader: &impl Reader, site: &Site, key: &str) -> ResultOf<Vec<String>> {
+    if !site.indonesian_zmanga() || site.provider() == "mangapoi" {
+        return reader.images(site, key);
+    }
+    // ZManga.pageListParse decodes escaped slashes in lazy reader URLs.
+    // Leave other escapes invalid and keep MangaPoi's data-src parser.
+    let doc = site.get(key)?;
+    let nodes = doc.select("div.reader-area img:not(noscript img)")?;
+    if nodes.is_empty() {
+        return Err(INVALID.into());
+    }
+    if nodes.len() > 1024 {
+        return Err(LIMIT.into());
+    }
+    nodes
+        .iter()
+        .map(|node| {
+            let raw = node
+                .attr("data-lazy-src")
+                .filter(|v| !v.trim().is_empty())
+                .or_else(|| node.attr("src"))
+                .ok_or(INVALID)?;
+            absolute(key, &raw.trim().replace("\\/", "/"))
+        })
+        .collect()
+}
+
 pub fn images(doc: &Node, base: &str, selector: &str, attrs: &[&str]) -> ResultOf<Vec<String>> {
     let nodes = doc.select(selector)?;
     if nodes.is_empty() {
@@ -362,7 +389,7 @@ impl ChapterRows<'_> {
             if href.is_empty() || href.starts_with('#') || href.starts_with("javascript:") {
                 continue;
             }
-            let href = if site.uses_chapter_slugs() {
+            let href = if site.uses_chapter_slugs() || site.indonesian_zmanga() {
                 href.split('#').next().unwrap_or_default()
             } else {
                 href
@@ -380,6 +407,9 @@ impl ChapterRows<'_> {
                 if path.rsplit_once('/').map(|(work, _)| work) != Some(parent) {
                     continue;
                 }
+                path
+            } else if site.indonesian_zmanga() {
+                // ZManga lists chapter permalinks outside the series directory.
                 path
             } else {
                 &key

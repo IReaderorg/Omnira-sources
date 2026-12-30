@@ -187,7 +187,13 @@ impl Madara {
             if self.mode == ChapterMode::MangaAjaxPaginated {
                 if let Some(row) = batch.last() {
                     let tail = s.path(&row.key)?.rsplit('/').next().ok_or(INVALID)?;
-                    if last.as_deref() == Some(tail) {
+                    // Ota's overlapping AJAX pages can share a tail but still
+                    // contain older chapters. Stop only on a repeated tail
+                    // with no new public entry.
+                    if last.as_deref() == Some(tail)
+                        && (s.id != "org.omnira.id.otascans"
+                            || batch.iter().all(|item| seen.contains(&item.key)))
+                    {
                         break;
                     }
                     last = Some(tail.to_owned());

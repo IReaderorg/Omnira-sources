@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.mangapoi",
+  "cases": [
+    {
+      "name": "keyword-page-two",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/advanced-search/page/2/?title=Sol",
+          "body": "<div class=\"flexbox2-item\"><div class=\"flexbox2-content\"><a href=\"/series/sol/\"><img data-lazy-src=\"/cover.jpg?v=37\"></a><div class=\"flexbox2-title\"><span>Sol</span></div></div></div><div class=\"flexbox2-item\"><div class=\"flexbox2-content\"><a href=\"/series/sol\"><img data-lazy-src=\"/cover.jpg?v=37\"></a><div class=\"flexbox2-title\"><span>Sol</span></div></div></div><div class=\"pagination\"><a class=\"next\">Next</a></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangapoi.io/series/sol/",
+              "title": "Sol",
+              "cover_url": "https://mangapoi.io/cover.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "advanced-last-page",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": [
+          {
+            "id": "author",
+            "value": "Ayu"
+          },
+          {
+            "id": "year",
+            "value": "2024"
+          },
+          {
+            "id": "order",
+            "value": "A-Z"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/advanced-search/page/2/?title=Sol&author=Ayu&yearx=2024&order=title",
+          "body": "<div class=\"flexbox2-item\"><div class=\"flexbox2-content\"><a href=\"/series/sol/\"><img data-lazy-src=\"/cover.jpg?v=37\"></a><div class=\"flexbox2-title\"><span>Sol</span></div></div></div><div class=\"flexbox2-item\"><div class=\"flexbox2-content\"><a href=\"/series/sol\"><img data-lazy-src=\"/cover.jpg?v=37\"></a><div class=\"flexbox2-title\"><span>Sol</span></div></div></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangapoi.io/series/sol/",
+              "title": "Sol",
+              "cover_url": "https://mangapoi.io/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-chapter",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangapoi.io/series/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/series/sol/",
+          "body": "<div class=\"series-title\"><h2>Sol</h2></div><ul class=\"series-chapterlist\"><li><div class=\"flexch-infoz\"><a class=\"\" href=\"https://outside.invalid/bab-4/\"><span>Bab 4</span></a></div></li></ul>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "malformed-reader-path",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangapoi.io/bab-2/"
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/bab-2/",
+          "body": "<div class=\"reader-area\"><img data-src=\"\\bad\" src=\"\\bad\"></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "public-index-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangapoi.io/series/sol/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/series/sol/",
+          "body": "<div class=\"series-title\"><h2>Sol</h2></div><ul class=\"series-chapterlist\"><li><div class=\"flexch-infoz\"><a class=\"locked\" href=\"/bab-3/\"><span>Bab 3</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2/#read\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-1/\"><span>Bab 1</span></a></div></li></ul>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangapoi.io/bab-1/",
+              "title": "Bab 1"
+            },
+            {
+              "key": "https://mangapoi.io/bab-2/",
+              "title": "Bab 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangapoi.io/bab-2/"
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/bab-2/",
+          "body": "<div class=\"reader-area\"><img data-src=\"/z.png\" src=\"/loading.gif\"><noscript><img data-src=\"/shadow.gif\"></noscript><img data-src=\"/a.png\"></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangapoi.io/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangapoi.io/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sol",
+        "part_key": "bab-2"
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/series/sol/",
+          "body": "<div class=\"series-title\"><h2>Sol</h2></div><ul class=\"series-chapterlist\"><li><div class=\"flexch-infoz\"><a class=\"locked\" href=\"/bab-3/\"><span>Bab 3</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2/#read\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-1/\"><span>Bab 1</span></a></div></li></ul>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://mangapoi.io/bab-2/",
+          "body": "<div class=\"reader-area\"><img data-src=\"/z.png\" src=\"/loading.gif\"><noscript><img data-src=\"/shadow.gif\"></noscript><img data-src=\"/a.png\"></div>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "series/sol",
+          "parts": [
+            {
+              "key": "bab-2",
+              "title": "Bab 2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://mangapoi.io/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://mangapoi.io/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sol",
+        "part_key": "bab-3"
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/series/sol/",
+          "body": "<div class=\"series-title\"><h2>Sol</h2></div><ul class=\"series-chapterlist\"><li><div class=\"flexch-infoz\"><a class=\"locked\" href=\"/bab-3/\"><span>Bab 3</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2/#read\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-1/\"><span>Bab 1</span></a></div></li></ul>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sol",
+        "part_key": "bab-7"
+      },
+      "responses": [
+        {
+          "url": "https://mangapoi.io/series/sol/",
+          "body": "<div class=\"series-title\"><h2>Sol</h2></div><ul class=\"series-chapterlist\"><li><div class=\"flexch-infoz\"><a class=\"locked\" href=\"/bab-3/\"><span>Bab 3</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2/#read\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-2\"><span>Bab 2</span></a></div></li><li><div class=\"flexch-infoz\"><a class=\"\" href=\"/bab-1/\"><span>Bab 1</span></a></div></li></ul>",
+          "method": "GET",
+          "contentType": "text/html",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

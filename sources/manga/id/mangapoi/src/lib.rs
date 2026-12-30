@@ -6,6 +6,7 @@ use mihon_zmanga::ZManga;
 struct Provider;
 
 impl Profile for Provider {
+    const VERSION: u32 = 5;
     type Family = ZManga;
     const SITE: Site = Site {
         id: "org.omnira.id.mangapoi",
