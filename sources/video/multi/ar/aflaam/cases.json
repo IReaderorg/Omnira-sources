@@ -22,7 +22,7 @@
       "responses": [
         {"url":"https://aflaam.com/series/example","body":"<div id='movie-tab-1'><div class=entry-box-3><a href='/episode/31'></a><h3 class=entry-title>First</h3><span class=font-size-50>1</span></div></div>"}
       ],
-      "expect": {"kind":"content","work":{"key":"series/example","kind":"series","metadata":{"omnira.playback.provider.aflaam":{"values":{"origin":"https://aflaam.com"}}},"parts":[{"key":"p.episode.31","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"aflaam","server":"Aflaam","deferred_key":"links.v1.builtin.aflaam.series.p.episode.31"}]}]}]}}
+      "expect": {"kind":"content","work":{"key":"series/example","kind":"series","metadata":{"omnira.playback.provider.aflaam":{"values":{"origin":"https://aflaam.com"}}},"parts":[{"key":"p.episode.31","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"aflaam","server":"Aflaam","deferred_key":"links.v1.builtin.aflaam.steps.series.p.episode.31"}]}]}]}}
     },
     {
       "name": "challenge-with-usable-looking-rows",
@@ -31,6 +31,370 @@
         {"url":"https://aflaam.com/series/example","body":"<title>Just a moment...</title><div id='movie-tab-1'><div class=entry-box-3><a href='/episode/31'></a><h3 class=entry-title>First</h3><span class=font-size-50>1</span></div></div>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "lazy-art-stays-on-provider",
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/search?q=Example",
+          "body": "<div class=item><a class=box href='/series/example'></a><picture><img src='/blank.gif' data-src='covers/river.jpg'></picture><h3 class=entry-title>Example</h3></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://aflaam.com/series/example",
+              "title": "Example",
+              "cover_url": "https://aflaam.com/covers/river.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "detail-art-with-offsite-placeholder",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://aflaam.com/movie/river"
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/movie/river",
+          "body": "<h1 class=font-size-44>River</h1><a class=movie-poster><img src='//other.example.org/poster.jpg' data-src='/art/river.jpg'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "River",
+          "cover_url": "https://aflaam.com/art/river.jpg"
+        }
+      }
+    },
+    {
+      "name": "visible-episode-with-arabic-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "series/example"
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/series/example",
+          "body": "<div id='movie-tab-1'>\n<div class=entry-box-3><a href='/movie/neighbor'></a><h3 class=entry-title>Wrong</h3></div>\n<div class=entry-box-3><a href='/episode/31'></a><h3 class=entry-title>River</h3><span class=font-size-50>١٢</span></div>\n<div class=entry-box-3><a data-locked href='/episode/33'></a><h3 class=entry-title>Locked</h3></div>\n</div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.aflaam": {
+              "values": {
+                "origin": "https://aflaam.com"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "p.episode.31",
+              "number": "12"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-selection-skips-unrelated-and-locked-controls",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aflaam.series.p.episode.31"
+      },
+      "playbackProvider": "aflaam",
+      "grants": [
+        "https://aflaam.com"
+      ],
+      "responses": [
+        {
+          "url": "https://aflaam.com/episode/31",
+          "body": "<div class=qualities><a class='link-show' href='/episode/32' >Other</a><a class='link-show' href='/quality/blocked' data-locked>Blocked</a><a class='link-show' href='/quality/hd' >720p</a></div>"
+        },
+        {
+          "url": "https://aflaam.com/quality/hd",
+          "body": "<video id=player><source src='/river.mp4' size='720'><track src='/river.vtt' kind='captions' srclang='ar'></video>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "legacy-handle-kind-cannot-change",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aflaam.movie.p.episode.31"
+      },
+      "playbackProvider": "aflaam",
+      "grants": [
+        "https://aflaam.com"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "steps-combine-distinct-qualities-after-missing-player",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aflaam.steps.series.p.episode.31"
+      },
+      "playbackProvider": "aflaam",
+      "grants": [
+        "https://aflaam.com"
+      ],
+      "responses": [
+        {
+          "url": "https://aflaam.com/episode/31",
+          "body": "<div class=qualities><a class='link-show' href='/quality/removed' >Missing</a><a class='link-show' href='/quality/hd' >720p</a><a class='link-show' href='/quality/hd' >Duplicate</a><a class='link-show' href='/quality/fhd' >1080p</a></div>"
+        },
+        {
+          "url": "https://aflaam.com/quality/removed",
+          "status": 404,
+          "body": ""
+        },
+        {
+          "url": "https://aflaam.com/quality/hd",
+          "body": "<video id=player><source src='/river.mp4' size='720'><track src='/river.vtt' kind='captions' srclang='ar'></video>"
+        },
+        {
+          "url": "https://aflaam.com/quality/fhd",
+          "body": "<video id=player><source src='/river.m3u8' size='1080'></video>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "ar"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "steps-stop-on-verification",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aflaam.steps.series.p.episode.31"
+      },
+      "playbackProvider": "aflaam",
+      "grants": [
+        "https://aflaam.com"
+      ],
+      "responses": [
+        {
+          "url": "https://aflaam.com/episode/31",
+          "body": "<div class=qualities><a class='link-show' href='/quality/hd' >720p</a><a class='link-show' href='/quality/fhd' >1080p</a></div>"
+        },
+        {
+          "url": "https://aflaam.com/quality/hd",
+          "body": "<title>Just a moment...</title>"
+        }
+      ],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "no-player-no-offer",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/river"
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/movie/river",
+          "body": "<h1 class=font-size-44>River</h1>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "protected-only-no-offer",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/river"
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/movie/river",
+          "body": "<h1 class=font-size-44>River</h1><div class=qualities><a class='link-show' href='/quality/premium' data-premium>Play</a></div>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "last-page-only-previous-link",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/series?page=2",
+          "body": "<div class=item><a class=box href='/series/river'></a><h3 class=entry-title>River</h3></div><div class=pagination><a href='/series?page=1'>1</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "River"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-movie-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "movie/river"
+      },
+      "responses": [
+        {
+          "url": "https://aflaam.com/movie/river",
+          "body": "<h1 class=font-size-44>River</h1><div class=qualities><a class=link-show href='/quality/hd'>720p</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "p.movie.river",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "deferred_key": "links.v1.builtin.aflaam.steps.movie.p.movie.river"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-public-movie-quality",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aflaam.steps.movie.p.movie.river"
+      },
+      "playbackProvider": "aflaam",
+      "grants": [
+        "https://aflaam.com"
+      ],
+      "responses": [
+        {
+          "url": "https://aflaam.com/movie/river",
+          "body": "<h1 class=font-size-44>River</h1><div class=qualities><a class=link-show href='/quality/hd'>720p</a></div>"
+        },
+        {
+          "url": "https://aflaam.com/quality/hd",
+          "body": "<video id=player><source src='/river.mp4' size='720'></video>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
