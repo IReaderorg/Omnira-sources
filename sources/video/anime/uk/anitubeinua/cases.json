@@ -3,6 +3,30 @@
   "source": "org.omnira.uk.anitubeinua",
   "cases": [
     {
+      "name": "two-next-links-on-second-page",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[]},
+      "responses": [{"url":"https://anitube.in.ua/anime/page/2","contentType":"text/html","body":"<article class=\"story\"><div class=\"story_c\"><h2><a href=\"/anime/123-day.html\">День</a></h2></div></article><a href=\"/anime/page/3\">Далі</a><a href=\"https://anitube.in.ua/anime/page/3/\">3</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://anitube.in.ua/anime/123-day.html","title":"День"}],"has_next_page":true}}
+    },
+    {
+      "name": "foreign-next-suffix",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://anitube.in.ua/anime/page/1","contentType":"text/html","body":"<article class=\"story\"><div class=\"story_c\"><h2><a href=\"/anime/123-day.html\">День</a></h2></div></article><a href=\"https://else.example.org/anime/page/2\">Далі</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://anitube.in.ua/anime/123-day.html","title":"День"}],"has_next_page":false}}
+    },
+    {
+      "name": "title-outranks-sidebar",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://anitube.in.ua/anime/page/1","contentType":"text/html","body":"<article class=\"story\"><div class=\"text_content\"><a href=\"/anime/8-promo.html\">Promo</a></div><div class=\"story_c\"><h2><a href=\"/anime/123-day.html\">День</a></h2></div></article><a href=\"/anime/page/2\">Далі</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://anitube.in.ua/anime/123-day.html","title":"День"}],"has_next_page":true}}
+    },
+    {
+      "name": "replaced-canonical-no-extractor",
+      "request": {"op":"resolve","version":1,"work_key":"anime/123-day.html"},
+      "responses": [{"url":"https://anitube.in.ua/anime/123-day.html","contentType":"text/html","body":"<link rel=\"canonical\" href=\"/anime/125-day.html\"><div class=\"story_c\"><h2>День</h2></div><script>RalodePlayer.init([\"UA\"],[[{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://csst.online/embed/day_3\\\"></iframe>\"},{\"name\":\"Серія 3\",\"code\":\"<iframe src=\\\"https://monstro.site/embed/alt_3\\\"></iframe>\"},{\"name\":\"Серія 2\",\"code\":\"<iframe src=\\\"https://unapproved.example.org/embed/day2\\\"></iframe>\"}]],0);</script>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "article",
       "request": {
         "op": "book_list",

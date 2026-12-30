@@ -3,6 +3,54 @@
   "source": "org.omnira.uk.coaninet",
   "cases": [
     {
+      "name": "second-page-terminal",
+      "request": {"op":"book_list","listing_id":"home","page":2,"filters":[]},
+      "responses": [{"url":"https://coani.net/?page=2","contentType":"text/html","body":"<div class=\"data-listing\"><div class=\"film-card-v2\"><div class=\"film-card-v2__info\"><a href=\"/catalog/demo/first\">Сигнал</a></div></div></div><a href=\"/?page=1\">1</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://coani.net/catalog/demo/first","title":"Сигнал"}],"has_next_page":false}}
+    },
+    {
+      "name": "numbered-next",
+      "request": {"op":"book_list","listing_id":"home","page":1,"filters":[]},
+      "responses": [{"url":"https://coani.net/?page=1","contentType":"text/html","body":"<div class=\"data-listing\"><div class=\"film-card-v2\"><div class=\"film-card-v2__info\"><a href=\"/catalog/demo/first\">Сигнал</a></div></div></div><a href=\"/?page=2\">2</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://coani.net/catalog/demo/first","title":"Сигнал"}],"has_next_page":true}}
+    },
+    {
+      "name": "catalog-envelope-locked",
+      "request": {"op":"search","query":"A B","page":1,"filters":[]},
+      "responses": [{"url":"https://coani.net/api/public/film/catalog?search=A+B","contentType":"application/json","body":"{\"locked\":true,\"data\":[{\"data\":{\"name\":\"Сигнал\",\"film_seo_slug\":\"demo\",\"seo_slug\":\"first\"}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-exclude-locked-wrapper",
+      "request": {"op":"search","query":"A B","page":1,"filters":[]},
+      "responses": [{"url":"https://coani.net/api/public/film/catalog?search=A+B","contentType":"application/json","body":"{\"data\":[{\"premium\":true,\"data\":{\"name\":\"Сигнал\",\"film_seo_slug\":\"demo\",\"seo_slug\":\"first\"}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "replacement-season-slug",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.coaninet.first.31.120.3"},
+      "playbackProvider": "coaninet",
+      "grants": ["https://coani.net"],
+      "responses": [{"url":"https://coani.net/api/public/film/season?slug=first","contentType":"application/json","body":"{\"data\":{\"id\":120,\"seo_slug\":\"different\",\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "unavailable-dub-keeps-next",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.coaninet.first.31.120.3"},
+      "playbackProvider": "coaninet",
+      "grants": ["https://coani.net"],
+      "responses": [{"url":"https://coani.net/api/public/film/season?slug=first","contentType":"application/json","body":"{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://coani.net/api/public/film/season/120/series","contentType":"application/json","body":"{\"data\":[{\"data\":{\"number\":3,\"available\":false,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\"}},{\"data\":{\"number\":3,\"voice_type\":\"Голос\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/second.m3u8\"}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\",\"premium\":true}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://embed.example.org/player\"}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.coaninet.first.31.120.3","parts":[{"key":"selection","segments":[{"tracks":[{"kind":"video","label":"Голос","language":"uk","format":"hls"}]}]}]}}
+    },
+    {
+      "name": "protected-duplicate-voice",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.coaninet.first.31.120.3"},
+      "playbackProvider": "coaninet",
+      "grants": ["https://coani.net"],
+      "responses": [{"url":"https://coani.net/api/public/film/season?slug=first","contentType":"application/json","body":"{\"data\":{\"id\":120,\"film\":{\"id\":31},\"season_number\":\"1\",\"name\":\"Сигнал\"}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://coani.net/api/public/film/season/120/series","contentType":"application/json","body":"{\"data\":[{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\"}},{\"data\":{\"number\":3,\"voice_type\":\"Голос\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/second.m3u8\"}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\",\"premium\":true}},{\"data\":{\"number\":4,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://embed.example.org/player\"}},{\"data\":{\"number\":3,\"voice_type\":\"Дубляж\",\"season\":{\"id\":120},\"video\":\"https://media.example.org/first.m3u8\"},\"premium\":true}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.coaninet.first.31.120.3","parts":[{"key":"selection","segments":[{"tracks":[{"kind":"video","label":"Голос","language":"uk","format":"hls"}]}]}]}}
+    },
+    {
       "name": "homepage",
       "request": {
         "op": "book_list",

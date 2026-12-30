@@ -63,21 +63,26 @@ fn titles(body: &str, next: Option<u32>) -> Result<BookPage> {
         body,
         ".story",
         &[
-            (".story_c h2 a, div.text_content a", "href"),
-            (".story_c h2 a, div.text_content a", ""),
+            (".story_c h2 a", "href"),
+            (".story_c h2 a", ""),
             (".story_c_l span.story_post img", "src"),
             ("a img", "data-src"),
+            ("div.text_content a", "href"),
+            ("div.text_content a", ""),
         ],
         256,
     )? {
-        let Some(href) = field(&row, 0) else { continue };
+        let idx = if field(&row, 0).is_some() { 0 } else { 4 };
+        let Some(href) = field(&row, idx) else {
+            continue;
+        };
         let Some(path) = href.strip_prefix(SITE).unwrap_or(href).strip_prefix('/') else {
             continue;
         };
         if article(path).is_err() {
             continue;
         }
-        let Some(title) = field(&row, 1)
+        let Some(title) = field(&row, idx + 1)
             .and_then(|raw| text(raw, 512))
             .filter(|v| !restricted(v))
         else {
@@ -95,13 +100,27 @@ fn titles(body: &str, next: Option<u32>) -> Result<BookPage> {
     }
     if let Some(n) = next {
         let selector = format!("a[href$='/anime/page/{n}'], a[href$='/anime/page/{n}/']");
-        page.has_next_page =
-            !page.books.is_empty() && !rows(body, &selector, &[("", "href")], 1)?.is_empty();
+        page.has_next_page = !page.books.is_empty()
+            && rows(body, &selector, &[("", "href")], 64)?
+                .iter()
+                .filter_map(|r| field(r, 0))
+                .any(|href| {
+                    href.strip_prefix(SITE)
+                        .unwrap_or(href)
+                        .trim_end_matches('/')
+                        == format!("/anime/page/{n}")
+                });
     }
     Ok(page)
 }
 
 fn detail(body: &str, key: &str) -> Result<BookDetails> {
+    for row in rows(body, "link[rel~=canonical]", &[("", "href")], 4)? {
+        let href = field(&row, 0).ok_or(Fail::Stale)?;
+        if href != key && Some(href) != key.strip_prefix(SITE) {
+            return Err(Fail::Stale);
+        }
+    }
     let values = rows(
         body,
         "html",
@@ -147,7 +166,7 @@ impl Source for Catalog {
             id: "org.omnira.uk.anitubeinua".into(),
             name: NAME.into(),
             lang: "uk".into(),
-            version: 4,
+            version: 5,
             nsfw: false,
             base_urls: vec![SITE.into()],
             supports_latest: true,

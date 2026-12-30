@@ -19,13 +19,15 @@ const SITE: &str = "https://www.unimay.media";
 const API: &str = "https://api.unimay.media";
 const ART: &str = "https://img.unimay.media";
 struct Unimay;
-type UnimayGuest = Guest<Unimay, 3>;
+type UnimayGuest = Guest<Unimay, 4>;
 omnira_source_sdk::export_extended_source!(UnimayGuest);
 
 #[derive(Deserialize)]
 struct Search {
     number: u32,
-    last: bool,
+    last: Option<bool>,
+    #[serde(rename = "totalPages")]
+    total_pages: Option<u32>,
     content: Vec<Release>,
 }
 
@@ -60,6 +62,9 @@ struct Episode {
     number: u32,
     title: Option<String>,
     premium: Option<bool>,
+    drm: Option<bool>,
+    expired: Option<bool>,
+    restricted: Option<bool>,
     hls: Option<Hls>,
 }
 
@@ -67,6 +72,7 @@ struct Episode {
 struct Hls {
     master: Option<String>,
     qualities: Option<Qualities>,
+    expired: Option<bool>,
     drm: Option<bool>,
 }
 
@@ -147,9 +153,24 @@ fn listing(raw: &str, page: u32) -> Result<BookPage> {
     if result.number != page - 1 || result.content.len() > 256 {
         return Err(Fail::InvalidResponse);
     }
+    let more = match (result.last, result.total_pages) {
+        (Some(true), _) => false,
+        (_, Some(total)) => page < total,
+        (Some(false), None) => true,
+        _ => return Err(Fail::InvalidResponse),
+    };
+    let denied: BTreeSet<_> = result
+        .content
+        .iter()
+        .filter(|entry| !entry.public())
+        .map(|v| v.code.clone())
+        .collect();
     let mut ids = BTreeMap::new();
     let mut books = Vec::new();
     for row in result.content {
+        if denied.contains(&row.code) {
+            continue;
+        }
         let Some(item) = row.item() else { continue };
         match ids.insert(row.code, row.id) {
             None => books.push(item),
@@ -159,7 +180,7 @@ fn listing(raw: &str, page: u32) -> Result<BookPage> {
     }
     Ok(BookPage {
         books,
-        has_next_page: !result.last && page < 1000,
+        has_next_page: more && page < 1000,
     })
 }
 
@@ -182,7 +203,13 @@ impl Episode {
             Some(false) => {}
         }
         let hls = self.hls.as_ref().ok_or(Fail::Unavailable)?;
-        if hls.drm == Some(true) {
+        if self.restricted == Some(true) {
+            return Err(Fail::Permission);
+        }
+        if self.expired == Some(true) || hls.expired == Some(true) {
+            return Err(Fail::Unavailable);
+        }
+        if self.drm == Some(true) || hls.drm == Some(true) {
             return Err(Fail::Unsupported);
         }
         let q = hls.qualities.as_ref();

@@ -3,6 +3,56 @@
   "source": "org.omnira.uk.unimay",
   "cases": [
     {
+      "name": "public-total-pages-bounds-continuation",
+      "request": {"op":"book_list","listing_id":"projects","page":2,"filters":[]},
+      "responses": [{"url":"https://api.unimay.media/v1/release/search?page_size=10&page=1","contentType":"application/json","body":"{\"number\":1,\"totalPages\":2,\"last\":false,\"content\":[{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false},{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.unimay.media/projects/signal","title":"Сигнал"}],"has_next_page":false}}
+    },
+    {
+      "name": "total-pages-without-last",
+      "request": {"op":"book_list","listing_id":"projects","page":2,"filters":[]},
+      "responses": [{"url":"https://api.unimay.media/v1/release/search?page_size=10&page=1","contentType":"application/json","body":"{\"number\":1,\"totalPages\":2,\"content\":[{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false},{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.unimay.media/projects/signal","title":"Сигнал"}],"has_next_page":false}}
+    },
+    {
+      "name": "locked-duplicate-no-catalog",
+      "request": {"op":"book_list","listing_id":"projects","page":2,"filters":[]},
+      "responses": [{"url":"https://api.unimay.media/v1/release/search?page_size=10&page=1","contentType":"application/json","body":"{\"number\":1,\"last\":true,\"content\":[{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":true},{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":false}}
+    },
+    {
+      "name": "null-master-keeps-valid-quality",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.unimay.signal.81.223.2"},
+      "playbackProvider": "unimay",
+      "grants": ["https://api.unimay.media"],
+      "responses": [{"url":"https://api.unimay.media/v1/release?code=signal","contentType":"application/json","body":"{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"master\":null,\"expired\":false,\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.unimay.signal.81.223.2","kind":"anime","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"uk","label":"HD","adaptive":true}]}]}]}}
+    },
+    {
+      "name": "protected-episode-no-master",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.unimay.signal.81.223.2"},
+      "playbackProvider": "unimay",
+      "grants": ["https://api.unimay.media"],
+      "responses": [{"url":"https://api.unimay.media/v1/release?code=signal","contentType":"application/json","body":"{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"drm\":true,\"hls\":{\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unsupported"
+    },
+    {
+      "name": "expired-hls-no-files",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.unimay.signal.81.223.2"},
+      "playbackProvider": "unimay",
+      "grants": ["https://api.unimay.media"],
+      "responses": [{"url":"https://api.unimay.media/v1/release?code=signal","contentType":"application/json","body":"{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"expired\":true,\"master\":\"https://media.example.org/uk/master.m3u8\",\"qualities\":{\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "missing-master-keeps-other-qualities",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.unimay.signal.81.223.2"},
+      "playbackProvider": "unimay",
+      "grants": ["https://api.unimay.media"],
+      "responses": [{"url":"https://api.unimay.media/v1/release?code=signal","contentType":"application/json","body":"{\"id\":81,\"code\":\"signal\",\"names\":{\"ukr\":\"Сигнал\"},\"adult\":false,\"restricted\":false,\"playlist\":[{\"id\":222,\"number\":1,\"title\":\"Перша\",\"premium\":true},{\"id\":223,\"number\":2,\"title\":\"Назад\",\"premium\":false,\"hls\":{\"qualities\":{\"fhd\":\"https://media.example.org/uk/fhd.m3u8\",\"hd\":\"https://media.example.org/uk/hd.m3u8\"}}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.unimay.signal.81.223.2","kind":"anime","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"uk","label":"Full HD","adaptive":true},{"kind":"video","format":"hls","language":"uk","label":"HD","adaptive":true}]}]}]}}
+    },
+    {
       "name": "search-zero-based",
       "request": {
         "op": "search",
