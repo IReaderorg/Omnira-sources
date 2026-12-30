@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "source": "org.omnira.id.mangalay",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/daftar-baca-komik_20.html",
+          "body": "<div class=\"post-body\"><table><tr><td><a href=\"/2013/04/star.html\"><img src=\"/star.jpg\"></a></td></tr><tr><td class=\"tr-caption\">Star</td></tr></table></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangalay.blogspot.com/2013/04/star.html",
+              "title": "Star",
+              "cover_url": "https://mangalay.blogspot.com/star.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "star",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/daftar-baca-komik_20.html",
+          "body": "<div class=\"post-body\"><table><tr><td><a href=\"/2013/04/star.html\"><img src=\"/star.jpg\"></a></td></tr><tr><td class=\"tr-caption\">Star</td></tr></table></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://mangalay.blogspot.com/2013/04/star.html",
+              "title": "Star",
+              "cover_url": "https://mangalay.blogspot.com/star.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-results",
+      "request": {
+        "op": "search",
+        "query": "nothing",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/daftar-baca-komik_20.html",
+          "body": "<div class=\"post-body\"><table><tr><td><a href=\"/2013/04/star.html\"><img src=\"/star.jpg\"></a></td></tr><tr><td class=\"tr-caption\">Star</td></tr></table></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://mangalay.blogspot.com/2013/04/star.html"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/daftar-baca-komik_20.html",
+          "body": "<div class=\"post-body\"><table><tr><td><a href=\"/2013/04/star.html\"><img src=\"/star.jpg\"></a></td></tr><tr><td class=\"tr-caption\">Star</td></tr></table></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://mangalay.blogspot.com/2013/04/star.html",
+          "title": "Star",
+          "cover_url": "https://mangalay.blogspot.com/star.jpg"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://mangalay.blogspot.com/2013/04/star.html"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star.html",
+          "body": "<div class=\"post-body\"><span><a href=\"/2013/04/star-1.html\"><b>Bab 1</b></a></span></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://mangalay.blogspot.com/2013/04/star.html/episode/2013/04/star-1.html",
+              "title": "Bab 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2013/04/star.html"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star.html",
+          "body": "<div class=\"post-body\"><span><a href=\"/2013/04/star-1.html\"><b>Bab 1</b></a></span></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "2013/04/star.html",
+          "kind": "manga",
+          "language": "id",
+          "parts": [
+            {
+              "key": "2013/04/star.html/episode/2013/04/star-1.html",
+              "kind": "chapter",
+              "title": "Bab 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2013/04/star.html",
+        "part_key": "2013/04/star.html/episode/2013/04/star-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star.html",
+          "body": "<div class=\"post-body\"><span><a href=\"/2013/04/star-1.html\"><b>Bab 1</b></a></span></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star-1.html",
+          "body": "<div class=\"separator\"><img src=\"/z.jpg\"><img src=\"/a.jpg\"><img src=\"/footer.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "2013/04/star.html",
+          "kind": "manga",
+          "language": "id",
+          "parts": [
+            {
+              "key": "2013/04/star.html/episode/2013/04/star-1.html",
+              "kind": "chapter",
+              "title": "Bab 1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://mangalay.blogspot.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://mangalay.blogspot.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://mangalay.blogspot.com/2013/04/star.html/episode/2013/04/star-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star.html",
+          "body": "<div class=\"post-body\"><span><a href=\"/2013/04/star-1.html\"><b>Bab 1</b></a></span></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star-1.html",
+          "body": "<div class=\"separator\"><img src=\"/z.jpg\"><img src=\"/a.jpg\"><img src=\"/footer.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mangalay.blogspot.com/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mangalay.blogspot.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2013/04/star.html",
+        "part_key": "other/episode/2013/04/star-1.html"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2013/04/star.html",
+        "part_key": "2013/04/star.html/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star.html",
+          "body": "<div class=\"post-body\"><span><a href=\"/2013/04/star-1.html\"><b>Bab 1</b></a></span></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "other-site",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://outside.invalid/2013/04/star.html"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "footer-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "2013/04/star.html",
+        "part_key": "2013/04/star.html/episode/2013/04/star-1.html"
+      },
+      "responses": [
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star.html",
+          "body": "<div class=\"post-body\"><span><a href=\"/2013/04/star-1.html\"><b>Bab 1</b></a></span></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mangalay.blogspot.com/2013/04/star-1.html",
+          "body": "<div class=\"separator\"><img src=\"/footer.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}
