@@ -73,34 +73,97 @@ impl Portal for Registration {
                 ("td:nth-child(2)", ""),
                 ("td:nth-child(3)", ""),
                 ("td:nth-child(4)", ""),
+                (&button, "title"),
+                ("td a[href]", "href"),
             ],
             512,
         )
         .map_err(|_| omnira_source_sdk::capabilities::Failure::InvalidResponse)?;
-        if !entries.is_empty() {
-            return Ok(entries
-                .into_iter()
-                .filter_map(|row| {
-                    let url = field(&row, 0)?;
-                    let label = field(&row, 1)?;
-                    if label.to_ascii_lowercase().contains("watch") {
-                        return None;
-                    }
-                    let text = (1..=4)
-                        .filter_map(|i| field(&row, i))
-                        .collect::<Vec<_>>()
-                        .join(" ");
-                    Some(vec![Some(url.to_owned()), Some(text)])
-                })
-                .collect());
+        if let Some(downloads) = table_downloads(entries) {
+            return Ok(downloads);
         }
         let mut fallback = Vec::new();
         for root in [".wp-content a[href*='/links/']", "#download a[href]"] {
-            let selector = film_controls::public_control(root);
-            fallback.extend(rows(body, &selector, &[("", "href"), ("", "")], 128)?);
+            let selector = film_controls::public_control(&format!("{root}:not(.links_table *)"));
+            for row in rows(
+                body,
+                &selector,
+                &[("", "href"), ("", ""), ("", "title")],
+                128,
+            )? {
+                // An unlabeled same-site directory can expose its own labels.
+                // The shared resolver rejects unlabeled external files.
+                if field(&row, 1).is_none() && field(&row, 2).is_none() {
+                    fallback.push(row);
+                } else if let (Some(url), Some(label)) = (field(&row, 0), download_label(&row, 2)) {
+                    fallback.push(vec![Some(url.to_owned()), Some(label.to_owned())]);
+                }
+            }
         }
         Ok(fallback)
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 4>);
+// None allows the article's public fallback. A restricted table is
+// authoritative even when no public rendition remains.
+fn table_downloads(entries: Vec<Row>) -> Option<Vec<Row>> {
+    let mut downloads = Vec::new();
+    let mut restricted = false;
+    for row in entries {
+        let Some(url) = field(&row, 0) else {
+            // A denied table control cannot be replaced with a mirrored
+            // footer link. The unfiltered href is only a presence check.
+            restricted |= field(&row, 6).is_some();
+            continue;
+        };
+        let Some(label) = download_label(&row, 5) else {
+            continue;
+        };
+        let text = std::iter::once(label)
+            .chain((2..=4).filter_map(|i| field(&row, i)))
+            .collect::<Vec<_>>()
+            .join(" ");
+        downloads.push(vec![Some(url.to_owned()), Some(text)]);
+    }
+    (restricted || !downloads.is_empty()).then_some(downloads)
+}
+
+fn download_label(row: &Row, title_col: usize) -> Option<&str> {
+    let text = field(row, 1);
+    let title = field(row, title_col);
+    for label in [text, title].into_iter().flatten() {
+        let lower = label.to_ascii_lowercase();
+        if lower.contains("watch") || lower.contains("trailer") {
+            return None;
+        }
+    }
+    text.or(title)
+}
+
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 5>);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_rows_allow_fallback_but_denied_rows_do_not() {
+        let mut row = vec![None; 7];
+        row[6] = Some("file".to_owned());
+        assert_eq!(table_downloads(vec![row.clone()]), Some(vec![]));
+        row[0] = row[6].clone();
+        row[5] = Some("TRAILER".to_owned());
+        assert_eq!(table_downloads(vec![row.clone()]), None);
+        row[5] = Some("Download".to_owned());
+        row[2] = Some("720p".to_owned());
+        row[3] = Some("Bangla".to_owned());
+        row[4] = Some("E3".to_owned());
+        assert_eq!(
+            table_downloads(vec![row]),
+            Some(vec![vec![
+                Some("file".to_owned()),
+                Some("Download 720p Bangla E3".to_owned())
+            ]])
+        );
+    }
+}
