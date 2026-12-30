@@ -86,6 +86,134 @@
           }
         ]
       }
+    },
+    {
+      "name": "relative-book-poster",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://comic.bh3.com/book/7"
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book/7",
+          "body": "<img class=\"cover\" src=\"art.jpg\"><div class=\"title\">Example</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://comic.bh3.com/book/7",
+          "cover_url": "https://comic.bh3.com/book/art.jpg"
+        }
+      }
+    },
+    {
+      "name": "chapter-upload",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://comic.bh3.com/book/7",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book/7/get_chapter",
+          "body": "[{\"bookid\": 7, \"chapterid\": 9, \"title\": \"Nine\", \"timestamp\": \"2024-01-01 00:00:00\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "title": "Nine",
+              "number": 9,
+              "date_upload": 1704038400000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "relative-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://comic.bh3.com/book/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book/7/get_chapter",
+          "contentType": "application/json",
+          "body": "[{\"bookid\": 7, \"chapterid\": 9, \"title\": \"Nine\"}]"
+        },
+        {
+          "url": "https://comic.bh3.com/book/7/9",
+          "contentType": "text/html",
+          "body": "<img class=\"lazy comic_img\" data-original=\"art/b.png\"><img class=\"lazy comic_img\" data-original=\"../a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://comic.bh3.com/book/7/art/b.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://comic.bh3.com/book/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "relative-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/7",
+        "part_key": "book/7/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://comic.bh3.com/book/7/get_chapter",
+          "contentType": "application/json",
+          "body": "[{\"bookid\": 7, \"chapterid\": 9, \"title\": \"Nine\"}]"
+        },
+        {
+          "url": "https://comic.bh3.com/book/7/9",
+          "contentType": "text/html",
+          "body": "<img class=\"lazy comic_img\" data-original=\"art/b.png\"><img class=\"lazy comic_img\" data-original=\"../a.png\">"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "book/7",
+          "parts": [
+            {
+              "key": "book/7/episode/9",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.bh3.com/book/7/art/b.png"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://comic.bh3.com/book/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

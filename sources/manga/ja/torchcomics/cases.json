@@ -86,6 +86,107 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "relative-work-poster",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://to-ti.in/product/sample"
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/product/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"work_detail\"><header><img src=\"art.jpg\"><h3>Example</h3><p class=\"cover\"><a href=\"../story/short/\"></a></p></header></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://to-ti.in/product/sample",
+          "cover_url": "https://to-ti.in/product/art.jpg"
+        }
+      }
+    },
+    {
+      "name": "relative-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://to-ti.in/product/sample/episode/short"
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/product/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"work_detail\"><header><img src=\"art.jpg\"><h3>Example</h3><p class=\"cover\"><a href=\"../story/short/\"></a></p></header></div>"
+        },
+        {
+          "url": "https://to-ti.in/story/short",
+          "contentType": "text/html",
+          "body": "<div class=\"manga_page\"><span img-url=\"images/AD01.jpg\"></span><span img-url=\"images/02.jpg\"></span><span img-url=\"../01.jpg\"></span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://to-ti.in/story/images/02.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://to-ti.in/01.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "relative-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "product/sample",
+        "part_key": "product/sample/episode/short"
+      },
+      "responses": [
+        {
+          "url": "https://to-ti.in/product/sample",
+          "contentType": "text/html",
+          "body": "<div class=\"work_detail\"><header><img src=\"art.jpg\"><h3>Example</h3><p class=\"cover\"><a href=\"../story/short/\"></a></p></header></div>"
+        },
+        {
+          "url": "https://to-ti.in/story/short",
+          "contentType": "text/html",
+          "body": "<div class=\"manga_page\"><span img-url=\"images/AD01.jpg\"></span><span img-url=\"images/02.jpg\"></span><span img-url=\"../01.jpg\"></span></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "product/sample",
+          "parts": [
+            {
+              "key": "product/sample/episode/short",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://to-ti.in/story/images/02.jpg"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://to-ti.in/01.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

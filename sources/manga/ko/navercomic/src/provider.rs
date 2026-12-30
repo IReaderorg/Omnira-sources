@@ -1,4 +1,5 @@
 use crate::{SITE, reader::*};
+use omnira_source_sdk::host::utilities::join;
 use omnira_source_sdk::{simple::encode_query_component, templates::catalog::Select};
 
 const MOBILE: &str = "https://m.comic.naver.com";
@@ -45,13 +46,18 @@ fn row_book(row: &Value, kind: &str) -> ResultOf<BookItem> {
 fn weekday(sort: &str, page: u32) -> ResultOf<BookPage> {
     let mut books = vec![];
     if page == 1 {
-        let doc = document(&format!("{MOBILE}/webtoon/weekday?sort={sort}"))?;
+        let url = format!("{MOBILE}/webtoon/weekday?sort={sort}");
+        let doc = document(&url)?;
         let mut seen = std::collections::BTreeSet::new();
         for card in doc.select(".list_toon > .item")? {
             let Some(href) = card.select_first("a")?.and_then(|node| node.attr("href")) else {
                 continue;
             };
-            let Some((path, query)) = href.split_once('?') else {
+            let Ok(link) = join(&url, href.trim()) else {
+                continue;
+            };
+            let Some((path, query)) = link.split('#').next().unwrap_or_default().split_once('?')
+            else {
                 continue;
             };
             if !matches!(
@@ -69,7 +75,11 @@ fn weekday(sort: &str, page: u32) -> ResultOf<BookPage> {
                 continue;
             }
             let title = card.select_first("strong")?.ok_or(BAD)?.text();
-            let src = card.select_first("img")?.and_then(|el| el.attr("src"));
+            let src = card
+                .select_first("img")?
+                .and_then(|el| el.attr("src"))
+                .filter(|v| !v.trim().is_empty())
+                .and_then(|v| join(&url, v.trim()).ok());
             let mut item = book(&format!("webtoon/{}", decimal(id)?), &title, src.as_deref())?;
             item.author = card
                 .select_first("span.author")?
@@ -223,10 +233,8 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let (kind, title) = path.split_once('/').ok_or(DENIED)?;
-    let doc = document(&format!(
-        "{SITE}/{kind}/detail?titleId={title}&no={}",
-        decimal(id)?
-    ))?;
+    let url = format!("{SITE}/{kind}/detail?titleId={title}&no={}", decimal(id)?);
+    let doc = document(&url)?;
     let mut nodes = doc.select(".wt_viewer img")?;
     let mobile = nodes.is_empty();
     if mobile {
@@ -237,8 +245,12 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         let lazy = mobile
             .then(|| node.attr("data-src"))
             .flatten()
-            .filter(|s| !s.is_empty());
-        urls.push(image(SITE, &lazy.or_else(|| node.attr("src")).ok_or(BAD)?)?);
+            .filter(|s| !s.trim().is_empty());
+        let src = lazy
+            .or_else(|| node.attr("src"))
+            .filter(|s| !s.trim().is_empty())
+            .ok_or(BAD)?;
+        urls.push(join(&url, src.trim())?);
     }
     if urls.is_empty() {
         return Err(UNSUPPORTED.into());

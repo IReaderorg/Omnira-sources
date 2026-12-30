@@ -86,6 +86,136 @@
           }
         ]
       }
+    },
+    {
+      "name": "second-batch-relative-card",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/categories/general/recent?page=2",
+          "contentType": "text/html",
+          "body": "<section class=\"series-contents\"><a href=\"../../series/fog\"><img class=\"cover-image\" src=\"art/fog.jpg\"><h2 class=\"series-title\">霧</h2></a></section><a class=\"button-next\"></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://rookie.shonenjump.com/series/fog",
+              "title": "霧",
+              "cover_url": "https://rookie.shonenjump.com/categories/general/art/fog.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "relative-series-cover",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://rookie.shonenjump.com/series/fog"
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/series/fog",
+          "body": "<img class=\"cover-image\" src=\"art.jpg\"><h2 class=\"series-title\">霧</h2>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://rookie.shonenjump.com/series/fog",
+          "cover_url": "https://rookie.shonenjump.com/series/art.jpg"
+        }
+      }
+    },
+    {
+      "name": "relative-page-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://rookie.shonenjump.com/series/fog/episode/series/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/series/fog",
+          "contentType": "text/html",
+          "body": "<ul id=\"episode-list\"><li><a class=\"episode-content\" href=\"fog/3\"><span class=\"episode-title\">第三話</span></a></li></ul>"
+        },
+        {
+          "url": "https://rookie.shonenjump.com/series/fog/3",
+          "contentType": "text/html",
+          "body": "<img class=\"js-page-image\" src=\"art/b\"><img class=\"js-page-image\" src=\"../a\">"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://rookie.shonenjump.com/series/fog/art/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://rookie.shonenjump.com/series/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "relative-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/fog",
+        "part_key": "series/fog/episode/series/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://rookie.shonenjump.com/series/fog",
+          "contentType": "text/html",
+          "body": "<ul id=\"episode-list\"><li><a class=\"episode-content\" href=\"fog/3\"><span class=\"episode-title\">第三話</span></a></li></ul>"
+        },
+        {
+          "url": "https://rookie.shonenjump.com/series/fog/3",
+          "contentType": "text/html",
+          "body": "<img class=\"js-page-image\" src=\"art/b\"><img class=\"js-page-image\" src=\"../a\">"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/fog",
+          "parts": [
+            {
+              "key": "series/fog/episode/series/fog/3",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://rookie.shonenjump.com/series/fog/art/b"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://rookie.shonenjump.com/series/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

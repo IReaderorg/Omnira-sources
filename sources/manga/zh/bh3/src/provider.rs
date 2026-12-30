@@ -1,4 +1,5 @@
 use crate::{SITE, reader::*};
+use omnira_source_sdk::host::utilities::join;
 
 pub fn filters() -> Vec<FilterDef> {
     Vec::new()
@@ -40,7 +41,11 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     let key = format!("{SITE}/{path}");
     let doc = document(&key)?;
-    let src = doc.select_first("img.cover")?.and_then(|el| el.attr("src"));
+    let src = doc
+        .select_first("img.cover")?
+        .and_then(|el| el.attr("src"))
+        .filter(|v| !v.trim().is_empty())
+        .and_then(|v| join(&key, v.trim()).ok());
     Ok(BookDetails {
         key,
         title: doc.select_first("div.title")?.ok_or(BAD)?.text(),
@@ -52,15 +57,32 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     })
 }
 
+// BH3 publishes local wall time without an offset. Interpret it in the
+// publisher's timezone, independent of the reader's local settings.
+fn local_date(value: &str) -> Option<String> {
+    let (day, time) = value.trim().split_once(' ')?;
+    if day.len() != 10 || time.len() != 8 {
+        return None;
+    }
+    Some(format!("{day}T{time}+08:00"))
+}
+
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let rows = json(&format!("{SITE}/{path}/get_chapter"))?;
+        let mut dates = vec![];
+        let rows = xhr_json(&format!("{SITE}/{path}/get_chapter"))?;
         for row in array(&rows)? {
             if format!("book/{}", row["bookid"].as_u64().ok_or(BAD)?) != path {
                 return Err(DENIED.into());
             }
             let id = row["chapterid"].as_u64().ok_or(BAD)?;
+            dates.push(
+                row["timestamp"]
+                    .as_str()
+                    .and_then(local_date)
+                    .unwrap_or_default(),
+            );
             chapters.push(chapter(
                 path,
                 &id.to_string(),
@@ -68,6 +90,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 Some(id as f32),
             )?);
         }
+        upload_dates(&mut chapters, &dates);
     }
     Ok(ChapterPage {
         chapters,
@@ -76,11 +99,20 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 }
 
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
-    let doc = document(&format!("{SITE}/{path}/{}", decimal(id)?))?;
+    let url = format!("{SITE}/{path}/{}", decimal(id)?);
+    let doc = document(&url)?;
     let urls = doc
         .select("img.lazy.comic_img")?
         .iter()
-        .map(|img| image(SITE, &img.attr("data-original").ok_or(BAD)?))
+        .map(|img| {
+            join(
+                &url,
+                img.attr("data-original")
+                    .filter(|v| !v.trim().is_empty())
+                    .ok_or(BAD)?
+                    .trim(),
+            )
+        })
         .collect::<ResultOf<_>>()?;
     Ok(Images::Direct(urls))
 }

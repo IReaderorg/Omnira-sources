@@ -54,6 +54,137 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "relative-detail",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://sai-zen-sen.jp/comics/twi4/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4/sample/",
+          "body": "<title>『Example』</title><div id=\"introduction\"><header><div><h2><img src=\"cover.jpg\"></h2></div></header></div><div id=\"backnumbers\"><div><ul><li><a href=\"01.html\">『A』 #1</a></li><li><a href=\"extra/10.html\">『B』 #10</a></li><li><a href=\"02.html\">『C』 #2</a></li></ul></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4",
+          "contentType": "text/html",
+          "body": "<div id=\"lineup_recent\"><div><section><div class=\"hgroup\"><h3><a href=\"/comics/twi4/sample/\">Example</a></h3></div></section></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://sai-zen-sen.jp/comics/twi4/sample/",
+          "title": "Example",
+          "cover_url": "https://sai-zen-sen.jp/comics/twi4/sample/cover.jpg"
+        }
+      }
+    },
+    {
+      "name": "numeric-backnumbers",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/twi4/sample/"
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4/sample/",
+          "body": "<title>『Example』</title><div id=\"introduction\"><header><div><h2><img src=\"cover.jpg\"></h2></div></header></div><div id=\"backnumbers\"><div><ul><li><a href=\"01.html\">『A』 #1</a></li><li><a href=\"extra/10.html\">『B』 #10</a></li><li><a href=\"02.html\">『C』 #2</a></li></ul></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "comics/twi4/sample/",
+          "parts": [
+            {
+              "key": "comics/twi4/sample/~episode/extra/10.html",
+              "title": "10 - B"
+            },
+            {
+              "key": "comics/twi4/sample/~episode/02.html",
+              "title": "2 - C"
+            },
+            {
+              "key": "comics/twi4/sample/~episode/01.html",
+              "title": "1 - A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "relative-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/twi4/sample/",
+        "part_key": "comics/twi4/sample/~episode/extra/10.html"
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4/sample/",
+          "body": "<title>『Example』</title><div id=\"introduction\"><header><div><h2><img src=\"cover.jpg\"></h2></div></header></div><div id=\"backnumbers\"><div><ul><li><a href=\"01.html\">『A』 #1</a></li><li><a href=\"extra/10.html\">『B』 #10</a></li><li><a href=\"02.html\">『C』 #2</a></li></ul></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4/sample/extra/10.html",
+          "body": "<article class=\"comic\"><div><div><p><img src=\"art/10.jpg\"></p></div></div></article>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "comics/twi4/sample/",
+          "parts": [
+            {
+              "key": "comics/twi4/sample/~episode/extra/10.html",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://sai-zen-sen.jp/comics/twi4/sample/extra/art/10.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "original-url-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://sai-zen-sen.jp/comics/twi4/sample//episode/extra/10.html"
+      },
+      "responses": [
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4/sample/",
+          "body": "<title>『Example』</title><div id=\"introduction\"><header><div><h2><img src=\"cover.jpg\"></h2></div></header></div><div id=\"backnumbers\"><div><ul><li><a href=\"01.html\">『A』 #1</a></li><li><a href=\"extra/10.html\">『B』 #10</a></li><li><a href=\"02.html\">『C』 #2</a></li></ul></div></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://sai-zen-sen.jp/comics/twi4/sample/extra/10.html",
+          "body": "<article class=\"comic\"><div><div><p><img src=\"art/10.jpg\"></p></div></div></article>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://sai-zen-sen.jp/comics/twi4/sample/extra/art/10.jpg"
+          }
+        ]
+      }
     }
   ]
 }
