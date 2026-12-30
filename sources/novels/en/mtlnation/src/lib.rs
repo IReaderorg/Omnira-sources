@@ -18,7 +18,7 @@ impl Site for MtlArchive {
             id: "org.omnira.en.mtlnation".into(),
             name: "Mtlarchive".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

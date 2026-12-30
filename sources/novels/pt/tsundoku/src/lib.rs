@@ -40,7 +40,7 @@ impl Site for Tsundoku {
             id: "org.omnira.pt.tsundoku".into(),
             name: "Tsundoku Traduções".into(),
             lang: "pt".into(),
-            version: 1,
+            version: 2,
             nsfw: true,
             base_urls: vec![BASE.into()],
             supports_latest: true,

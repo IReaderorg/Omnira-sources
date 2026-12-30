@@ -205,7 +205,7 @@ impl Site for Watch {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Watch>);
+omnira_source_sdk::export_extended_source!(Guest<Watch, 2>);
 
 #[cfg(test)]
 mod tests {

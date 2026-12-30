@@ -37,6 +37,7 @@ pub enum Index {
 }
 
 pub trait Profile {
+    const VERSION: u32 = 1;
     const ID: &'static str;
     const NAME: &'static str;
     const LANGUAGE: &'static str;
@@ -141,7 +142,7 @@ impl<P: Profile> Site for Madara<P> {
             id: P::ID.into(),
             name: P::NAME.into(),
             lang: P::LANGUAGE.into(),
-            version: 1,
+            version: P::VERSION,
             nsfw: P::ADULT,
             base_urls: vec![P::ORIGIN.into()],
             supports_latest: true,

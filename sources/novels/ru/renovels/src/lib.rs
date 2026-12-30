@@ -37,7 +37,7 @@ impl Site for Renovels {
             id: "org.omnira.ru.renovels".into(),
             name: "Renovels".into(),
             lang: "ru".into(),
-            version: 1,
+            version: 2,
             nsfw: true,
             base_urls: vec![BASE.into()],
             supports_latest: true,

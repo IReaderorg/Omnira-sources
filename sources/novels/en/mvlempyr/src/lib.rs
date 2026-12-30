@@ -48,6 +48,7 @@ fn posts(tag: u64, page: u32) -> R<(Value, u32)> {
 
 impl Profile for Mvlempyr {
     const ID: &'static str = "org.omnira.en.mvlempyr";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "Mvlempyr";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.mvlempyr.io";

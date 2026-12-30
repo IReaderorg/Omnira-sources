@@ -48,7 +48,7 @@ impl Site for TruyenFull {
             id: "org.omnira.vi.truyenfull".into(),
             name: "Truyện Full".into(),
             lang: "vi".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

@@ -11,6 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.galaxynovels";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "GalaxyNovels";
     const BASE: &'static str = "https://galaxynovels.com";
     const DESCRIPTION: &'static str = "مجرة الروايات";

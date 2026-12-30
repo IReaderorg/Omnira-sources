@@ -293,7 +293,7 @@ impl Web for EgyBest {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<EgyBest>>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<EgyBest>, 2>);
 
 #[cfg(test)]
 mod tests {

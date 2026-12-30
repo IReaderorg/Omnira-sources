@@ -18,5 +18,5 @@ impl mihon_strips::Config for Books {
         }
     }
 }
-type Extension = Guest<mihon_strips::Archive<Books>>;
+type Extension = Guest<mihon_strips::Archive<Books>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

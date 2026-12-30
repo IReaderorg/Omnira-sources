@@ -22,5 +22,5 @@ impl mihon_hentaireadio::Config for Provider {
     }
 }
 
-type Extension = Guest<mihon_hentaireadio::Family<Provider>>;
+type Extension = Guest<mihon_hentaireadio::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

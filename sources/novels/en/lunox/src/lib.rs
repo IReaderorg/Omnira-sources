@@ -20,7 +20,7 @@ impl Site for Lunox {
             id: "org.omnira.en.lunox".into(),
             name: "Lunox".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into(), "https://api.lunoxscans.com".into()],
             supports_latest: true,

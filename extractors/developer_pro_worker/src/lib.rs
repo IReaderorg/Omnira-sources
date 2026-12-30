@@ -30,7 +30,7 @@ impl Source for CloudWorker {
             name: site::LABEL.into(),
             description: "Review the available files for a selected public CloudWorker item.".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![site::ORIGIN.into()],
             supports_latest: false,

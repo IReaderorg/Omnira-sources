@@ -81,6 +81,7 @@ fn web_chapter(doc: &Node, url: &str, order: &str) -> R<Vec<Part>> {
 
 impl Profile for WtrLab {
     const ID: &'static str = "org.omnira.en.wtrlab";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "WTRLab";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wtr-lab.com";

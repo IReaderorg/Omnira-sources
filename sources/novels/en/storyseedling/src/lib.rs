@@ -63,6 +63,7 @@ fn visible(row: &Value) -> bool {
 
 impl Profile for StorySeedling {
     const ID: &'static str = "org.omnira.en.storyseedling";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "StorySeedling";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://storyseedling.com";

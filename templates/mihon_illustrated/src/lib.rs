@@ -165,12 +165,14 @@ pub fn chapter_key(work: &str, id: &str) -> String {
     format!("{work}/chapter/{id}")
 }
 
+/// Shared readers may serve independently versioned source packages.
+/// Leaving the override at zero preserves the reader's original manifest.
 #[derive(Default)]
-pub struct Guest<R: Reader>(R);
+pub struct Guest<R: Reader, const VERSION: u32 = 0>(R);
 
 const CHAPTER_BATCH: usize = 100;
 
-impl<R: Reader> Guest<R> {
+impl<R: Reader, const VERSION: u32> Guest<R, VERSION> {
     fn pages(
         &self,
         work: &str,
@@ -202,14 +204,14 @@ impl<R: Reader> Guest<R> {
     }
 }
 
-impl<R: Reader> Source for Guest<R> {
+impl<R: Reader, const VERSION: u32> Source for Guest<R, VERSION> {
     fn manifest(&self) -> SourceManifest {
         let s = self.0.site();
         SourceManifest {
             id: s.id.into(),
             name: s.name.into(),
             lang: s.lang.into(),
-            version: R::VERSION,
+            version: if VERSION == 0 { R::VERSION } else { VERSION },
             nsfw: s.nsfw,
             base_urls: s.origins.iter().map(|v| (*v).into()).collect(),
             supports_latest: s.latest,
@@ -277,7 +279,7 @@ impl<R: Reader> Source for Guest<R> {
     }
 }
 
-impl<R: Reader> ExtendedSource for Guest<R> {
+impl<R: Reader, const VERSION: u32> ExtendedSource for Guest<R, VERSION> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut caps = vec![
             CONTENT.optional(),

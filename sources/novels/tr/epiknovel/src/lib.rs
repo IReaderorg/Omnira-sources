@@ -12,6 +12,7 @@ pub struct EpikNovel;
 
 impl Profile for EpikNovel {
     const ID: &'static str = "org.omnira.tr.epiknovel";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "EpikNovel";
     const LANGUAGE: &'static str = "tr";
     const ORIGIN: &'static str = "https://www.epiknovel.com";

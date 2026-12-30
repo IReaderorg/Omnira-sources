@@ -1,6 +1,15 @@
 use crate::{SITE, reader::*};
 use serde_json::json;
 
+const WORK: &str = "read/m/";
+
+#[derive(Default)]
+pub struct MangaBoomers;
+
+impl Profile for MangaBoomers {
+    const RELATIVE_PREFIX: Option<&'static str> = Some(WORK);
+}
+
 pub fn filters() -> Vec<FilterDef> {
     [
         ("genres", "Žánry (oddělené čárkami)"),
@@ -16,9 +25,16 @@ pub fn filters() -> Vec<FilterDef> {
 }
 
 fn id(path: &str) -> ResultOf<u32> {
-    decimal(path.strip_prefix("read?m=").ok_or(DENIED)?)?
-        .parse()
-        .map_err(|_| DENIED.into())
+    let digits = if let Some(raw) = path.strip_prefix(WORK) {
+        if raw.len() > 1 && raw.starts_with('0') {
+            return Err(DENIED.into());
+        }
+        raw
+    } else {
+        // Preserve the original public locator on existing library records.
+        path.strip_prefix("read?m=").ok_or(DENIED)?
+    };
+    decimal(digits)?.parse().map_err(|_| DENIED.into())
 }
 
 pub fn validate(path: &str) -> ResultOf<()> {
@@ -53,7 +69,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     }
     if let Some(raw) = q.strip_prefix(&format!("{SITE}/read?m=")) {
         let path = format!("read?m={}", raw.split('&').next().ok_or(DENIED)?);
-        return Ok(one_book(details(&path)?));
+        return Ok(one_book(details(&format!("{WORK}{}", id(&path)?))?));
     }
     let data = match mode {
         "popular" => post_json("api/popularmangalist", json!({}))?,
@@ -75,9 +91,14 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
             && matches("type", &row["type"])
             && matches("state", &row["translateState"])
         {
-            let path = format!("read?m={}", row["id"].as_u64().ok_or(BAD)?);
-            validate(&path)?;
-            books.push(book(&path, name, row["thumbnail"].as_str())?);
+            let key = format!("{WORK}{}", row["id"].as_u64().ok_or(BAD)?);
+            validate(&key)?;
+            books.push(BookItem {
+                key,
+                title: name.to_owned(),
+                author: None,
+                cover_url: cover(row["thumbnail"].as_str()),
+            });
         }
     }
     Ok(BookPage {
@@ -125,7 +146,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
         text.push(format!("Stav originálu: {state}"));
     }
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"),
+        key: if path.starts_with(WORK) {
+            path.to_owned()
+        } else {
+            format!("{SITE}/{path}")
+        },
         title: required(&data["name"])?.into(),
         author: value("author"),
         description: (!text.is_empty()).then(|| text.join("\n\n")),

@@ -24,7 +24,7 @@ impl Site for MtlNovelFr {
             id: "org.omnira.fr.mtlnovelfr".into(),
             name: "MTLNovel Français".into(),
             lang: "fr".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec!["https://fr.mtlnovel.com".into()],
             supports_latest: true,

@@ -23,5 +23,5 @@ impl mihon_keyoapp::Config for Provider {
     const LAYOUT: mihon_keyoapp::Layout = mihon_keyoapp::Layout::Writer;
 }
 
-type Extension = Guest<mihon_keyoapp::Family<Provider>>;
+type Extension = Guest<mihon_keyoapp::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

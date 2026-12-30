@@ -24,5 +24,5 @@ impl mihon_article::Config for Provider {
     const BUON_DUA: bool = true;
 }
 
-type Extension = Guest<mihon_article::Family<Provider>>;
+type Extension = Guest<mihon_article::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

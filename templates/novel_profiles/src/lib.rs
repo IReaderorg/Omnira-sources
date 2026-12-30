@@ -238,6 +238,7 @@ pub fn same_origin(base: &str, url: &str) -> bool {
 }
 
 pub trait Profile: Default {
+    const VERSION: u32 = 1;
     const LANG: &'static str;
     const ID: &'static str;
     const BASE: &'static str;
@@ -377,7 +378,7 @@ impl<P: Profile> Site for NovelSite<P> {
             description: P::DESCRIPTION.into(),
             lang: P::LANG.into(),
             nsfw: false,
-            version: 1,
+            version: P::VERSION,
             supports_latest: P::FEEDS.iter().any(|entry| entry.0 == "latest"),
             base_urls: std::iter::once(P::BASE)
                 .chain(P::API.iter().copied())

@@ -23,5 +23,5 @@ impl mihon_eromuse::Config for Provider {
         }
     }
 }
-type Extension = Guest<mihon_eromuse::Muse<Provider>>;
+type Extension = Guest<mihon_eromuse::Muse<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

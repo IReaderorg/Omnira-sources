@@ -24,6 +24,7 @@ const CHAPTER_LIMIT: usize = 10_000;
 /// The host installs each flavor independently. No variant shares another's
 /// approved origins, cookies, settings or book keys.
 pub trait Flavor: Default {
+    const VERSION: u32 = 1;
     const ID: &'static str;
     const NAME: &'static str;
     const BASE: &'static str;
@@ -85,7 +86,7 @@ impl<F: Flavor> Site for Reader<F> {
             id: F::ID.into(),
             name: F::NAME.into(),
             lang: "en".into(),
-            version: 1,
+            version: F::VERSION,
             nsfw: false,
             base_urls: vec![F::BASE.into()],
             supports_latest: false,

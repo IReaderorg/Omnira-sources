@@ -221,5 +221,5 @@ impl Reader for Provider {
         Ok(vec![SITE.image(&format!("{stem}.{ext}"))?])
     }
 }
-type Extension = Guest<Provider>;
+type Extension = Guest<Provider, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

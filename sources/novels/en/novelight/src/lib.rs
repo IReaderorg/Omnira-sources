@@ -27,7 +27,7 @@ impl Site for Novelight {
             id: "org.omnira.en.novelight".into(),
             name: "Novelight".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

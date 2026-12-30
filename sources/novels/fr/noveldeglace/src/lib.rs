@@ -12,6 +12,7 @@ pub struct NovelDeGlace;
 
 impl Profile for NovelDeGlace {
     const ID: &'static str = "org.omnira.fr.noveldeglace";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "NovelDeGlace";
     const LANGUAGE: &'static str = "fr";
     const ORIGIN: &'static str = "https://noveldeglace.com";

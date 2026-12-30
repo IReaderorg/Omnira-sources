@@ -11,6 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "zh";
     const ID: &'static str = "org.omnira.zh.ixdzs8";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "爱下电子书";
     const BASE: &'static str = "https://ixdzs8.com";
     const DESCRIPTION: &'static str = "爱下电子书热门小说";

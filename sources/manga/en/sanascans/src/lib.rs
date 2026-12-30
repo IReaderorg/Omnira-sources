@@ -26,5 +26,5 @@ impl mihon_iken::Config for Provider {
     const PER_PAGE: u32 = 30;
 }
 
-type Extension = Guest<mihon_iken::Family<Provider>>;
+type Extension = Guest<mihon_iken::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

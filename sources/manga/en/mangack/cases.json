@@ -185,7 +185,7 @@
         "kind": "manifest",
         "manifest": {
           "id": "org.omnira.en.mangack",
-          "version": 2,
+          "version": 3,
           "base_urls": [
             "https://mangack.com",
             "https://cdn.black-clover.org"

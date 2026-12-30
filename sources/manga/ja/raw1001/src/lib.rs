@@ -23,5 +23,5 @@ impl mihon_liliana::Config for Provider {
     const KOMA: bool = false;
 }
 
-type Extension = Guest<mihon_liliana::Family<Provider>>;
+type Extension = Guest<mihon_liliana::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

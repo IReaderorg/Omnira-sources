@@ -24,7 +24,7 @@ impl Source for Player {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: "org.omnira.es.goodstream".into(), name: NAME.into(), lang: "es".into(),
-            version: 1, nsfw: false, base_urls: vec![BASE.into()], supports_latest: false,
+            version: 2, nsfw: false, base_urls: vec![BASE.into()], supports_latest: false,
             description: "Listas HLS declaradas en el reproductor público. Sin ejecutar scripts.".into(),
         }
     }

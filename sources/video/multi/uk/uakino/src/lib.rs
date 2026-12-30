@@ -16,7 +16,7 @@ use omnira_source_sdk::{
 use std::{collections::BTreeSet, fmt::Write};
 
 struct Portal;
-type Uakino = Guest<Hosted<Portal>>;
+type Uakino = Guest<Hosted<Portal>, 2>;
 omnira_source_sdk::export_extended_source!(Uakino);
 
 fn identity(path: &str) -> Option<(&'static str, &str)> {

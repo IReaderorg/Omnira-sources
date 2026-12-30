@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 
 const PLAYER: &str = "https://pelisplus.esplay.io";
 struct SiteEs;
-type PeliculasFlix = Guest<SiteEs>;
+type PeliculasFlix = Guest<SiteEs, 2>;
 omnira_source_sdk::export_extended_source!(PeliculasFlix);
 
 fn film(path: &str) -> Option<&str> {

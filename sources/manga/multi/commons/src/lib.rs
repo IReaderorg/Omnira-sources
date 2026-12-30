@@ -40,7 +40,7 @@ impl Source for Commons {
             id: "org.omnira.local.commons".into(),
             name: "Commons Comics".into(),
             lang: "multi".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![SITE.into(), "https://thumb.wikimedia.org".into()],
             supports_latest: false,

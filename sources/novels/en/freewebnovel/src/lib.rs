@@ -28,7 +28,7 @@ impl Site for FreeWebNovel {
             id: SOURCE_ID.into(),
             name: "FreeWebNovel".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE_URL.into()],
             supports_latest: true,

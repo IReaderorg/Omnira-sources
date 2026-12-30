@@ -18,5 +18,5 @@ impl mihon_herald::Config for Lotus {
         }
     }
 }
-type Extension = Guest<mihon_herald::Herald<Lotus>>;
+type Extension = Guest<mihon_herald::Herald<Lotus>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

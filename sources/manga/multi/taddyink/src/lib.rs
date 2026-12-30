@@ -186,7 +186,7 @@ impl Source for Taddy {
             id: "org.omnira.local.taddyink".into(),
             name: "Taddy Ink".into(),
             lang: "multi".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![SITE.into(), COVERS.into(), PAGES.into()],
             supports_latest: false,

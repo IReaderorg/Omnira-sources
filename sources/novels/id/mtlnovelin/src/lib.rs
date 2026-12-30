@@ -24,7 +24,7 @@ impl Site for MtlNovelId {
             id: "org.omnira.id.mtlnovelin".into(),
             name: "MTLNovel Indonesia".into(),
             lang: "id".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec!["https://id.mtlnovel.com".into()],
             supports_latest: true,

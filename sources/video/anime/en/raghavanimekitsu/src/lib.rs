@@ -147,4 +147,4 @@ fn details(id: u32, body: &Value) -> Result<Show> {
     })
 }
 
-omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>>);
+omnira_source_sdk::export_extended_source!(omnira_regional_video::Guest<Raghav<Registration>, 2>);

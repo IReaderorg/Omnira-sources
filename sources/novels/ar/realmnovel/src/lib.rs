@@ -11,6 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.realmnovel";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "RealmNovel";
     const BASE: &'static str = "https://realmnovel.com";
     const DESCRIPTION: &'static str = "روايات عربية مترجمة ومؤلفة";

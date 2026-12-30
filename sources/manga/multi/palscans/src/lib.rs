@@ -23,5 +23,5 @@ impl mihon_chapters::Config for Provider {
     const PAL: bool = true;
 }
 
-type Extension = Guest<mihon_chapters::Family<Provider>>;
+type Extension = Guest<mihon_chapters::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

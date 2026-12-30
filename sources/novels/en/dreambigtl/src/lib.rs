@@ -18,7 +18,7 @@ impl Site for DreamBigTl {
             id: "org.omnira.en.dreambigtl".into(),
             name: "Dream Big Translations".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

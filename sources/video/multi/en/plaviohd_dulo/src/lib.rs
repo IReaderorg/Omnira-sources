@@ -12,4 +12,4 @@ impl Channel for Registration {
     const ID: &'static str = "org.omnira.en.plaviohd_dulo";
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Plavio<Registration>>);
+omnira_source_sdk::export_extended_source!(Guest<Plavio<Registration>, 2>);

@@ -169,7 +169,7 @@ omnira_source_sdk::export_extended_source!(Reader);
 impl Source for Reader {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
-            id: ID.into(), name: NAME.into(), lang: LANG.into(), version: if ID == "org.omnira.en.asurascans" { 2 } else { 1 },
+            id: ID.into(), name: NAME.into(), lang: LANG.into(), version: if ID == "org.omnira.en.asurascans" { 3 } else { 2 },
             base_urls: ORIGINS.iter().map(|s|s.to_string()).collect(), nsfw: MATURE, supports_latest: LATEST,
             description: DESCRIPTION.into(),
         }

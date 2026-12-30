@@ -45,7 +45,7 @@ impl Site for WebNovelSite {
             id: "org.omnira.en.webnovelsite".into(),
             name: "Web Novel Site".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

@@ -12,7 +12,7 @@
         "manifest": {
           "id": "org.omnira.en.manhwaonline",
           "lang": "en",
-          "version": 1
+          "version": 2
         }
       }
     },
@@ -121,10 +121,7 @@
         "op": "book_details",
         "book_key": "https://other.example/manga/a"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      }
+      "expectError": "source.permission"
     },
     {
       "name": "verification",
@@ -138,10 +135,7 @@
           "body": "<form id=\"challenge-form\"></form>"
         }
       ],
-      "expect": {
-        "kind": "error",
-        "message": "source.verification"
-      }
+      "expectError": "source.verification"
     }
   ]
 }

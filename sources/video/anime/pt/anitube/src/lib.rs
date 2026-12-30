@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Site;
-type AniTube = Guest<Hosted<Site>>;
+type AniTube = Guest<Hosted<Site>, 2>;
 omnira_source_sdk::export_extended_source!(AniTube);
 
 fn mature(value: &str) -> bool {

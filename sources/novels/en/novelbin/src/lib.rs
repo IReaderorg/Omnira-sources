@@ -62,7 +62,7 @@ impl Site for NovelBin {
         Definition::custom(SourceManifest {
             id: "org.omnira.en.novelbin".into(),
             name: "NovelBin".into(),
-            version: 1,
+            version: 2,
             lang: "en".into(),
             base_urls: vec![BASE.into()],
             nsfw: true,

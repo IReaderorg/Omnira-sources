@@ -38,7 +38,7 @@ impl Site for NovelGecesi {
             id: "org.omnira.tr.novelgecesi".into(),
             name: "Novel Gecesi".into(),
             lang: "tr".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

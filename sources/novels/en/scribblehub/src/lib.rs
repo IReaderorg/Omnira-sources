@@ -57,7 +57,7 @@ impl Site for ScribbleHub {
             id: "org.omnira.en.scribblehub".into(),
             name: "ScribbleHub".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

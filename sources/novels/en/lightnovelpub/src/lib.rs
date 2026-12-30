@@ -11,6 +11,7 @@ pub struct LightNovelPub;
 
 impl Profile for LightNovelPub {
     const ID: &'static str = "org.omnira.en.lightnovelpub";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "LightNovelPub";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.webnovelpub.me";

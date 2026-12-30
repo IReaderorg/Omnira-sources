@@ -19,7 +19,7 @@ impl Site for Gutenberg {
             id: "org.omnira.en.gutenberg".into(),
             name: "Project Gutenberg".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into(), "https://gutendex.com".into()],
             supports_latest: false,

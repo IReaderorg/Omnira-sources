@@ -18,7 +18,7 @@ impl Site for InternetArchive {
             id: "org.omnira.en.internetarchive".into(),
             name: "Internet Archive".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

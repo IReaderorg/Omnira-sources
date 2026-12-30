@@ -40,7 +40,7 @@ impl Source for Archive {
             id: "org.omnira.local.commons.archive".into(),
             name: "Commons Comic Archive".into(),
             lang: "multi".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![SITE.into(), "https://thumb.wikimedia.org".into()],
             supports_latest: false,

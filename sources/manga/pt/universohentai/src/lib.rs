@@ -23,5 +23,5 @@ impl mihon_gattsu::Config for Provider {
     const UNIVERSO: bool = true;
 }
 
-type Extension = Guest<mihon_gattsu::Family<Provider>>;
+type Extension = Guest<mihon_gattsu::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

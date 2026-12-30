@@ -23,5 +23,5 @@ impl mihon_gallery::Config for Provider {
     const SOURCE: mihon_gallery::Source = mihon_gallery::Source::Naked;
 }
 
-type Extension = Guest<mihon_gallery::Family<Provider>>;
+type Extension = Guest<mihon_gallery::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

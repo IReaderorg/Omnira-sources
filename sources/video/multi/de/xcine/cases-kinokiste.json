@@ -86,7 +86,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "links.v1.builtin.kinokiste.m.film.watch.ab"
+        "work_key": "links.v1.builtin.movie4k.m.film.watch.ab"
       },
       "playbackProvider": "movie4k",
       "grants": [

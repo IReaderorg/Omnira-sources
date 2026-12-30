@@ -88,7 +88,7 @@ impl<T: Service> Source for Video<T> {
             id: T::ID.into(),
             name: T::NAME.into(),
             lang: T::LANGUAGE.into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: T::ORIGINS.iter().copied().map(String::from).collect(),
             supports_latest: T::SECTIONS.iter().any(|(k, _)| *k == "latest"),

@@ -12,6 +12,7 @@ pub struct Chireads;
 
 impl Profile for Chireads {
     const ID: &'static str = "org.omnira.fr.chireads";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "Chireads";
     const LANGUAGE: &'static str = "fr";
     const ORIGIN: &'static str = "https://chireads.com";

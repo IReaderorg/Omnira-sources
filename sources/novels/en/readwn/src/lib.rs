@@ -11,6 +11,7 @@ pub struct Site;
 
 impl Flavor for Site {
     const ID: &'static str = "org.omnira.en.readwn";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "Readwn.com";
     const BASE: &'static str = "https://www.readwn.com";
 }

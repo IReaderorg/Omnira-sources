@@ -1261,7 +1261,7 @@
       }
     },
     {
-      "name": "ambiguous-later-listing-keeps-initial-mirror-without-leaking-first-row",
+      "name": "ambiguous-list-retains-initial-mirror-without-first-row-leak",
       "request": {
         "op": "resolve",
         "version": 1,

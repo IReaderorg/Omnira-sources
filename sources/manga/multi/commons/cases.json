@@ -5,7 +5,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.commons","version":1,"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.commons","version":3,"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "browse-archive",

@@ -43,5 +43,5 @@ impl mihon_hentaihand::Config for Provider {
     ];
 }
 
-type Extension = Guest<mihon_hentaihand::Family<Provider>>;
+type Extension = Guest<mihon_hentaihand::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

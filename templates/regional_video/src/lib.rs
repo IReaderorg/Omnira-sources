@@ -54,9 +54,9 @@ pub trait Site {
     fn links(request: &Request, handle: &str, provider: &str) -> Result<Page, Failure>;
 }
 
-pub struct Guest<S>(PhantomData<S>);
+pub struct Guest<S, const VERSION: u32 = 1>(PhantomData<S>);
 
-impl<S> Default for Guest<S> {
+impl<S, const VERSION: u32> Default for Guest<S, VERSION> {
     fn default() -> Self {
         Self(PhantomData)
     }
@@ -78,13 +78,13 @@ fn browse<S: Site>(id: &str, page: u32) -> Result<BookPage, Failure> {
     S::list(id, page)
 }
 
-impl<S: Site> Source for Guest<S> {
+impl<S: Site, const VERSION: u32> Source for Guest<S, VERSION> {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: S::ID.into(),
             name: S::NAME.into(),
             lang: S::LANG.into(),
-            version: 1,
+            version: VERSION,
             base_urls: S::origins(),
             supports_latest: S::LISTS.iter().any(|(key, _)| *key == "latest"),
             nsfw: S::NSFW,
@@ -145,7 +145,7 @@ impl<S: Site> Source for Guest<S> {
     }
 }
 
-impl<S: Site> ExtendedSource for Guest<S> {
+impl<S: Site, const VERSION: u32> ExtendedSource for Guest<S, VERSION> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut capabilities = vec![
             CONTENT.required(),

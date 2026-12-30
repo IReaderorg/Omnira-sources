@@ -12,6 +12,7 @@ pub struct IndoWebNovel;
 
 impl Profile for IndoWebNovel {
     const ID: &'static str = "org.omnira.id.indowebnovel";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "IndoWebNovel";
     const LANGUAGE: &'static str = "id";
     const ORIGIN: &'static str = "https://indowebnovel.id";

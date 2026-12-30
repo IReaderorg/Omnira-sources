@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 struct Site;
-type Doramogo = Guest<Hosted<Site>>;
+type Doramogo = Guest<Hosted<Site>, 2>;
 omnira_source_sdk::export_extended_source!(Doramogo);
 
 #[derive(PartialEq, Eq, Debug)]

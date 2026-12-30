@@ -28,5 +28,5 @@ impl mihon_greenshit::Config for Provider {
     const GENRE: u64 = 4;
 }
 
-type Extension = Guest<mihon_greenshit::Family<Provider>>;
+type Extension = Guest<mihon_greenshit::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

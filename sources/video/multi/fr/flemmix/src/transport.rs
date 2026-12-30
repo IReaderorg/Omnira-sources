@@ -10,7 +10,7 @@ use omnira_source_sdk::{
 };
 
 #[derive(Default)]
-pub(crate) struct Public(Guest<Catalog>);
+pub(crate) struct Public(Guest<Catalog, 2>);
 
 impl Source for Public {
     fn manifest(&self)->SourceManifest{self.0.manifest()}

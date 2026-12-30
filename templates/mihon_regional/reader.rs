@@ -178,6 +178,10 @@ pub enum Images {
 }
 
 pub trait Profile: Default {
+    /// Opt in only for opaque IDs projected by the installed reader. Other
+    /// profiles still require the original absolute URL on every ABI 1 call.
+    const RELATIVE_PREFIX: Option<&'static str> = None;
+
     fn fields() -> Vec<Field> {
         vec![]
     }
@@ -225,6 +229,21 @@ fn relative(key: &str) -> ResultOf<&str> {
     key.strip_prefix(SITE)
         .and_then(|s| s.strip_prefix('/'))
         .ok_or_else(|| DENIED.into())
+}
+
+fn library_path<P: Profile>(key: &str) -> ResultOf<&str> {
+    let Some(prefix) = P::RELATIVE_PREFIX else {
+        return relative(key);
+    };
+    if key.starts_with(prefix) {
+        return Ok(key);
+    }
+    let path = relative(key)?;
+    // A projected identity is not a real public path under SITE.
+    if path.starts_with(prefix) {
+        return Err(DENIED.into());
+    }
+    Ok(path)
 }
 
 /// Public metadata observed alongside this exact index response. A single
@@ -450,7 +469,7 @@ impl<P: Profile> Source for Reader<P> {
             id: ID.into(),
             name: NAME.into(),
             lang: LANGUAGE.into(),
-            version: 1,
+            version: 2,
             nsfw: MATURE,
             base_urls: ORIGINS.iter().map(|s| s.to_string()).collect(),
             supports_latest: LATEST,
@@ -487,7 +506,7 @@ impl<P: Profile> Source for Reader<P> {
     }
 
     fn get_book_details(&self, key: &str) -> ResultOf<BookDetails> {
-        let path = relative(key)?;
+        let path = library_path::<P>(key)?;
         provider::validate(path)?;
         let result = provider::details(path)?;
         if result.key != key || result.title.trim().is_empty() {
@@ -497,11 +516,20 @@ impl<P: Profile> Source for Reader<P> {
     }
 
     fn get_chapters(&self, key: &str, page: Option<u32>) -> ResultOf<ChapterPage> {
-        checked_index::<P>(relative(key)?, page.unwrap_or(1), &mut None).map(|index| index.page)
+        let path = library_path::<P>(key)?;
+        let mut page = checked_index::<P>(path, page.unwrap_or(1), &mut None)?.page;
+        if P::RELATIVE_PREFIX.is_some() && path == key {
+            for chapter in &mut page.chapters {
+                chapter.key = relative(&chapter.key)?.to_owned();
+            }
+        }
+        Ok(page)
     }
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
-        let (path, id) = relative(key)?.split_once("/episode/").ok_or(DENIED)?;
+        let (path, id) = library_path::<P>(key)?
+            .split_once("/episode/")
+            .ok_or(DENIED)?;
         let (_, publication) = member::<P>(path, id, None)?;
         let Images::Direct(urls) = publication.images(path, id)? else {
             return Err(UNSUPPORTED.into());

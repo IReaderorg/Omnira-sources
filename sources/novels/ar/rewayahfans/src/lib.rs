@@ -12,6 +12,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.rewayahfans";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "روايات فانز (نت)";
     const BASE: &'static str = "https://rewayahfans.net";
     const DESCRIPTION: &'static str = "ترجمة روايات الويب";

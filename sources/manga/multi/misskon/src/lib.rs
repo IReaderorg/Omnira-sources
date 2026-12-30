@@ -114,5 +114,5 @@ impl mihon_blog::Config for Provider {
         };
 }
 
-type Extension = Guest<mihon_blog::Family<Provider>>;
+type Extension = Guest<mihon_blog::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

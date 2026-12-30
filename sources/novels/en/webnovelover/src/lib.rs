@@ -9,6 +9,7 @@ struct Origin;
 
 impl Profile for Origin {
     const ID: &'static str = "org.omnira.en.webnovelover";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "WebNovelLover";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = "https://www.webnovelover.com";

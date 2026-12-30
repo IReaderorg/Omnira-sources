@@ -5,7 +5,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lightnovelpub","name":"LightNovelPub","lang":"en","version":1,"nsfw":false,"base_urls":["https://www.webnovelpub.me","https://www.lightnovelpub.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.lightnovelpub","name":"LightNovelPub","lang":"en","version":2,"nsfw":false,"base_urls":["https://www.webnovelpub.me","https://www.lightnovelpub.com"]}}
     },
     {
       "name": "listing",

@@ -22,7 +22,7 @@ use omnira_source_sdk::{
 };
 use std::{collections::BTreeSet, marker::PhantomData};
 
-pub type Public<T> = Guest<Hosted<Channel<T>>>;
+pub type Public<T> = Guest<Hosted<Channel<T>>, 2>;
 pub struct Channel<T>(PhantomData<T>);
 
 /// A section and its public path are declared together, in the provider's own order.

@@ -5,7 +5,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.taddyink","version":1,"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.taddyink","version":2,"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "directory-next-page",

@@ -153,7 +153,7 @@ impl Web for CleanWatch {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Feed<CleanWatch>>);
+omnira_source_sdk::export_extended_source!(Guest<Feed<CleanWatch>, 2>);
 
 #[cfg(test)]
 mod tests {

@@ -218,4 +218,4 @@ impl Site for Frembed {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Frembed>);
+omnira_source_sdk::export_extended_source!(Guest<Frembed, 2>);

@@ -101,7 +101,7 @@ impl Source for Video {
             id: ID.into(),
             name: NAME.into(),
             lang: LANG.into(),
-            version: 1,
+            version: 2,
             nsfw: crate::NSFW,
             base_urls: ORIGINS.iter().copied().map(String::from).collect(),
             supports_latest: SECTIONS.iter().any(|(id, _)| *id == "latest"),

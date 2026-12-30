@@ -42,7 +42,7 @@ impl Site for FenrirScans {
             id: "org.omnira.tr.fenrirscans".into(),
             name: "Fenrir Scans".into(),
             lang: "tr".into(),
-            version: 1,
+            version: 2,
             nsfw: true,
             base_urls: vec![BASE.into()],
             supports_latest: true,

@@ -130,7 +130,7 @@ fn catalog(url: &str, paginate: bool) -> Result<BookPage> {
     )
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
 
 #[cfg(test)]
 mod tests {

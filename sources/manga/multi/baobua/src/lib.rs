@@ -19,5 +19,5 @@ impl Config for Provider {
         }
     }
 }
-type Extension = Guest<Photos<Provider>>;
+type Extension = Guest<Photos<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

@@ -18,7 +18,7 @@ impl Site for BrightNovels {
             id: "org.omnira.en.brightnovels".into(),
             name: "Bright Novels".into(),
             lang: "en".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

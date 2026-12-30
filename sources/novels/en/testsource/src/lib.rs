@@ -181,7 +181,7 @@ impl Site for TestSource {
             id: "org.omnira.testsource".into(),
             name: "Test Source".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

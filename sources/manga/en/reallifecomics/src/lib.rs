@@ -23,5 +23,5 @@ impl mihon_calendar::Config for Provider {
     const COMMIT_STRIP: bool = false;
 }
 
-type Extension = Guest<mihon_calendar::Family<Provider>>;
+type Extension = Guest<mihon_calendar::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

@@ -31,7 +31,7 @@ impl Site for NovelDex {
         Definition::custom(SourceManifest {
             id: "org.omnira.en.noveldex".into(),
             name: "NovelDex".into(),
-            version: 1,
+            version: 2,
             lang: "en".into(),
             base_urls: vec![BASE.into()],
             nsfw: false,

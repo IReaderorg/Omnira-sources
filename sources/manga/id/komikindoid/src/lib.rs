@@ -23,5 +23,5 @@ impl mihon_html::Config for Provider {
     const LAYOUT: mihon_html::Layout = mihon_html::Layout::Komik;
 }
 
-type Extension = Guest<mihon_html::Family<Provider>>;
+type Extension = Guest<mihon_html::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

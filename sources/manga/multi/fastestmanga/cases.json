@@ -12,7 +12,7 @@
         "manifest": {
           "id": "org.omnira.tr.fastestmanga",
           "lang": "tr",
-          "version": 1
+          "version": 2
         }
       }
     },
@@ -122,10 +122,7 @@
         "op": "book_details",
         "book_key": "https://other.example/manga/a"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      }
+      "expectError": "source.permission"
     },
     {
       "name": "verification",
@@ -139,10 +136,7 @@
           "body": "<form id=\"challenge-form\"></form>"
         }
       ],
-      "expect": {
-        "kind": "error",
-        "message": "source.verification"
-      }
+      "expectError": "source.verification"
     },
     {
       "name": "cross-edition",
@@ -150,10 +144,7 @@
         "op": "book_details",
         "book_key": "https://www.fastestmanga.com/ar/manga/test/"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      }
+      "expectError": "source.permission"
     }
   ]
 }

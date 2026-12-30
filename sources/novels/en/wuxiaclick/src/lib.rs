@@ -106,6 +106,7 @@ fn entries(slug: &str, toc: &Value, page: u32, more: bool) -> R<ChapterPage> {
 
 impl Profile for WuxiaClick {
     const ID: &'static str = "org.omnira.en.wuxiaclick";
+    const VERSION: u32 = 2;
     const NAME: &'static str = "WuxiaClick";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://wuxia.click";

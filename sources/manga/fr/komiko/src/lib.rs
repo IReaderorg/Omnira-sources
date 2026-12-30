@@ -24,5 +24,5 @@ impl mihon_komiko::Config for Provider {
     const EBOOK: bool = true;
 }
 
-type Extension = Guest<mihon_komiko::Family<Provider>>;
+type Extension = Guest<mihon_komiko::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

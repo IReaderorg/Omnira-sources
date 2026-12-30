@@ -14,7 +14,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeMap;
 
 struct Av1;
-type AnimeAv1 = Guest<Hosted<Av1>>;
+type AnimeAv1 = Guest<Hosted<Av1>, 2>;
 omnira_source_sdk::export_extended_source!(AnimeAv1);
 
 fn show(path: &str) -> Option<&str> {

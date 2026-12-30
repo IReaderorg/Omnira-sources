@@ -19,7 +19,7 @@ const SITE: &str = "https://www.unimay.media";
 const API: &str = "https://api.unimay.media";
 const ART: &str = "https://img.unimay.media";
 struct Unimay;
-type UnimayGuest = Guest<Unimay>;
+type UnimayGuest = Guest<Unimay, 2>;
 omnira_source_sdk::export_extended_source!(UnimayGuest);
 
 #[derive(Deserialize)]

@@ -237,5 +237,5 @@ impl Reader for Provider {
         Ok(pages(key, part)?.into_iter().map(|p| p.0).collect())
     }
 }
-type Extension = Guest<Provider>;
+type Extension = Guest<Provider, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

@@ -34,5 +34,5 @@ impl mihon_guya::Config for Provider {
     const LANGUAGES: &'static [&'static str] = &["en", "es", "pl"];
 }
 
-type Extension = Guest<mihon_guya::Family<Provider>>;
+type Extension = Guest<mihon_guya::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

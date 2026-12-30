@@ -5,7 +5,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readfrom","name":"Read From Net","lang":"en","version":1,"nsfw":false,"base_urls":["https://readfrom.net"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readfrom","name":"Read From Net","lang":"en","version":2,"nsfw":false,"base_urls":["https://readfrom.net"]}}
     },
     {
       "name": "listing",

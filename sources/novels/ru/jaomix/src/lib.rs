@@ -39,7 +39,7 @@ impl Site for Jaomix {
             id: "org.omnira.ru.jaomix".into(),
             name: "Jaomix".into(),
             lang: "ru".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: false,

@@ -43,7 +43,7 @@ macro_rules! album {
                 }
             }
         }
-        type Extension = mihon_illustrated::Guest<mihon_album::Album<Config>>;
+        type Extension = mihon_illustrated::Guest<mihon_album::Album<Config>, 3>;
         omnira_source_sdk::export_extended_source!(Extension);
     };
 }

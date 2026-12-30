@@ -28,7 +28,7 @@ impl Site for TurkceNovelOku {
             id: "org.omnira.tr.turkcenoveloku".into(),
             name: "Türkçe Novel Oku".into(),
             lang: "tr".into(),
-            version: 1,
+            version: 2,
             nsfw: true,
             base_urls: vec![BLOG.origin.into(), "https://www.blogger.com".into()],
             supports_latest: false,

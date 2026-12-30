@@ -97,7 +97,7 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
 
 fn catalog(section: &str, page: u32, query: Option<&str>) -> Result<BookPage> {
     let site = Registration::BASE;

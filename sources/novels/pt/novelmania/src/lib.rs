@@ -39,7 +39,7 @@ impl Site for NovelMania {
             id: "org.omnira.pt.novelmania".into(),
             name: "Novel Mania".into(),
             lang: "pt".into(),
-            version: 1,
+            version: 2,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: false,

@@ -19,5 +19,5 @@ impl mihon_editions::Config for Provider {
         &SITE
     }
 }
-type Extension = Guest<mihon_editions::Family<Provider>>;
+type Extension = Guest<mihon_editions::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

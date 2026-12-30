@@ -22,5 +22,5 @@ impl mihon_imperiomanhwa::Config for Provider {
     }
 }
 
-type Extension = Guest<mihon_imperiomanhwa::Family<Provider>>;
+type Extension = Guest<mihon_imperiomanhwa::Family<Provider>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);
