@@ -3,6 +3,74 @@
   "source": "org.omnira.fr.frembed",
   "cases": [
     {
+      "name": "next-framed-season-authorship",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cloudstream/tv/7"},
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7","body":"{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}],\"totalPages\":1}}","contentType":"application/json"},{"url":"https://frembed.blog/tv-show/cloudstream/7","body":"<script>self.__next_f.push([1,\"4:[\\\"$\\\",{\\\"tmdb\\\":7,\\\"payload\\\":{\\\"initialSeasons\\\":[{\\\"sa\\\":2,\\\"episodes\\\":[{\\\"epi\\\":1,\\\"hasVip\\\":true},{\\\"epi\\\":8,\\\"hasLinks\\\":true}]},{\\\"sa\\\":0,\\\"episodes\\\":[{\\\"epi\\\":2,\\\"hasLinks\\\":true}]}]}}]\\n\"]);</script>"}],
+      "expect": {"kind":"content","work":{"key":"cloudstream/tv/7","kind":"series","metadata":{"omnira.playback.provider.frembed":{"values":{"origin":"https://frembed.blog"}}},"parts":[{"key":"p.cloudstream.tv.7.0.2","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"frembed","server":"Frembed","deferred_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.0.2"}]}]},{"key":"p.cloudstream.tv.7.2.8","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"frembed","server":"Frembed","deferred_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"}]}]}]}}
+    },
+    {
+      "name": "movie-page-out-of-range-preserves-tv",
+      "request": {"op":"search","query":"River","page":2,"filters":[]},
+      "responses": [{"url":"https://frembed.blog/api/public/v1/movies?limit=20&page=2","body":"{\"status\":404}","contentType":"application/json"},{"url":"https://frembed.blog/api/public/v1/tv?limit=20&page=2","body":"{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}],\"totalPages\":3}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://frembed.blog/cloudstream/tv/7","title":"River"}],"has_next_page":true}}
+    },
+    {
+      "name": "stale-page-does-not-loop",
+      "request": {"op":"search","query":"River","page":1,"filters":[]},
+      "responses": [{"url":"https://frembed.blog/api/public/v1/movies?limit=20&page=1","body":"{\"status\":200,\"result\":{\"page\":2,\"items\":[{\"tmdb\":6,\"title\":\"Sea\"}],\"totalPages\":1}}","contentType":"application/json"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "selected-series-must-match-season-envelope",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cloudstream/tv/7"},
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7","body":"{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}],\"totalPages\":1}}","contentType":"application/json"},{"url":"https://frembed.blog/tv-show/cloudstream/7","body":"<script>{\"tmdb\":8,\"initialSeasons\":[{\"sa\":2,\"episodes\":[{\"epi\":1,\"hasVip\":true},{\"epi\":8,\"hasLinks\":true}]},{\"sa\":0,\"episodes\":[{\"epi\":2,\"hasLinks\":true}]}]}</script>"}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-season-envelope",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cloudstream/tv/7"},
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7","body":"{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"}],\"totalPages\":1}}","contentType":"application/json"},{"url":"https://frembed.blog/tv-show/cloudstream/7","body":"<script>{\"private\":true,\"initialSeasons\":[{\"sa\":2,\"episodes\":[{\"epi\":1,\"hasVip\":true},{\"epi\":8,\"hasLinks\":true}]},{\"sa\":0,\"episodes\":[{\"epi\":2,\"hasLinks\":true}]}]}</script>"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "denied-duplicate-in-details",
+      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cloudstream/tv/7"},
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7","body":"{\"status\":200,\"result\":{\"items\":[{\"tmdb\":7,\"title\":\"River\"},{\"tmdb\":7,\"private\":true}],\"totalPages\":1}}","contentType":"application/json"}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "published-resolution-over-filename",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"},
+      "playbackProvider": "frembed",
+      "grants": ["https://frembed.blog"],
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8","body":"{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/film.vtt\",\"label\":\"Français\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/test_video.mp4\"},{\"url\":\"https://media.example.org/river-720p.mp4\",\"label\":\"River\",\"quality\":\"1080p\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/locked.srt\",\"vip\":true}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","label":"1080p · VOSTFR","format":"mp4","server":"River"},{"kind":"subtitle","label":"Français · VOSTFR","language":"fr","format":"vtt"}]}]}]}}
+    },
+    {
+      "name": "expired-public-link",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"},
+      "playbackProvider": "frembed",
+      "grants": ["https://frembed.blog"],
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8","body":"{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/film.vtt\",\"label\":\"Français\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/test_video.mp4\"},{\"url\":\"https://media.example.org/river-720p.mp4\",\"label\":\"River\",\"expired\":true,\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/locked.srt\",\"vip\":true}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "server-episode-alias-mismatch",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"},
+      "playbackProvider": "frembed",
+      "grants": ["https://frembed.blog"],
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8","body":"{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/film.vtt\",\"label\":\"Français\",\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/test_video.mp4\"},{\"url\":\"https://media.example.org/river-720p.mp4\",\"label\":\"River\",\"episode_number\":3,\"lang\":\"VOSTFR\"},{\"url\":\"https://media.example.org/locked.srt\",\"vip\":true}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "server-version-alias",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.frembed.series.p.cloudstream.tv.7.2.8"},
+      "playbackProvider": "frembed",
+      "grants": ["https://frembed.blog"],
+      "responses": [{"url":"https://frembed.blog/api/public/v1/tv/7?sa=2&epi=8","body":"{\"result\":{\"tmdb\":7,\"sa\":2,\"epi\":8,\"links\":[{\"url\":\"https://media.example.org/film.vtt\",\"label\":\"Français\",\"version\":\"VOSTFR\"},{\"url\":\"https://media.example.org/test_video.mp4\"},{\"url\":\"https://media.example.org/river-720p.mp4\",\"label\":\"River\",\"version\":\"VOSTFR\"},{\"url\":\"https://media.example.org/locked.srt\",\"vip\":true}]}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"content","work":{"parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","label":"720p · VOSTFR","format":"mp4","server":"River"},{"kind":"subtitle","label":"Français · VOSTFR","language":"fr","format":"vtt"}]}]}]}}
+    },
+    {
       "name": "selected-public-search",
       "request": {
         "op": "search",
