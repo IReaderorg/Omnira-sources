@@ -131,6 +131,146 @@
         }
       ],
       "expectError": "source.invalid_response"
+    },
+    {
+      "name": "series-query-and-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://eskimangalar.com/manga/sample?from=popular#read",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://eskimangalar.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"name\":2,\"slug\":3},\"Sample\",\"sample\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://eskimangalar.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "encoded-series-slug",
+      "request": {
+        "op": "search",
+        "query": "https://eskimangalar.com/manga/%73ample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://eskimangalar.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"name\":2,\"slug\":3},\"Sample\",\"sample\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://eskimangalar.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "missing-episode-slug",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eskimangalar.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eskimangalar.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"slug\":2,\"SeriesEpisode\":3},\"sample\",[7,4],{\"slug\":5,\"order\":6},\"chapter\",1.5,{\"order\":6}]}]}"
+        },
+        {
+          "url": "https://eskimangalar.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"episode\": 1}, {\"images\": 2}, [4, 3], \"1.png\", \"2.png\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn-es.efsanelerden.men/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn-es.efsanelerden.men/1.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty-image-slot",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eskimangalar.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eskimangalar.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"series\": 1}, {\"slug\": 2, \"SeriesEpisode\": 3}, \"sample\", [4], {\"slug\": 5, \"order\": 6}, \"chapter\", 1.5]}]}"
+        },
+        {
+          "url": "https://eskimangalar.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1},{\"images\":2},[4,5,3],\"1.png\",\"2.png\",null]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn-es.efsanelerden.men/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn-es.efsanelerden.men/1.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mismatched-series",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eskimangalar.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eskimangalar.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"series\": 1}, {\"slug\": 2, \"SeriesEpisode\": 3}, \"sample\", [4], {\"slug\": 5, \"order\": 6}, \"chapter\", 1.5]}]}"
+        },
+        {
+          "url": "https://eskimangalar.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1,\"series\":4},{\"images\":2,\"slug\":6},[3],\"1.png\",{\"slug\":5},\"other\",\"chapter\"]}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

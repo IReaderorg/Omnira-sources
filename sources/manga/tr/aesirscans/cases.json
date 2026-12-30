@@ -26,6 +26,275 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-to-series",
+      "request": {
+        "op": "search",
+        "query": "https://www.aesirscans.site/2025/02/one.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Series/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/01/sample.html\"}], \"title\": {\"$t\": \"Series\"}, \"category\": [{\"term\": \"Series\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.aesirscans.site/2025/01/sample.html",
+              "title": "Series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "mobile-series-alias",
+      "request": {
+        "op": "search",
+        "query": "https://aesirscans.site/2025/01/sample.html?m=1#top",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F01%2Fsample.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/01/sample.html\"}], \"title\": {\"$t\": \"Series\"}, \"category\": [{\"term\": \"Series\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.aesirscans.site/2025/01/sample.html",
+              "title": "Series"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "mismatched-label",
+      "request": {
+        "op": "search",
+        "query": "https://www.aesirscans.site/2025/02/one.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Series/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/01/sample.html\"}], \"title\": {\"$t\": \"Series\"}, \"category\": [{\"term\": \"Series\"}, {\"term\": \"Other\"}]}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ambiguous-chapter",
+      "request": {
+        "op": "search",
+        "query": "https://www.aesirscans.site/2025/02/one.html",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}, {\"term\": \"Other\"}]}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "feed-reader-no-html",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.aesirscans.site/2025/01/sample.html/episode/2025/02/one.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/2025/01/sample.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\" data-label=\"İki &amp; Üç,\"></div>"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}], \"content\": {\"$t\": \"<img src=\\\"/b.jpg\\\"><img src=\\\"https://blogger.googleusercontent.com/a.jpg\\\">\"}}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.aesirscans.site/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://blogger.googleusercontent.com/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-series-index",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.aesirscans.site/2025/01/sample.html/episode/2025/02/one.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/2025/01/sample.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\" data-label=\"İki &amp; Üç,\"></div>"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"Other\"}]}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "replaced-document",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.aesirscans.site/2025/01/sample.html/episode/2025/02/one.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/2025/01/sample.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\" data-label=\"İki &amp; Üç,\"></div>"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/01/sample.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}], \"content\": {\"$t\": \"<img src=\\\"/b.jpg\\\"><img src=\\\"https://blogger.googleusercontent.com/a.jpg\\\">\"}}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted-page-host",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.aesirscans.site/2025/01/sample.html/episode/2025/02/one.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/2025/01/sample.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\" data-label=\"İki &amp; Üç,\"></div>"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}], \"content\": {\"$t\": \"<img src=\\\"https://other.invalid/x\\\">\"}}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reassigned-post-label",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.aesirscans.site/2025/01/sample.html/episode/2025/02/one.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/2025/01/sample.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\" data-label=\"İki &amp; Üç,\"></div>"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\": {\"entry\": [{\"link\": [{\"rel\": \"alternate\", \"href\": \"https://www.aesirscans.site/2025/02/one.html\"}], \"title\": {\"$t\": \"One\"}, \"category\": [{\"term\": \"Chapter\"}, {\"term\": \"İki & Üç\"}]}]}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/?alt=json&path=%2F2025%2F02%2Fone.html",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://www.aesirscans.site/2025/02/one.html\"}],\"title\":{\"$t\":\"One\"},\"category\":[{\"term\":\"Chapter\"},{\"term\":\"Other\"}],\"content\":{\"$t\":\"<img src=\\\"/b.jpg\\\"><img src=\\\"https://blogger.googleusercontent.com/a.jpg\\\">\"}}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "short-feed-next-offset",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://www.aesirscans.site/2025/01/sample.html",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://www.aesirscans.site/2025/01/sample.html",
+          "contentType": "text/html",
+          "body": "<div id=\"chapterlist\" data-label=\"İki &amp; Üç,\"></div>"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=1&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://www.aesirscans.site/2025/02/two.html\"}],\"title\":{\"$t\":\"One\"},\"category\":[{\"term\":\"Chapter\"},{\"term\":\"İki & Üç\"}]}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"
+        },
+        {
+          "url": "https://www.aesirscans.site/feeds/posts/default/-/Chapter/%C4%B0ki%20%26%20%C3%9C%C3%A7?alt=json&start-index=2&max-results=150",
+          "contentType": "application/json",
+          "body": "{\"feed\":{\"entry\":[{\"link\":[{\"rel\":\"alternate\",\"href\":\"https://www.aesirscans.site/2025/02/one.html\"}],\"title\":{\"$t\":\"One\"},\"category\":[{\"term\":\"Chapter\"},{\"term\":\"İki & Üç\"}]}],\"openSearch$totalResults\":{\"$t\":\"2\"}}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://www.aesirscans.site/2025/01/sample.html/episode/2025/02/one.html",
+              "title": "One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
