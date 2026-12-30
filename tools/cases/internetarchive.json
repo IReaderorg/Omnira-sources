@@ -3,6 +3,30 @@
   "source": "org.omnira.en.internetarchive",
   "cases": [
     {
+      "name": "advance-after-restricted-results",
+      "request": {"op":"book_list","listing_id":"gutenberg","page":1},
+      "responses": [{"url":"https://archive.org/advancedsearch.php?q=mediatype%3Atexts%20AND%20-access-restricted-item%3Atrue%20AND%20collection%3Agutenberg%20AND%20format%3A%22Text%22&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=description&rows=20&page=1&sort%5B%5D=downloads%20desc&output=json","body":"{\"response\":{\"start\":0,\"numFound\":21,\"docs\":[{\"identifier\":\"old0\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old1\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old2\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old3\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old4\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old5\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old6\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old7\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old8\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old9\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old10\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old11\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old12\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old13\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old14\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old15\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old16\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old17\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old18\",\"title\":\"Unavailable\",\"is_dark\":true},{\"identifier\":\"old19\",\"title\":\"Unavailable\",\"is_dark\":true}]}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "reject-repeated-result-offset",
+      "request": {"op":"book_list","listing_id":"gutenberg","page":2},
+      "responses": [{"url":"https://archive.org/advancedsearch.php?q=mediatype%3Atexts%20AND%20-access-restricted-item%3Atrue%20AND%20collection%3Agutenberg%20AND%20format%3A%22Text%22&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=description&rows=20&page=2&sort%5B%5D=downloads%20desc&output=json","body":"{\"response\":{\"docs\":[{\"identifier\":\"stars\",\"title\":\"Stars\",\"mediatype\":\"texts\"}],\"start\":0,\"numFound\":1}}","contentType":"application/json"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "second-result-page",
+      "request": {"op":"book_list","listing_id":"gutenberg","page":2},
+      "responses": [{"url":"https://archive.org/advancedsearch.php?q=mediatype%3Atexts%20AND%20-access-restricted-item%3Atrue%20AND%20collection%3Agutenberg%20AND%20format%3A%22Text%22&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=description&rows=20&page=2&sort%5B%5D=downloads%20desc&output=json","body":"{\"response\":{\"start\":20,\"numFound\":21,\"docs\":[{\"identifier\":\"stars\",\"title\":\"Stars\"}]}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://archive.org/details/stars","title":"Stars"}],"has_next_page":false}}
+    },
+    {
+      "name": "title-search-skip-dark-result",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://archive.org/advancedsearch.php?q=mediatype%3Atexts%20AND%20-access-restricted-item%3Atrue%20AND%20%28%28collection%3Agutenberg%20AND%20format%3A%22Text%22%29%20OR%20format%3A%22DjVuTXT%22%29%20AND%20title%3A%22Stars%22&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=description&rows=20&page=1&sort%5B%5D=downloads%20desc&output=json","body":"{\"response\":{\"start\":0,\"numFound\":2,\"docs\":[{\"identifier\":\"other\",\"title\":\"Hidden\",\"is_dark\":true},{\"identifier\":\"stars\",\"title\":\"Stars\"}]}}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://archive.org/details/stars","title":"Stars"}]}}
+    },
+    {
       "name": "single-item-fields-in-book-details",
       "request": {"op":"book_details","book_key":"https://archive.org/details/stars"},
       "responses": [{"url":"https://archive.org/metadata/stars","body":"{\"metadata\":{\"identifier\":[\"stars\"],\"mediatype\":[\"texts\"],\"title\":[\"Stars\"],\"creator\":[\"Mira\",\"Lee\"]},\"files\":[]}","contentType":"application/json"}],
@@ -42,7 +66,7 @@
         "manifest": {
           "id": "org.omnira.en.internetarchive",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://archive.org"
