@@ -163,7 +163,7 @@ fn website(group: &str, latest: bool) -> Reply<BookPage> {
         } else {
             row.attr("href")
         };
-        let key = link(&url, &href.ok_or(INVALID)?)?;
+        let key = permalink(&url, &href.ok_or(INVALID)?)?;
         books.push(BookItem {
             key,
             title: first(&row, title)?.text(),
@@ -178,6 +178,55 @@ fn website(group: &str, latest: bool) -> Reply<BookPage> {
         books,
         has_next_page: false,
     })
+}
+
+fn permalink(base: &str, href: &str) -> Reply<String> {
+    let clean = href.split(['?', '#']).next().ok_or(INVALID)?;
+    let url = link(base, clean)?;
+    let (kind, number) = path(&url)?
+        .trim_end_matches('/')
+        .split_once('/')
+        .ok_or(DENIED)?;
+    if !matches!(kind, "episode" | "volume") {
+        return Err(DENIED.into());
+    }
+    id(number)?;
+    Ok(url)
+}
+
+// A first episode is a public entry point and can change. The database
+// ID is the series identity used by both Series and the product lists.
+fn series_key(item: &Value) -> Reply<Option<String>> {
+    let Some(href) = ["firstEpisode", "firstVolume"].iter().find_map(|field| {
+        item[*field]["permalink"]
+            .as_str()
+            .filter(|v| !v.trim().is_empty())
+    }) else {
+        return Ok(None);
+    };
+    permalink(BASE, href)?;
+    Ok(Some(format!(
+        "{BASE}/{}",
+        id(string(&item["databaseId"])?)?
+    )))
+}
+
+fn latest_first(entries: Vec<Value>) -> Reply<Vec<Value>> {
+    // Compare instants, including when serial groups use different offsets.
+    let mut timestamps = Vec::with_capacity(entries.len());
+    for batch in entries.chunks(64) {
+        let dates: Vec<_> = batch
+            .iter()
+            .map(|row| row["latestEpisode"]["publishedAt"].as_str().unwrap_or(""))
+            .collect();
+        timestamps.extend(utilities::dates(&dates, None)?);
+    }
+    if timestamps.len() != entries.len() {
+        return Err(INVALID.into());
+    }
+    let mut ranked: Vec<_> = timestamps.into_iter().zip(entries).collect();
+    ranked.sort_by_key(|(date, _)| std::cmp::Reverse(*date));
+    Ok(ranked.into_iter().map(|(_, row)| row).collect())
 }
 
 pub fn browse(listing: &str, q: &str, page: u32, f: &[FilterValue]) -> Reply<BookPage> {
@@ -234,21 +283,13 @@ pub fn browse(listing: &str, q: &str, page: u32, f: &[FilterValue]) -> Reply<Boo
         entries.sort_by_key(|v| std::cmp::Reverse(v["likeCount"].as_u64().unwrap_or(0)));
     }
     if listing == "latest" {
-        entries.sort_by(|a, b| {
-            b["latestEpisode"]["publishedAt"]
-                .as_str()
-                .cmp(&a["latestEpisode"]["publishedAt"].as_str())
-        });
+        entries = latest_first(entries)?;
     }
     let mut books = vec![];
     for item in entries {
-        let Some(href) = item["firstEpisode"]["permalink"]
-            .as_str()
-            .or(item["firstVolume"]["permalink"].as_str())
-        else {
+        let Some(key) = series_key(&item)? else {
             continue;
         };
-        let key = link(BASE, href)?;
         books.push(BookItem {
             key,
             title: string(&item["title"])?.into(),
@@ -264,7 +305,7 @@ pub fn browse(listing: &str, q: &str, page: u32, f: &[FilterValue]) -> Reply<Boo
 
 fn series(key: &str) -> Reply<Value> {
     let route = path(key)?;
-    // Older library keys store a series database ID. Never fetch the ID as a URL.
+    // Saved episode/volume links and website-only lists still need a series lookup.
     let number = if let Ok(saved) = id(route) {
         saved.to_owned()
     } else {
@@ -374,12 +415,17 @@ fn readable(v: &Value) -> bool {
 
 pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let issue = magazine(key);
-    let entries = if let Some((mid, _)) = issue {
-        products(mid, "magazine", 1600)?
+    let mut entries = vec![];
+    let names = if let Some((mid, title)) = issue {
+        entries.extend(
+            products(mid, "magazine", 1600)?
+                .into_iter()
+                .map(|v| ("magazine", v)),
+        );
+        series_names(Some(title.into()), [])
     } else {
         let item = series(key)?;
         let aggregate = id(string(&item["databaseId"])?)?;
-        let mut entries = vec![];
         for (kind, list) in [("episode", "episodes"), ("volume", "volumes")] {
             let count = item[list]["totalCount"]
                 .as_u64()
@@ -388,12 +434,16 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             if entries.len() + count as usize > 1600 {
                 return Err(LIMIT.into());
             }
-            entries.extend(products(aggregate, kind, count as usize)?);
+            entries.extend(
+                products(aggregate, kind, count as usize)?
+                    .into_iter()
+                    .map(|v| (kind, v)),
+            );
         }
-        entries
+        series_names(item["title"].as_str().map(str::to_owned), [])
     };
     let mut rows = vec![];
-    for item in entries.iter().rev().filter(|v| readable(v)) {
+    for (expected, item) in entries.into_iter().rev().filter(|(_, v)| readable(v)) {
         let url = string(&item["viewer_uri"])?;
         let viewer = url.split(['?', '#']).next().ok_or(INVALID)?;
         let (kind, number) = path(viewer)?
@@ -401,10 +451,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
             .split_once('/')
             .ok_or(INVALID)?;
         let cid = id(string(&item["readable_product_id"])?)?;
-        if !matches!(kind, "episode" | "volume" | "magazine")
-            || (kind == "magazine") != issue.is_some()
-            || number != cid
-        {
+        if kind != expected || number != cid {
             return Err(DENIED.into());
         }
         let title = string(&item["title"])?;
@@ -421,6 +468,7 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
                 title.into()
             },
         )?;
+        row.series = names.clone();
         row.date_upload = item["display_open_at"]
             .as_str()
             .and_then(|s| utilities::date(s).ok());
@@ -479,11 +527,7 @@ fn from_link(url: &str) -> Reply<BookDetails> {
         return details(&format!("{BASE}/magazine/{mid}"));
     }
     let item = series(url)?;
-    let permalink = item["firstEpisode"]["permalink"]
-        .as_str()
-        .or(item["firstVolume"]["permalink"].as_str())
-        .ok_or(INVALID)?;
-    let key = link(BASE, permalink)?;
+    let key = series_key(&item)?.ok_or(INVALID)?;
     series_details(&key, &item)
 }
 
