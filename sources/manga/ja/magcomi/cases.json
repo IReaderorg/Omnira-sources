@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "source": "org.omnira.ja.magcomi",
+  "cases": [
+    {
+      "name": "title-search",
+      "request": {
+        "op": "search",
+        "query": "天気",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"searchSeries\": {\"edges\": [{\"node\": {\"databaseId\": \"43\", \"title\": \"雨\", \"firstVolume\": {\"permalink\": \"https://magcomi.com/volume/80#sample\"}, \"likeCount\": 2, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T02:00:00Z\"}}}, {\"node\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}}}]}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": false,
+          "books": [
+            {
+              "key": "https://magcomi.com/42",
+              "title": "霧"
+            },
+            {
+              "key": "https://magcomi.com/43",
+              "title": "雨"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "search-end",
+      "request": {
+        "op": "search",
+        "query": "天気",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": false,
+          "books": []
+        }
+      }
+    },
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"id0\": {\"series\": {\"edges\": [{\"node\": {\"databaseId\": \"43\", \"title\": \"雨\", \"firstVolume\": {\"permalink\": \"https://magcomi.com/volume/80#sample\"}, \"likeCount\": 2, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T02:00:00Z\"}}}, {\"node\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}}}]}}, \"id1\": {\"series\": {\"edges\": []}}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": false,
+          "books": [
+            {
+              "key": "https://magcomi.com/42",
+              "title": "霧"
+            },
+            {
+              "key": "https://magcomi.com/43",
+              "title": "雨"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "latest-by-instant",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"id0\": {\"series\": {\"edges\": [{\"node\": {\"databaseId\": \"43\", \"title\": \"雨\", \"firstVolume\": {\"permalink\": \"https://magcomi.com/volume/80#sample\"}, \"likeCount\": 2, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T02:00:00Z\"}}}, {\"node\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}}}]}}, \"id1\": {\"series\": {\"edges\": []}}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": false,
+          "books": [
+            {
+              "key": "https://magcomi.com/43",
+              "title": "雨"
+            },
+            {
+              "key": "https://magcomi.com/42",
+              "title": "霧"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "open-episode-link",
+      "request": {
+        "op": "search",
+        "query": "https://magcomi.com/episode/11?from=home",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/episode/11",
+          "body": "<script class=\"js-valve\" data-giga_series=\"42\"></script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"series\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}, \"episodes\": {\"totalCount\": 3}, \"volumes\": {\"totalCount\": 1}}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": false,
+          "books": [
+            {
+              "key": "https://magcomi.com/42",
+              "title": "霧"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "public-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "42"
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"series\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}, \"episodes\": {\"totalCount\": 3}, \"volumes\": {\"totalCount\": 1}}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://magcomi.com/api/viewer/pagination_readable_products?type=episode&aggregate_id=42&sort_order=desc&offset=0",
+          "body": "[{\"readable_product_id\": \"13\", \"title\": \"次回\", \"viewer_uri\": \"https://magcomi.com/episode/13\", \"purchase_info\": {\"can_read\": false, \"unavailable\": false}, \"status\": {}}, {\"readable_product_id\": \"12\", \"title\": \"番外編\", \"viewer_uri\": \"https://magcomi.com/episode/12\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}, {\"readable_product_id\": \"11\", \"title\": \"第1話\", \"viewer_uri\": \"https://magcomi.com/episode/11\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://magcomi.com/api/viewer/pagination_readable_products?type=volume&aggregate_id=42&sort_order=desc&offset=0",
+          "body": "[{\"readable_product_id\": \"11\", \"title\": \"第1巻\", \"viewer_uri\": \"https://magcomi.com/volume/11\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "42",
+          "title": "霧",
+          "parts": [
+            {
+              "key": "volume/11",
+              "title": "(Volume) 第1巻"
+            },
+            {
+              "key": "episode/11",
+              "title": "第1話"
+            },
+            {
+              "key": "episode/12",
+              "title": "番外編"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "42",
+        "part_key": "episode/11"
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"series\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}, \"episodes\": {\"totalCount\": 3}, \"volumes\": {\"totalCount\": 1}}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://magcomi.com/api/viewer/pagination_readable_products?type=episode&aggregate_id=42&sort_order=desc&offset=0",
+          "body": "[{\"readable_product_id\": \"13\", \"title\": \"次回\", \"viewer_uri\": \"https://magcomi.com/episode/13\", \"purchase_info\": {\"can_read\": false, \"unavailable\": false}, \"status\": {}}, {\"readable_product_id\": \"12\", \"title\": \"番外編\", \"viewer_uri\": \"https://magcomi.com/episode/12\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}, {\"readable_product_id\": \"11\", \"title\": \"第1話\", \"viewer_uri\": \"https://magcomi.com/episode/11\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://magcomi.com/api/viewer/pagination_readable_products?type=volume&aggregate_id=42&sort_order=desc&offset=0",
+          "body": "[{\"readable_product_id\": \"11\", \"title\": \"第1巻\", \"viewer_uri\": \"https://magcomi.com/volume/11\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://magcomi.com/episode/11",
+          "body": "<script id='episode-json' data-value='{&quot;readableProduct&quot;: {&quot;pageStructure&quot;: {&quot;choJuGiga&quot;: &quot;plain&quot;, &quot;pages&quot;: [{&quot;type&quot;: &quot;main&quot;, &quot;src&quot;: &quot;/z.jpg&quot;}, {&quot;type&quot;: &quot;ad&quot;, &quot;src&quot;: &quot;/ignore.jpg&quot;}, {&quot;type&quot;: &quot;main&quot;, &quot;src&quot;: &quot;/a.jpg&quot;}]}}}'></script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "42",
+          "title": "霧",
+          "parts": [
+            {
+              "key": "episode/11",
+              "title": "第1話",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://magcomi.com/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://magcomi.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "closed",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "42",
+        "part_key": "episode/13"
+      },
+      "responses": [
+        {
+          "url": "https://magcomi.com/graphql",
+          "body": "{\"data\": {\"series\": {\"databaseId\": \"42\", \"title\": \"霧\", \"firstEpisode\": {\"permalink\": \"https://magcomi.com/episode/11?from=list\"}, \"likeCount\": 8, \"latestEpisode\": {\"publishedAt\": \"2026-04-05T10:00:00+09:00\"}, \"episodes\": {\"totalCount\": 3}, \"volumes\": {\"totalCount\": 1}}}}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://magcomi.com/api/viewer/pagination_readable_products?type=episode&aggregate_id=42&sort_order=desc&offset=0",
+          "body": "[{\"readable_product_id\": \"13\", \"title\": \"次回\", \"viewer_uri\": \"https://magcomi.com/episode/13\", \"purchase_info\": {\"can_read\": false, \"unavailable\": false}, \"status\": {}}, {\"readable_product_id\": \"12\", \"title\": \"番外編\", \"viewer_uri\": \"https://magcomi.com/episode/12\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}, {\"readable_product_id\": \"11\", \"title\": \"第1話\", \"viewer_uri\": \"https://magcomi.com/episode/11\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://magcomi.com/api/viewer/pagination_readable_products?type=volume&aggregate_id=42&sort_order=desc&offset=0",
+          "body": "[{\"readable_product_id\": \"11\", \"title\": \"第1巻\", \"viewer_uri\": \"https://magcomi.com/volume/11\", \"purchase_info\": {\"can_read\": true, \"unavailable\": false}, \"status\": {}}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}
