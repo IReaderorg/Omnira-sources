@@ -32,7 +32,11 @@ const TITLE: &str = ".title_infobox .infotx_tit";
 
 #[path = "../../../../../templates/mihon_regional/korean_store.rs"]
 mod store;
-pub use store::{catalog, chapters, details, filters, images, validate};
+pub use store::filters;
+const WORK: &str = "toon/code/";
+#[path = "identity.rs"]
+mod identity;
+pub use identity::{Store, catalog, chapters, details, images, validate};
 
 fn list(kind: char, genre: &str, sort: &str, offset: u32) -> ResultOf<(Value, bool)> {
     let category = if kind == 'T' { "toon" } else { "comics" };
@@ -137,14 +141,20 @@ fn viewer(doc: &Node) -> ResultOf<Vec<String>> {
         .map(Node::outer_html)
         .find(|s| s.contains("var img_list = ["))
         .ok_or(DENIED)?;
-    let host = variable(&script, "img_host")?;
+    let host = variable(&script, "img_host")?.trim_end_matches('/');
+    origin(&format!("{host}/"))?;
     let list = script
         .split_once("var img_list = [")
         .and_then(|(_, rest)| rest.split_once(']'))
         .ok_or(BAD)?
         .0;
     let mut urls = vec![];
-    for name in list.split('\'').skip(1).step_by(2) {
+    for name in list
+        .split('\'')
+        .skip(1)
+        .step_by(2)
+        .filter(|s| !s.is_empty())
+    {
         let url = format!("{host}/{name}.jpg");
         origin(&url)?;
         urls.push(url);

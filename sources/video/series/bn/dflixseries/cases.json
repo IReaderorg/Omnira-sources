@@ -15,7 +15,7 @@
           "base_urls": [
             "https://movies.discoveryftp.net"
           ],
-          "version": 4
+          "version": 5
         }
       }
     },
@@ -32,7 +32,7 @@
           "url": "https://movies.discoveryftp.net/search",
           "method": "POST",
           "contentType": "text/html",
-          "body": "<div class='moviesearchiteam'><a href='/s/show/4'><div class=searchtitle>Example</div></a></div>"
+          "body": "<div class='moviesearchiteam'><a href='/s/show/4'><img src='//movies.discoveryftp.net/media//first.jpg'><div class=searchtitle>Example</div></a></div>"
         }
       ],
       "expect": {
@@ -41,7 +41,8 @@
           "books": [
             {
               "key": "https://movies.discoveryftp.net/s/show/4",
-              "title": "Example"
+              "title": "Example",
+              "cover_url": "https://movies.discoveryftp.net/media/first.jpg"
             }
           ],
           "has_next_page": false
@@ -170,14 +171,15 @@
         {
           "url": "https://movies.discoveryftp.net/s/show/4",
           "contentType": "text/html",
-          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div>"
+          "body": "<table class=table><tbody><tr><td><a href='/s/season/4'>Season one</a></td></tr></tbody></table><div class='movie-detail-content'><h3>Example</h3></div><div class='movie-detail-banner'><img src='http://movies.discoveryftp.net/media/1080//example.jpg'></div>"
         }
       ],
       "expect": {
         "kind": "book_details",
         "details": {
           "key": "https://movies.discoveryftp.net/s/show/4",
-          "title": "Example"
+          "title": "Example",
+          "cover_url": "https://movies.discoveryftp.net/media/1080/example.jpg"
         }
       }
     },
@@ -397,6 +399,38 @@
         }
       ],
       "expectError": "source.stale"
+    },
+    {
+      "name": "discover-artwork",
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "query",
+        "query": {
+          "section": "foreign"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://movies.discoveryftp.net/s/category/Foreign/1",
+          "contentType": "text/html",
+          "body": "<div class='col-xl-4'><a href='/s/show/4'><div class=fcard><div><img src='/first.jpg'></div><div><div>Example</div></div></div></a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "discovery",
+        "page": {
+          "items": [
+            {
+              "key": "s/show/4",
+              "kind": "series",
+              "title": "Example",
+              "book_url": "https://movies.discoveryftp.net/s/show/4",
+              "cover_url": "https://movies.discoveryftp.net/first.jpg"
+            }
+          ]
+        }
+      }
     }
   ]
 }

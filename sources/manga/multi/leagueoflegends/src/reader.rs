@@ -44,9 +44,33 @@ fn fetch(url: &str) -> ResultOf<Value> {
     serde_json::from_str(&get(url)?).map_err(|_| INVALID.into())
 }
 
-fn route(row: &Value) -> ResultOf<&str> {
+fn asset(index: &str, raw: &str) -> ResultOf<String> {
+    let url = if raw.starts_with("//") {
+        format!("https:{raw}")
+    } else if raw.starts_with('/') {
+        let origin = index.split('/').nth(2).ok_or(INVALID)?;
+        format!("https://{origin}{raw}")
+    } else if raw.contains(':') {
+        raw.to_owned()
+    } else {
+        safe_path(raw)?;
+        format!("{}/{raw}", index.rsplit_once('/').ok_or(INVALID)?.0)
+    };
+    SITE.image(&url)
+}
+
+fn route<'a>(row: &'a Value, code: &str) -> ResultOf<&'a str> {
     let url = row["url"].as_str().ok_or(INVALID)?;
-    let path = url.split_once("/comic/").map(|p| p.1).unwrap_or(url);
+    let path = if let Some((prefix, path)) = url.split_once("/comic/") {
+        let prefix = prefix.strip_prefix(SITE.base()).unwrap_or(prefix);
+        if !prefix.is_empty() && prefix.strip_prefix('/') != Some(code) {
+            return Err(DENIED.into());
+        }
+        path
+    } else {
+        url
+    }
+    .trim_end_matches('/');
     if path.is_empty()
         || path.len() > 180
         || path.split('/').any(|s| {
@@ -62,7 +86,8 @@ fn route(row: &Value) -> ResultOf<&str> {
 }
 
 fn works(code: &str) -> ResultOf<Vec<BookDetails>> {
-    let data = fetch(&format!("{}/v1/{code}/comics/index.json", SITE.origins[1]))?;
+    let index = format!("{}/v1/{code}/comics/index.json", SITE.origins[1]);
+    let data = fetch(&index)?;
     let mut books = vec![];
     for section in ["series", "one-shots"] {
         for row in data["sections"][section]["data"]
@@ -72,7 +97,7 @@ fn works(code: &str) -> ResultOf<Vec<BookDetails>> {
             let Some(title) = row["title"].as_str() else {
                 continue;
             };
-            let path = route(row)?;
+            let path = route(row, code)?;
             let genres = if let Some(subtitle) = row["subtitle"].as_str() {
                 vec![subtitle.into()]
             } else {
@@ -91,7 +116,7 @@ fn works(code: &str) -> ResultOf<Vec<BookDetails>> {
                 genres,
                 cover_url: row["background"]["uri"]
                     .as_str()
-                    .and_then(|s| SITE.image(s).ok()),
+                    .and_then(|s| asset(&index, s).ok()),
                 description: row["description"]
                     .as_str()
                     .map(|s| s.replace("<p>", "").replace("</p>", "\n")),
@@ -161,7 +186,7 @@ impl Reader for Provider {
         ))?;
         let mut chapters = vec![];
         for row in data["issues"].as_array().ok_or(INVALID)? {
-            let path = route(row)?;
+            let path = route(row, code)?;
             if !path.starts_with(&format!("{series}/")) {
                 return Err(DENIED.into());
             }
@@ -200,14 +225,12 @@ impl Reader for Provider {
 fn read_pages(work: &str, key: &str) -> ResultOf<Vec<String>> {
     let (_, code) = locale(work)?;
     let path = key.split_once("/chapter/").ok_or(DENIED)?.1;
-    let row = fetch(&format!(
-        "{}/comics/{code}/{path}/index.json",
-        SITE.origins[2]
-    ))?;
+    let index = format!("{}/comics/{code}/{path}/index.json", SITE.origins[2]);
+    let row = fetch(&index)?;
     let mut images = vec![];
     for spread in row["desktop-pages"].as_array().ok_or(INVALID)? {
         for image in spread.as_array().ok_or(INVALID)? {
-            images.push(image["uri"].as_str().ok_or(INVALID)?.to_string());
+            images.push(asset(&index, image["uri"].as_str().ok_or(INVALID)?)?);
         }
     }
     Ok(images)

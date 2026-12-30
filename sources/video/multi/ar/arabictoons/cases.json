@@ -341,6 +341,113 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "search-artwork",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/search_results.php?q=River&ajax=1",
+          "body": "{\"series\": [{\"id\": 1234, \"title\": \"River\", \"slug\": \"river\"}], \"movies\": [{\"id\": \"5678\", \"title\": \"River movie\", \"slug\": \"river\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.arabic-toons.com/river-1234-anime-streaming.html",
+              "cover_url": "https://www.arabic-toons.com/images/anime/cat_1234.jpg"
+            },
+            {
+              "key": "https://www.arabic-toons.com/river-5678-movies-streaming.html",
+              "cover_url": "https://www.arabic-toons.com/images/anime/film_5678.jpg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "detail-cover-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://www.arabic-toons.com/river-5678-movies-streaming.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/river-5678-movies-streaming.html",
+          "body": "<h1>River</h1>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "River",
+          "cover_url": "https://www.arabic-toons.com/images/anime/film_5678.jpg"
+        }
+      }
+    },
+    {
+      "name": "latest-episode-groups-by-series",
+      "request": {
+        "op": "book_list",
+        "listing_id": "new-episodes",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/index.php",
+          "body": "<a href='//foreign.example.org/river-1234-800.html'>Wrong</a><a href='/river-1234-501.html'><img alt='River'></a><a href='/river-1234-500.html'>Older</a><a href='/film-4321-movies-streaming.html'>Film</a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.arabic-toons.com/river-1234-anime-streaming.html",
+              "cover_url": "https://www.arabic-toons.com/images/anime/mqdefault_501.jpg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "catalog-local-lazy-cover-and-id-fallback",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.arabic-toons.com/cartoon.php",
+          "body": "<a href='/river-1234-anime-streaming.html'><img src='/blank.gif' data-src='/art/river.jpg' alt='River'></a><a href='/lake-4321-anime-streaming.html' title='Lake'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.arabic-toons.com/river-1234-anime-streaming.html",
+              "cover_url": "https://www.arabic-toons.com/art/river.jpg"
+            },
+            {
+              "key": "https://www.arabic-toons.com/lake-4321-anime-streaming.html",
+              "cover_url": "https://www.arabic-toons.com/images/anime/cat_4321.jpg"
+            }
+          ]
+        }
+      }
     }
   ]
 }

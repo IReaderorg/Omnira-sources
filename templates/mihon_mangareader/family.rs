@@ -12,6 +12,18 @@ include!("../mihon_mangathemesia/input.rs");
 
 const IMG: &[&str] = &["data-lazy-src", "data-src", "data-url", "src"];
 
+// The Japanese readers pad lazy attributes. Trim before testing for
+// inline placeholders so the next published URL still gets a chance.
+fn art(node: &Node) -> Option<String> {
+    if LANG != "ja" {
+        return attr(node, IMG);
+    }
+    IMG.iter()
+        .filter_map(|key| node.attr(key))
+        .map(|value| value.trim().to_owned())
+        .find(|value| !value.is_empty() && !value.to_ascii_lowercase().starts_with("data:"))
+}
+
 pub const RELATED: Option<Related> = None;
 
 pub fn direct() -> Option<LinkHandler> {
@@ -125,7 +137,7 @@ pub fn browse(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<BookPa
             key: link(&url, &a.attr("href").ok_or(INVALID)?)?,
             title: img.attr("alt").ok_or(INVALID)?,
             author: None,
-            cover_url: cover(&url, attr(&img, IMG)),
+            cover_url: cover(&url, art(&img)),
         });
     }
     Ok(BookPage {
@@ -190,7 +202,7 @@ pub fn details(key: &str) -> Reply<BookDetails> {
         status,
         description: (!blocks.is_empty()).then(|| blocks.join("\n\n")),
         genres: labels(&info, ".genres > a")?,
-        cover_url: cover(key, info.select_first("img")?.and_then(|n| attr(&n, IMG))),
+        cover_url: cover(key, info.select_first("img")?.and_then(|n| art(&n))),
     })
 }
 
@@ -223,7 +235,10 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
         if url.trim_end_matches('/') == key.trim_end_matches('/') {
             continue;
         }
-        let id = node.attr("data-id").filter(|s| !s.trim().is_empty());
+        let id = node
+            .attr("data-id")
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| if LANG == "ja" { s.trim().to_owned() } else { s });
         if let Some(previous) = identities.insert(url.clone(), id.clone()) {
             if previous != id {
                 return Err(INVALID.into());
@@ -251,7 +266,7 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
     let id = first(&document(key)?, "div[data-reading-id]")?
         .attr("data-reading-id")
         .ok_or(INVALID)?;
-    reader_images(key, &id)
+    reader_images(key, if LANG == "ja" { id.trim() } else { &id })
 }
 
 fn reader_images(key: &str, id: &str) -> Reply<Vec<String>> {
@@ -289,8 +304,8 @@ fn reader_images(key: &str, id: &str) -> Reply<Vec<String>> {
     doc.select(selector)?
         .iter()
         .map(|node| {
-            let url = attr(node, IMG)
-                .or(node.select_first("img")?.and_then(|n| attr(&n, IMG)))
+            let url = art(node)
+                .or(node.select_first("img")?.and_then(|n| art(&n)))
                 .ok_or(INVALID)?;
             absolute(key, &url)
         })

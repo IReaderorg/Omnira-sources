@@ -16,7 +16,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 struct Union;
-type AnimeUnion = Guest<Hosted<Union>, 4>;
+type AnimeUnion = Guest<Hosted<Union>, 5>;
 omnira_source_sdk::export_extended_source!(AnimeUnion);
 
 fn slug(path: &str) -> Option<&str> {
@@ -46,6 +46,7 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
             ("img", "src"),
             ("img", "alt"),
             ("", ""),
+            ("img", "data-src"),
         ],
         512,
     )?;
@@ -59,7 +60,8 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
             });
             continue;
         };
-        if !active || (field(&row, 2).is_none() && field(&row, 3).is_none()) {
+        let image = field(&row, 5).or_else(|| field(&row, 2));
+        if !active || (image.is_none() && field(&row, 3).is_none()) {
             continue;
         }
         let Some(key) = link
@@ -77,7 +79,7 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
                 continue;
             }
         }
-        if let Some(item) = web::item::<Union>(&format!("/anime/{key}"), name, field(&row, 2))
+        if let Some(item) = web::item::<Union>(&format!("/anime/{key}"), name, image)
             && seen.insert(item.key.clone())
         {
             page.books.push(item);
@@ -158,7 +160,13 @@ impl Web for Union {
         web::info::<Self>(
             path,
             body,
-            &[("h1", ""), ("p.whitespace-pre-line", "")],
+            &[
+                ("h1", ""),
+                ("p.whitespace-pre-line", ""),
+                ("meta[property='og:image']", "content"),
+                ("meta[property='og:title']", "content"),
+                ("img[itemprop='image']", "src"),
+            ],
             Some("a[href^='/anime/genere/']"),
         )
     }

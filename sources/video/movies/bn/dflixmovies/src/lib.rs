@@ -8,7 +8,9 @@ mod dflix;
 mod direct;
 use dflix::{details, identify, index, kind, list, resolve};
 use omnira_cloud_video::renditions;
-omnira_source_sdk::export_extended_source!(catalog::Video);
+#[path = "../../../../series/bn/dflixseries/src/regional.rs"]
+mod regional;
+omnira_source_sdk::export_extended_source!(regional::Video<5>);
 
 const LINKS: Option<catalog::Links> = Some(resolve);
 const ID: &str = "org.omnira.bn.dflixmovies";

@@ -181,6 +181,9 @@
           "contentType": "text/html"
         }
       ]
-    }
+    },
+    {"name":"ru-year-cover","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[{"id":"language","value":"Русский"},{"id":"group","value":"By year"}]},"responses":[{"url":"https://xkcd.com/archive/","body":"<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>","contentType":"text/html"},{"url":"https://xkcd.ru/img","body":"<div class=\"main\"><a href=\"/1/\"><img src=\"/thumb.png\" alt=\"One\"></a></div>","contentType":"text/html"}],"expect":{"kind":"book_page","page":{"books":[{"key":"ru/2006","cover_url":"https://xkcd.ru/thumb.png"}],"has_next_page":false}}},
+    {"name":"approved-src-fallback","request":{"op":"chapter_content","chapter_key":"en/single/chapter/1"},"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://xkcd.com/page.png"}]},"responses":[{"url":"https://xkcd.com/archive/","body":"<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>","contentType":"text/html"},{"url":"https://xkcd.com/1/","body":"<div id=\"comic\"><img srcset=\"//other.invalid/strip.png 2x\" src=\"/page.png\"></div>","contentType":"text/html"}]},
+    {"name":"selected-en","request":{"op":"resolve","version":1,"work_key":"en/single","part_key":"en/single/chapter/1"},"responses":[{"url":"https://xkcd.com/archive/","body":"<div id=\"middleContainer\"><a href=\"/1/\" title=\"2006-1-1\">Sample</a></div>","contentType":"text/html"},{"url":"https://xkcd.com/1/","body":"<div id=\"comic\"><img srcset=\"//other.invalid/strip.png 2x\" src=\"/page.png\"></div>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"en/single","language":"en","parts":[{"key":"en/single/chapter/1","language":"en","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://xkcd.com/page.png"}]}]}]}}}
   ]
 }

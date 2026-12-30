@@ -110,8 +110,26 @@ fn title(row: &Value) -> Option<&str> {
 }
 fn cover(row: &Value) -> Option<String> {
     ["imgObjUrl", "img"].into_iter().find_map(|k| {
-        let url = https(row[k].as_str()?)?;
-        (url.strip_prefix(BASE)?.starts_with('/') && !url.contains('?')).then(|| url.into())
+        let src = row[k].as_str()?.trim();
+        if src.is_empty() || src == "null" || src.contains('?') {
+            return None;
+        }
+        let url = if src.starts_with("//") {
+            format!("https:{src}")
+        } else if src.starts_with("https://") {
+            src.to_owned()
+        } else {
+            let path = src
+                .strip_prefix('/')
+                .or_else(|| src.strip_prefix("./"))
+                .unwrap_or(src);
+            if path.contains([':', '@']) || path.starts_with('/') {
+                return None;
+            }
+            format!("{BASE}/{path}")
+        };
+        https(&url)?.strip_prefix(BASE)?.strip_prefix('/')?;
+        Some(url)
     })
 }
 fn item(v: &Value, category: Option<&str>) -> Option<BookItem> {
@@ -318,5 +336,31 @@ impl Site for Catalog {
             return Err(Fail::Permission);
         }
         selection::resolve(req, handle)
+    }
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn images_never_rebind_an_unapproved_origin_or_traversal() {
+        for bad in [
+            "//other.example.org/art.jpg",
+            "https://other.example.org/art.jpg",
+            "http://other.example.org/art.jpg",
+            "data:image/png;base64,AA==",
+            "../art.jpg",
+            "/%2e%2e/art.jpg",
+            "/image.jpg?private=1",
+            "/image.jpg#frag",
+        ] {
+            assert_eq!(cover(&json!({"imgObjUrl":bad})), None);
+            assert_eq!(
+                cover(&json!({"imgObjUrl":bad,"img":"./art/poster.jpg"})),
+                Some(format!("{BASE}/art/poster.jpg"))
+            );
+        }
     }
 }

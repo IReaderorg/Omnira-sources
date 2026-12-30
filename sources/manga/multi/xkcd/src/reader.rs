@@ -3,10 +3,13 @@
 use super::SITE;
 use mihon_illustrated::*;
 use omnira_source_sdk::{host::html::Node, templates::catalog::Select};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Default)]
-pub struct Provider;
+pub struct Provider {
+    // A translated strip may have no numeric permalink. Keep this operation's URL.
+    listed: std::cell::RefCell<HashMap<String, String>>,
+}
 
 const LANGUAGE: Select<'static> = Select {
     id: "language",
@@ -43,6 +46,7 @@ struct Strip {
     date: String,
     title: String,
     url: String,
+    cover: Option<String>,
 }
 
 fn link(base: &str, page: &str, raw: &str) -> ResultOf<String> {
@@ -84,6 +88,7 @@ fn archive(lang: &str) -> ResultOf<Vec<Strip>> {
                 date,
                 title: a.text(),
                 url: link(base, &english, &href)?,
+                cover: None,
             });
         } else {
             dates.insert(id, date);
@@ -102,6 +107,7 @@ fn archive(lang: &str) -> ResultOf<Vec<Strip>> {
                 date: dates.get(&id).cloned().unwrap_or_default(),
                 title: strip["title"].as_str().ok_or(INVALID)?.into(),
                 url: format!("{base}/{id}"),
+                cover: None,
             });
         }
     } else if lang != "en" {
@@ -150,6 +156,12 @@ fn archive(lang: &str) -> ResultOf<Vec<Strip>> {
                     .parse::<u32>()
                     .map_err(|_| INVALID)?,
             };
+            let cover = anchor
+                .select_first("img")?
+                .and_then(|n| n.attr("src"))
+                .filter(|src| !src.is_empty())
+                .and_then(|src| link(base, &url, &src).ok())
+                .filter(|url| url.strip_prefix(base).is_some_and(|p| p.starts_with('/')));
             let title = if lang == "ru" {
                 anchor
                     .select_first("img")?
@@ -163,6 +175,7 @@ fn archive(lang: &str) -> ResultOf<Vec<Strip>> {
                 date: dates.get(&id).cloned().unwrap_or_default(),
                 title,
                 url: page,
+                cover,
             });
         }
     }
@@ -193,7 +206,7 @@ fn chapters(key: &str) -> ResultOf<Vec<(ChapterItem, String)>> {
     Ok(items)
 }
 
-fn book(lang: &str, group: &str) -> BookItem {
+fn book(lang: &str, group: &str, cover_url: Option<String>) -> BookItem {
     let author = match lang {
         "ru" => "Рэндел Манро",
         "zh" => "兰德尔·门罗",
@@ -207,7 +220,7 @@ fn book(lang: &str, group: &str) -> BookItem {
             format!("xkcd {group}")
         },
         author: Some(author.into()),
-        cover_url: None,
+        cover_url,
     }
 }
 
@@ -224,14 +237,17 @@ impl Reader for Provider {
     fn browse(&self, _: &str, q: &str, page: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
         let lang = LANGUAGE.selected(f)?.unwrap_or("en");
         let mode = GROUP.selected(f)?.unwrap_or("single");
-        let mut groups = BTreeSet::new();
+        let mut groups = BTreeMap::new();
         if mode == "single" {
-            groups.insert("single".to_string());
+            groups.insert("single".to_string(), None);
         } else {
             let len = if mode == "year" { 4 } else { 7 };
             for strip in archive(lang)? {
                 if let Some(group) = strip.date.get(..len) {
-                    groups.insert(group.to_string());
+                    let cover = groups.entry(group.to_string()).or_insert(None);
+                    if cover.is_none() {
+                        *cover = strip.cover;
+                    }
                 }
             }
         }
@@ -242,7 +258,7 @@ impl Reader for Provider {
         let mut books: Vec<_> = groups
             .iter()
             .rev()
-            .map(|v| book(lang, v))
+            .map(|(group, cover)| book(lang, group, cover.clone()))
             .filter(|b| b.title.contains(&q.to_lowercase()))
             .skip(offset as usize)
             .take(11)
@@ -257,22 +273,40 @@ impl Reader for Provider {
     fn details(&self, key: &str) -> ResultOf<BookDetails> {
         let (lang, group) = key.split_once('/').ok_or(DENIED)?;
         origin(lang)?;
-        if group != "single" && chapters(key)?.is_empty() {
-            return Err(DENIED.into());
-        }
-        let item = book(lang, group);
+        let cover = if group == "single" {
+            None
+        } else {
+            if !matches!(group.len(), 4 | 7) {
+                return Err(DENIED.into());
+            }
+            let mut matches = archive(lang)?
+                .into_iter()
+                .filter(|row| row.date.starts_with(group))
+                .peekable();
+            matches.peek().ok_or(DENIED)?;
+            matches.find_map(|row| row.cover)
+        };
+        let item = book(lang, group, cover);
         Ok(BookDetails {
             key: key.into(),
             title: item.title,
             author: item.author,
-            cover_url: None,
+            cover_url: item.cover_url,
             description: Some(SITE.description.into()),
             status: None,
             genres: vec![],
         })
     }
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        Ok(chapters(key)?.into_iter().map(|r| r.0).collect())
+        let mut listed = self.listed.borrow_mut();
+        listed.clear();
+        Ok(chapters(key)?
+            .into_iter()
+            .map(|(item, url)| {
+                listed.insert(item.key.clone(), url);
+                item
+            })
+            .collect())
     }
     fn images(&self, key: &str, part: &str) -> ResultOf<Vec<String>> {
         Ok(self
@@ -287,42 +321,67 @@ impl Reader for Provider {
             .into_iter()
             .find(|(c, _)| c.key == part)
             .ok_or(DENIED)?;
-        let doc = Node::parse(&get(&url)?)?;
-        let selector = match lang {
-            "fr" => "#content .s img[src^='strips/']",
-            "ru" => ".main img[src*='/i/']",
-            "es" => "#middleContent .strip:last-child",
-            "zh" => "#content > img:not([id])",
-            _ => "#comic > img:last-child",
-        };
-        let img = doc.select_first(selector)?.ok_or(UNSUPPORTED)?;
-        let src = img.attr("src").ok_or(INVALID)?;
-        let srcset = img.attr("srcset").unwrap_or_default();
-        let raw = if matches!(lang, "en" | "es") {
-            srcset.split_whitespace().next().unwrap_or(&src)
-        } else {
-            &src
-        };
-        let first = if lang == "fr" {
-            doc.select_first("#content .s div:not(.buttons)")?
-                .map(|n| n.text())
-        } else {
-            None
-        };
-        let second = if lang == "ru" {
-            doc.select_first(".comics_text")?.map(|n| n.text())
-        } else {
-            img.attr("title")
-        };
-        let alt = [first.or_else(|| img.attr("alt")), second]
-            .into_iter()
-            .flatten()
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n");
-        Ok(vec![(
-            link(origin(lang)?, &url, raw)?,
-            (!alt.is_empty()).then_some(alt),
-        )])
+        comic(lang, &url)
     }
+    fn listed_pages(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let url = self
+            .listed
+            .borrow_mut()
+            .remove(&chapter.key)
+            .ok_or(DENIED)?;
+        comic(self.language(work), &url)
+    }
+}
+
+fn comic(lang: &str, url: &str) -> ResultOf<Vec<(String, Option<String>)>> {
+    let doc = Node::parse(&get(url)?)?;
+    let selector = match lang {
+        "fr" => "#content .s img[src^='strips/']",
+        "ru" => ".main img[src*='/i/']",
+        "es" => "#middleContent .strip:last-child",
+        "zh" => "#content > img:not([id])",
+        _ => "#comic > img:last-child",
+    };
+    let img = doc.select_first(selector)?.ok_or(UNSUPPORTED)?;
+    let src = img.attr("src").ok_or(INVALID)?;
+    let srcset = img.attr("srcset").unwrap_or_default();
+    let base = origin(lang)?;
+    let approved = |raw: &str| {
+        let image = link(base, url, raw)?;
+        if !image.strip_prefix(base).is_some_and(|p| p.starts_with('/')) {
+            return Err(DENIED.to_owned());
+        }
+        Ok(image)
+    };
+    let preferred = if matches!(lang, "en" | "es") {
+        srcset
+            .split_whitespace()
+            .next()
+            .and_then(|s| approved(s.trim_end_matches(',')).ok())
+    } else {
+        None
+    };
+    let image = preferred.map_or_else(|| approved(&src), Ok)?;
+    let first = if lang == "fr" {
+        doc.select_first("#content .s div:not(.buttons)")?
+            .map(|n| n.text())
+    } else {
+        None
+    };
+    let second = if lang == "ru" {
+        doc.select_first(".comics_text")?.map(|n| n.text())
+    } else {
+        img.attr("title")
+    };
+    let alt = [first.or_else(|| img.attr("alt")), second]
+        .into_iter()
+        .flatten()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    Ok(vec![(image, (!alt.is_empty()).then_some(alt))])
 }

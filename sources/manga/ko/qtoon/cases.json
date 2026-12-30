@@ -44,7 +44,7 @@
         "page": {
           "books": [
             {
-              "key": "https://m.qtoon.co.kr/toon/list.mg?tcode=w9",
+              "key": "toon/code/w9",
               "title": "구름"
             }
           ],
@@ -57,7 +57,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "toon/list.mg?tcode=w9",
+        "work_key": "toon/code/w9",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
@@ -117,6 +117,501 @@
           "contentType": "application/json",
           "body": "{\"s\": [\"1|||F|||1||||abc|봄\", \"2|||J|||2||||def|여름\"]}",
           "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "catalog-art",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/index_content.mg",
+          "body": "{\"title\": [{\"tcode\": \"A1\", \"tname\": \"별\"}], \"remain\": false}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/comics/index_content.mg",
+          "body": "{\"title\": [], \"remain\": false}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/code/A1",
+              "title": "별",
+              "cover_url": "https://im.qtoon.co.kr/co/A/A1/A1_ve_b.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "star",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/search/?q=star",
+          "body": "<ul id='list_area'><li id='TA1'><span class='infotx_tit'>별</span></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/code/A1",
+              "title": "별",
+              "cover_url": "https://im.qtoon.co.kr/co/A/A1/A1_ve_b.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "public-link",
+      "request": {
+        "op": "search",
+        "query": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/code/A1",
+              "title": "별",
+              "cover_url": "https://im.qtoon.co.kr/co/A/A1/A1_ve_b.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "toon/code/A1"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "toon/code/A1",
+          "title": "별",
+          "cover_url": "https://im.qtoon.co.kr/co/A/A1/A1_ve_b.jpg"
+        }
+      }
+    },
+    {
+      "name": "current-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "toon/code/A1"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "toon/code/A1/episode/id-6162633d",
+              "title": "1화 - 시작"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "legacy-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "title": "별",
+          "cover_url": "https://im.qtoon.co.kr/co/A/A1/A1_ve_b.jpg"
+        }
+      }
+    },
+    {
+      "name": "legacy-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1/episode/abc=",
+              "title": "1화 - 시작"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/code/A1"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "toon/code/A1",
+          "kind": "manhwa",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "toon/code/A1/episode/id-6162633d",
+              "kind": "chapter",
+              "title": "1화 - 시작"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/code/A1",
+        "part_key": "toon/code/A1/episode/id-6162633d"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/view.mg?tcode=A1&cuid=abc%3D&isview=R",
+          "body": "<script>var img_host = 'https://im.qtoon.co.kr'; var img_list = ['z','a'];</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "toon/code/A1",
+          "kind": "manhwa",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "toon/code/A1/episode/id-6162633d",
+              "kind": "chapter",
+              "title": "1화 - 시작",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://im.qtoon.co.kr/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://im.qtoon.co.kr/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://im.qtoon.co.kr"
+      ]
+    },
+    {
+      "name": "chapter-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "toon/code/A1/episode/id-6162633d"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/view.mg?tcode=A1&cuid=abc%3D&isview=R",
+          "body": "<script>var img_host = 'https://im.qtoon.co.kr'; var img_list = ['z','a'];</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://im.qtoon.co.kr/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://im.qtoon.co.kr/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/code/A1",
+        "part_key": "other/episode/id-6162633d"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/code/A1",
+        "part_key": "toon/code/A1/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1/episode/abc="
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/view.mg?tcode=A1&cuid=abc%3D&isview=R",
+          "body": "<script>var img_host = 'https://im.qtoon.co.kr'; var img_list = ['z','a'];</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://im.qtoon.co.kr/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://im.qtoon.co.kr/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "query-is-not-a-work-key",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/list.mg?tcode=A1"
+      },
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "fake-public-link",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://m.qtoon.co.kr/toon/code/A1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "artwork",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1/episode/abc="
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/view.mg?tcode=A1&cuid=abc%3D&isview=R",
+          "body": "<script>var img_host = 'https://im.qtoon.co.kr/'; var img_list = ['z','','a'];</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://im.qtoon.co.kr/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://im.qtoon.co.kr/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing-image-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/code/A1",
+        "part_key": "toon/code/A1/episode/id-6162633d"
+      },
+      "responses": [
+        {
+          "url": "https://m.qtoon.co.kr/toon/list.mg?tcode=A1",
+          "body": "<div class='title_infobox'><h1 class='infotx_tit'>별</h1></div><script>var ent = '77'; var section = '화';</script>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/list_content.mg",
+          "body": "{\"s\": [\"9|0|0|F|0|2|1|2026.02.02|||abc=|시작\", \"8|0|0|J|0|2|2|2026.02.02|||gone|끝\"]}",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://m.qtoon.co.kr/toon/view.mg?tcode=A1&cuid=abc%3D&isview=R",
+          "body": "<script>var img_host = 'https://im.qtoon.co.kr'; var img_list = ['z','a'];</script>",
+          "contentType": "text/html"
         }
       ],
       "expectError": "source.permission"

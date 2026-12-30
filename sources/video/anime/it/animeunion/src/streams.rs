@@ -190,7 +190,20 @@ pub(super) fn collect(
     number: u32,
     links: &mut Links,
 ) -> Result<()> {
-    streams.retain(eligible);
+    // A second row without the access flag cannot make the same file
+    // public. Keep independent renditions, even on the same CDN.
+    let blocked: BTreeSet<_> = streams
+        .iter()
+        .filter(|row| !eligible(row))
+        .filter_map(|row| row["url"].as_str()?.split('?').next().map(str::to_owned))
+        .collect();
+    streams.retain(|row| {
+        eligible(row)
+            && row["url"]
+                .as_str()
+                .and_then(|url| url.split('?').next())
+                .is_some_and(|path| !blocked.contains(path))
+    });
     // An unrelated or restricted player cannot supply captions. A visible
     // conflict on the same URL also disqualifies that literal stream.
     let media = if !streams.is_empty() {

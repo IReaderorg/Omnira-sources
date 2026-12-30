@@ -3,6 +3,24 @@
   "source": "org.omnira.de.c3tv",
   "cases": [
     {
+      "name": "details-use-poster-before-thumb",
+      "request": {"op":"book_details","book_key":"https://api.media.ccc.de/public/events/synthetic-talk"},
+      "responses": [{"url":"https://api.media.ccc.de/public/events/synthetic-talk","contentType":"application/json","body":"{\"thumb_url\":\"https://static.media.ccc.de/thumb.jpg\",\"poster_url\":\"https://static.media.ccc.de/poster.jpg\",\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"]}"}],
+      "expect": {"kind":"book_details","details":{"key":"https://api.media.ccc.de/public/events/synthetic-talk","title":"Field Test","author":"Example speaker","genres":["Science"],"cover_url":"https://static.media.ccc.de/poster.jpg"}}
+    },
+    {
+      "name": "partial-feed-with-invalid-card",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://api.media.ccc.de/public/events/recent","contentType":"application/json","body":"{\"events\":[{\"title\":null},{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"]},{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"]}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.media.ccc.de/public/events/synthetic-talk","title":"Field Test","author":"Example speaker"}],"has_next_page":false}}
+    },
+    {
+      "name": "reject-malformed-sibling-only",
+      "request": {"op":"resolve","version":1,"work_key":"public/events/synthetic-talk"},
+      "responses": [{"url":"https://api.media.ccc.de/public/events/synthetic-talk","contentType":"application/json","body":"{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"],\"recordings\":[{\"mime_type\":null,\"recording_url\":\"https://cdn.media.ccc.de/invalid.mp4\"},{\"state\":\"new\",\"mime_type\":\"video/mp4\",\"language\":\"deu\",\"event_url\":\"https://api.media.ccc.de/public/events/900001\",\"recording_url\":\"https://cdn.media.ccc.de/congress/synthetic/field.mp4\"}]}"}],
+      "expect": {"kind":"content","version":1,"work":{"key":"public/events/synthetic-talk","kind":"movie","title":"C3TV","parts":[{"key":"item-synthetic-talk","kind":"movie","title":"Field Test","segments":[{"key":"video","kind":"video","tracks":[{"key":"c3tv","kind":"video","label":"C3TV","server":"C3TV","deferred_key":"links.v1.builtin.c3tv.m.synthetic-talk","seekable":true}]}]}],"metadata":{"omnira.playback.provider.c3tv":{"version":1,"values":{"origin":"https://api.media.ccc.de"}}}}}
+    },
+    {
       "name": "recent-events",
       "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
       "responses": [{"url":"https://api.media.ccc.de/public/events/recent","contentType":"application/json","body":"{\"events\":[{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"]},{\"title\":\"Field Test\",\"frontend_link\":\"https://media.ccc.de/v/synthetic-talk\",\"url\":\"https://api.media.ccc.de/public/events/900001\",\"persons\":[\"Example speaker\"],\"tags\":[\"Science\"]}]}"}],

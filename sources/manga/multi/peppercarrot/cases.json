@@ -75,6 +75,8 @@
           "contentType": "text/html"
         }
       ]
-    }
+    },
+    {"name":"selected-fr","request":{"op":"resolve","version":1,"work_key":"peppercarrot/fr","part_key":"peppercarrot/fr/chapter/ep01"},"responses":[{"url":"https://www.peppercarrot.com/fr/webcomics/peppercarrot.html","body":"<figure><a href=\"/en/webcomics/missing.html\"></a></figure><figure class=\"translated\"><a href=\"/fr/webcomics/ep01.html\"><img title=\"First (2020)\"></a></figure>","contentType":"text/html"},{"url":"https://www.peppercarrot.com/fr/webcomics/ep01.html","body":"<div class=\"webcomic-page\"><img src=\"//www.peppercarrot.com/coverP00.jpg\"><img src=\"/coverP01.jpg\"></div>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"peppercarrot/fr","language":"fr","parts":[{"key":"peppercarrot/fr/chapter/ep01","language":"fr","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/cover.jpg"}]},{"key":"page-2","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/coverP00.jpg"}]},{"key":"page-3","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/coverP01.jpg"}]}]}]}}},
+    {"name":"selected-multi","request":{"op":"resolve","version":1,"work_key":"art/artworks","part_key":"art/artworks/chapter/study.jpg"},"responses":[{"url":"https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/","body":"<a href=\"study.jpg\">Study</a>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"art/artworks","language":"multi","parts":[{"key":"art/artworks/chapter/study.jpg","language":"multi","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.peppercarrot.com/0_sources/0ther/artworks/low-res/study.jpg"}]}]}]}}}
   ]
 }

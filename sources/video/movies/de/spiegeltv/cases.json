@@ -3,6 +3,18 @@
   "source": "org.omnira.de.spiegeltv",
   "cases": [
     {
+      "name": "structured-image-object",
+      "request": {"op":"book_details","book_key":"https://www.spiegel.de/video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">[{\"@type\":\"NewsArticle\",\"image\":[{\"url\":\"https://wrong.example.org/a.jpg\"},{\"url\":\"https://www.spiegel.de/images/field.jpg\"}],\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\"},{\"@type\":\"VideoObject\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\"}]</script></head></html>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.spiegel.de/video/report-a-story.html","title":"Field Test","description":"Synthetic report","cover_url":"https://www.spiegel.de/images/field.jpg"}}
+    },
+    {
+      "name": "video-thumbnail-fallback",
+      "request": {"op":"book_details","book_key":"https://www.spiegel.de/video/report-a-story.html"},
+      "responses": [{"url":"https://www.spiegel.de/video/report-a-story.html","contentType":"text/html","body":"<html><head><script type=\"application/ld+json\">[{\"@type\":\"NewsArticle\",\"headline\":\"Field Test\",\"isAccessibleForFree\":true,\"mainEntityOfPage\":\"https://www.spiegel.de/video/report-a-story.html\"},{\"@type\":\"VideoObject\",\"thumbnailUrl\":\"/images/field.jpg\",\"contentUrl\":\"https://cdn.jwplayer.com/manifests/AbCd1234.m3u8\",\"description\":\"Synthetic report\"}]</script></head></html>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.spiegel.de/video/report-a-story.html","title":"Field Test","description":"Synthetic report","cover_url":"https://www.spiegel.de/images/field.jpg"}}
+    },
+    {
       "name": "section-teaser",
       "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
       "responses": [{"url":"https://www.spiegel.de/services/sitesearch/search?q=SPIEGEL%20TV&segments=spon&page_size=20&page=1","contentType":"application/json","body":"{\"num_results\":4,\"results\":[{\"style\":\"video\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/report-a-story.html\"},{\"style\":\"video\",\"access_level\":\"plus\",\"heading\":\"Field Test\",\"url\":\"/video/paid.html\"},{\"style\":\"video\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/live.html\",\"is_live\":true},{\"style\":\"article\",\"access_level\":\"free\",\"heading\":\"Field Test\",\"url\":\"/video/nonvideo.html\"}]}","expectRequest":{"credential":"none","cookie":false}}],

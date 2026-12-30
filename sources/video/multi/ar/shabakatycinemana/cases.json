@@ -1014,6 +1014,74 @@
         "https://cinemana.shabakaty.cc"
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "catalog-relative-images-and-origin-check",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://cinemana.shabakaty.cc/api/android/newlyVideosItems/level/0/offset/12/page/0/",
+          "contentType": "application/json",
+          "body": "[{\"nb\": 7, \"kind\": \"1\", \"en_title\": \"The River\", \"ar_title\": \"النهر\", \"ar_content\": \"رحلة\", \"categories\": [{\"en_title\": \"Drama\", \"ar_title\": \"دراما\"}], \"imgObjUrl\": \"/art/river.jpg\"}, {\"nb\": 7, \"kind\": \"1\", \"en_title\": \"The River\", \"ar_title\": \"النهر\", \"ar_content\": \"رحلة\", \"categories\": [{\"en_title\": \"Drama\", \"ar_title\": \"دراما\"}]}, {\"nb\": \"7/other\", \"kind\": \"1\", \"en_title\": \"The River\", \"ar_title\": \"النهر\", \"ar_content\": \"رحلة\", \"categories\": [{\"en_title\": \"Drama\", \"ar_title\": \"دراما\"}]}, {\"nb\": 8, \"kind\": \"1\", \"en_title\": \"The River\", \"ar_title\": \"النهر\", \"ar_content\": \"رحلة\", \"categories\": [{\"en_title\": \"Drama\", \"ar_title\": \"دراما\"}], \"locked\": true}, {\"nb\": \"42\", \"kind\": 2, \"en_title\": \"The River Valley\", \"ar_title\": \"وادي النهر\", \"imgObjUrl\": \"//unapproved.example.org/wrong.jpg\", \"img\": \"images/valley.jpg\"}]",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://cinemana.shabakaty.cc/movie/7",
+              "title": "النهر",
+              "cover_url": "https://cinemana.shabakaty.cc/art/river.jpg"
+            },
+            {
+              "key": "https://cinemana.shabakaty.cc/series/42",
+              "title": "وادي النهر",
+              "cover_url": "https://cinemana.shabakaty.cc/images/valley.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-protocol-relative-art",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://cinemana.shabakaty.cc/movie/7"
+      },
+      "responses": [
+        {
+          "url": "https://cinemana.shabakaty.cc/api/android/allVideoInfo/id/7",
+          "contentType": "application/json",
+          "body": "{\"nb\": 7, \"kind\": \"1\", \"en_title\": \"The River\", \"ar_title\": \"النهر\", \"ar_content\": \"رحلة\", \"categories\": [{\"en_title\": \"Drama\", \"ar_title\": \"دراما\"}], \"imgObjUrl\": \"//cinemana.shabakaty.cc/art/river.jpg\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://cinemana.shabakaty.cc/movie/7",
+          "title": "النهر",
+          "description": "رحلة",
+          "genres": [
+            "دراما"
+          ],
+          "cover_url": "https://cinemana.shabakaty.cc/art/river.jpg"
+        }
+      }
     }
   ]
 }

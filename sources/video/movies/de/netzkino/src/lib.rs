@@ -51,6 +51,18 @@ fn rated(fields: &Value) -> bool {
     })
 }
 
+fn picture(raw: &str) -> Option<String> {
+    let url = if raw.starts_with('/') && !raw.starts_with("//") {
+        format!("{API}{raw}")
+    } else {
+        raw.to_owned()
+    };
+    (url.strip_prefix(API)?.starts_with('/')
+        && !url.contains('?')
+        && europe_video::https(&url).is_some())
+    .then_some(url)
+}
+
 fn card(row: &Value) -> Option<BookItem> {
     let id = row["id"].as_u64()?.to_string();
     if !rated(&row["custom_fields"]) {
@@ -61,7 +73,7 @@ fn card(row: &Value) -> Option<BookItem> {
         key: path(numeric(&id).ok()?),
         title: title.into(),
         author: None,
-        cover_url: None,
+        cover_url: row["thumbnail"].as_str().and_then(picture),
     })
 }
 
@@ -157,7 +169,7 @@ fn files(fields: &Value) -> Result<Vec<&str>> {
 }
 
 impl Service for Netzkino {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.de.netzkino";
     const NAME: &'static str = "Netzkino";
     const LANGUAGE: &'static str = "de";
@@ -167,6 +179,7 @@ impl Service for Netzkino {
     const HOME_FIELDS: &'static [&'static str] = &[
         "homepage_categories.posts.id",
         "homepage_categories.posts.title",
+        "homepage_categories.posts.thumbnail",
         "homepage_categories.posts.custom_fields.FSK",
     ];
     const ORIGINS: &'static [&'static str] = &[API];
@@ -194,7 +207,12 @@ impl Service for Netzkino {
         cards(
             &get_projected(
                 &url,
-                &["posts.id", "posts.title", "posts.custom_fields.FSK"],
+                &[
+                    "posts.id",
+                    "posts.title",
+                    "posts.thumbnail",
+                    "posts.custom_fields.FSK",
+                ],
             )?,
             false,
         )
@@ -217,7 +235,13 @@ impl Service for Netzkino {
             key: item.key,
             title: item.title,
             author: director.map(str::to_owned),
-            cover_url: None,
+            cover_url: row["custom_fields"]["featured_img_all"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(16)
+                .find_map(|v| picture(v.as_str()?))
+                .or(item.cover_url),
             description: row["content"]
                 .as_str()
                 .and_then(|s| text(s, 16384))

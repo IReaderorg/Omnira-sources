@@ -3,6 +3,24 @@
   "source": "org.omnira.de.welt",
   "cases": [
     {
+      "name": "stage-picture-on-same-article",
+      "request": {"op":"book_list","listing_id":"reportage","page":1,"filters":[]},
+      "responses": [{"url":"https://www.welt.de/mediathek/reportage/","contentType":"text/html","body":"<section class=\"c-stage\"><article><picture><img src=\"/images/field.jpg\"></picture><h4><a href=\"/mediathek/reportage/video123456/Ein-Bericht.html\">Field Test</a></h4></article></section>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html","title":"Field Test","cover_url":"https://www.welt.de/images/field.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "search-teaser-image",
+      "request": {"op":"search","query":"Field Test","page":2,"filters":[]},
+      "responses": [{"url":"https://www.welt.de/api/search/Field%20Test?offset=50&section=mediathek","contentType":"application/json","body":"{\"offset\":50,\"totalResults\":104,\"items\":[{\"teaserImage\":\"https://www.welt.de/images/field.jpg\",\"headline\":\"Field Test\",\"premium\":false,\"url\":\"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html\"},{\"headline\":\"Subscriber\",\"premium\":true,\"url\":\"https://www.welt.de/mediathek/reportage/video555/Sub.html\"}]}"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html","title":"Field Test","cover_url":"https://www.welt.de/images/field.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "public-player-poster",
+      "request": {"op":"book_details","book_key":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html"},
+      "responses": [{"url":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html","contentType":"text/html","body":"<html><head><link rel=\"canonical\" href=\"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html\"><script type=\"application/ld+json\">{\"@type\":\"NewsArticle\",\"isAccessibleForFree\":true}</script></head><body><article class=\"c-article-page\"><header class=\"c-article-header\"><h2>Field Test</h2></header><p class=\"c-article-page__intro\">Synthetic report</p><noscript><video poster=\"/images/field.jpg\"><source src=\"https://cdn.example.org/report.m3u8\" type=\"application/x-mpegURL\"></video></noscript></article></body></html>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.welt.de/mediathek/reportage/video123456/Ein-Bericht.html","title":"Field Test","description":"Synthetic report","cover_url":"https://www.welt.de/images/field.jpg"}}
+    },
+    {
       "name": "mediathek-reportage",
       "request": {"op":"book_list","listing_id":"reportage","page":1,"filters":[]},
       "responses": [{"url":"https://www.welt.de/mediathek/reportage/","contentType":"text/html","body":"<section class=\"c-stage\"><article><h4><a href=\"/mediathek/reportage/video123456/Ein-Bericht.html\">Field Test</a></h4></article></section>"}],
