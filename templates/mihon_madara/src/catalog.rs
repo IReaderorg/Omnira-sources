@@ -397,6 +397,22 @@ fn archive_url(
     Ok(params.url(&url))
 }
 
+// Amuy leaves the load-more button on the final page. WordPress may
+// serialize the page size as a number or a quoted decimal.
+fn amuy_page_size(script: &str) -> Option<u32> {
+    let (_, field) = script.split_once("\"posts_per_page\"")?;
+    let raw = field.trim_start().strip_prefix(':')?.trim_start();
+    let (digits, tail) = if let Some(value) = raw.strip_prefix('"') {
+        value.split_once('"')?
+    } else {
+        raw.split_at(raw.find(|c: char| !c.is_ascii_digit())?)
+    };
+    if !tail.trim_start().starts_with([',', '}']) || !digits.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok().filter(|&size| size > 0)
+}
+
 pub fn browse(
     c: &Madara,
     s: &Site,
@@ -475,6 +491,16 @@ pub fn browse(
         return custom(c, s, listing, page, q, f);
     }
     if c.html {
+        // Manhwa-Latino redirects later text searches to page one. A
+        // genre with a query still uses the paginated genre archive.
+        let latino = s.id == "org.omnira.es.manhwalatino";
+        let genre_archive = latino && !field(f, "genre").is_empty();
+        if latino && !q.is_empty() && !genre_archive && page > 1 {
+            return Ok(BookPage {
+                books: vec![],
+                has_next_page: false,
+            });
+        }
         let url = archive_url(c, s, listing, page, q, f)?;
         let doc = match s.get(&url) {
             Err(e)
@@ -509,6 +535,9 @@ pub fn browse(
                 .parse::<u32>()
                 .ok();
             let count = doc.select("script")?.iter().find_map(|v| {
+                if s.id == "org.omnira.pt.amuy" {
+                    return amuy_page_size(&v.outer_html());
+                }
                 v.outer_html()
                     .split_once("\"posts_per_page\":")?
                     .1
@@ -522,7 +551,8 @@ pub fn browse(
                 .zip(count)
                 .is_some_and(|(n, size)| size > 0 && page.saturating_mul(size) < n)
         } else {
-            (q.is_empty() || c.search_paging) && doc.select_first(c.next)?.is_some()
+            (q.is_empty() || c.search_paging || genre_archive)
+                && doc.select_first(c.next)?.is_some()
         };
         return Ok(BookPage {
             books,
@@ -817,4 +847,36 @@ fn custom(
         books,
         has_next_page,
     })
+}
+
+#[cfg(test)]
+mod amuy_tests {
+    use super::amuy_page_size;
+
+    #[test]
+    fn recognize_numeric_and_string_counts() {
+        assert_eq!(amuy_page_size(r#"{"posts_per_page":25}"#), Some(25));
+        assert_eq!(
+            amuy_page_size(r#"{"posts_per_page" : "25", "page": 1}"#),
+            Some(25)
+        );
+    }
+
+    #[test]
+    fn reject_invalid_counts() {
+        for value in [
+            "0",
+            "-1",
+            "12.5",
+            "25px",
+            "4294967296",
+            r#""24x""#,
+            r#""12"#,
+        ] {
+            assert_eq!(
+                amuy_page_size(&format!(r#"{{"posts_per_page":{value}}}"#)),
+                None
+            );
+        }
+    }
 }

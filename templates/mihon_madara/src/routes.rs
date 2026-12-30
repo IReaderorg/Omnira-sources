@@ -2,30 +2,79 @@
 use super::*;
 
 impl Site {
-    // MadaraBase.parsePages maps page containers, not every image in them.
-    // Limit this change to the public static readers checked against that layout.
-    pub(crate) fn uses_page_containers(&self) -> bool {
+    // These indexes use a single chapter slug under the current work.
+    pub(crate) fn uses_chapter_slugs(&self) -> bool {
         matches!(
             self.id,
-            "org.omnira.es.hadesnofansub"
-                | "org.omnira.es.houseofotakus"
-                | "org.omnira.es.marmota"
-                | "org.omnira.es.monopolyscan"
-                | "org.omnira.es.mundomanhwa"
-                | "org.omnira.es.ragnarokscanlation"
-                | "org.omnira.es.vermanhwas"
-                | "org.omnira.es.yurionline"
-                | "org.omnira.pt.arthurscan"
-                | "org.omnira.pt.cafecomyaoi"
-                | "org.omnira.pt.euphoriascan"
-                | "org.omnira.pt.fleurblanche"
-                | "org.omnira.pt.flowermanga"
-                | "org.omnira.pt.kamisamaexplorer"
+            "org.omnira.es.doujinshell"
+                | "org.omnira.es.manhwalatino"
+                | "org.omnira.es.richtoscan"
+                | "org.omnira.es.taurusfansub"
+                | "org.omnira.es.topcomicporno"
+                | "org.omnira.es.topcomicpornonet"
+                | "org.omnira.pt.acervohentai"
+                | "org.omnira.pt.mangalivreto"
+                | "org.omnira.pt.minitwoscan"
         )
     }
 
+    // MadaraBase.archiveManga and parseSearchCards use the path of the
+    // series link. Only normalize cards on readers with matching fixtures.
+    pub(crate) fn uses_archive_paths(&self) -> bool {
+        self.uses_chapter_slugs()
+            || matches!(
+                self.id,
+                "org.omnira.es.inventariooculto"
+                    | "org.omnira.es.kazokuden"
+                    | "org.omnira.es.toones"
+                    | "org.omnira.pt.amuy"
+                    | "org.omnira.pt.covenscan"
+                    | "org.omnira.pt.hentaiteca"
+                    | "org.omnira.pt.mrtenzus"
+                    | "org.omnira.pt.nebulosascan"
+                    | "org.omnira.pt.ninjascan"
+                    | "org.omnira.pt.nocturnesummer"
+                    | "org.omnira.pt.pinkseaunicorn"
+                    | "org.omnira.pt.tankouhentai"
+                    | "org.omnira.pt.tiamanhwa"
+                    | "org.omnira.pt.yaoifanclub"
+                    | "org.omnira.pt.yuriverso"
+            )
+    }
+
+    // MadaraBase.parsePages maps page containers, not every image in them.
+    // Limit this change to the public static readers checked against that layout.
+    pub(crate) fn uses_page_containers(&self) -> bool {
+        (self.uses_archive_paths()
+            && !matches!(
+                self.id,
+                "org.omnira.es.manhwalatino"
+                    | "org.omnira.es.topcomicporno"
+                    | "org.omnira.es.topcomicpornonet"
+                    | "org.omnira.es.doujinshell"
+            ))
+            || matches!(
+                self.id,
+                "org.omnira.es.hadesnofansub"
+                    | "org.omnira.es.houseofotakus"
+                    | "org.omnira.es.marmota"
+                    | "org.omnira.es.monopolyscan"
+                    | "org.omnira.es.mundomanhwa"
+                    | "org.omnira.es.ragnarokscanlation"
+                    | "org.omnira.es.vermanhwas"
+                    | "org.omnira.es.yurionline"
+                    | "org.omnira.pt.arthurscan"
+                    | "org.omnira.pt.cafecomyaoi"
+                    | "org.omnira.pt.euphoriascan"
+                    | "org.omnira.pt.fleurblanche"
+                    | "org.omnira.pt.flowermanga"
+                    | "org.omnira.pt.kamisamaexplorer"
+            )
+    }
+
     pub(crate) fn review_covers(&self) -> bool {
-        self.uses_page_containers()
+        self.uses_chapter_slugs()
+            || self.uses_page_containers()
             || matches!(
                 self.id,
                 "org.omnira.pt.blackoutcomics"

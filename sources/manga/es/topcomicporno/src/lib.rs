@@ -6,6 +6,7 @@ use mihon_madara::{Guest, Profile, Site};
 struct Provider;
 
 impl Profile for Provider {
+    const VERSION: u32 = 5;
     type Family = Madara;
     const SITE: Site = Site {
         id: "org.omnira.es.topcomicporno",

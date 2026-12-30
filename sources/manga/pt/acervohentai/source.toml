@@ -1,7 +1,8 @@
 id = "org.omnira.pt.acervohentai"
 name = "Acervo Hentai"
 lang = "pt-BR"
-version = 4
+version = 5
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["manga"]
