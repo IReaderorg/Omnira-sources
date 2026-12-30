@@ -1,7 +1,8 @@
 id = "org.omnira.zh.bh3"
 name = "《崩坏3》IP站"
 lang = "zh"
-version = 4
+version = 5
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["manhua"]
