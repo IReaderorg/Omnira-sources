@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.novelokur","name":"Novel Okur","lang":"tr","version":1,"base_urls":["https://novelokur.com.tr"],"nsfw":true,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.novelokur","name":"Novel Okur","lang":"tr","version":3,"base_urls":["https://novelokur.com.tr"],"nsfw":true,"supports_latest":true}}
     },
     {
       "name": "listings",

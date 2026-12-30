@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelparadise","name":"NovelParadise","version":1,"lang":"ar","nsfw":false,"base_urls":["https://www.novelsparadise.site"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelparadise","name":"NovelParadise","version":3,"lang":"ar","nsfw":false,"base_urls":["https://www.novelsparadise.site"]}}
     },
     {
       "name": "completed",

@@ -1,7 +1,7 @@
 id = "org.omnira.ar.qeseh"
 name = "عشق 2"
 lang = "ar"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["movie", "series"]

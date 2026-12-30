@@ -1,7 +1,7 @@
 id = "org.omnira.local.keep"
 name = "KEEP 환경교육 웹툰"
 lang = "ko"
-version = 1
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manhwa"]

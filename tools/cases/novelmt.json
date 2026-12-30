@@ -5,7 +5,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelmt","name":"Novelmt","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.novelmt.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelmt","name":"Novelmt","lang":"en","nsfw":false,"version":3,"base_urls":["https://www.novelmt.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

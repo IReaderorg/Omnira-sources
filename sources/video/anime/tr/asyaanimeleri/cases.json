@@ -3,6 +3,27 @@
   "source": "org.omnira.tr.asyaanimeleri",
   "cases": [
     {
+      "name": "bounded-discovery-schema",
+      "request": {"op": "discovery", "version": 1, "operation": "schema"},
+      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Son Eklenenler"}, {"key": "genres-1", "kind": "genres", "label": "Aksiyon … Müzik"}, {"key": "genres-2", "kind": "genres", "label": "Oyun … Zaman Yolculuğu"}]}}
+    },
+    {
+      "name": "last-genre-menu",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2"}},
+      "expect": {"kind": "discovery", "page": {"actions": [{"section": "genres-2", "target": "oyun", "label": "Oyun"}, {"section": "genres-2", "target": "parodi", "label": "Parodi"}, {"section": "genres-2", "target": "psikolojik", "label": "Psikolojik"}, {"section": "genres-2", "target": "romantik", "label": "Romantik"}, {"section": "genres-2", "target": "saglik", "label": "Sağlık"}, {"section": "genres-2", "target": "samuray", "label": "Samuray"}, {"section": "genres-2", "target": "seinen", "label": "Seinen"}, {"section": "genres-2", "target": "seytanlar", "label": "Şeytanlar"}, {"section": "genres-2", "target": "shoujo", "label": "Shoujo"}, {"section": "genres-2", "target": "strateji-oyunu", "label": "Strateji Oyunu"}, {"section": "genres-2", "target": "super-guc", "label": "Süper Güç"}, {"section": "genres-2", "target": "ters-harem", "label": "Ters Harem"}, {"section": "genres-2", "target": "uzay", "label": "Uzay"}, {"section": "genres-2", "target": "vahset", "label": "Vahşet"}, {"section": "genres-2", "target": "vampir", "label": "Vampir"}, {"section": "genres-2", "target": "yaris", "label": "Yarış"}, {"section": "genres-2", "target": "zaman-yolculugu", "label": "Zaman Yolculuğu"}]}}
+    },
+    {
+      "name": "last-genre-catalog",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "zaman-yolculugu"}},
+      "responses": [{"url": "https://asyaanimeleri.top/genres/zaman-yolculugu/", "contentType": "text/html", "body": "<article class=\"bs\"><a itemprop=\"url\" href=\"/series/nehir/\" title=\"Nehir\"><img src=\"/poster.jpg\"></a></article>", "expectRequest": {"credential": "none", "cookie": false}}],
+      "expect": {"kind": "discovery", "page": {"items": [{"book_url": "https://asyaanimeleri.top/series/nehir/", "title": "Nehir"}]}}
+    },
+    {
+      "name": "foreign-genre-target",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "latest"}},
+      "expectError": "source.stale"
+    },
+    {
       "name": "series",
       "request": {
         "op": "book_list",

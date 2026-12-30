@@ -68,10 +68,7 @@
         "op": "chapter_content",
         "chapter_key": "sample/chapter/locked"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://kaizenscan.com/?_chapters_html=1&series_slug=sample",

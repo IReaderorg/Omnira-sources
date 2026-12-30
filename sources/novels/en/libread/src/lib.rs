@@ -92,7 +92,7 @@ impl Site for LibRead {
             id: "org.omnira.en.libread".into(),
             name: "LibRead".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

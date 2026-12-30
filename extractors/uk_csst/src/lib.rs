@@ -31,7 +31,7 @@ impl Source for Csst {
             id: "org.omnira.uk.csst".into(),
             name: "CSST".into(),
             lang: "uk".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: HOSTS.iter().map(|(_, url)| (*url).into()).collect(),
             supports_latest: false,

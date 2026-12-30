@@ -23,7 +23,7 @@ impl Site for FictionZone {
             id: "org.omnira.en.fictionzone".into(),
             name: "Fiction Zone".into(),
             lang: "en".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

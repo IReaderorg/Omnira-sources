@@ -29,7 +29,7 @@ impl Source for ArchiveMedia {
             id: records::SERVICE.into(),
             name: "Archive Screen Media".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

@@ -77,10 +77,7 @@
         "op": "chapter_content",
         "chapter_key": "en_us/sample/chapter/foreign/first"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://universe-meeps.leagueoflegends.com/v1/en_us/comics/index.json",

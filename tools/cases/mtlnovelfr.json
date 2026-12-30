@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.mtlnovelfr","version":1,"lang":"fr","base_urls":["https://fr.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.mtlnovelfr","version":3,"lang":"fr","base_urls":["https://fr.mtlnovel.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "latest",

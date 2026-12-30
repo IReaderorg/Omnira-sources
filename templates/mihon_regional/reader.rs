@@ -469,7 +469,7 @@ impl<P: Profile> Source for Reader<P> {
             id: ID.into(),
             name: NAME.into(),
             lang: LANGUAGE.into(),
-            version: 2,
+            version: 3,
             nsfw: MATURE,
             base_urls: ORIGINS.iter().map(|s| s.to_string()).collect(),
             supports_latest: LATEST,

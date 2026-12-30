@@ -63,7 +63,7 @@ impl Site for BakaInUA {
             id: "org.omnira.uk.bakainua".into(),
             name: "BakaInUA".into(),
             lang: "uk".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: false,

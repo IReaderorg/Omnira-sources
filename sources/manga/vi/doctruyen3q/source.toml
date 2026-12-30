@@ -1,7 +1,7 @@
 id = "org.omnira.vi.doctruyen3q"
 name = "DocTruyen3Q"
 lang = "vi"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manga"]

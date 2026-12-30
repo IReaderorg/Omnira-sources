@@ -38,7 +38,7 @@ fn novel<'a>(data: &'a Value, key: &str) -> R<&'a Value> {
 
 impl Profile for LightNovel {
     const ID: &'static str = "org.omnira.en.lightnovels";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "LightNovel.me";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://lightnovels.me";

@@ -76,4 +76,4 @@ impl Portal for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 2>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 3>);

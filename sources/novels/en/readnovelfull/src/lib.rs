@@ -70,7 +70,7 @@ impl Site for ReadNovelFull {
             id: "org.omnira.en.readnovelfull".into(),
             name: "ReadNovelFull".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: true,
             base_urls: vec![BASE.into()],
             supports_latest: true,

@@ -1,7 +1,7 @@
 id = "org.omnira.en.readichithewitchmangaonline"
 name = "Read Ichi the Witch Manga Online"
 lang = "en"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manga"]

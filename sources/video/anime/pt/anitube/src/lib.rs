@@ -14,8 +14,11 @@ use omnira_source_sdk::{
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Site;
-type AniTube = Guest<Hosted<Site>, 2>;
-omnira_source_sdk::export_extended_source!(AniTube);
+type AniTube = Guest<Hosted<Site>, 3>;
+#[path = "../../../../../../templates/regional_genres/reader.rs"]
+mod genres;
+
+omnira_source_sdk::export_extended_source!(genres::Grouped<AniTube, 3>);
 
 fn mature(value: &str) -> bool {
     value

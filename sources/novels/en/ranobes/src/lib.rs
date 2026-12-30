@@ -23,7 +23,7 @@ impl Site for Ranobes {
             id: "org.omnira.en.ranobes".into(),
             name: "Ranobes".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

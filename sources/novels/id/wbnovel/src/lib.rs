@@ -71,7 +71,7 @@ impl Site for WbNovel {
             id: "org.omnira.id.wbnovel".into(),
             name: "WbNovel".into(),
             lang: "id".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

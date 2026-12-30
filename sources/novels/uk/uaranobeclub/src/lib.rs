@@ -45,7 +45,7 @@ impl Site for UaRanobeClub {
             id: "org.omnira.uk.uaranobeclub".into(),
             name: "UA Ranobe Club".into(),
             lang: "uk".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: false,

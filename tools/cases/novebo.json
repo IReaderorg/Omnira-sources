@@ -35,7 +35,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.novebo","name":"Novebo","lang":"tr","version":1,"base_urls":["https://novebo.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.tr.novebo","name":"Novebo","lang":"tr","version":3,"base_urls":["https://novebo.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

@@ -70,7 +70,7 @@
           "body":"<astro-island component-url='/ChapterList.js' props='{\"mangaType\":[0,\"manga\"],\"mangaSlug\":[0,\"air\"],\"chapters\":[1,[]]}'></astro-island>"
         }
       ],
-      "expect":{"kind":"error","message":"source.permission"}
+      "expectError": "source.permission"
     }
   ]
 }

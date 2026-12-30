@@ -18,5 +18,5 @@ impl mihon_herald::Config for Online {
         }
     }
 }
-type Extension = Guest<mihon_herald::Herald<Online>>;
+type Extension = Guest<mihon_herald::Herald<Online>, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

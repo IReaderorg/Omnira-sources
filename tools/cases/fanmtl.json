@@ -5,7 +5,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.fanmtl","name":"Fans MTL","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.fanmtl.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.fanmtl","name":"Fans MTL","lang":"en","nsfw":false,"version":3,"base_urls":["https://www.fanmtl.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

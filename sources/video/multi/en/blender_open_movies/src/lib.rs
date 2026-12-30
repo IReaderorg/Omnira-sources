@@ -27,7 +27,7 @@ impl Source for OpenMovies {
             id: "org.omnira.local.blenderopenmovies".into(),
             name: "Blender Open Movies".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BLENDER.into(), COMMONS.into(), DURIAN.into()],
             supports_latest: false,

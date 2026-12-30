@@ -30,7 +30,7 @@
         "manifest": {
           "id": "org.omnira.en.ao3",
           "lang": "en",
-          "version": 1,
+          "version": 3,
           "nsfw": true,
           "base_urls": [
             "https://archiveofourown.org"

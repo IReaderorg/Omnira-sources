@@ -29,7 +29,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.allnovel","version":1,"lang":"en","base_urls":["https://allnovel.org"],"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.allnovel","version":3,"lang":"en","base_urls":["https://allnovel.org"],"supports_latest":true}}
     },
     {
       "name": "listings",

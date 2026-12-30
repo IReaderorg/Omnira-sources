@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.vi.truyenfull","name":"Truyện Full","lang":"vi","version":1,"base_urls":["https://truyenfull.io"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.vi.truyenfull","name":"Truyện Full","lang":"vi","version":3,"base_urls":["https://truyenfull.io"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.shu69","name":"69书吧","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.69shu.xyz"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.shu69","name":"69书吧","version":3,"lang":"zh","nsfw":false,"base_urls":["https://www.69shu.xyz"]}}
     },
     {
       "name": "weekly",

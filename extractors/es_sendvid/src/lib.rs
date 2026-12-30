@@ -24,7 +24,7 @@ impl Source for Player {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: "org.omnira.es.sendvid".into(), name: NAME.into(), lang: "es".into(),
-            version: 1, nsfw: false, base_urls: vec![BASE.into()], supports_latest: false,
+            version: 3, nsfw: false, base_urls: vec![BASE.into()], supports_latest: false,
             description: "Vídeo público del reproductor elegido. Solo archivos seguros del mismo origen.".into(),
         }
     }

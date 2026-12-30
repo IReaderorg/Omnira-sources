@@ -265,4 +265,4 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 3>);

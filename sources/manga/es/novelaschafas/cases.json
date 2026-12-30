@@ -20,7 +20,7 @@
           "body": "<h1>Advertencia de contenido</h1><div class='post-body'><img src='/warning.png'></div>"
         }
       ],
-      "expect": {"kind":"error","message":"source.permission"}
+      "expectError": "source.permission"
     }
   ]
 }

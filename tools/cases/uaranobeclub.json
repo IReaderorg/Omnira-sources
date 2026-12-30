@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.uk.uaranobeclub","name":"UA Ranobe Club","lang":"uk","version":1,"base_urls":["https://uaranobe.club"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.uk.uaranobeclub","name":"UA Ranobe Club","lang":"uk","version":3,"base_urls":["https://uaranobe.club"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

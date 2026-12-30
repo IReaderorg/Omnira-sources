@@ -3,6 +3,27 @@
   "source": "org.omnira.es.latanime",
   "cases": [
     {
+      "name": "bounded-discovery-schema",
+      "request": {"op": "discovery", "version": 1, "operation": "schema"},
+      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Añadidos recientemente"}, {"key": "animes", "kind": "home", "label": "Últimos animes"}, {"key": "latino", "kind": "home", "label": "Latino"}, {"key": "castellano", "kind": "home", "label": "Castellano"}, {"key": "genres-1", "kind": "genres", "label": "Aventura … Isekai"}]}}
+    },
+    {
+      "name": "last-genre-menu",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-1"}},
+      "expect": {"kind": "discovery", "page": {"actions": [{"section": "genres-1", "target": "aventura", "label": "Aventura"}, {"section": "genres-1", "target": "ciencia-ficcion", "label": "Ciencia ficción"}, {"section": "genres-1", "target": "comedia", "label": "Comedia"}, {"section": "genres-1", "target": "deportes", "label": "Deportes"}, {"section": "genres-1", "target": "drama", "label": "Drama"}, {"section": "genres-1", "target": "escolares", "label": "Escolares"}, {"section": "genres-1", "target": "fantasia", "label": "Fantasía"}, {"section": "genres-1", "target": "horror", "label": "Horror"}, {"section": "genres-1", "target": "josei", "label": "Josei"}, {"section": "genres-1", "target": "magia", "label": "Magia"}, {"section": "genres-1", "target": "mecha", "label": "Mecha"}, {"section": "genres-1", "target": "militar", "label": "Militar"}, {"section": "genres-1", "target": "misterio", "label": "Misterio"}, {"section": "genres-1", "target": "parodias", "label": "Parodias"}, {"section": "genres-1", "target": "psicologico", "label": "Psicológico"}, {"section": "genres-1", "target": "recuerdos-de-la-vida", "label": "Recuerdos de la vida"}, {"section": "genres-1", "target": "seinen", "label": "Seinen"}, {"section": "genres-1", "target": "shojo", "label": "Shojo"}, {"section": "genres-1", "target": "shonen", "label": "Shonen"}, {"section": "genres-1", "target": "sobrenatural", "label": "Sobrenatural"}, {"section": "genres-1", "target": "vampiros", "label": "Vampiros"}, {"section": "genres-1", "target": "espacial", "label": "Espacial"}, {"section": "genres-1", "target": "historico", "label": "Histórico"}, {"section": "genres-1", "target": "samurai", "label": "Samurai"}, {"section": "genres-1", "target": "artes-marciales", "label": "Artes marciales"}, {"section": "genres-1", "target": "demonios", "label": "Demonios"}, {"section": "genres-1", "target": "romance", "label": "Romance"}, {"section": "genres-1", "target": "dementia", "label": "Dementia"}, {"section": "genres-1", "target": "policia", "label": "Policía"}, {"section": "genres-1", "target": "donghua", "label": "Donghua"}, {"section": "genres-1", "target": "suspenso", "label": "Suspenso"}, {"section": "genres-1", "target": "isekai", "label": "Isekai"}]}}
+    },
+    {
+      "name": "last-genre-catalog",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-1", "target": "isekai"}},
+      "responses": [{"url": "https://latanime.org/animes?fecha=false&genero=isekai&letra=false&categoria=false", "contentType": "text/html", "body": "<div class=\"col-6\"><a href=\"/ver/quiet-river-episodio-3\"><h2>Quiet River</h2></a></div><div class=\"col-6\"><a href=\"/anime/quiet-river\"><h2>Quiet River</h2></a></div>", "expectRequest": {"credential": "none", "cookie": false}}],
+      "expect": {"kind": "discovery", "page": {"items": [{"book_url": "https://latanime.org/anime/quiet-river", "title": "Quiet River"}]}}
+    },
+    {
+      "name": "foreign-genre-target",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-1", "target": "latest"}},
+      "expectError": "source.stale"
+    },
+    {
       "name": "public-search",
       "request": {
         "op": "search",

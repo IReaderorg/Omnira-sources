@@ -422,7 +422,7 @@ impl Source for FlameComics {
             id: "org.omnira.en.flamecomics".into(),
             name: "Flame Comics".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![SITE.into(), CDN.into()],
             supports_latest: true,

@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.renovels","name":"Renovels","lang":"ru","version":1,"base_urls":["https://renovels.org"],"nsfw":true,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.renovels","name":"Renovels","lang":"ru","version":3,"base_urls":["https://renovels.org"],"nsfw":true,"supports_latest":true}}
     },
     {
       "name": "listings",

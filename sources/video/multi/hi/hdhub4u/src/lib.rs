@@ -97,7 +97,7 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 3>);
 
 fn catalog(section: &str, page: u32, query: Option<&str>) -> Result<BookPage> {
     let site = Registration::BASE;
@@ -143,11 +143,8 @@ fn catalog(section: &str, page: u32, query: Option<&str>) -> Result<BookPage> {
 // an episode over a section break, a download pack or an unrelated heading.
 fn article_rows(path: &str, html: &str) -> Result<(String, Vec<Row>)> {
     let title = Registration::details(path, html)?.title;
-    let selector = ["section.left-wrapper", ".entry-content"].into_iter()
-        .map(|root| format!(
-            "{root} h2,{root} h3,{root} h4,{root} h5,{root} a[href]{CLEAR}"
-        ))
-        .collect::<Vec<_>>().join(",");
+    let root = ":is(section.left-wrapper,.entry-content)";
+    let selector = format!("{root} :is(h2,h3,h4,h5),{root} a[href]{CLEAR}");
     let rows = web::rows(html, &selector, &[
         ("", "href"), ("", ""), ("", "hreflang"), ("", "type"), ("", "class"),
     ], 512)?;

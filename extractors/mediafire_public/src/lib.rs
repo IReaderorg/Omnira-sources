@@ -29,7 +29,7 @@ impl Source for PublicMediaFire {
             id: SERVICE.into(),
             name: LABEL.into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.to_owned()],
             supports_latest: false,

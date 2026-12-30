@@ -71,7 +71,7 @@ impl Site for RoyalRoad {
             id: "org.omnira.en.royalroad".into(),
             name: "RoyalRoad".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

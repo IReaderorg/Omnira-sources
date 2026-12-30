@@ -97,7 +97,7 @@ impl Site for Novelshub {
             name: "Novelshub".into(),
             description: "Novelshub novels and public chapters on NovelDex. Adult content restrictions apply.".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: true,
             supports_latest: true,
             base_urls: vec![BASE.into()],

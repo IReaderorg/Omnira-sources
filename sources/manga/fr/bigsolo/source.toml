@@ -1,7 +1,7 @@
 id = "org.omnira.fr.bigsolo"
 name = "BigSolo"
 lang = "fr"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manga"]

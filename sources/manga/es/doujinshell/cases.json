@@ -14,10 +14,7 @@
           "body": "<div class=\"reading-content\"><iframe></iframe></div>"
         }
       ],
-      "expect": {
-        "kind": "error",
-        "message": "source.unsupported"
-      }
+      "expectError": "source.unsupported"
     }
   ]
 }

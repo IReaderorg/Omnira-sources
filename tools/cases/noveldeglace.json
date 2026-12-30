@@ -11,7 +11,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.noveldeglace","name":"NovelDeGlace","lang":"fr","version":1,"base_urls":["https://noveldeglace.com"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.fr.noveldeglace","name":"NovelDeGlace","lang":"fr","version":3,"base_urls":["https://noveldeglace.com"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

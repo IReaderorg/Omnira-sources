@@ -64,7 +64,7 @@
         "manifest": {
           "id": "org.omnira.en.ranobes",
           "lang": "en",
-          "version": 2,
+          "version": 3,
           "nsfw": false,
           "base_urls": [
             "https://ranobes.top"

@@ -35,10 +35,7 @@
         "op": "chapter_content",
         "chapter_key": "https://mtlmanga.org/manga/sample/first/"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      }
+      "expectError": "source.permission"
     }
   ]
 }

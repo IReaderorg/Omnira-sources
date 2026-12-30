@@ -9,10 +9,7 @@
         "chapter_key": "https://madaradex.org/manga/test/arrival/"
       },
       "responses": [],
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      }
+      "expectError": "source.permission"
     }
   ]
 }

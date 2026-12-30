@@ -32,7 +32,7 @@ impl Site for WuxiaWorld {
             id: "org.omnira.en.wuxiaworldsiteco".into(),
             name: "WuxiaWorldSite.co".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

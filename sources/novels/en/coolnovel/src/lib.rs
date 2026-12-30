@@ -11,7 +11,7 @@ pub struct CoolNovel;
 
 impl Profile for CoolNovel {
     const ID: &'static str = "org.omnira.en.coolnovel";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "Cool Novel";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.novelcool.com";

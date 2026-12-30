@@ -47,7 +47,7 @@ impl Site for Syosetu {
             id: "org.omnira.ja.syosetu".into(),
             name: "Syosetu".into(),
             lang: "ja".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into(), "https://yomou.syosetu.com".into()],
             supports_latest: false,

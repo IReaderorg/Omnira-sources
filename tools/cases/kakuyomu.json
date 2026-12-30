@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.kakuyomu","name":"Kakuyomu","lang":"ja","version":1,"base_urls":["https://kakuyomu.jp"],"nsfw":false,"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.kakuyomu","name":"Kakuyomu","lang":"ja","version":3,"base_urls":["https://kakuyomu.jp"],"nsfw":false,"supports_latest":false}}
     },
     {
       "name": "listings",

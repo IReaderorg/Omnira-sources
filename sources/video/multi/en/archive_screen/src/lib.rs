@@ -135,7 +135,7 @@ impl Source for Screen {
             id: "org.omnira.local.archive.screen".into(),
             name: "Archive Screen".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

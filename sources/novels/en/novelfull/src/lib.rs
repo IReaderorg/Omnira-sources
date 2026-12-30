@@ -30,7 +30,7 @@ impl Site for NovelFull {
         Definition::custom(SourceManifest {
             id: "org.omnira.en.novelfull".into(),
             name: "NovelFull".into(),
-            version: 1,
+            version: 3,
             lang: "en".into(),
             base_urls: vec![BASE.into()],
             nsfw: false,

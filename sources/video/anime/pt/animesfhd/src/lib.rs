@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 
 const BASE: &str = "https://animesfhd.net";
 struct Fhd;
-type AnimesFhd = Guest<Fhd, 2>;
+type AnimesFhd = Guest<Fhd, 3>;
 omnira_source_sdk::export_extended_source!(AnimesFhd);
 
 fn number(raw: &str) -> Option<u64> {

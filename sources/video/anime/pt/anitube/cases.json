@@ -3,6 +3,32 @@
   "source": "org.omnira.pt.anitube",
   "cases": [
     {
+      "name": "bounded-discovery-schema",
+      "request": {"op": "discovery", "version": 1, "operation": "schema"},
+      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Últimos Episódios"}, {"key": "popular", "kind": "home", "label": "Animes Mais Vistos"}, {"key": "recent", "kind": "home", "label": "Animes Recentes"}, {"key": "genres-1", "kind": "genres", "label": "Ação … Zumbi"}, {"key": "genres-2", "kind": "genres", "label": "Histórico … Vida Cotidiana"}]}}
+    },
+    {
+      "name": "last-genre-menu",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2"}},
+      "expect": {"kind": "discovery", "page": {"actions": [{"section": "genres-2", "target": "historico", "label": "Histórico"}, {"section": "genres-2", "target": "magica", "label": "Mágica"}, {"section": "genres-2", "target": "cyberpunk", "label": "Cyberpunk"}, {"section": "genres-2", "target": "espaco", "label": "Espaço"}, {"section": "genres-2", "target": "demonios", "label": "Demônios"}, {"section": "genres-2", "target": "vida-cotidiana", "label": "Vida Cotidiana"}]}}
+    },
+    {
+      "name": "last-genre-catalog",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "vida-cotidiana", "cursor": "vida-cotidiana-2"}},
+      "responses": [{"url": "https://www.anitube.news/page/2/?s=vida%20cotidiana", "contentType": "text/html", "body": "<div class=\"aniItem\"><a href=\"/anime/vento/\"><span class=\"aniItemNome\">Vento</span></a></div>", "expectRequest": {"credential": "none", "cookie": false}}],
+      "expect": {"kind": "discovery", "page": {"items": [{"book_url": "https://www.anitube.news/anime/vento/", "title": "Vento"}], "next_cursor": "vida-cotidiana-3"}}
+    },
+    {
+      "name": "foreign-genre-target",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "latest"}},
+      "expectError": "source.stale"
+    },
+    {
+      "name": "genre-cursor-belongs-to-list",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "vida-cotidiana", "cursor": "latest-2"}},
+      "expectError": "source.stale"
+    },
+    {
       "name": "latest",
       "request": {
         "op": "book_list",

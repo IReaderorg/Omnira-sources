@@ -22,7 +22,7 @@ struct Registration;
 // Keep the host's source-level adult opt-in in force for every operation.
 // The shared anonymous Web adapter has a fixed non-adult manifest.
 #[derive(Default)]
-struct Restricted(Guest<Hosted<Registration>, 2>);
+struct Restricted(Guest<Hosted<Registration>, 3>);
 
 impl Source for Restricted {
     fn manifest(&self) -> SourceManifest {

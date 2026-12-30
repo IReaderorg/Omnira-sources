@@ -18,7 +18,7 @@ impl Site for CrimsonScrolls {
             id: "org.omnira.en.crimsonscrolls".into(),
             name: "Crimson Scrolls".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

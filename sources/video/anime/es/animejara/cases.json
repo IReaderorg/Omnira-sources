@@ -3,6 +3,32 @@
   "source": "org.omnira.es.animejara",
   "cases": [
     {
+      "name": "bounded-discovery-schema",
+      "request": {"op": "discovery", "version": 1, "operation": "schema"},
+      "expect": {"kind": "discovery", "schema": {"sections": [{"key": "latest", "kind": "home", "label": "Episodios nuevos"}, {"key": "catalogo", "kind": "home", "label": "Catálogo"}, {"key": "genres-1", "kind": "genres", "label": "Acción … Samurai"}, {"key": "genres-2", "kind": "genres", "label": "Seinen … Zombies"}]}}
+    },
+    {
+      "name": "last-genre-menu",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2"}},
+      "expect": {"kind": "discovery", "page": {"actions": [{"section": "genres-2", "target": "seinen", "label": "Seinen"}, {"section": "genres-2", "target": "shoujo", "label": "Shoujo"}, {"section": "genres-2", "target": "shounen", "label": "Shounen"}, {"section": "genres-2", "target": "sobrenatural", "label": "Sobrenatural"}, {"section": "genres-2", "target": "studio-ghibli", "label": "Studio Ghibli"}, {"section": "genres-2", "target": "superpoderes", "label": "Superpoderes"}, {"section": "genres-2", "target": "suspenso", "label": "Suspenso"}, {"section": "genres-2", "target": "terror", "label": "Terror"}, {"section": "genres-2", "target": "vampiros", "label": "Vampiros"}, {"section": "genres-2", "target": "yaoi", "label": "Yaoi"}, {"section": "genres-2", "target": "yuri", "label": "Yuri"}, {"section": "genres-2", "target": "zombies", "label": "Zombies"}]}}
+    },
+    {
+      "name": "last-genre-catalog",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "zombies", "cursor": "zombies-2"}},
+      "responses": [{"url": "https://animejara.com/catalogo?tag=Zombies&paged=2", "contentType": "text/html", "body": "<div class=\"anime-grid\"><div class=\"anime-card-wrapper\"><a class=\"anime-card\" href=\"/anime/river/\"><h3 class=\"card-title\">River</h3></a></div></div>", "expectRequest": {"credential": "none", "cookie": false}}],
+      "expect": {"kind": "discovery", "page": {"items": [{"book_url": "https://animejara.com/anime/river", "title": "River"}], "next_cursor": "zombies-3"}}
+    },
+    {
+      "name": "foreign-genre-target",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "latest"}},
+      "expectError": "source.stale"
+    },
+    {
+      "name": "genre-cursor-belongs-to-list",
+      "request": {"op": "discovery", "version": 1, "operation": "query", "query": {"section": "genres-2", "target": "zombies", "cursor": "latest-2"}},
+      "expectError": "source.stale"
+    },
+    {
       "name": "latest-as-series",
       "request": {
         "op": "book_list",

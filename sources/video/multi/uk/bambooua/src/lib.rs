@@ -15,7 +15,7 @@ use omnira_source_sdk::{
 use serde_json::Value;
 
 struct Bamboo;
-type BambooUa = Guest<Hosted<Bamboo>, 2>;
+type BambooUa = Guest<Hosted<Bamboo>, 3>;
 omnira_source_sdk::export_extended_source!(BambooUa);
 
 fn article(path: &str) -> Option<&'static str> {

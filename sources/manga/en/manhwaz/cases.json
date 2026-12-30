@@ -10,7 +10,7 @@
         "manifest": {
           "id": "org.omnira.en.manhwaz",
           "lang": "en",
-          "version": 2,
+          "version": 3,
           "nsfw": true,
           "supports_latest": true
         }

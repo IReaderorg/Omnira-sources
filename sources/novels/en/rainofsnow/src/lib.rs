@@ -60,7 +60,7 @@ impl Site for Rainofsnow {
             id: "org.omnira.en.rainofsnow".into(),
             name: "Rainofsnow".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

@@ -43,7 +43,7 @@ impl Site for NovelOkur {
             id: "org.omnira.tr.novelokur".into(),
             name: "Novel Okur".into(),
             lang: "tr".into(),
-            version: 2,
+            version: 3,
             nsfw: true,
             base_urls: vec![BASE.into()],
             supports_latest: true,

@@ -5,7 +5,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.ubunchu","version":1,"lang":"ja","nsfw":false,"supports_latest":false,"base_urls":["https://seotch.wordpress.com","https://raw.githubusercontent.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.local.ubunchu","version":3,"lang":"ja","nsfw":false,"supports_latest":false,"base_urls":["https://seotch.wordpress.com","https://raw.githubusercontent.com"]}}
     },
     {
       "name": "catalog",

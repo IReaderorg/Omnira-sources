@@ -1,7 +1,7 @@
 id = "org.omnira.es.sendvid"
 name = "Sendvid"
 lang = "es"
-version = 1
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["series"]

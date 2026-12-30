@@ -14,10 +14,7 @@
           "body": "<div class='reading-content'>Chapter Locked</div>"
         }
       ],
-      "expect": {
-        "kind": "error",
-        "message": "source.subscription"
-      }
+      "expectError": "source.subscription"
     }
   ]
 }

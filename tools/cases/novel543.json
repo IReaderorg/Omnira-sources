@@ -11,7 +11,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.novel543","name":"Novel543","version":1,"lang":"zh","nsfw":false,"base_urls":["https://www.novel543.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.novel543","name":"Novel543","version":3,"lang":"zh","nsfw":false,"base_urls":["https://www.novel543.com"]}}
     },
     {
       "name": "home",

@@ -5,7 +5,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelshub","name":"Novelshub","lang":"en","version":2,"nsfw":true,"base_urls":["https://noveldex.io"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelshub","name":"Novelshub","lang":"en","version":3,"nsfw":true,"base_urls":["https://noveldex.io"]}}
     },
     {
       "name": "listing",

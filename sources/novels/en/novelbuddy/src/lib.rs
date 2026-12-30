@@ -314,7 +314,7 @@ impl Site for NovelBuddy {
             id: "org.omnira.en.novelbuddy".into(),
             name: "NovelBuddy".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             supports_latest: true,
             base_urls: vec![ORIGIN.into(), API.into()],

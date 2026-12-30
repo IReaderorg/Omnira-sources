@@ -120,7 +120,7 @@ impl Source for Keep {
             id: "org.omnira.local.keep".into(),
             name: "KEEP 환경교육 웹툰".into(),
             lang: "ko".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec![SITE.into()],
             supports_latest: false,

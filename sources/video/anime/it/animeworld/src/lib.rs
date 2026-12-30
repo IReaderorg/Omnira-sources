@@ -27,9 +27,9 @@ struct World<const VERSION: usize>;
 impl Variants for Package {
     fn variants() -> Vec<Variant> {
         vec![
-            Variant::extended::<Guest<Hosted<World<CORE>>, 2>>(),
-            Variant::extended::<Guest<Hosted<World<DUB>>, 2>>(),
-            Variant::extended::<Guest<Hosted<World<SUB>>, 2>>(),
+            Variant::extended::<Guest<Hosted<World<CORE>>, 3>>(),
+            Variant::extended::<Guest<Hosted<World<DUB>>, 3>>(),
+            Variant::extended::<Guest<Hosted<World<SUB>>, 3>>(),
         ]
     }
 }

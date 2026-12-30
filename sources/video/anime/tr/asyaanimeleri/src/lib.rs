@@ -265,4 +265,8 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
+#[path = "../../../../../../templates/regional_genres/reader.rs"]
+mod genres;
+
+type Catalog = Guest<Hosted<Registration>, 3>;
+omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 1>);

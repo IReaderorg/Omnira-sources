@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.golden","name":"Golden","version":1,"lang":"ar","nsfw":false,"base_urls":["https://golden.rest"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.golden","name":"Golden","version":3,"lang":"ar","nsfw":false,"base_urls":["https://golden.rest"]}}
     },
     {
       "name": "releases",

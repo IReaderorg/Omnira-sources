@@ -1,5 +1,5 @@
 {"version":1,"source":"org.omnira.multi.yaoimangaonline","cases":[
  {"name":"login","request":{"op":"chapter_content","chapter_key":"es/demo/chapter/root"},
  "responses":[{"url":"https://yaoimangaonline.com/demo/","contentType":"text/html","body":"<article class='herald-single'><div class='entry-content'><p>You need to login</p></div></article>"}],
- "expect":{"kind":"error","message":"source.permission"}}
+ "expectError": "source.permission"}
 ]}

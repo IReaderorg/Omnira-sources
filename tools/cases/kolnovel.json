@@ -29,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.kolnovel","name":"KolNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.kolnovel","name":"KolNovel","version":3,"lang":"ar","nsfw":false,"base_urls":["https://kolnovel.com"]}}
     },
     {
       "name": "popular",

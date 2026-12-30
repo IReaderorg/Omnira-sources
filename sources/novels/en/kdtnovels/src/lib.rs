@@ -18,7 +18,7 @@ impl Site for KdtNovels {
             id: "org.omnira.en.kdtnovels".into(),
             name: "KDT Novels".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

@@ -25,7 +25,7 @@ const API: &str = "https://api.kinostrain.com";
 const KEY: &str = "kinostrain";
 
 struct Kino;
-type Kinostrain = Guest<Kino, 2>;
+type Kinostrain = Guest<Kino, 3>;
 omnira_source_sdk::export_extended_source!(Kinostrain);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

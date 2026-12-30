@@ -15,7 +15,7 @@ struct Dailymotion;
 omnira_source_sdk::export_extended_source!(Catalog<Dailymotion>);
 
 impl VideoSite for Dailymotion {
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const KEY: &'static str = "dailymotion";
     const ID: &'static str = "org.omnira.en.dailymotion";
     const NAME: &'static str = "Dailymotion";

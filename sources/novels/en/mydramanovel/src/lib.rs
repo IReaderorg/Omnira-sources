@@ -18,7 +18,7 @@ impl Site for MyDramaNovel {
             id: "org.omnira.en.mydramanovel".into(),
             name: "MyDramanovel".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

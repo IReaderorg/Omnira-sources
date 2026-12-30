@@ -25,7 +25,7 @@ fn reader_page(key: &str) -> R<String> {
 
 impl Profile for ReadFrom {
     const ID: &'static str = "org.omnira.en.readfrom";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "Read From Net";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://readfrom.net";

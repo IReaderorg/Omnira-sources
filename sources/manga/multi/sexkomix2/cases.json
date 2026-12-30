@@ -3,5 +3,5 @@
  "responses":[{"method":"GET","url":"https://sexkomix2.com/comicsx/sample","contentType":"text/html","body":"<ul id='comix_pages_ul'><li><img data-src='/b.png'></li><li><img data-src='/a.png'></li></ul>"}],
  "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://sexkomix2.com/b.png"},{"kind":"image_url","url":"https://sexkomix2.com/a.png"}]}},
  {"name":"vip","request":{"op":"chapter_content","chapter_key":"de/comicsx_de/sample/chapter/1"},
- "responses":[{"method":"GET","url":"https://sexkomix2.com/comicsx_de/sample","contentType":"text/html","body":"<div id='caution_box'><a href='/vip/'>Restricted</a></div>"}],"expect":{"kind":"error","message":"source.subscription"}}
+ "responses":[{"method":"GET","url":"https://sexkomix2.com/comicsx_de/sample","contentType":"text/html","body":"<div id='caution_box'><a href='/vip/'>Restricted</a></div>"}],"expectError": "source.subscription"}
 ]}

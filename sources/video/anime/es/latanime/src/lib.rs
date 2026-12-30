@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Public-page implementation for the Latin American and Castilian filters.
-use base64::{Engine as _, engine::general_purpose::{STANDARD, STANDARD_NO_PAD}};
+use base64::{
+    Engine as _,
+    engine::general_purpose::{STANDARD, STANDARD_NO_PAD},
+};
 use film_controls::frames::Frames;
 use omnira_regional_video::{
     Guest, media, routing,
@@ -20,16 +23,36 @@ use std::{
 struct Registration;
 
 fn excluded(raw: &str) -> bool {
-    raw.contains("18+") || raw.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|word| {
-        matches!(word, "adult" | "adultos" | "hentai" | "ecchi" | "nsfw" | "xxx"
-            | "trailer" | "tráiler" | "teaser" | "preview" | "premium" | "drm")
-    })
+    raw.contains("18+")
+        || raw
+            .to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|word| {
+                matches!(
+                    word,
+                    "adult"
+                        | "adultos"
+                        | "hentai"
+                        | "ecchi"
+                        | "nsfw"
+                        | "xxx"
+                        | "trailer"
+                        | "tráiler"
+                        | "teaser"
+                        | "preview"
+                        | "premium"
+                        | "drm"
+                )
+            })
 }
 
 fn part(path: &str) -> Option<(&str, u32)> {
     let value = path.strip_prefix("ver/")?.trim_end_matches('/');
     let (slug, raw) = value.rsplit_once("-episodio-")?;
-    if slug.is_empty() || slug.contains('/') || excluded(slug) || raw.len() > 6
+    if slug.is_empty()
+        || slug.contains('/')
+        || excluded(slug)
+        || raw.len() > 6
         || !raw.bytes().all(|c| c.is_ascii_digit())
     {
         return None;
@@ -60,38 +83,56 @@ fn cards(url: &str, next: u32) -> Result<BookPage> {
         &html,
         "div.col-6, div.col-md-6, div.col-md-4, div.item, article[class~='group/item']",
         &[
-            ("a", "href"), ("h2, h3, span.title, div.text-2xs", ""),
-            ("img", "data-src"), ("img", "src"), ("", ""),
+            ("a", "href"),
+            ("h2, h3, span.title, div.text-2xs", ""),
+            ("img", "data-src"),
+            ("img", "src"),
+            ("", ""),
         ],
         512,
     )? {
-        let Some(path) = web::field(&row, 0).and_then(work) else { continue };
-        let Some(title) = web::field(&row, 1) else { continue };
+        let Some(path) = web::field(&row, 0).and_then(work) else {
+            continue;
+        };
+        let Some(title) = web::field(&row, 1) else {
+            continue;
+        };
         if excluded(title) || web::field(&row, 4).is_some_and(excluded) {
             continue;
         }
         if let Some(book) = web::item::<Registration>(
-            &path, title, web::field(&row, 2).or_else(|| web::field(&row, 3)),
+            &path,
+            title,
+            web::field(&row, 2).or_else(|| web::field(&row, 3)),
         ) && seen.insert(book.key.clone())
         {
             page.books.push(book);
         }
     }
-    page.has_next_page = !page.books.is_empty() && !web::rows(
-        &html,
-        &format!("a[rel=next], a[href$='?p={next}'], a[href$='&p={next}']"),
-        &[("", "href")], 16,
-    )?.is_empty();
+    page.has_next_page = !page.books.is_empty()
+        && !web::rows(
+            &html,
+            &format!("a[rel=next], a[href$='?p={next}'], a[href$='&p={next}']"),
+            &[("", "href")],
+            16,
+        )?
+        .is_empty();
     Ok(page)
 }
 
 fn language(label: &str) -> Option<&'static str> {
     let text = label.to_ascii_lowercase();
     let words = text.split(|c: char| !c.is_ascii_alphabetic());
-    if words.clone().any(|w| matches!(w, "sub" | "subtitulado" | "dual")) {
+    if words
+        .clone()
+        .any(|w| matches!(w, "sub" | "subtitulado" | "dual"))
+    {
         return None;
     }
-    match (words.clone().any(|w| w == "latino"), words.clone().any(|w| w == "castellano")) {
+    match (
+        words.clone().any(|w| w == "latino"),
+        words.clone().any(|w| w == "castellano"),
+    ) {
         (true, false) => Some("es-419"),
         (false, true) => Some("es-ES"),
         _ => None,
@@ -108,27 +149,52 @@ impl Web for Registration {
     const BASE: &'static str = "https://latanime.org";
     const INFO: &'static str = "Busca anime y elige capítulos con archivos de vídeo directos. Los reproductores externos requieren una integración propia.";
     const LISTS: &'static [(&'static str, &'static str)] = &[
-        ("latest", "Añadidos recientemente"), ("animes", "Últimos animes"),
-        ("latino", "Latino"), ("castellano", "Castellano"),
-        ("aventura", "Aventura"), ("ciencia-ficcion", "Ciencia ficción"),
-        ("comedia", "Comedia"), ("deportes", "Deportes"), ("drama", "Drama"),
-        ("escolares", "Escolares"), ("fantasia", "Fantasía"), ("horror", "Horror"),
-        ("josei", "Josei"), ("magia", "Magia"), ("mecha", "Mecha"),
-        ("militar", "Militar"), ("misterio", "Misterio"), ("parodias", "Parodias"),
-        ("psicologico", "Psicológico"), ("recuerdos-de-la-vida", "Recuerdos de la vida"),
-        ("seinen", "Seinen"), ("shojo", "Shojo"), ("shonen", "Shonen"),
-        ("sobrenatural", "Sobrenatural"), ("vampiros", "Vampiros"),
-        ("espacial", "Espacial"), ("historico", "Histórico"), ("samurai", "Samurai"),
-        ("artes-marciales", "Artes marciales"), ("demonios", "Demonios"),
-        ("romance", "Romance"), ("dementia", "Dementia"), ("policia", "Policía"),
-        ("donghua", "Donghua"), ("suspenso", "Suspenso"), ("isekai", "Isekai"),
+        ("latest", "Añadidos recientemente"),
+        ("animes", "Últimos animes"),
+        ("latino", "Latino"),
+        ("castellano", "Castellano"),
+        ("aventura", "Aventura"),
+        ("ciencia-ficcion", "Ciencia ficción"),
+        ("comedia", "Comedia"),
+        ("deportes", "Deportes"),
+        ("drama", "Drama"),
+        ("escolares", "Escolares"),
+        ("fantasia", "Fantasía"),
+        ("horror", "Horror"),
+        ("josei", "Josei"),
+        ("magia", "Magia"),
+        ("mecha", "Mecha"),
+        ("militar", "Militar"),
+        ("misterio", "Misterio"),
+        ("parodias", "Parodias"),
+        ("psicologico", "Psicológico"),
+        ("recuerdos-de-la-vida", "Recuerdos de la vida"),
+        ("seinen", "Seinen"),
+        ("shojo", "Shojo"),
+        ("shonen", "Shonen"),
+        ("sobrenatural", "Sobrenatural"),
+        ("vampiros", "Vampiros"),
+        ("espacial", "Espacial"),
+        ("historico", "Histórico"),
+        ("samurai", "Samurai"),
+        ("artes-marciales", "Artes marciales"),
+        ("demonios", "Demonios"),
+        ("romance", "Romance"),
+        ("dementia", "Dementia"),
+        ("policia", "Policía"),
+        ("donghua", "Donghua"),
+        ("suspenso", "Suspenso"),
+        ("isekai", "Isekai"),
     ];
 
     fn list(section: &str, n: u32) -> Result<BookPage> {
         let mut url = match section {
             "latest" => format!("{}/", Self::BASE),
             "animes" => format!("{}/animes", Self::BASE),
-            _ => format!("{}/animes?fecha=false&genero={section}&letra=false&categoria=false", Self::BASE),
+            _ => format!(
+                "{}/animes?fecha=false&genero={section}&letra=false&categoria=false",
+                Self::BASE
+            ),
         };
         if n > 1 {
             url = web::query(&url, "p", &n.to_string())?;
@@ -149,7 +215,9 @@ impl Web for Registration {
 
     fn kind(path: &str) -> Result<&'static str> {
         if let Some(id) = path.strip_prefix("anime/")
-            && !id.is_empty() && !id.contains('/') && !excluded(id)
+            && !id.is_empty()
+            && !id.contains('/')
+            && !excluded(id)
         {
             Ok("anime")
         } else {
@@ -159,8 +227,13 @@ impl Web for Registration {
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
         let info = web::info::<Self>(
-            path, body,
-            &[("div.col-lg-9 h2", ""), ("div.col-lg-9 p.opacity-75", ""), ("div.serieimgficha img", "src")],
+            path,
+            body,
+            &[
+                ("div.col-lg-9 h2", ""),
+                ("div.col-lg-9 p.opacity-75", ""),
+                ("div.serieimgficha img", "src"),
+            ],
             Some("div.col-lg-9 a div.btn"),
         )?;
         if excluded(&info.title) || info.genres.iter().any(|v| excluded(v)) {
@@ -173,13 +246,21 @@ impl Web for Registration {
         Self::details(path, html)?;
         let mut episodes = BTreeMap::new();
         for row in web::rows(
-            html, "div[style*='overflow-y: auto'] > a[href], div[style*='overflow-y:auto'] > a[href]",
-            &[("", "href"), ("", "")], 512,
+            html,
+            "div[style*='overflow-y: auto'] > a[href], div[style*='overflow-y:auto'] > a[href]",
+            &[("", "href"), ("", "")],
+            512,
         )? {
-            let (Some(href), Some(label)) = (web::field(&row, 0), web::field(&row, 1)) else { continue };
-            let Some((slug, n)) = web::path::<Self>(href).and_then(part) else { continue };
-            if path.strip_prefix("anime/") != Some(slug) || excluded(label)
-                || web::ordinal(label, &["Capitulo", "Capítulo", "Episodio"]).is_some_and(|m| m != n)
+            let (Some(href), Some(label)) = (web::field(&row, 0), web::field(&row, 1)) else {
+                continue;
+            };
+            let Some((slug, n)) = web::path::<Self>(href).and_then(part) else {
+                continue;
+            };
+            if path.strip_prefix("anime/") != Some(slug)
+                || excluded(label)
+                || web::ordinal(label, &["Capitulo", "Capítulo", "Episodio"])
+                    .is_some_and(|m| m != n)
             {
                 continue;
             }
@@ -211,13 +292,22 @@ impl Web for Registration {
         // No player scripts, redirected destinations or file-site URL rewrites.
         let buttons = format!("ul.cap_repro li a[data-player]{}", film_controls::PASSIVE);
         for row in web::rows(&html, &buttons, &[("", "data-player"), ("", "")], 64)? {
-            let Some(word) = web::field(&row, 0).filter(|v| v.len() <= 1024) else { continue };
+            let Some(word) = web::field(&row, 0).filter(|v| v.len() <= 1024) else {
+                continue;
+            };
             let hint = web::field(&row, 1).unwrap_or("");
-            if excluded(hint) { continue; }
-            let Ok(bytes) = STANDARD.decode(word).or_else(|_| STANDARD_NO_PAD.decode(word))
-                else { continue };
+            if excluded(hint) {
+                continue;
+            }
+            let Ok(bytes) = STANDARD
+                .decode(word)
+                .or_else(|_| STANDARD_NO_PAD.decode(word))
+            else {
+                continue;
+            };
             if let Ok(url) = std::str::from_utf8(&bytes)
-                && !excluded(url) && !url.contains(['?', '#', '%', '\\'])
+                && !excluded(url)
+                && !url.contains(['?', '#', '%', '\\'])
             {
                 frames.push(url, hint, "anime");
             }
@@ -228,18 +318,27 @@ impl Web for Registration {
             ":not([data-drm]):not([data-encrypted]):not([data-license])"
         );
         for row in web::rows(
-            &html, selector,
-            &[("", "href"), ("", ""), ("", "type"), ("", "hreflang")], 64,
+            &html,
+            selector,
+            &[("", "href"), ("", ""), ("", "type"), ("", "hreflang")],
+            64,
         )? {
-            let Some(raw) = web::field(&row, 0) else { continue };
+            let Some(raw) = web::field(&row, 0) else {
+                continue;
+            };
             let label = web::field(&row, 1).unwrap_or_default();
-            if raw.contains(['?', '#', '%', '\\']) || raw.starts_with("//")
-                || excluded(raw) || excluded(label) || raw.contains("pixeldrain.com")
+            if raw.contains(['?', '#', '%', '\\'])
+                || raw.starts_with("//")
+                || excluded(raw)
+                || excluded(label)
+                || raw.contains("pixeldrain.com")
                 || raw.split('/').any(|v| matches!(v, ".." | "."))
             {
                 continue;
             }
-            let Some(url) = web::direct_url(&page, raw) else { continue };
+            let Some(url) = web::direct_url(&page, raw) else {
+                continue;
+            };
             let mut hash = DefaultHasher::new();
             hash.write(url.as_bytes());
             let id = format!("{:x}", hash.finish());
@@ -252,7 +351,13 @@ impl Web for Registration {
                     tracks.push(subtitle);
                 }
             } else if let Some(video) = media::video(
-                &url, mime, Self::NAME, media::quality(label), None, language(label), &id,
+                &url,
+                mime,
+                Self::NAME,
+                media::quality(label),
+                None,
+                language(label),
+                &id,
             ) {
                 if seen.insert(video.key.clone()) {
                     tracks.push(video);
@@ -272,8 +377,14 @@ mod tests {
 
     #[test]
     fn paths_only_preserve_the_identified_series() {
-        assert_eq!(work("/ver/quiet-river-episodio-3").as_deref(), Some("anime/quiet-river"));
-        assert_eq!(work("/media/quiet-river/4").as_deref(), Some("anime/quiet-river"));
+        assert_eq!(
+            work("/ver/quiet-river-episodio-3").as_deref(),
+            Some("anime/quiet-river")
+        );
+        assert_eq!(
+            work("/media/quiet-river/4").as_deref(),
+            Some("anime/quiet-river")
+        );
         assert!(work("/ver/quiet-river-episodio-3-4").is_none());
         assert!(work("https://outside.example.org/anime/quiet-river").is_none());
         assert_eq!(language("Latino 1080p"), Some("es-419"));
@@ -282,4 +393,8 @@ mod tests {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
+#[path = "../../../../../../templates/regional_genres/reader.rs"]
+mod genres;
+
+type Catalog = Guest<Hosted<Registration>, 3>;
+omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 4>);

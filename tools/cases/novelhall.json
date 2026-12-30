@@ -30,7 +30,7 @@
         "manifest": {
           "id": "org.omnira.en.novelhall",
           "lang": "en",
-          "version": 1,
+          "version": 3,
           "nsfw": false,
           "base_urls": [
             "https://novelhall.com"

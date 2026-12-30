@@ -19,7 +19,7 @@ impl Site for KaysTranslations {
             id: "org.omnira.en.kaystls".into(),
             name: "Kay's Translations".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

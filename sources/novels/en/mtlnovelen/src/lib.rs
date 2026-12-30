@@ -24,7 +24,7 @@ impl Site for MtlNovelEn {
             id: "org.omnira.en.mtlnovelen".into(),
             name: "MTLNovel English".into(),
             lang: "en".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec!["https://www.mtlnovel.com".into()],
             supports_latest: true,

@@ -107,7 +107,7 @@ fn chapter_list(book: &str, html: &str, requested: Option<u32>) -> R<ChapterPage
 
 impl Profile for NovelFire {
     const ID: &'static str = "org.omnira.en.novelfire";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "Novelfire";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://novelfire.net";

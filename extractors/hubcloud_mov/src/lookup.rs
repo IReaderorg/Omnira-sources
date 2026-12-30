@@ -58,7 +58,7 @@ impl Source for FileService {
             id: SITE.source.into(),
             name: SITE.name.into(),
             lang: "en".into(),
-            version: if secondary().is_some() { 3 } else { 2 },
+            version: 3,
             nsfw: false,
             base_urls: std::iter::once(SITE.origin)
                 .chain(secondary())

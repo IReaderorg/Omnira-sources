@@ -29,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readwn","name":"Readwn.com","lang":"en","nsfw":false,"version":1,"base_urls":["https://www.readwn.com"],"supports_latest":false}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readwn","name":"Readwn.com","lang":"en","nsfw":false,"version":3,"base_urls":["https://www.readwn.com"],"supports_latest":false}}
     },
     {
       "name": "trending",

@@ -17,7 +17,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 struct Docu;
-type DocumaniaTv = Guest<Hosted<Docu>, 2>;
+type DocumaniaTv = Guest<Hosted<Docu>, 3>;
 omnira_source_sdk::export_extended_source!(DocumaniaTv);
 
 fn video_id(path: &str) -> Option<&str> {

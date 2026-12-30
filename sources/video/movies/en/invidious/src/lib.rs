@@ -15,7 +15,7 @@ struct Invidious;
 omnira_source_sdk::export_extended_source!(Catalog<Invidious>);
 
 impl VideoSite for Invidious {
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const KEY: &'static str = "invidious";
     const ID: &'static str = "org.omnira.en.invidious";
     const NAME: &'static str = "Invidious";

@@ -23,7 +23,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelbin","name":"NovelBin","lang":"en","version":1,"base_urls":["https://novelbin.com"],"nsfw":true,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.novelbin","name":"NovelBin","lang":"en","version":3,"base_urls":["https://novelbin.com"],"nsfw":true,"supports_latest":true}}
     },
     {
       "name": "listings",

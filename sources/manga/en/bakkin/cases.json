@@ -63,10 +63,7 @@
         "op": "chapter_content",
         "chapter_key": "sample/chapter/v2/c2"
       },
-      "expect": {
-        "kind": "error",
-        "message": "source.permission"
-      },
+      "expectError": "source.permission",
       "responses": [
         {
           "url": "https://bakkin.moe/reader/main.php",

@@ -19,7 +19,7 @@ impl Site for ArchiveOfOurOwn {
             id: "org.omnira.en.ao3".into(),
             name: "Archive Of Our Own".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: true,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

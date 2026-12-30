@@ -18,7 +18,7 @@ impl Site for LightNovelReader {
             id: "org.omnira.en.lightnovelreader".into(),
             name: "LightNovelReader".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

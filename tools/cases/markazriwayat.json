@@ -29,7 +29,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.markazriwayat","name":"MarkazRiwayat","version":1,"lang":"ar","nsfw":false,"base_urls":["https://markazriwayat.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.markazriwayat","name":"MarkazRiwayat","version":3,"lang":"ar","nsfw":false,"base_urls":["https://markazriwayat.com"]}}
     },
     {
       "name": "popular",

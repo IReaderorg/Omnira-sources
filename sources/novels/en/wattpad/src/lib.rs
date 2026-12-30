@@ -30,7 +30,7 @@ impl Site for Wattpad {
             id: "org.omnira.en.wattpad".into(),
             name: "Wattpad".into(),
             lang: "en".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: false,

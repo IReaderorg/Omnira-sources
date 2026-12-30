@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.aixdzs","name":"Aixdzs","version":1,"lang":"zh","nsfw":false,"base_urls":["https://m.aixdzs.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.aixdzs","name":"Aixdzs","version":3,"lang":"zh","nsfw":false,"base_urls":["https://m.aixdzs.com"]}}
     },
     {
       "name": "popular",

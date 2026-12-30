@@ -11,7 +11,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatclub","name":"Rewayat Club","version":1,"lang":"ar","nsfw":false,"base_urls":["https://rewayat.club","https://api.rewayat.club"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatclub","name":"Rewayat Club","version":3,"lang":"ar","nsfw":false,"base_urls":["https://rewayat.club","https://api.rewayat.club"]}}
     },
     {
       "name": "weekly-dedup",

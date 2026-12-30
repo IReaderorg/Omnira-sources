@@ -89,7 +89,7 @@
         "manifest": {
           "id": "org.omnira.en.lunox",
           "lang": "en",
-          "version": 1,
+          "version": 3,
           "nsfw": false,
           "base_urls": [
             "https://lunoxscans.com",

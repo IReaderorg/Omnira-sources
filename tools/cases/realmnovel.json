@@ -35,7 +35,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.realmnovel","name":"RealmNovel","version":1,"lang":"ar","nsfw":false,"base_urls":["https://realmnovel.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.realmnovel","name":"RealmNovel","version":3,"lang":"ar","nsfw":false,"base_urls":["https://realmnovel.com"]}}
     },
     {
       "name": "latest",

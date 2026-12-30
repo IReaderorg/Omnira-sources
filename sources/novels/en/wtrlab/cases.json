@@ -29,7 +29,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wtrlab","name":"WTRLab","lang":"en","version":2,"nsfw":false,"base_urls":["https://wtr-lab.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.wtrlab","name":"WTRLab","lang":"en","version":3,"nsfw":false,"base_urls":["https://wtr-lab.com"]}}
     },
     {
       "name": "listing",

@@ -260,7 +260,7 @@ impl<P: Profile> Source for Guest<P> {
             id: s.id.into(),
             name: s.name.into(),
             lang: s.language.into(),
-            version: 2,
+            version: 3,
             nsfw: s.nsfw,
             base_urls: vec![s.origin.into()],
             supports_latest: s.latest,

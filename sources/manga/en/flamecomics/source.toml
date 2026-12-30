@@ -1,7 +1,7 @@
 id = "org.omnira.en.flamecomics"
 name = "Flame Comics"
 lang = "en"
-version = 2
+version = 3
 abi = 1
 supported_types = ["manhwa"]
 nsfw = false

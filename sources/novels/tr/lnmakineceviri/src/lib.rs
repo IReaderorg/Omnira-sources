@@ -28,7 +28,7 @@ impl Site for LnMakineCeviri {
             id: "org.omnira.tr.lnmakineceviri".into(),
             name: "Türkçe Novel Oku Makine Çeviri".into(),
             lang: "tr".into(),
-            version: 1,
+            version: 3,
             nsfw: true,
             base_urls: vec![BLOG.origin.into(), "https://www.blogger.com".into()],
             supports_latest: false,

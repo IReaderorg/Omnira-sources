@@ -40,7 +40,7 @@ impl Site for NovelOvh {
             id: "org.omnira.ru.novelovh".into(),
             name: "НовелОВХ".into(),
             lang: "ru".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into(), "https://api.novel.ovh".into()],
             supports_latest: true,

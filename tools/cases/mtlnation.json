@@ -24,7 +24,7 @@
         "manifest": {
           "id": "org.omnira.en.mtlnation",
           "lang": "en",
-          "version": 1,
+          "version": 3,
           "nsfw": false,
           "base_urls": [
             "https://reader-hub.com"

@@ -14,10 +14,7 @@
           "body": "<title>GİRİŞ YAPIN</title>"
         }
       ],
-      "expect": {
-        "kind": "error",
-        "message": "source.authentication"
-      }
+      "expectError": "source.authentication"
     }
   ]
 }

@@ -32,7 +32,7 @@ impl Site for Novebo {
             id: "org.omnira.tr.novebo".into(),
             name: "Novebo".into(),
             lang: "tr".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

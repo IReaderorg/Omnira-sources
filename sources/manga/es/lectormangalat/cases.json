@@ -38,7 +38,7 @@
           "body":"{\"data\":{\"slug\":\"otro\",\"titulo\":\"Otra obra\",\"capitulos\":[{\"id\":14,\"numero\":3}]}}"
         }
       ],
-      "expect": {"kind":"error","message":"source.permission"}
+      "expectError": "source.permission"
     }
   ]
 }

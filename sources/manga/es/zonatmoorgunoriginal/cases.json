@@ -8,7 +8,7 @@
       "responses": [
         {"url":"https://zonatmo.org/api/search/suggest?q=nube","contentType":"application/json","body":"[{\"url\":\"/library/manga/uno\",\"title\":\"Nube\",\"type\":\"manga\"},{\"url\":\"/library/manga/dos\",\"title\":\"Nube\",\"type\":\"manga\"}]"}
       ],
-      "expect": {"kind":"error","message":"source.invalid_response"}
+      "expectError": "source.invalid_response"
     },
     {
       "name": "select-one-upload-for-the-matching-type",

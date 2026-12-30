@@ -1,7 +1,7 @@
 id = "org.omnira.local.blenderopenmovies"
 name = "Blender Open Movies"
 lang = "en"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["movie", "series"]

@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.azorafly","name":"AzoraFly","version":1,"lang":"ar","nsfw":false,"base_urls":["https://azorafly.com","https://api.azorafly.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.azorafly","name":"AzoraFly","version":3,"lang":"ar","nsfw":false,"base_urls":["https://azorafly.com","https://api.azorafly.com"]}}
     },
     {
       "name": "novels",

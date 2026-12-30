@@ -18,7 +18,7 @@ impl Site for PandaNovel {
             id: "org.omnira.en.pandanovel".into(),
             name: "PandaNovel".into(),
             lang: "en".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

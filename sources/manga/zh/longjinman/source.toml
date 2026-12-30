@@ -1,7 +1,7 @@
 id = "org.omnira.zh.longjinman"
 name = "龙禁漫"
 lang = "zh"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manga"]

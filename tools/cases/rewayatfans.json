@@ -17,7 +17,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatfans","name":"روايات فانز","version":1,"lang":"ar","nsfw":false,"base_urls":["https://rewayatfans.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.rewayatfans","name":"روايات فانز","version":3,"lang":"ar","nsfw":false,"base_urls":["https://rewayatfans.com"]}}
     },
     {
       "name": "latest",

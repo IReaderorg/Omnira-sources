@@ -18,7 +18,7 @@ impl Site for NovelsEmperor {
             id: "org.omnira.en.novelsemperor".into(),
             name: "NovelsEmperor".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,

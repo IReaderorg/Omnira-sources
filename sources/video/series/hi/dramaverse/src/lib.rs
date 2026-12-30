@@ -92,7 +92,7 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 2>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 3>);
 
 fn catalog(url: &str, next: Option<u32>) -> Result<BookPage> {
     let body = web::fetch::<Registration>(url)?;

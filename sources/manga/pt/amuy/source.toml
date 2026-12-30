@@ -1,7 +1,7 @@
 id = "org.omnira.pt.amuy"
 name = "Amuy"
 lang = "pt-BR"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manga"]

@@ -55,7 +55,7 @@ impl Site for Kakuyomu {
             id: "org.omnira.ja.kakuyomu".into(),
             name: "Kakuyomu".into(),
             lang: "ja".into(),
-            version: 1,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: false,

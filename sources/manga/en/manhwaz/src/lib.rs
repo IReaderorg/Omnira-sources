@@ -337,7 +337,7 @@ impl Source for ManhwaZ {
             id: "org.omnira.en.manhwaz".into(),
             name: "ManhwaZ".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: true,
             base_urls: vec![SITE.into(), "https://api.qtoon.ai".into(), IMG_CDN.into()],
             supports_latest: true,

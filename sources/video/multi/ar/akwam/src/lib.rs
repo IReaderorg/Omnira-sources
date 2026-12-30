@@ -194,4 +194,4 @@ fn cards(url: &str, next: Option<u32>) -> Result<BookPage> {
     )
 }
 
-omnira_source_sdk::export_extended_source!(Guest<window::Catalogue, 2>);
+omnira_source_sdk::export_extended_source!(Guest<window::Catalogue, 3>);

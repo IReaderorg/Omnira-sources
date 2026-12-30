@@ -9,7 +9,7 @@
         {"url":"https://zonatmo.to/wp-api/api/single/manga/nube/chapters?page=1&postsPerPage=50&order=asc","contentType":"application/json","body":"{\"data\":{\"pagination\":{\"total_pages\":2},\"items\":[{\"id\":4,\"slug\":\"uno\",\"chapter_number\":\"1\"}]}}"},
         {"url":"https://zonatmo.to/wp-api/api/single/manga/nube/chapters?page=2&postsPerPage=50&order=asc","contentType":"application/json","body":"{\"data\":{\"pagination\":{\"total_pages\":2},\"items\":[{\"id\":4,\"slug\":\"dos\",\"chapter_number\":\"2\"}]}}"}
       ],
-      "expect":{"kind":"error","message":"source.invalid_response"}
+      "expectError": "source.invalid_response"
     }
   ]
 }

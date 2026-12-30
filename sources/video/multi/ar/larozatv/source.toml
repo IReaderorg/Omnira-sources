@@ -1,7 +1,7 @@
 id = "org.omnira.ar.larozatv"
 name = "LarozaTv"
 lang = "ar"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["movie","series"]

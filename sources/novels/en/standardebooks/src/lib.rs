@@ -32,7 +32,7 @@ impl Site for StandardEbooks {
             id: "org.omnira.en.standardebooks".into(),
             name: "Standard Ebooks".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![BASE.into()],
             supports_latest: true,

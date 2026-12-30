@@ -23,7 +23,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelarab","name":"NovelArab","version":1,"lang":"ar","nsfw":false,"base_urls":["https://novelarab.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.novelarab","name":"NovelArab","version":3,"lang":"ar","nsfw":false,"base_urls":["https://novelarab.com"]}}
     },
     {
       "name": "ranking",

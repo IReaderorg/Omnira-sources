@@ -17,7 +17,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.ixdzs8","name":"爱下电子书","version":1,"lang":"zh","nsfw":false,"base_urls":["https://ixdzs8.com"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.zh.ixdzs8","name":"爱下电子书","version":3,"lang":"zh","nsfw":false,"base_urls":["https://ixdzs8.com"]}}
     },
     {
       "name": "popular",

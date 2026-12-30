@@ -9,7 +9,7 @@ struct Origin;
 
 impl Profile for Origin {
     const ID: &'static str = "org.omnira.en.fantasyworldonline";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "FantasyWorldOnline";
     const LANGUAGE: &'static str = "en";
     const ORIGIN: &'static str = "https://www.f-w-o.com";

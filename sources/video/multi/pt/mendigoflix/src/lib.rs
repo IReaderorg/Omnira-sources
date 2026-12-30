@@ -15,7 +15,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeMap;
 
 struct Site;
-type MendigoFlix = Guest<Hosted<Site>, 2>;
+type MendigoFlix = Guest<Hosted<Site>, 3>;
 omnira_source_sdk::export_extended_source!(MendigoFlix);
 
 fn listing(section: &str, n: u32) -> String {

@@ -9,4 +9,4 @@ const KEY: &str = "ninekmoviesorg";
 const NAME: &str = "9kMovies Org";
 const BASE: &str = "https://9kmovies.org";
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<article::NineK>>, 2>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<article::NineK>>, 3>);

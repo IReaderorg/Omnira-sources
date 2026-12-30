@@ -35,7 +35,7 @@
     {
       "name": "manifest",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.novelovh","name":"НовелОВХ","lang":"ru","version":1,"base_urls":["https://novel.ovh","https://api.novel.ovh"],"nsfw":false,"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ru.novelovh","name":"НовелОВХ","lang":"ru","version":3,"base_urls":["https://novel.ovh","https://api.novel.ovh"],"nsfw":false,"supports_latest":true}}
     },
     {
       "name": "listings",

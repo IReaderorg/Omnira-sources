@@ -19,7 +19,7 @@ impl Site for DivineDaoLibrary {
             id: "org.omnira.en.divinedaolibrary".into(),
             name: "Divine Dao Library".into(),
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,

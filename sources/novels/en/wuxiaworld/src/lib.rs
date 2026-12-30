@@ -27,7 +27,7 @@ fn chapter_number(title: &str) -> Option<f32> {
 
 impl Profile for Wuxiaworld {
     const ID: &'static str = "org.omnira.en.wuxiaworld";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "Wuxiaworld";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://www.wuxiaworld.com";

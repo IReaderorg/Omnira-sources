@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "zh";
     const ID: &'static str = "org.omnira.zh.quanben";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     const NAME: &'static str = "Quanben";
     const BASE: &'static str = "https://www.quanben.io";
     const DESCRIPTION: &'static str = "全本小说";

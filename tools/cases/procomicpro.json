@@ -11,7 +11,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.procomicpro","name":"ProComicPro","version":1,"lang":"ar","nsfw":false,"base_urls":["https://procomic.pro"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ar.procomicpro","name":"ProComicPro","version":3,"lang":"ar","nsfw":false,"base_urls":["https://procomic.pro"]}}
     },
     {
       "name": "novels-only",

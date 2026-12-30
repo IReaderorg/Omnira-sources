@@ -31,7 +31,7 @@ impl Source for VisiblePlayer {
                 format!("Read the selected public {} file list and timed text.", SITE.name)
             },
             lang: "en".into(),
-            version: 2,
+            version: 3,
             nsfw: false,
             base_urls: vec![SITE.origin.into()],
             supports_latest: false,

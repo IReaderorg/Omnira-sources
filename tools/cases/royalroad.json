@@ -11,7 +11,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.royalroad","name":"RoyalRoad","version":1,"lang":"en","nsfw":false,"base_urls":["https://www.royalroad.com"],"supports_latest":true}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.royalroad","name":"RoyalRoad","version":3,"lang":"en","nsfw":false,"base_urls":["https://www.royalroad.com"],"supports_latest":true}}
     },
     {
       "name": "listings",

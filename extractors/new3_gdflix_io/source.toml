@@ -1,7 +1,7 @@
 id = "org.omnira.en.new3gdflixio"
 name = "GDFlix 3 IO"
 lang = "en"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["anime", "movie", "series"]
