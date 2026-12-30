@@ -46,6 +46,236 @@
       }
     },
     {
+      "name": "latest-stable-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/browse?sort=latest",
+          "contentType": "text/html",
+          "body": "<a href=\"/manga/cloud/\"><h3>बादल</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://readhindimanga.app/manga/cloud/",
+              "title": "बादल",
+              "cover_url": "https://readhindimanga.app/api/vault/stream/cover/cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-skips-chapter-cards",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/browse?sort=latest",
+          "contentType": "text/html",
+          "body": "<a href=\"/manga/cloud/chapter/9\"><h3>9</h3></a><a href=\"/manga/cloud/\"><h3>बादल</h3></a><a href=\"/manga/cloud/\"><h3>बादल</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://readhindimanga.app/manga/cloud/",
+              "title": "बादल",
+              "cover_url": "https://readhindimanga.app/api/vault/stream/cover/cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-slash-alias",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://readhindimanga.app/manga/cloud/"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/manga/cloud/",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"firstChapter\":\"25\",\"manga\":{\"slug\":\"cloud\",\"title\":\"बादल\"}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://readhindimanga.app/manga/cloud/",
+          "title": "बादल",
+          "cover_url": "https://readhindimanga.app/api/vault/stream/cover/cloud"
+        }
+      }
+    },
+    {
+      "name": "ordered-public-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://readhindimanga.app/manga/cloud"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\"},{\"id\":\"26\",\"number\":2,\"title\":\"दो\"},{\"id\":\"27\",\"number\":1,\"title\":\"एक\",\"locked\":true}]}}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://readhindimanga.app/manga/cloud/episode/25",
+              "title": "एक",
+              "number": 1
+            },
+            {
+              "key": "https://readhindimanga.app/manga/cloud/episode/26",
+              "title": "दो",
+              "number": 2
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "wrong-series-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://readhindimanga.app/manga/cloud"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"rain\",\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\"}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "restricted-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://readhindimanga.app/manga/cloud/episode/25"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\"}]}}"
+        },
+        {
+          "url": "https://readhindimanga.app/manga/cloud/chapter/25",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"initialData\":{\"pages\":[\"/thumbnail.webp\"],\"isLocked\":true}}}}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-episode",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://readhindimanga.app/manga/cloud/episode/25"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\"}]}}"
+        },
+        {
+          "url": "https://readhindimanga.app/manga/cloud/chapter/25",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"initialData\":{\"pages\":[\"/poster.webp\"],\"chapterId\":\"29\"}}}}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unreviewed-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://readhindimanga.app/manga/cloud/episode/25"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\"}]}}"
+        },
+        {
+          "url": "https://readhindimanga.app/manga/cloud/chapter/25",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"initialData\":{\"pages\":[\"https://example.invalid/a.webp\"]}}}}</script>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-episode",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://readhindimanga.app/manga/cloud/episode/25"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\"}]}}"
+        },
+        {
+          "url": "https://readhindimanga.app/manga/cloud/chapter/25",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":[{\"initialData\":{\"chapterId\":\"29\",\"pages\":[\"/prev.webp\"]}},{\"initialData\":{\"chapterId\":\"25\",\"pages\":[\"/selected.webp\"]}}]}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://readhindimanga.app/selected.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "denied-pass",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://readhindimanga.app/manga/cloud/episode/25"
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/api/vault/manga/cloud",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"chapters\":[{\"id\":\"25\",\"number\":1,\"title\":\"एक\",\"locked\":true}]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
       "name": "foreign-parent",
       "request": {
         "op": "resolve",

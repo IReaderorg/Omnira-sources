@@ -3,6 +3,123 @@
   "source": "org.omnira.hi.indimanga",
   "cases": [
     {
+      "name": "newly-locked-list",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://indimanga.in/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/arrival/",
+          "contentType": "text/html",
+          "body": "<div id=\"single-pager\"></div>"
+        },
+        {
+          "url": "https://indimanga.in/manga/test/arrival/?style=list",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div>Chapter Locked</div><div class=\"page-break\"><img src=\"/coins.png\"></div></div>"
+        }
+      ],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "locked-label-spacing",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://indimanga.in/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/arrival/",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div>Chapter   Locked</div><div class=\"page-break\"><img src=\"/coins.png\"></div></div>"
+        }
+      ],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ordered-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://indimanga.in/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/arrival/",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.webp\"></div><div class=\"page-break\"><img data-src=\"/a.webp\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://indimanga.in/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://indimanga.in/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ordered-list",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://indimanga.in/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/arrival/",
+          "contentType": "text/html",
+          "body": "<div id=\"single-pager\"></div>"
+        },
+        {
+          "url": "https://indimanga.in/manga/test/arrival/?style=list",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"/z.webp\"></div><div class=\"page-break\"><img data-src=\"/a.webp\"></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://indimanga.in/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://indimanga.in/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foreign-image",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://indimanga.in/manga/test/arrival/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/arrival/",
+          "contentType": "text/html",
+          "body": "<div class=\"reading-content\"><div class=\"page-break\"><img data-src=\"https://example.invalid/z.webp\"></div><div class=\"page-break\"><img data-src=\"/a.webp\"></div></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-reader",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://example.invalid/manga/test/arrival/"
+      },
+      "expectError": "source.permission"
+    },
+    {
       "name": "coins-required",
       "request": {
         "op": "chapter_content",

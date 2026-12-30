@@ -9,8 +9,12 @@ const DESCRIPTION: &str = "Read Hindi Manga · hi manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
 
+#[path = "../../../../../templates/mihon_es_pt_it/public.rs"]
+pub mod access;
 mod provider;
 #[path = "../../../../../templates/mihon_regional/reader.rs"]
 pub mod reader;
+#[path = "../../../../../templates/mihon_romance/shared.rs"]
+mod shared;
 
 omnira_source_sdk::export_extended_source!(reader::Reader);
