@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.manhwah",
+  "cases": [
+    {"name":"integer-pages","request":{"op":"chapter_content","chapter_key":"https://manhwah.com/chapter-detail/93"},"responses":[{"url":"https://manhwah.com/api/chapters/93","contentType":"application/json","body":"{\"data\":{\"pages\":[{\"image_url\":\"https://manhwah.com/media/0.webp\",\"page_order\":10},{\"image_url\":\"https://manhwah.com/media/1.webp\",\"page_order\":2},{\"image_url\":\"https://manhwah.com/media/2.webp\",\"page_order\":1}]}}"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manhwah.com/media/2.webp"},{"kind":"image_url","url":"https://manhwah.com/media/1.webp"},{"kind":"image_url","url":"https://manhwah.com/media/0.webp"}]}},
+    {"name":"mixed-pages","request":{"op":"chapter_content","chapter_key":"https://manhwah.com/chapter-detail/93"},"responses":[{"url":"https://manhwah.com/api/chapters/93","contentType":"application/json","body":"{\"data\":{\"pages\":[{\"image_url\":\"https://manhwah.com/media/0.webp\",\"page_order\":\"10\"},{\"image_url\":\"https://manhwah.com/media/1.webp\",\"page_order\":2},{\"image_url\":\"https://manhwah.com/media/2.webp\",\"page_order\":\"1\"}]}}"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://manhwah.com/media/2.webp"},{"kind":"image_url","url":"https://manhwah.com/media/1.webp"},{"kind":"image_url","url":"https://manhwah.com/media/0.webp"}]}},
+    {"name":"invalid-position","request":{"op":"chapter_content","chapter_key":"https://manhwah.com/chapter-detail/93"},"responses":[{"url":"https://manhwah.com/api/chapters/93","contentType":"application/json","body":"{\"data\":{\"pages\":[{\"image_url\":\"https://manhwah.com/media/0.webp\",\"page_order\":0},{\"image_url\":\"https://manhwah.com/media/1.webp\",\"page_order\":null},{\"image_url\":\"https://manhwah.com/media/2.webp\",\"page_order\":1}]}}"}],"expectError":"source.invalid_response"},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://elsewhere.invalid/chapter-detail/93"},"expectError":"source.permission"}
+  ]
+}
