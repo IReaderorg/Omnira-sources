@@ -225,10 +225,17 @@ pub fn cards(
         let Some(href) = anchor.attr("href") else {
             continue;
         };
+        let href = if site.uses_archive_paths() {
+            // A fragment selects a section of the same work. Keep the
+            // ordinary origin and path checks, including query rejection.
+            href.trim().split('#').next().unwrap_or_default()
+        } else {
+            &href
+        };
         if href.starts_with('#') || href.is_empty() {
             continue;
         }
-        let key = match site.series_link(url, &href) {
+        let key = match site.series_link(url, href) {
             Err(_) if site.provider() == "fastestmanga" => continue,
             result => result?,
         };
@@ -242,7 +249,12 @@ pub fn cards(
             _ => None,
         }
         .unwrap_or_else(|| anchor.text().trim().to_string());
-        if title.is_empty() || !seen.insert(key.clone()) {
+        let identity = if site.uses_archive_paths() {
+            key.trim_end_matches('/')
+        } else {
+            &key
+        };
+        if title.is_empty() || !seen.insert(identity.to_owned()) {
             continue;
         }
         let title = if clean {

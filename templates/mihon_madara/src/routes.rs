@@ -2,26 +2,50 @@
 use super::*;
 
 impl Site {
+    // MadaraBase.archiveManga and parseSearchCards use the path of the
+    // series link. Only normalize cards on readers with matching fixtures.
+    pub(crate) fn uses_archive_paths(&self) -> bool {
+        matches!(
+            self.id,
+            "org.omnira.es.inventariooculto"
+                | "org.omnira.es.kazokuden"
+                | "org.omnira.es.toones"
+                | "org.omnira.pt.amuy"
+                | "org.omnira.pt.covenscan"
+                | "org.omnira.pt.hentaiteca"
+                | "org.omnira.pt.mrtenzus"
+                | "org.omnira.pt.nebulosascan"
+                | "org.omnira.pt.ninjascan"
+                | "org.omnira.pt.nocturnesummer"
+                | "org.omnira.pt.pinkseaunicorn"
+                | "org.omnira.pt.tankouhentai"
+                | "org.omnira.pt.tiamanhwa"
+                | "org.omnira.pt.yaoifanclub"
+                | "org.omnira.pt.yuriverso"
+        )
+    }
+
     // MadaraBase.parsePages maps page containers, not every image in them.
     // Limit this change to the public static readers checked against that layout.
     pub(crate) fn uses_page_containers(&self) -> bool {
-        matches!(
-            self.id,
-            "org.omnira.es.hadesnofansub"
-                | "org.omnira.es.houseofotakus"
-                | "org.omnira.es.marmota"
-                | "org.omnira.es.monopolyscan"
-                | "org.omnira.es.mundomanhwa"
-                | "org.omnira.es.ragnarokscanlation"
-                | "org.omnira.es.vermanhwas"
-                | "org.omnira.es.yurionline"
-                | "org.omnira.pt.arthurscan"
-                | "org.omnira.pt.cafecomyaoi"
-                | "org.omnira.pt.euphoriascan"
-                | "org.omnira.pt.fleurblanche"
-                | "org.omnira.pt.flowermanga"
-                | "org.omnira.pt.kamisamaexplorer"
-        )
+        self.uses_archive_paths()
+            || matches!(
+                self.id,
+                "org.omnira.es.hadesnofansub"
+                    | "org.omnira.es.houseofotakus"
+                    | "org.omnira.es.marmota"
+                    | "org.omnira.es.monopolyscan"
+                    | "org.omnira.es.mundomanhwa"
+                    | "org.omnira.es.ragnarokscanlation"
+                    | "org.omnira.es.vermanhwas"
+                    | "org.omnira.es.yurionline"
+                    | "org.omnira.pt.arthurscan"
+                    | "org.omnira.pt.cafecomyaoi"
+                    | "org.omnira.pt.euphoriascan"
+                    | "org.omnira.pt.fleurblanche"
+                    | "org.omnira.pt.flowermanga"
+                    | "org.omnira.pt.kamisamaexplorer"
+            )
     }
 
     pub(crate) fn review_covers(&self) -> bool {
