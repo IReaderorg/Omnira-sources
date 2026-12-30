@@ -6,6 +6,7 @@ use serde_json::Value;
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("values.rs");
 include!("flight.rs");
+include!("next_reader.rs");
 include!("../mihon_mangathemesia/controls.rs");
 
 pub const RELATED:Option<Related>=if HAS_RELATED {Some(related)}else{None};
@@ -59,6 +60,10 @@ fn options(url:&mut String,f:&[FilterValue],keys:&[&str]){
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
     let search=listing=="search";
+    if n>1 && (matches!(SLUG,"revivalscans"|"nexcomic")
+        || (SLUG=="iromanga" && (!q.trim().is_empty() || listing=="latest"))){
+        return Ok(BookPage{books:vec![],has_next_page:false});
+    }
     let term=encode(q.trim());
     let selected=field(f,"sort");
     let order=if search && !selected.is_empty(){selected}else if listing=="latest"{RECENT}else{POPULAR};
@@ -157,7 +162,7 @@ fn slug(key:&str)->Reply<&str>{
 
 fn catalog(key:&str)->Reply<Value>{
     let name=slug(key)?;
-    match SLUG{
+    let data=match SLUG{
         "iromanga"=>json(&format!("{BASE}/api/series/{name}")),
         "nexcomic"=>next_data(&format!("{key}.rsc"),&["/series","/chapters"]),
         "teamshadowi"=>next_data(key,&["/series/title","/chapters"]),
@@ -165,8 +170,10 @@ fn catalog(key:&str)->Reply<Value>{
         "revivalscans"=>Ok(next_data(key,&["/manhwa/title"])?["manhwa"].take()),
         "baetoon"=>next_data(&format!("{key}?_rsc"),&["/title","/chapters","/id"]),
         "desirescans"=>next_data(key,&["/series/title","/chapters","/totalPages"]),
-        _=>Err(UNSUPPORTED.into())
-    }
+        _=>return Err(UNSUPPORTED.into())
+    }?;
+    check_series(&data,name)?;
+    Ok(data)
 }
 
 fn related(key:&str)->Reply<Vec<BookItem>>{
@@ -218,6 +225,7 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
         if total>10{return Err(LIMIT.into());}
         for page in 2..=total{
             let mut more=next_data(&format!("{key}?page={page}"),&["/series","/chapters","/totalPages"])?;
+            check_series(&more,name)?;
             chapters.append(more["chapters"].as_array_mut().ok_or(INVALID)?);
             if chapters.len()>1600{return Err(LIMIT.into());}
         }
@@ -256,6 +264,9 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
             _=>return Err(UNSUPPORTED.into())
         };
         let mut row=chapter(target(url),title)?;
+        if SLUG=="nexcomic"{
+            row.reader=Some(IndexedReader{id:segment(&number)?.to_owned(),pages:numbered_pages});
+        }
         row.number=number.parse().ok();
         row.date_upload=upload(&c);
         rows.push(row);
@@ -281,20 +292,14 @@ pub fn pages(key:&str)->Reply<Vec<String>>{
             if v["manga"]["slug"]!=name{return Err(DENIED.into());}
             return array(&v["chapter"]["images"])?.iter().map(|p|absolute(url,required(p)?)).collect();
         }
-        "desirescans"=>next_data(url,&["/number","/pages"])?,
-        "nexcomic"=>next_data(&format!("{url}.rsc"),&["/pages"])?,
+        "desirescans"|"nexcomic"=>return numbered_pages(key,""),
         "teamshadowi"|"revivalscans"=>next_data(url,&["/pages"])?,
         _=>return Err(UNSUPPORTED.into())
     };
     let pages=data["pages"].as_array_mut().ok_or(INVALID)?;
-    if matches!(SLUG,"desirescans"|"nexcomic"){
-        if pages.iter().any(|p|denied(p,"isRedacted") || p["pageNumber"].as_u64().is_none()){return Err(DENIED.into());}
-        pages.sort_by_key(|p|p["pageNumber"].as_u64());
-    }
     pages.iter().map(|p|{
         let href=match SLUG{
-            "revivalscans"|"nexcomic"=>&p["url"],
-            "desirescans"=>&p["imageUrl"],
+            "revivalscans"=>&p["url"],
             "iromanga"=>&p["src"],
             _=>p
         };
