@@ -91,6 +91,80 @@
           }
         ]
       }
+    },
+    {
+      "name": "wrong-selected-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/b",
+        "part_key": "comic/b/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.phoenixscans.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"chapters\":[{\"chapter\":2,\"full_title\":\"Due\",\"url\":\"/read/2\",\"teams\":[null,{\"name\":\"Gruppo A\"},{\"name\":\"Gruppo B\"}]},{\"chapter\":1,\"full_title\":\"Uno\",\"url\":\"/read/1\"}]}}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/read/2",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"url\":\"/read/1\",\"pages\":[\"/one.jpg\"]}}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-page-data",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.phoenixscans.com/comic/b/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.phoenixscans.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"chapters\":[{\"chapter\":2,\"full_title\":\"Due\",\"url\":\"/read/2\",\"teams\":[null,{\"name\":\"Gruppo A\"},{\"name\":\"Gruppo B\"}]},{\"chapter\":1,\"full_title\":\"Uno\",\"url\":\"/read/1\"}]}}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/read/2",
+          "contentType": "application/json",
+          "body": "{\"chapter\":{\"pages\":[]}}"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "fresh-index-required",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comic/b",
+        "part_key": "comic/b/episode/read/2"
+      },
+      "responses": [
+        {
+          "url": "https://www.phoenixscans.com/api/comics",
+          "contentType": "application/json",
+          "body": "{\"comics\":[{\"title\":\"Carta\",\"url\":\"/comic/b\"}]}"
+        },
+        {
+          "url": "https://www.phoenixscans.com/api/comic/b",
+          "contentType": "application/json",
+          "body": "{\"comic\":{\"title\":\"Carta\",\"url\":\"/comic/b\",\"chapters\":[]}}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
