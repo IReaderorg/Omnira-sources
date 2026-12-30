@@ -86,6 +86,261 @@
           }
         ]
       }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoons?mode=ongoing&q=&day=all&genre=all&company=all&sort=latest",
+          "body": "{\"html\": \"<article class=\\\"webtoon-card\\\"><a data-webtoon-link href=\\\"/webtoon/42\\\"><h2>바람</h2></a></article>\"}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newtoon336.asia/webtoon/42",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-cursor-terminal",
+      "request": {
+        "op": "search",
+        "query": "moon",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoons?mode=search&q=moon&day=all&genre=all&company=all&sort=latest",
+          "body": "{\"html\": \"<article class=\\\"webtoon-card\\\"><a data-webtoon-link href=\\\"/webtoon/42\\\"><h2>바람</h2></a></article>\", \"next\": \"p/2\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/api/webtoons?mode=search&q=moon&day=all&genre=all&company=all&sort=latest&cursor=p%2F2",
+          "body": "{\"html\": \"<article class=\\\"webtoon-card\\\"><a data-webtoon-link href=\\\"/webtoon/42\\\"><h2>바람</h2></a></article>\", \"next\": \"p/2\"}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newtoon336.asia/webtoon/42",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "linked-series",
+      "request": {
+        "op": "search",
+        "query": "https://newtoon336.asia/webtoon/42?tab=episodes#list",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/webtoon/42",
+          "body": "<div class=\"detail-copy\"><h1>바람</h1></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newtoon336.asia/webtoon/42",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dated-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://newtoon336.asia/webtoon/42",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes",
+          "body": "{\"items\": [{\"wr_id\": 7, \"wr_subject\": \"1.5화\", \"wr_datetime\": \"2024-01-01 00:00:00\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://newtoon336.asia/webtoon/42/episode/7",
+              "title": "1.5화",
+              "date_upload": 1704034800000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://newtoon336.asia/webtoon/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes",
+          "body": "{\"items\": [{\"wr_id\": 10, \"wr_subject\": \"2화\"}], \"next\": \"s/2\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes?cursor=s%2F2",
+          "body": "{\"items\": [{\"wr_id\": 7, \"wr_subject\": \"1.5화\"}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/episode/7",
+          "body": "<div class=\"viewer-images\"><img data-viewer-image src=\"art/b\"><img data-viewer-image src=\"../a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://newtoon336.asia/episode/art/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://newtoon336.asia/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes",
+          "body": "{\"items\": [{\"wr_id\": 10, \"wr_subject\": \"2화\"}], \"next\": \"s/2\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes?cursor=s%2F2",
+          "body": "{\"items\": [{\"wr_id\": 7, \"wr_subject\": \"1.5화\"}]}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/episode/7",
+          "body": "<div class=\"viewer-images\"><img data-viewer-image src=\"art/b\"><img data-viewer-image src=\"../a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "webtoon/42",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "webtoon/42/episode/7",
+              "title": "1.5화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://newtoon336.asia/episode/art/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://newtoon336.asia/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-terminal",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/11"
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes",
+          "body": "{\"items\": [{\"wr_id\": 10, \"wr_subject\": \"2화\"}], \"next\": \"s/2\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes?cursor=s%2F2",
+          "body": "{\"next\": null}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/42",
+        "part_key": "webtoon/42/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes",
+          "body": "{\"items\": [{\"wr_id\": 10, \"wr_subject\": \"2화\"}], \"next\": \"s/2\"}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newtoon336.asia/api/webtoon/42/episodes?cursor=s%2F2",
+          "body": "{\"items\": [{\"wr_id\": 7, \"wr_subject\": \"1.5화\"}]}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

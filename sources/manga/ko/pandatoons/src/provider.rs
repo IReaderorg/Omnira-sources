@@ -71,7 +71,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
         .strip_prefix(&format!("{SITE}/"))
         .or_else(|| q.strip_prefix("https://www.pandatoons.com/"))
     {
-        let mut path = local_path(raw)?;
+        let mut path = local_path(raw.split('#').next().ok_or(DENIED)?)?;
         if path.starts_with("read/") {
             let doc = document(&format!("{SITE}/{path}"))?;
             path = href(
@@ -172,9 +172,19 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
-        let doc = document(&format!("{SITE}/{path}"))?;
+        let url = format!("{SITE}/{path}");
+        let mut dates = vec![];
+        let doc = document(&url)?;
         for row in doc.select("ul.chapters a.chapter-row")?.iter().rev() {
-            let id = href(row)?;
+            let raw = row.attr("href").ok_or(BAD)?;
+            let route = omnira_source_sdk::host::utilities::join(&url, raw.trim())?;
+            let id = local_path(&route)?;
+            dates.push(
+                field(row, ".when")?
+                    .filter(|s| s.len() == 10)
+                    .map(|s| format!("{s}T00:00:00+09:00"))
+                    .unwrap_or_default(),
+            );
             if !id.starts_with("read/") {
                 return Err(DENIED.into());
             }
@@ -185,6 +195,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 None,
             )?);
         }
+        upload_dates(&mut chapters, &dates);
     }
     Ok(ChapterPage {
         chapters,
@@ -192,18 +203,42 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     })
 }
 
+// Parse exactly one JSON array. Semicolons and closing brackets inside
+// image URLs are data, and scripts following the assignment are unrelated.
+fn page_array(source: &str) -> ResultOf<Option<Value>> {
+    for (offset, _) in source.match_indices("READER_PAGES") {
+        if source[..offset]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '$'))
+        {
+            continue;
+        }
+        let suffix = &source[offset + "READER_PAGES".len()..];
+        let Some(raw) = suffix
+            .trim_start()
+            .strip_prefix('=')
+            .map(str::trim_start)
+            .filter(|s| s.starts_with('['))
+        else {
+            continue;
+        };
+        let mut stream = serde_json::Deserializer::from_str(raw).into_iter::<Value>();
+        let data = stream.next().ok_or(BAD)?.map_err(|_| BAD)?;
+        if !raw[stream.byte_offset()..].trim_start().starts_with(';') {
+            return Err(BAD.into());
+        }
+        return Ok(Some(data));
+    }
+    Ok(None)
+}
+
 pub fn images(_: &str, id: &str) -> ResultOf<Images> {
     let doc = document(&format!("{SITE}/{id}"))?;
     for script in doc.select("script")? {
-        let source = script.outer_html();
-        let Some((_, rhs)) = source.split_once("READER_PAGES") else {
+        let Some(pages) = page_array(&script.outer_html())? else {
             continue;
         };
-        let Some(raw) = rhs.trim_start().strip_prefix('=') else {
-            continue;
-        };
-        let (json, _) = raw.split_once(';').ok_or(BAD)?;
-        let pages: Value = serde_json::from_str(json.trim()).map_err(|_| BAD)?;
         let mut urls = vec![];
         for page in array(&pages)? {
             urls.push(image(SITE, required(page)?)?);
@@ -211,4 +246,19 @@ pub fn images(_: &str, id: &str) -> ResultOf<Images> {
         return Ok(Images::Direct(urls));
     }
     Err("source.removed".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn ignore_prefixed_names_and_keep_delimiters_inside_urls() {
+        let script =
+            r#"PRE_READER_PAGES = ["wrong"]; window.READER_PAGES = ["/a];v=1","/b"]; other();"#;
+        assert_eq!(
+            page_array(script),
+            Ok(Some(serde_json::json!(["/a];v=1", "/b"])))
+        );
+        assert!(page_array("READER_PAGES = [] + later;").is_err());
+    }
 }

@@ -86,6 +86,234 @@
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics?sort=latest&page=1",
+          "body": "<a class=\"comic-link\" href=\"/comics/9\"><h3>Example</h3></a><a class=\"comic-link\" href=\"/comics/1\" data-cover-ad></a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newxtoon5.com/comics/9",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "paged-search",
+      "request": {
+        "op": "search",
+        "query": "test",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/search?q=test&page=2",
+          "body": "<a class=\"comic-link\" href=\"/comics/9\"><h3>Example</h3></a><a class=\"comic-link\" href=\"/comics/1\" data-cover-ad></a><nav data-site-pagination><a aria-label=\"다음 페이지\"></a></nav>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newxtoon5.com/comics/9",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "fragment-link",
+      "request": {
+        "op": "search",
+        "query": "https://newxtoon5.com/comics/9#episodes",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics/9",
+          "body": "<section aria-labelledby=\"comic-title\"><h1 id=\"comic-title\">Example</h1></section>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://newxtoon5.com/comics/9",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "dated-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://newxtoon5.com/comics/9",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=2",
+          "body": "{\"chapters\": [{\"id\": 2, \"title\": \"Second\", \"date\": \"2024.01.01\"}], \"has_more\": false}",
+          "contentType": "application/json"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://newxtoon5.com/comics/9/episode/2",
+              "title": "Second",
+              "date_upload": 1704034800000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://newxtoon5.com/comics/9/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=1",
+          "body": "{\"chapters\": [{\"id\": 10, \"title\": \"Ten\"}], \"has_more\": true}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=2",
+          "body": "{\"chapters\": [{\"id\": 2, \"title\": \"Second\", \"date\": \"2024.01.01\"}], \"has_more\": false}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters/2",
+          "body": "<div data-reader-canvas><div data-reader-page><img src=\"art/2.png\" data-reader-image><img src=\"../1.png\" data-reader-image></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://newxtoon5.com/comics/9/chapters/art/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://newxtoon5.com/comics/9/1.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/9",
+        "part_key": "comics/9/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=1",
+          "body": "{\"chapters\": [{\"id\": 10, \"title\": \"Ten\"}], \"has_more\": true}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=2",
+          "body": "{\"chapters\": [{\"id\": 2, \"title\": \"Second\", \"date\": \"2024.01.01\"}], \"has_more\": false}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters/2",
+          "body": "<div data-reader-canvas><div data-reader-page><img src=\"art/2.png\" data-reader-image><img src=\"../1.png\" data-reader-image></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "comics/9",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "comics/9/episode/2",
+              "title": "Second",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://newxtoon5.com/comics/9/chapters/art/2.png"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://newxtoon5.com/comics/9/1.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown-part",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "comics/9",
+        "part_key": "comics/9/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=1",
+          "body": "{\"chapters\": [{\"id\": 10, \"title\": \"Ten\"}], \"has_more\": true}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://newxtoon5.com/comics/9/chapters?sort=latest&page=2",
+          "body": "{\"chapters\": [{\"id\": 2, \"title\": \"Second\", \"date\": \"2024.01.01\"}], \"has_more\": false}",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
