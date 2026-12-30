@@ -292,7 +292,7 @@ impl Site for Catalog {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Catalog, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Catalog, 5>);
 
 #[cfg(test)]
 mod tests {
