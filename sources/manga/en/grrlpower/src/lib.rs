@@ -1,6 +1,9 @@
 //! Adapted from Keiyoushi src/en/grrlpower. See NOTICE.
+#[path = "../../../../../templates/mihon_webcomic/panels.rs"]
+mod panels;
 #[path = "../../../../../templates/mihon_webcomic/reader.rs"]
 pub mod reader;
+use panels::Panels;
 use reader::*;
 
 static SITE: Site = Site {
@@ -94,16 +97,16 @@ impl Strip for Webcomic {
             entries.push(chapter(work, path, &node.text(), date.take())?);
         }
         entries.sort_by_key(|e| e.item.date_upload);
-        Ok(Archive {
-            entries,
-            more: false,
-        })
+        Ok(panels::archive(entries, false))
     }
 
     fn pages(path: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let doc = document(path)?;
-        let img = doc.select_first("div#comic img")?.ok_or(INVALID)?;
-        let mut out = vec![image(path, &img)?];
+        let mut out = vec![];
+        let mut panels = Panels::new(path, &doc)?;
+        for img in doc.select("div#comic img")? {
+            panels.append(&img, &mut out)?;
+        }
         if notes() {
             for entry in doc.select(".entry")? {
                 text(&mut out, &entry.text())?;

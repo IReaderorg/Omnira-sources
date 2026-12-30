@@ -1,6 +1,9 @@
 //! Adapted from Keiyoushi src/en/clowncorps. See NOTICE.
+#[path = "../../../../../templates/mihon_webcomic/panels.rs"]
+mod panels;
 #[path = "../../../../../templates/mihon_webcomic/reader.rs"]
 pub mod reader;
+use panels::Panels;
 use reader::*;
 
 static SITE: Site = Site {
@@ -74,10 +77,7 @@ impl Strip for Webcomic {
                 .and_then(|d| time::month_day_year(&d.text()));
             entries.push(chapter(work, Self::direct_path(&url)?, &link.text(), date)?);
         }
-        Ok(Archive {
-            entries,
-            more: page < *total,
-        })
+        Ok(panels::archive(entries, page < *total))
     }
 
     fn direct_path(key: &str) -> ResultOf<String> {
@@ -101,16 +101,20 @@ impl Strip for Webcomic {
 
     fn pages(path: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let doc = document(path)?;
-        let img = doc.select_first("#comic img")?.ok_or(INVALID)?;
-        let mut result = vec![image(path, &img)?];
-        if notes()
-            && let Some(title) = img.attr("title")
-        {
-            let words = title.to_ascii_lowercase();
-            let fields: Vec<&str> = words.split_whitespace().collect();
-            if !matches!(fields.as_slice(),["chapter",a,"page",b] if a.parse::<u32>().is_ok() && b.parse::<u32>().is_ok())
+        let mut result = vec![];
+        let mut panels = Panels::new(path, &doc)?;
+        let include_notes = notes();
+        for img in doc.select("#comic img")? {
+            if panels.append(&img, &mut result)?
+                && include_notes
+                && let Some(title) = img.attr("title")
             {
-                text(&mut result, &title)?;
+                let words = title.to_ascii_lowercase();
+                let fields: Vec<&str> = words.split_whitespace().collect();
+                if !matches!(fields.as_slice(),["chapter",a,"page",b] if a.parse::<u32>().is_ok() && b.parse::<u32>().is_ok())
+                {
+                    text(&mut result, &title)?;
+                }
             }
         }
         Ok(result)

@@ -7,6 +7,7 @@ use omnira_source_sdk::simple::encode_query_component as encode;
 include!("values.rs");
 include!("flight.rs");
 include!("next_reader.rs");
+include!("next_uploads.rs");
 include!("../mihon_mangathemesia/controls.rs");
 
 pub const RELATED:Option<Related>=if HAS_RELATED {Some(related)}else{None};
@@ -60,7 +61,7 @@ fn options(url:&mut String,f:&[FilterValue],keys:&[&str]){
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
     let search=listing=="search";
-    if n>1 && (matches!(SLUG,"revivalscans"|"nexcomic")
+    if n>1 && ((SLUG=="teamshadowi" && !q.trim().is_empty()) || matches!(SLUG,"revivalscans"|"nexcomic")
         || (SLUG=="iromanga" && (!q.trim().is_empty() || listing=="latest"))){
         return Ok(BookPage{books:vec![],has_next_page:false});
     }
@@ -74,13 +75,17 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
             if !term.is_empty(){url=format!("{BASE}/search?q={term}&page={n}");}
             else{options(&mut url,f,&["status","genre"]);}
             let v=next_data(&url,&["/manga","/totalPages"])?;
-            let more=v["totalPages"].as_u64().ok_or(INVALID)?>u64::from(n);
+            let more=has_more(&v["totalPages"],n)?;
             (v,"manga",more)
         }
         "baetoon"=>{
             let mut url=format!("{BASE}/api/titles/search?sort={sort}&page={n}&limit=24");
             if !term.is_empty(){url.push_str(&format!("&text={term}"));}
-            options(&mut url,f,&["author","keywords"]);
+            // Text filters may contain literal choice labels like "All".
+            for key in ["author","keywords"]{
+                let value=field(f,key);
+                if !value.is_empty(){url.push_str(&format!("&{key}={}",encode(value)));}
+            }
             let name=field(f,"genre");
             if search && !name.is_empty(){
                 let data=next_data(&format!("{BASE}/advanced-search"),&["/initialGenres"])?;
@@ -89,7 +94,7 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
                 url.push_str(&format!("&tag={}",encode(tag)));
             }
             let v=json(&url)?;
-            let more=v["pagination"]["totalPages"].as_u64().ok_or(INVALID)?>u64::from(n);
+            let more=has_more(&v["pagination"]["totalPages"],n)?;
             (v,"data",more)
         }
         "desirescans"=>{
@@ -172,6 +177,10 @@ fn catalog(key:&str)->Reply<Value>{
         "desirescans"=>next_data(key,&["/series/title","/chapters","/totalPages"]),
         _=>return Err(UNSUPPORTED.into())
     }?;
+    if matches!(SLUG,"asuratoons"|"baetoon") && data[IDENT]!=name
+        || SLUG=="teamshadowi" && data["series"].get(IDENT).is_some_and(|s|s!=name){
+        return Err(DENIED.into());
+    }
     check_series(&data,name)?;
     Ok(data)
 }
@@ -237,10 +246,14 @@ pub fn chapters(key:&str)->Reply<Vec<ChapterRow>>{
         if !c["accessRoles"].is_null() && !array(&c["accessRoles"])?.iter().any(|r|r=="reader"){continue;}
         let number=scalar(&c["number"]).or_else(||scalar(&c["chapterNumber"])).unwrap_or_default();
         let title=scalar(&c["title"]).filter(|s|!s.trim().is_empty()).unwrap_or_else(||format!("Chapter {number}"));
+        let title=if SLUG=="teamshadowi" && title!=format!("Chapter {number}"){
+            format!("Chapter {number}: {title}")
+        }else{title};
         let target=|url:String|format!("{url}?work={PREFIX}/{name}");
         if SLUG=="baetoon"{
             let mut groups=std::collections::BTreeSet::new();
             for v in array(&c["sources"])?{
+                if unavailable(v){continue;}
                 let group=required(&v["sourceName"])?;
                 if !groups.insert(group){continue;}
                 let mut row=chapter(target(format!("{BASE}/chapter-detail/{}",id(&v["id"])?)),title.clone())?;
@@ -282,18 +295,9 @@ pub fn pages(key:&str)->Reply<Vec<String>>{
     let name=work.rsplit('/').next().ok_or(DENIED)?;
     let mut data=match SLUG{
         "iromanga"=>json(&format!("{BASE}/api/{}",path(url)?))?,
-        "baetoon"=>{
-            let v=next_data(&format!("{url}?_rsc"),&["/seriesId","/pages"])?;
-            if v["seriesId"]!=name{return Err(DENIED.into());}
-            v
-        }
-        "asuratoons"=>{
-            let v=next_data(url,&["/chapter/images","/manga/slug"])?;
-            if v["manga"]["slug"]!=name{return Err(DENIED.into());}
-            return array(&v["chapter"]["images"])?.iter().map(|p|absolute(url,required(p)?)).collect();
-        }
+        "asuratoons"|"baetoon"|"teamshadowi"=>return upload_images(url,name),
         "desirescans"|"nexcomic"=>return numbered_pages(key,""),
-        "teamshadowi"|"revivalscans"=>next_data(url,&["/pages"])?,
+        "revivalscans"=>next_data(url,&["/pages"])?,
         _=>return Err(UNSUPPORTED.into())
     };
     let pages=data["pages"].as_array_mut().ok_or(INVALID)?;

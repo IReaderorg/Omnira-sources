@@ -1,6 +1,9 @@
 //! Adapted from Keiyoushi src/en/broccolisoup. See NOTICE.
+#[path = "../../../../../templates/mihon_webcomic/panels.rs"]
+mod panels;
 #[path = "../../../../../templates/mihon_webcomic/reader.rs"]
 pub mod reader;
+use panels::Panels;
 use reader::*;
 
 static SITE: Site = Site {
@@ -38,6 +41,7 @@ impl Strip for Webcomic {
         let doc = document(WORK)?;
         let mut entries = vec![chapter(work, CAST.into(), "Characters", None)?];
         let mut counters = std::collections::BTreeMap::new();
+        let mut links = std::collections::BTreeSet::new();
         for group in doc.select("li.archive-marker")? {
             let arc = group
                 .select_first(".archive-header .marker-title")?
@@ -50,13 +54,17 @@ impl Strip for Webcomic {
                 if !path.starts_with("comic/") || path == WORK {
                     return Err(DENIED.into());
                 }
+                let label = label(&title.text())?;
+                if !links.insert((path.clone(), label.clone(), arc.clone())) {
+                    continue;
+                }
                 let number = path
                     .trim_end_matches('/')
                     .rsplit('/')
                     .next()
                     .and_then(|s| s.parse::<u32>().ok());
                 let mut name = number.map_or_else(String::new, |id| format!("{id}: "));
-                name.push_str(&label(&title.text())?);
+                name.push_str(&label);
                 if let Some(arc) = arc.as_ref().filter(|arc| !arc.trim().is_empty()) {
                     let pos = counters.entry(arc.clone()).or_insert(0u32);
                     *pos += 1;
@@ -70,22 +78,19 @@ impl Strip for Webcomic {
         if entries.len() == 1 {
             return Err(INVALID.into());
         }
-        Ok(Archive {
-            entries,
-            more: false,
-        })
+        Ok(panels::archive(entries, false))
     }
 
     fn pages(path: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let doc = document(path)?;
-        if path != CAST {
-            return doc
-                .select("#comic img")?
-                .iter()
-                .map(|img| image(path, img))
-                .collect();
-        }
         let mut out = vec![];
+        let mut panels = Panels::new(path, &doc)?;
+        if path != CAST {
+            for img in doc.select("#comic img")? {
+                panels.append(&img, &mut out)?;
+            }
+            return Ok(out);
+        }
         for section in doc.select("section.static-block")? {
             let figure = section.select_first("figure img")?;
             let body = section.select_first("div.block-content")?;
@@ -104,7 +109,7 @@ impl Strip for Webcomic {
             }
             text(&mut out, &lines.join("\n"))?;
             if let Some(img) = figure {
-                out.push(image(path, &img)?);
+                panels.append(&img, &mut out)?;
             }
         }
         Ok(out)
