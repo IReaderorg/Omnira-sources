@@ -3,6 +3,56 @@
   "source": "org.omnira.it.animeworld",
   "cases": [
     {
+      "name": "same-site-lazy-artwork",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://www.animeworld.ac/filter?sort=1&d=1","contentType":"text/html","body":"<div class=\"film-list\"><div class=\"item\"><a class=\"poster\"><img src=\"/images/blank.jpg\" data-src=\"/images/vento.jpg\"></a><a class=\"name\" href=\"/play/vento.7/3\">Vento</a><div class=\"status\"></div></div></div><div id=\"paging-form\"><span class=\"total\">2</span></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Vento","key":"https://www.animeworld.ac/play/vento.7","cover_url":"https://www.animeworld.ac/images/vento.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "canonical-selects-another-series",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://www.animeworld.ac/play/altra.8\"><div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "episode-number-mismatch",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"AnimeWorld\",\"name\":\"AnimeWorld\",\"grabber\":\"https://cdn.example.org/vento/three.mp4\",\"episodeNum\":4}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "selected-episode-attached-captions",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.animeworld.ac/api/episode/info?id=part3","contentType":"application/json","body":"{\"target\":\"AnimeWorld\",\"name\":\"AnimeWorld\",\"grabber\":\"https://cdn.example.org/vento/three.mp4\",\"id\":\"part3\",\"episodeNum\":3,\"subtitles\":[{\"lang\":\"en\",\"src\":\"https://cdn.example.org/hidden.vtt\",\"locked\":true},{\"lang\":\"fr\",\"src\":\"https://cdn.example.org/other.vtt\",\"episodeId\":\"part1\"},{\"srclang\":\"it\",\"src\":\"https://cdn.example.org/it.vtt\",\"episodeId\":\"part3\"}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","version":1,"work":{"key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","language":"ja","edition":"Sub ITA","format":"mp4"},{"kind":"subtitle","language":"it","format":"vtt","url":"https://cdn.example.org/it.vtt"}]}]}]}}
+    },
+    {
+      "name": "locked-widget-before-info",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeworld.anime.p.watch.vento.7.3.part3"},
+      "playbackProvider": "animeworld",
+      "grants": ["https://www.animeworld.ac"],
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\" data-locked=\"true\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "poster-from-approved-head",
+      "request": {"op":"book_details","book_key":"https://www.animeworld.ac/play/vento.7"},
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<meta property=\"og:image\" content=\"/images/vento.jpg\"><div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_details","details":{"title":"Vento","key":"https://www.animeworld.ac/play/vento.7","cover_url":"https://www.animeworld.ac/images/vento.jpg"}}
+    },
+    {
+      "name": "ambiguous-id-does-not-create-a-broken-selection",
+      "request": {"op":"resolve","version":1,"work_key":"play/vento.7"},
+      "responses": [{"url":"https://www.animeworld.ac/play/vento.7","contentType":"text/html","body":"<div class=\"widget info\"><h1 class=\"title\">Vento</h1><dl class=\"meta\"><dt>Audio</dt><dd>Giapponese</dd></dl></div><div class=\"widget servers\"><div class=\"widget-body\"><div class=\"server\" data-name=\"9\"><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"3\">3</a></div><div class=\"episode\"><a data-id=\"ok\" data-episode-num=\"2\">2</a></div></div><div class=\"server\" data-name=\"11\" ><div class=\"episode\"><a data-id=\"part3\" data-episode-num=\"4\">4</a></div></div></div></div>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"kind":"anime","key":"play/vento.7","parts":[{"key":"p.watch.vento.7.2.ok","number":"2"}]}}
+    },
+    {
       "name": "home-edition",
       "request": {
         "op": "book_list",
