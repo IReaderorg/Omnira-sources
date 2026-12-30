@@ -3,10 +3,12 @@
 //! identity. Only a reviewed load_links invocation receives a provider key.
 mod anizone;
 mod archive;
+mod eligibility;
 pub(super) mod resolvers;
 mod vaplayer;
 
 use crate::catalog;
+use eligibility::coordinate;
 use omnira_cloud_video::identity::Seasons;
 use omnira_source_sdk::{
     capabilities::Failure,
@@ -14,19 +16,13 @@ use omnira_source_sdk::{
     host::settings,
     templates::playback::Links,
 };
+use resolvers::registered;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
 struct ImdbTarget<'a> {
     imdb: &'a str,
     episode: Option<(u32, u32)>,
-}
-
-fn coordinate(raw: &str) -> Option<u32> {
-    if !(1..=6).contains(&raw.len()) || !raw.bytes().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    raw.parse().ok().filter(|n| *n != 0)
 }
 
 impl<'a> ImdbTarget<'a> {

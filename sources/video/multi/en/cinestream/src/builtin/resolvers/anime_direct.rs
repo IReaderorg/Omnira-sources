@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Common checks for the direct anime callbacks. These functions do not
 //! perform I/O. The player must still review the selected media origin.
+pub(super) use super::super::eligibility::same_episode;
 use crate::renditions;
 use omnira_source_sdk::capabilities::Failure;
 use serde_json::Value;
@@ -160,59 +161,6 @@ pub(super) fn media_id(url: &str) -> Option<u64> {
     let mut id = DefaultHasher::new();
     id.write(file.as_bytes());
     Some(id.finish())
-}
-
-// Reject conflicting explicit coordinates, decimal specials and ranges.
-pub(super) fn same_episode(s: &str, episode: Option<u32>) -> bool {
-    let mut fields = s
-        .split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|s| !s.is_empty())
-        .peekable();
-    while let Some(token) = fields.next() {
-        let word = token.to_ascii_lowercase();
-        if let Some((season, n)) = word.strip_prefix('s').and_then(|t| t.split_once('e'))
-            && !season.is_empty()
-            && season.bytes().all(|b| b.is_ascii_digit())
-            && !n.is_empty()
-            && n.as_bytes()[0].is_ascii_digit()
-        {
-            // An absolute episode cannot by itself identify a TV season.
-            return false;
-        }
-        if word == "season"
-            || word
-                .strip_prefix('s')
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        {
-            return false;
-        }
-        let Some(suffix) = word
-            .strip_prefix("episode")
-            .or_else(|| word.strip_prefix("ep"))
-            .or_else(|| {
-                word.strip_prefix('e')
-                    .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
-            })
-        else {
-            continue;
-        };
-        let number = if suffix.is_empty() {
-            fields.next()
-        } else if suffix.as_bytes()[0].is_ascii_digit() {
-            Some(suffix)
-        } else {
-            continue;
-        };
-        if episode.is_none()
-            || number.and_then(super::coordinate) != episode
-            || fields.peek().is_some_and(|next| {
-                next.bytes().all(|b| b.is_ascii_digit()) || next.eq_ignore_ascii_case("to")
-            })
-        {
-            return false;
-        }
-    }
-    true
 }
 
 #[cfg(test)]

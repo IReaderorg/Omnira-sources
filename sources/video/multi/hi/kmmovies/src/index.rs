@@ -2,12 +2,10 @@
 //! Join the visible episode-list button to its explicit season header and
 //! each file button to its own row. Neither row position nor a pack is an episode.
 use super::{
-    Catalog,
     options::{Position, Route, Sheet},
     page, protected,
 };
 use omnira_regional_video::{
-    Site,
     episode::{self, number},
     web::{Result, Row, field, rows},
 };

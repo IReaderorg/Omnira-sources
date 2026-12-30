@@ -3,6 +3,9 @@
 //! decision. No catalog request contacts it or confers playback access.
 #[path = "../../../../multi/en/cinestream/src/builtin/anizone.rs"]
 mod anizone;
+#[path = "../../../../multi/en/cinestream/src/builtin/eligibility.rs"]
+mod eligibility;
+use film_controls::services as registered;
 
 use crate::{
     catalog::{field, get},

@@ -105,7 +105,7 @@
       "expect": {"kind":"content","work":{"key":"links.v1.builtin.kmepisodes.series.s2e3.list.d.river.s2","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"hls","language":"hi","label":"1080p","seekable":true},{"kind":"subtitle","language":"en","format":"vtt"},{"kind":"video","server":"SendNow","label":"SendNow 480p","deferred_key":"extract/org.omnira.en.sendnowpublic/public1.River09"},{"kind":"video","server":"HubCloud","label":"HubCloud 720p","deferred_key":"extract/host/hubcloud.mov/csx1.video.Quiet_09"}]}]}]}}
     },
     {
-      "name": "reused-item-removed-from-both-episodes-unique-alternatives-retained",
+      "name": "reused-item-removed-from-both-episodes-keep-unique-options",
       "request": {
         "op": "resolve",
         "version": 1,

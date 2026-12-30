@@ -220,7 +220,10 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     });
     if n == 1 {
         let (details, body) = publication(path)?;
-        index.page.chapters.push(chapter(path, "1", &details.title, None)?);
+        index
+            .page
+            .chapters
+            .push(chapter(path, "1", &details.title, None)?);
         index.publication = Publication::titled(&details.title);
         // The one-shot index and its pages share a single document. Keep it
         // only for this invocation, after validating the selected site's key.

@@ -2,7 +2,7 @@
 //! CSX CineStream v487 (13903aa1), ProviderRegistry.p_anizone and
 //! CineStreamExtractors.invokeAnizone. For the newer public item and player
 //! fields see BingeCloud/AniZoneApi.kt at f5c0330c (NOTICE).
-use super::resolvers::{episode_media, film};
+use super::eligibility::{self, coordinate, episode_media};
 use omnira_source_sdk::{capabilities::Failure, host::utilities, templates::playback::Links};
 use serde_json::{Value, json};
 use std::hash::{DefaultHasher, Hasher};
@@ -316,7 +316,7 @@ fn caption(page: &str, episode: u32, row: &Row) -> Option<Value> {
     }
     if number
         .as_deref()
-        .is_some_and(|v| super::coordinate(v) != Some(episode))
+        .is_some_and(|v| coordinate(v) != Some(episode))
     {
         return None;
     }
@@ -435,7 +435,7 @@ fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>
         .and_then(|s| s.strip_suffix(')'))
         .ok_or(Failure::InvalidResponse)?;
     let data = literal(raw).ok_or(Failure::InvalidResponse)?;
-    if !film::public(&data) {
+    if !eligibility::public(&data) {
         return Err(Failure::Unavailable);
     }
     let mut row = vec![None; 9];
@@ -451,17 +451,17 @@ fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>
     row[2] = data["type"].as_str().map(str::to_owned);
     row[3] = data["title"].as_str().map(str::to_owned);
     let (mut stream, _) = player(page, episode, &[row])?;
-    stream["expiresAt"] = json!(film::deadline(&[&data])?);
+    stream["expiresAt"] = json!(eligibility::deadline(&[&data])?);
     let captions = data["subtitles"]
         .as_array()
         .into_iter()
         .flatten()
         .take(64)
-        .filter(|s| film::public(s))
+        .filter(|s| eligibility::public(s))
         .filter_map(|s| {
             if !s["episode"].is_null()
                 && s["episode"].as_u64() != Some(u64::from(episode))
-                && s["episode"].as_str().and_then(super::coordinate) != Some(episode)
+                && s["episode"].as_str().and_then(coordinate) != Some(episode)
             {
                 return None;
             }
@@ -474,7 +474,7 @@ fn embedded(page: &str, episode: u32, config: &str) -> Result<(Value, Vec<Value>
                 s["format"].as_str(),
                 s.get("id"),
             );
-            caption["expiresAt"] = json!(film::deadline(&[&data, s]).ok()?);
+            caption["expiresAt"] = json!(eligibility::deadline(&[&data, s]).ok()?);
             Some(caption)
         })
         .collect();

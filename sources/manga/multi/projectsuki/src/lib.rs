@@ -261,7 +261,7 @@ fn table(d: &Node, key: &str, now: Option<i64>) -> ResultOf<Vec<ChapterItem>> {
                 Some(title),
                 Some(group),
                 Some(raw),
-                rest @ ..,
+                extra_columns @ ..,
             ] = row.as_slice()
             else {
                 continue;
@@ -277,7 +277,7 @@ fn table(d: &Node, key: &str, now: Option<i64>) -> ResultOf<Vec<ChapterItem>> {
                 continue;
             }
             let group = group.clone();
-            let lang = rest
+            let lang = extra_columns
                 .first()
                 .and_then(Option::as_deref)
                 .map(str::to_lowercase)

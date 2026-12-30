@@ -13,45 +13,8 @@ use omnira_source_sdk::{
 use serde_json::Value;
 use std::hash::{DefaultHasher, Hasher};
 
-/// Apply the same access restrictions to listings, selectors and returned
-/// assets before deciding whether to offer a player or a direct rendition.
-pub(in crate::builtin) fn public(row: &Value) -> bool {
-    row.is_object()
-        && crate::renditions::direct(row)
-        && row.get("success").is_none_or(|ok| ok == true)
-        && row["behaviorHints"]
-            .get("notWebReady")
-            .is_none_or(|v| v == false)
-        && [
-            "error",
-            "locked",
-            "premium",
-            "requiresLogin",
-            "vipLocked",
-            "token",
-            "authorization",
-            "embed",
-            "external",
-            "auth",
-            "referrer",
-            "cookie",
-            "password",
-            "challenge",
-            "protected",
-        ]
-        .iter()
-        .all(|key| row[*key].is_null() || row[*key] == false)
-}
-
-/// Match the registered player before treating the path as media. An
-/// unsupported edition or malformed asset on this host is not a file.
-pub(in crate::builtin) fn player_origin(url: &str) -> bool {
-    let relay = omnira_regional_video::players::MODIPLAY;
-    registered::public_player_origin(url)
-        || url
-            .strip_prefix(relay.origin)
-            .is_some_and(|p| p.starts_with('/'))
-}
+pub(crate) use super::super::eligibility::deadline;
+pub(in crate::builtin) use super::super::eligibility::{named_page, player_origin, public};
 
 pub(super) fn player(url: &str, kind: &str) -> Option<Track> {
     use omnira_regional_video::players;
@@ -74,30 +37,6 @@ pub(super) fn player(url: &str, kind: &str) -> Option<Track> {
         return relay.proposed(url).ok();
     }
     registered::public_player_for(url, edition)
-}
-
-/// CSX CineStreamUtils.kt loadSourceNameExtractor reserves these families.
-/// A match here alone never authorizes a service or a direct file.
-pub(in crate::builtin) fn named_page(url: &str) -> bool {
-    let Some((host, _)) = url.strip_prefix("https://").and_then(|s| s.split_once('/')) else {
-        return false;
-    };
-    host.split('.').any(|part| {
-        matches!(
-            part,
-            "hubcloud"
-                | "vcloud"
-                | "gdflix"
-                | "gdlink"
-                | "fastdlserver"
-                | "linksmod"
-                | "hubdrive"
-                | "gofile"
-                | "driveleech"
-                | "driveseed"
-                | "howblogs"
-        )
-    })
 }
 
 pub(super) fn named_file(url: &str) -> Option<Track> {
@@ -149,25 +88,6 @@ fn proposal(url: &str) -> Option<Track> {
     // This dispatcher accepts the exact published embed, not a conversion
     // between a file listing, a download, a share or a different hostname.
     (site.page(key).ok()? == url).then_some(track)
-}
-
-/// The host owns expiry decisions. A selected reply must never extend the
-/// listing's deadline or drop a malformed explicit restriction.
-pub(crate) fn deadline(rows: &[&Value]) -> Result<Option<u64>, Failure> {
-    let mut until = None;
-    for row in rows {
-        for key in ["expiresAt", "expires_at"] {
-            if row[key].is_null() {
-                continue;
-            }
-            let value = row[key]
-                .as_u64()
-                .filter(|s| (1..=253_402_300_799).contains(s))
-                .ok_or(Failure::InvalidResponse)?;
-            until = Some(until.map_or(value, |old: u64| old.min(value)));
-        }
-    }
-    Ok(until)
 }
 
 #[derive(Default)]

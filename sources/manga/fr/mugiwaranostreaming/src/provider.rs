@@ -46,7 +46,6 @@ fn artwork(slug: &str, name: &str) -> ResultOf<String> {
 }
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     let mut books = vec![];
-    let mut seen = BTreeSet::new();
     if q.starts_with("https://") {
         if n > 1 {
             return Ok(BookPage {
@@ -70,6 +69,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         return Ok(one_book(details(&path)?));
     }
     if mode == "latest" {
+        let mut seen = BTreeSet::new();
         let data = xhr_json(&format!("{SITE}/api/recently-added"))?;
         for item in array(&data["items"])? {
             if item["type"] != "scan" {
@@ -132,6 +132,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
                 .push(version.into());
         }
     }
+    let mut seen = BTreeSet::new();
     for item in array(&data[key])? {
         let slug = clean(required(&item["slug"])?)?;
         for version in versions.get(slug).into_iter().flatten() {

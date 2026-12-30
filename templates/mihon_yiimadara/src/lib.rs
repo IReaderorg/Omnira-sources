@@ -277,7 +277,10 @@ pub fn chapter_rows(s: &Site, key: &str, manga: bool) -> ResultOf<Vec<ChapterIte
 
 fn series_title(doc: &Node, manga: bool) -> ResultOf<Option<String>> {
     if manga {
-        return text(doc, "h1.main-info-title, .post-title h1, .manga-detail .info h1");
+        return text(
+            doc,
+            "h1.main-info-title, .post-title h1, .manga-detail .info h1",
+        );
     }
     let Some(heading) = doc.select_first(".post-title h1")? else {
         return Ok(None);
@@ -285,9 +288,14 @@ fn series_title(doc: &Node, manga: bool) -> ResultOf<Option<String>> {
     let title = heading.text();
     let mut title = title.trim();
     // YiiMadara embeds an age badge in some headings. Keep literal title text.
-    if let Some(name) = title.strip_prefix("18+").or_else(|| title.strip_suffix("18+"))
+    if let Some(name) = title
+        .strip_prefix("18+")
+        .or_else(|| title.strip_suffix("18+"))
         && !name.trim().is_empty()
-        && heading.select("h1 > *")?.iter().any(|n| n.text().trim() == "18+")
+        && heading
+            .select("h1 > *")?
+            .iter()
+            .any(|n| n.text().trim() == "18+")
     {
         title = name.trim();
     }
