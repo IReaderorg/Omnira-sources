@@ -373,6 +373,112 @@
         }
       ],
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "search-artwork",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://conanaraby.com/?s=River",
+          "body": "<article><a href='/anime/river/'><h2>River</h2><img src='data:image/png;base64,AA==' data-src='/art/river.jpg'></a></article>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://conanaraby.com/anime/river/",
+              "cover_url": "https://conanaraby.com/art/river.jpg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "detail-cover-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://conanaraby.com/anime/river/"
+      },
+      "responses": [
+        {
+          "url": "https://conanaraby.com/anime/river/",
+          "body": "<h1>River</h1><img class=anime-poster src='https://foreign.example.org/a.jpg'><meta property='og:image' content='/art/river.jpg'>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "River",
+          "cover_url": "https://conanaraby.com/art/river.jpg"
+        }
+      }
+    },
+    {
+      "name": "season-list-uses-lazy-thumb",
+      "request": {
+        "op": "book_list",
+        "listing_id": "season4",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://conanaraby.com/anime/meitantei-conan/",
+          "body": "<a href='/watch/river-1/' title='Episode 1'><img data-src='/art/river.jpg' src='/blank.gif'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Episode 1",
+              "cover_url": "https://conanaraby.com/art/river.jpg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "arabic-next-page-same-season",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "anime/river/"
+      },
+      "responses": [
+        {
+          "url": "https://conanaraby.com/anime/river/",
+          "body": "<a href='/watch/river-2/'>الحلقة ٢</a><a href='/anime/river/page/2/'>التالي</a>"
+        },
+        {
+          "url": "https://conanaraby.com/anime/river/page/2/",
+          "body": "<a href='/watch/river-1/'>الحلقة ١</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "d.watch.river-1",
+              "number": "1"
+            },
+            {
+              "key": "d.watch.river-2",
+              "number": "2"
+            }
+          ]
+        }
+      }
     }
   ]
 }

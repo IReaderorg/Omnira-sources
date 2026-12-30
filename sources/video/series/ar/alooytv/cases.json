@@ -31,6 +31,176 @@
         {"url":"https://n.alooytv14.xyz/example.html","body":"<title>Just a moment...</title><div class=season><a class=btn-ep href='episode-one.html'>Episode 1</a></div>"}
       ],
       "expectError": "source.verification"
+    },
+    {
+      "name": "search-artwork",
+      "request": {
+        "op": "search",
+        "query": "River",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://n.alooytv14.xyz/search?q=River",
+          "body": "<div class=movie-container><div><div class=movie-title><h3><a href='river.html'>River</a></h3></div><img class=lazy data-src='covers/river.jpg' src='/blank.gif'></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://n.alooytv14.xyz/river.html",
+              "cover_url": "https://n.alooytv14.xyz/covers/river.jpg"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "detail-cover-fallback",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://n.alooytv14.xyz/river.html"
+      },
+      "responses": [
+        {
+          "url": "https://n.alooytv14.xyz/river.html",
+          "body": "<h1>River</h1><div class=tab-content><div class=col-md-3><img data-src='/art/river.jpg' src='/blank.gif'></div></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "title": "River",
+          "cover_url": "https://n.alooytv14.xyz/art/river.jpg"
+        }
+      }
+    },
+    {
+      "name": "direct-player-without-source-child",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "river.html"
+      },
+      "responses": [
+        {
+          "url": "https://n.alooytv14.xyz/river.html",
+          "body": "<h1>River</h1><video src='/river.mp4'></video>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "h.river"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked-player-is-not-a-film",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "river.html"
+      },
+      "responses": [
+        {
+          "url": "https://n.alooytv14.xyz/river.html",
+          "body": "<h1>River</h1><video data-drm='true'><source src='/river.mp4'></video>"
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "arabic-digit-episode",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "river.html"
+      },
+      "responses": [
+        {
+          "url": "https://n.alooytv14.xyz/river.html",
+          "body": "<div class=season><a class=btn-ep href='river-12.html'>الحلقة ١٢</a></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "h.river-12",
+              "number": "12"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected-file-and-arabic-captions",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.alooytv.series.h.river"
+      },
+      "playbackProvider": "alooytv",
+      "grants": [
+        "https://n.alooytv14.xyz"
+      ],
+      "responses": [
+        {
+          "url": "https://n.alooytv14.xyz/river.html",
+          "body": "<video src='/river.mp4' data-quality='720p'><track src='/river.vtt' srclang='ar' kind='captions'></video>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "ar",
+                      "format": "vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "denied-before-fetch",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.alooytv.series.h.river"
+      },
+      "playbackProvider": "alooytv",
+      "grants": [
+        "https://foreign.example.org"
+      ],
+      "responses": [],
+      "expectError": "source.permission"
     }
   ]
 }
