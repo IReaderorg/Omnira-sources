@@ -1,7 +1,7 @@
 id = "org.omnira.en.howblogsxyz"
 name = "HowBlogs XYZ"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["anime", "movie", "series"]

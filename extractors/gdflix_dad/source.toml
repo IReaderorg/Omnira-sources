@@ -1,7 +1,7 @@
 id = "org.omnira.en.gdflixdad"
 name = "GDFlix DAD"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["anime", "movie", "series"]

@@ -1,7 +1,7 @@
 id = "org.omnira.en.new4gdflixcfd"
 name = "GDFlix 4 CFD"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["anime", "movie", "series"]

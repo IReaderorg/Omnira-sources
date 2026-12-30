@@ -1,7 +1,7 @@
 id = "org.omnira.zh.bakamh"
 name = "巴卡漫画"
 lang = "zh"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

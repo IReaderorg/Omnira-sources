@@ -1,7 +1,7 @@
 id = "org.omnira.en.readfairytailedenszeromangaonline"
 name = "Read Fairy Tail & Edens Zero Manga Online"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

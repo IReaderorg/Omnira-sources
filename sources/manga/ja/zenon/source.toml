@@ -1,7 +1,7 @@
 id = "org.omnira.ja.zenon"
 name = "Zenon"
 lang = "ja"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

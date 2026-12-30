@@ -1,7 +1,7 @@
 id = "org.omnira.en.loadingartist"
 name = "Loading Artist"
 lang = "en"
-version = 2
+version = 3
 abi = 1
 public_preview = true
 supported_types = ["manga"]

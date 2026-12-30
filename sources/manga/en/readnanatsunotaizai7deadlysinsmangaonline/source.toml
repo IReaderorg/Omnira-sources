@@ -1,7 +1,7 @@
 id = "org.omnira.en.readnanatsunotaizai7deadlysinsmangaonline"
 name = "Read Nanatsu no Taizai 7 Deadly Sins Manga Online"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

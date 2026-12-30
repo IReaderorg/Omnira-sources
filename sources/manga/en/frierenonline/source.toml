@@ -1,7 +1,7 @@
 id = "org.omnira.en.frierenonline"
 name = "Frieren Online"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

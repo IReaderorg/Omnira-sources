@@ -1,7 +1,7 @@
 id = "org.omnira.en.plaviohd_movieshunt"
 name = "MoviesHunt"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["movie", "series"]

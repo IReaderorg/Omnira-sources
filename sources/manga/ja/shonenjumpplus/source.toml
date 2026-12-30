@@ -1,7 +1,7 @@
 id = "org.omnira.ja.shonenjumpplus"
 name = "Shonen Jump+"
 lang = "ja"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

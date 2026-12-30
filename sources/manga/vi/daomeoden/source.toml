@@ -1,7 +1,7 @@
 id = "org.omnira.vi.daomeoden"
 name = "DaoMeoDen"
 lang = "vi"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

@@ -1,7 +1,7 @@
 id = "org.omnira.en.seraphicdeviltry"
 name = "SeraphicDeviltry"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]
@@ -14,7 +14,7 @@ description = "Illustrated series from SeraphicDeviltry."
 id = "org.omnira.es.seraphicdeviltry"
 name = "SeraphicDeviltry"
 lang = "es"
-version = 1
+version = 2
 abi = 1
 supported_types = ["manga"]
 nsfw = true

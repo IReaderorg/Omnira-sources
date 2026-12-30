@@ -1,7 +1,7 @@
 id = "org.omnira.en.mangadna"
 name = "MangaDNA"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]
@@ -14,7 +14,7 @@ description = "Illustrated series from MangaDNA."
 id = "org.omnira.multi.mangadna"
 name = "MangaDNA"
 lang = "multi"
-version = 1
+version = 2
 abi = 1
 supported_types = ["manga"]
 nsfw = true

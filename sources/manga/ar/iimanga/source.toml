@@ -1,7 +1,7 @@
 id = "org.omnira.ar.iimanga"
 name = "ARESManga"
 lang = "ar"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]

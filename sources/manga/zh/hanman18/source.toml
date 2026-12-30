@@ -1,7 +1,7 @@
 id = "org.omnira.zh.hanman18"
 name = "HANMAN18"
 lang = "zh"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manhwa"]

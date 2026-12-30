@@ -1,7 +1,7 @@
 id = "org.omnira.en.porncomix"
 name = "PornComix"
 lang = "en"
-version = 1
+version = 2
 abi = 1
 public_preview = true
 supported_types = ["manga"]
