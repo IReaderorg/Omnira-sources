@@ -3,6 +3,68 @@
   "source": "org.omnira.de.netzkino",
   "cases": [
     {
+      "name": "missing-posts-do-not-drop-other-categories",
+      "request": {"op":"book_list","listing_id":"home","page":1,"filters":[]},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/index.json?d=www","contentType":"application/json","body":"{\"homepage_categories\":[{\"id\":91,\"title\":\"Coming soon\",\"posts\":null},{\"posts\":[{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}]},{\"posts\":[{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}},{\"id\":121,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"18\"]}}]}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json","title":"Licht"}],"has_next_page":false}}
+    },
+    {
+      "name": "discard-conflicting-age-claims-in-search",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/search?q=A%20%26%20B&d=www","contentType":"application/json","body":"{\"posts\":[{\"id\":124,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}},{\"id\":124,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"18\"]}},{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json","title":"Licht"}],"has_next_page":false}}
+    },
+    {
+      "name": "section-search-fallback-poster",
+      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/search?q=A%20%26%20B&d=www","contentType":"application/json","body":"{\"posts\":[{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[],\"featured_img_all\":[\"https://other.example.org/foreign.jpg\",\"/public/posters/125.jpg\"]}}]}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json","title":"Licht","cover_url":"https://api.netzkino.de.simplecache.net/public/posters/125.jpg"}],"has_next_page":false}}
+    },
+    {
+      "name": "published-mp4-suffix-preserves-selection-identity",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.netzkino.m.125"},
+      "playbackProvider": "netzkino",
+      "grants": ["https://api.netzkino.de.simplecache.net"],
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht.mp4\",\"licht\",\"alternative/aufnahme.mp4\",\"teaser.mp4\",\"https://bad.example/film.mp4\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"links.v1.builtin.netzkino.m.125","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","format":"mp4","seekable":true,"url":"https://pmd.netzkino-seite.netzkino.de/licht.mp4","label":"Netzkino MP4 · 1"},{"kind":"video","format":"mp4","seekable":true,"url":"https://pmd.netzkino-seite.netzkino.de/alternative/aufnahme.mp4","label":"Netzkino MP4 · 2"}]}]}]}}
+    },
+    {
+      "name": "preview-never-replaces-selected-film",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.netzkino.m.125"},
+      "playbackProvider": "netzkino",
+      "grants": ["https://api.netzkino.de.simplecache.net"],
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"sample/preview/clip\",\"special/trailer_hd.mp4\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "paid-record-cannot-publish-a-file",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.netzkino.m.125"},
+      "playbackProvider": "netzkino",
+      "grants": ["https://api.netzkino.de.simplecache.net"],
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]},\"requiresSubscription\":true}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-private-stream-set",
+      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.netzkino.m.125"},
+      "playbackProvider": "netzkino",
+      "grants": ["https://api.netzkino.de.simplecache.net"],
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[],\"private\":true}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected-film-has-no-selection",
+      "request": {"op":"resolve","version":1,"work_key":"capi-2.0a/movies/125.json"},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"6\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]},\"requiresAuth\":true}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "age-restricted-sibling-cannot-trigger-negative-fallback",
+      "request": {"op":"resolve","version":1,"work_key":"capi-2.0a/movies/125.json"},
+      "responses": [{"url":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?d=www","contentType":"application/json","body":"{\"id\":125,\"title\":\"Licht\",\"custom_fields\":{\"FSK\":[\"0\",\"18\"],\"drm\":false,\"Streaming\":[\"licht\",\"licht\",\"alternative/aufnahme\"],\"licenseStart\":\"\",\"licenseEnd\":\"\",\"activeCountries\":[],\"GEO_Availability_Exclusion\":[]}}","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.permission"
+    },
+    {
       "name": "article-query-denied-before-request",
       "request": {"op":"book_details","book_key":"https://api.netzkino.de.simplecache.net/capi-2.0a/movies/125.json?x=1"},
       "responses": [],
