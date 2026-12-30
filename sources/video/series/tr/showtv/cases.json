@@ -394,6 +394,99 @@
       ],
       "playbackProvider": "showtv",
       "expectError": "source.permission"
+    },
+    {
+      "name": "full-episodes-stay-with-the-selected-show",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "dizi/tanitim/example/34"
+      },
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/other-1-bolum/552'>Diğer Dizi 1. Bölüm</a><a href='/dizi/tum_bolumler/example-1-bolum/352'>1. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/tanitim/example/34",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.showtv": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.showtv.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-a5d5e9c957be0181",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "showtv",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.showtv.s1e1-a5d5e9c957be0181.dizi.tanitim.example.34"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accept-published-bolum-number-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "dizi/tanitim/example/34"
+      },
+      "grants": [
+        "https://www.showtv.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.showtv.com.tr/dizi/tanitim/example/34",
+          "contentType": "text/html",
+          "body": "<a href='/dizi/tum_bolumler/example-bolum-5/345'>5. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/tanitim/example/34",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.showtv": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.showtv.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e5-855bd021bab276ed"
+            }
+          ]
+        }
+      }
     }
   ]
 }

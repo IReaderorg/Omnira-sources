@@ -33,9 +33,10 @@ fn kind(_: &str) -> &'static str {
 }
 
 const SECTIONS: &[(&str, &str)] = &[("series", "Diziler"), ("classics", "Klasik Diziler")];
+const REQUIRE_IMAGE: bool = true;
 const SELECT: &str = "a[href]";
 const TITLE: &[usize] = &[3, 2, 1];
-const EP: &str = "a[href*='-bolum/izle']";
+const EP: &str = "a[href*='-bolum/izle' i]";
 const SUFFIX: &str = "/bolumler";
 
 fn identify(key: &str) -> Result<&str, Failure> {
@@ -72,8 +73,7 @@ fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Fail
     if page != 1 {
         return Err(Failure::Unsupported);
     }
-    // Match the series catalogs directly. Site-wide search also returns
-    // clips and promotional videos which are not full episodes.
+    // Prefer the curated catalogues. Only use public episode search when they miss.
     let urls = match search {
         Some(_) => vec!["/diziler".into(), "/klasik-diziler".into()],
         None => vec![
@@ -85,7 +85,57 @@ fn list(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Fail
             .into(),
         ],
     };
-    archive::listing(urls, search, true)
+    let page = archive::listing(urls, search, true)?;
+    if let Some(query) = search.filter(|_| page.books.is_empty()) {
+        return episode_search(query);
+    }
+    Ok(page)
+}
+
+fn episode_search(query: &str) -> Result<BookPage, Failure> {
+    let term = omnira_source_sdk::simple::encode_query_component(query.trim());
+    let body = catalog::get(&format!("{}/arama?query={term}", ORIGINS[0]))?;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut books = Vec::new();
+    let needle = query.trim().to_lowercase();
+    for (row, poster) in archive::card_rows(&body, EP, &[("", "href"), ("", ""), ("img", "alt")])? {
+        let Some(route) = row[0].as_deref().and_then(path) else {
+            continue;
+        };
+        let Some((show, _)) = route.split_once('/') else {
+            continue;
+        };
+        let Some(n) = episode_no(show, route) else {
+            continue;
+        };
+        let label = value(&row, &[1, 2]);
+        if label.as_deref().is_some_and(archive::preview) {
+            continue;
+        }
+        let title = label
+            .and_then(|s| {
+                let raw = s
+                    .split_once(&format!("{n}."))
+                    .map_or(s.as_str(), |(name, _)| name);
+                catalog::text(raw).map(str::to_owned)
+            })
+            .unwrap_or_else(|| show.replace('-', " "));
+        if !title.to_lowercase().contains(&needle) && !show.replace('-', " ").contains(&needle) {
+            continue;
+        }
+        if let Some(book) = card(show, title, poster)
+            && seen.insert(book.key.clone())
+        {
+            books.push(book);
+            if books.len() > 256 {
+                return Err(Failure::InvalidResponse);
+            }
+        }
+    }
+    Ok(BookPage {
+        books,
+        has_next_page: false,
+    })
 }
 
 fn episode_no(work: &str, p: &str) -> Option<u32> {
@@ -93,7 +143,7 @@ fn episode_no(work: &str, p: &str) -> Option<u32> {
     if series != work {
         return None;
     }
-    archive::number(slug.strip_suffix("-bolum/izle")?)
+    archive::number(slug.to_ascii_lowercase().strip_suffix("-bolum/izle")?)
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
@@ -113,6 +163,7 @@ mod tests {
     fn series_and_vod_hosts_are_exact() {
         assert_eq!(episode_no("example", "example/3-bolum/izle"), Some(3));
         assert_eq!(episode_no("example", "other/3-bolum/izle"), None);
+        assert_eq!(episode_no("example", "example/3-Bolum/Izle"), Some(3));
         assert_eq!(
             episode_no("example", "example/3-bolum/ozelvideo/izle"),
             None

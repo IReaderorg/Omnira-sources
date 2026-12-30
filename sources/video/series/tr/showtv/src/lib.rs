@@ -40,6 +40,7 @@ const SECTIONS: &[(&str, &str)] = &[
     ("shows", "Programlar"),
     ("past-shows", "Arşivdeki Programlar"),
 ];
+const REQUIRE_IMAGE: bool = false;
 const SELECT: &str = "a[href*='/dizi/tanitim/'],a[href*='/programlar/tanitim/']";
 const TITLE: &[usize] = &[1, 2, 3];
 const EP: &str = "a[href*='/tum_bolumler/']";
@@ -84,18 +85,22 @@ fn episode_no(key: &str, p: &str) -> Option<u32> {
     if area != key.split_once('/')?.0 {
         return None;
     }
+    let show = key.split_once("/tanitim/")?.1.split('/').next()?;
     let slug = entry.split('/').next()?;
-    if let Some((prefix, _)) = slug.split_once("-bolum")
-        && let Some(n) = archive::number(prefix.rsplit('-').next()?)
-    {
-        return Some(n);
+    // Unprefixed "bolum-N" routes also occur. When the episode slug
+    // names a programme, the slug must match this series exactly.
+    let tail = slug
+        .strip_prefix(show)
+        .and_then(|s| s.strip_prefix('-'))
+        .unwrap_or(slug);
+    if let Some(number) = tail.strip_prefix("bolum-") {
+        return archive::number(number.split('-').next()?);
     }
-    archive::number(
-        slug.strip_prefix("bolum-")
-            .or_else(|| slug.rsplit_once("-bolum-").map(|(_, n)| n))?
-            .split('-')
-            .next()?,
-    )
+    let (number, suffix) = tail.split_once("-bolum")?;
+    if !suffix.is_empty() && !suffix.starts_with('-') {
+        return None;
+    }
+    archive::number(number)
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {
@@ -121,6 +126,11 @@ mod tests {
         );
         assert_eq!(episode_no(key, "dizi/tum_bolumler/bolum-3"), Some(3));
         assert!(episode_no(key, "programlar/tum_bolumler/bolum-3").is_none());
+        assert!(episode_no(key, "dizi/tum_bolumler/other-3-bolum/11").is_none());
+        assert_eq!(
+            episode_no(key, "dizi/tum_bolumler/example-bolum-3/11"),
+            Some(3)
+        );
         assert!(identify("dizi/tanitim/example?redirect=bad").is_err());
         assert!(identify("dizi/fragman/example").is_err());
     }

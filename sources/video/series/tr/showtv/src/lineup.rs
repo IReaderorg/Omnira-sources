@@ -21,8 +21,11 @@ pub fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
     Ok(entries
         .iter()
         .filter_map(|(row, image)| {
-            let p = path(row.first()?.as_deref()?)?;
-            if SELECT == "a[href]" && row[3..].iter().all(Option::is_none) && image.is_none() {
+            let raw = row.first()?.as_deref()?;
+            // Only a canonical same-origin catalogue key survives. Never
+            // include any campaign query string in the subsequent request.
+            let p = path(raw.split('?').next()?)?;
+            if crate::REQUIRE_IMAGE && row[3..].iter().all(Option::is_none) && image.is_none() {
                 return None;
             }
             let label = value(row, TITLE)?;

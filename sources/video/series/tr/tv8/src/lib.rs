@@ -129,27 +129,39 @@ fn coordinates(key: &str, raw: &str, label: &str) -> Option<(u32, u32)> {
 
 fn episodes(key: &str) -> Result<Vec<Episode>, Failure> {
     let body = catalog::get(&format!("{}/{key}", ORIGINS[0]))?;
-    let entries = rows(
-        &body,
-        "article.now-thumb,a[href*='-video.htm']:not([data-notif-id]):not(.now-notif-item)",
-        &[
-            ("a[href*='-video.htm']", "href"),
-            ("", "href"),
-            (".now-thumb-desc a", ""),
-            ("", "aria-label"),
-            ("img", "alt"),
-            ("", ""),
-        ],
-    )?;
-    Ok(entries
-        .iter()
-        .filter_map(|row| {
-            let href = value(row, &[0, 1])?;
-            let label = value(row, &[2, 3, 4, 5])?;
-            let (season, n) = coordinates(key, &href, &label)?;
-            episode(&href, Some(label), season, n)
-        })
-        .collect())
+    // The card and its nested link describe one episode. The link often
+    // omits the season, so merging the two adds a phantom season-one item.
+    for selector in [
+        "article.now-thumb",
+        "a[href*='-video.htm']:not([data-notif-id]):not(.now-notif-item)",
+    ] {
+        let entries = rows(
+            &body,
+            selector,
+            &[
+                ("a[href*='-video.htm']", "href"),
+                ("", "href"),
+                (".now-thumb-desc a", ""),
+                ("a[href*='-video.htm']", "aria-label"),
+                ("", "aria-label"),
+                ("img", "alt"),
+                ("", ""),
+            ],
+        )?;
+        let items: Vec<_> = entries
+            .iter()
+            .filter_map(|row| {
+                let href = value(row, &[0, 1])?;
+                let label = value(row, &[2, 3, 4, 5, 6])?;
+                let (season, n) = coordinates(key, &href, &label)?;
+                episode(&href, Some(label), season, n)
+            })
+            .collect();
+        if !items.is_empty() {
+            return Ok(items);
+        }
+    }
+    Ok(vec![])
 }
 
 fn streams(html: &str) -> Result<Vec<Value>, Failure> {

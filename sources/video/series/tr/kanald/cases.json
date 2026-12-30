@@ -346,6 +346,87 @@
       ],
       "playbackProvider": "kanald",
       "expectError": "source.permission"
+    },
+    {
+      "name": "exclude-navigation-and-normalize-catalog-query",
+      "request": {
+        "op": "book_list",
+        "listing_id": "series",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://www.kanald.com.tr/diziler",
+          "contentType": "text/html",
+          "body": "<header><a href='/menu'><img alt='Menu'></a></header><nav><a href='/other'><img alt='Other'></a></nav><div class='sm-new-container'><a href='/else'><img alt='Else'></a></div><a href='/example?ref=front'><img alt='Example'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.kanald.com.tr/example",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "exclude-directory-links-from-full-episodes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "example"
+      },
+      "grants": [
+        "https://www.kanald.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.kanald.com.tr/example",
+          "contentType": "text/html",
+          "body": "<a href='/example/bolumler/1-bolumler'>Bölümler</a><a href='/example/bolumler/1-bolum'>1. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.kanald": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.kanald.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-3df93ca808c9c01e",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "kanald",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.kanald.s1e1-3df93ca808c9c01e.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

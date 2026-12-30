@@ -15,6 +15,9 @@ pub struct Episode {
     label: String,
     season: u32,
     number: u32,
+    // Some programme pages are themselves the episode. Reuse only the
+    // document read during this request's fresh inventory, never a handle.
+    pub programme: Option<String>,
 }
 
 pub fn episode(link: &str, title: Option<String>, season: u32, n: u32) -> Option<Episode> {
@@ -38,6 +41,7 @@ pub fn episode(link: &str, title: Option<String>, season: u32, n: u32) -> Option
             .unwrap_or_else(|| format!("{n}. Bölüm")),
         season,
         number: n,
+        programme: None,
     })
 }
 
@@ -139,7 +143,11 @@ pub fn resolve(req: &Request, handle: &str) -> Result<Page, Failure> {
             .into_iter()
             .find(|ep| tag(ep) == id)
             .ok_or(Failure::Stale)?;
-        let body = get(&format!("{}/{}", ORIGINS[0], chosen.path))?;
+        let body = match chosen.programme {
+            Some(doc) if chosen.path == parent => doc,
+            Some(_) => return Err(Failure::InvalidResponse),
+            None => get(&format!("{}/{}", ORIGINS[0], chosen.path))?,
+        };
         let streams = crate::streams(&body)?;
         if streams.is_empty() {
             return Err(Failure::Unavailable);

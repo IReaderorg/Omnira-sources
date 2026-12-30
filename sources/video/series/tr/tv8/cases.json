@@ -346,6 +346,102 @@
       ],
       "playbackProvider": "tv8",
       "expectError": "source.unavailable"
+    },
+    {
+      "name": "prefer-articles-to-nested-links-and-order-seasons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "example"
+      },
+      "grants": [
+        "https://www.tv8.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.tv8.com.tr/example",
+          "contentType": "text/html",
+          "body": "<article class='now-thumb'><a href='/example/show-2-sezon-1-bolum-123-video.htm' aria-label='1. Bölüm'></a><div class='now-thumb-desc'><a>Example 2. Sezon 1. Bölüm</a></div></article><article class='now-thumb'><a href='/example/show-1-sezon-4-bolum-123-video.htm' aria-label='4. Bölüm'></a><div class='now-thumb-desc'><a>Example 1. Sezon 4. Bölüm</a></div></article><a href='/example/recommend-1-bolum-452-video.htm'>1. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.tv8": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.tv8.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e4-852f5569894e8cba"
+            },
+            {
+              "key": "s2e1-61b202ab5b03f768"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fallback-links-only-if-no-valid-article",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "example"
+      },
+      "grants": [
+        "https://www.tv8.com.tr"
+      ],
+      "responses": [
+        {
+          "url": "https://www.tv8.com.tr/example",
+          "contentType": "text/html",
+          "body": "<article class='now-thumb'><a href='/example/fragman-video.htm'>1. Bölüm Fragman</a></article><a href='/example/example-1-bolum-123-video.htm'>1. Bölüm</a>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "example",
+          "kind": "series",
+          "metadata": {
+            "omnira.playback.provider.tv8": {
+              "version": 1,
+              "values": {
+                "origin": "https://www.tv8.com.tr"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "s1e1-4de1f27b9c5eb7a6",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "tv8",
+                      "kind": "video",
+                      "url": null,
+                      "deferred_key": "links.v1.builtin.tv8.s1e1-4de1f27b9c5eb7a6.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
