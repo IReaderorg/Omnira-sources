@@ -1,0 +1,12 @@
+id = "org.omnira.tr.ucracizgiroman"
+name = "Ücra Çizgi Roman"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://www.ucracizgiroman.com"]
+cover_origins = ["https://www.ucracizgiroman.com", "https://blogger.googleusercontent.com"]
+description = "Ücra Çizgi Roman · Türkçe · Yalnızca görsel sayfalar"
