@@ -168,7 +168,11 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     if let Some(rest) = q.strip_prefix(&format!("{SITE}/manga/")) {
         let mut books = vec![];
         if n == 1 {
-            let path = format!("manga/{}", slug(rest.split('/').next().ok_or(BAD)?)?);
+            // Decode the first path component only. Query and fragment text
+            // never become part of the SvelteKit data route.
+            let raw = rest.split(['/', '?', '#']).next().ok_or(BAD)?;
+            let decoded = decode_query_value(raw)?;
+            let path = format!("manga/{}", slug(&decoded)?);
             let table = series(&path)?;
             books.push(table.card(table.work(&path)?)?);
         }
@@ -263,6 +267,11 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
         let row = table.work(path)?;
         for pos in array(table.at(&row["SeriesEpisode"])?)? {
             let ep = table.at(pos)?;
+            // A placeholder has no route. A present but invalid reference
+            // still indicates a corrupt response and must fail validation.
+            if ep.is_null() || ep.as_object().is_some_and(|row| !row.contains_key("slug")) {
+                continue;
+            }
             let id = table.identifier(ep)?;
             let order = table
                 .at(&ep["order"])
@@ -303,12 +312,21 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
 pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     let table = series(&format!("{path}/{}", slug(id)?))?;
     let ep = table.root("episode")?;
+    if let Ok(parent) = table.root("series")
+        && parent.get("slug").is_some()
+        && table.identifier(parent)? != path.strip_prefix("manga/").ok_or(DENIED)?
+    {
+        return Err(DENIED.into());
+    }
     if ep.get("slug").is_some() && table.identifier(ep)? != id {
         return Err(DENIED.into());
     }
     let mut urls = vec![];
     for index in array(table.at(&ep["images"])?)? {
-        urls.push(picture(required(table.at(index)?)?)?);
+        let value = table.at(index)?;
+        if !value.is_null() {
+            urls.push(picture(required(value)?)?);
+        }
     }
     Ok(Images::Direct(urls))
 }

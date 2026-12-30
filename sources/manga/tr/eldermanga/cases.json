@@ -132,6 +132,232 @@
           ]
         }
       }
+    },
+    {
+      "name": "series-query-and-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://eldermanga.com/manga/sample?from=popular#read",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"name\":2,\"slug\":3},\"Sample\",\"sample\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://eldermanga.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "encoded-series-slug",
+      "request": {
+        "op": "search",
+        "query": "https://eldermanga.com/manga/%73ample",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"name\":2,\"slug\":3},\"Sample\",\"sample\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://eldermanga.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "encoded-separator",
+      "request": {
+        "op": "search",
+        "query": "https://eldermanga.com/manga/sample%2Fother",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "utf8-and-short-page",
+      "request": {
+        "op": "search",
+        "query": "İki & Üç",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/__data.json?page=2&x-sveltekit-invalidated=001&search=%C4%B0ki%20%26%20%C3%9C%C3%A7&sort=new",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"series\": 1}, [2], {\"name\": 3, \"slug\": 4}, \"Sample\", \"sample\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://eldermanga.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-final-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 3,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/__data.json?page=3",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"lastEpisodes\":1},{\"data\":2,\"currentPage\":3,\"totalPage\":3},[4],3,{\"name\":5,\"slug\":6},\"Sample\",\"sample\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://eldermanga.com/manga/sample",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "missing-episode-slug",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eldermanga.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"series\":1},{\"slug\":2,\"SeriesEpisode\":3},\"sample\",[7,4],{\"slug\":5,\"order\":6},\"chapter\",1.5,{\"order\":6}]}]}"
+        },
+        {
+          "url": "https://eldermanga.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"episode\": 1}, {\"images\": 2}, [4, 3], \"1.png\", \"2.png\"]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn-el.efsaneler2.can.re/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn-el.efsaneler2.can.re/1.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty-image-slot",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eldermanga.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"series\": 1}, {\"slug\": 2, \"SeriesEpisode\": 3}, \"sample\", [4], {\"slug\": 5, \"order\": 6}, \"chapter\", 1.5]}]}"
+        },
+        {
+          "url": "https://eldermanga.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1},{\"images\":2},[4,5,3],\"1.png\",\"2.png\",null]}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://cdn-el.efsaneler2.can.re/2.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://cdn-el.efsaneler2.can.re/1.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stale-episode",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eldermanga.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"series\": 1}, {\"slug\": 2, \"SeriesEpisode\": 3}, \"sample\", [4], {\"slug\": 5, \"order\": 6}, \"chapter\", 1.5]}]}"
+        },
+        {
+          "url": "https://eldermanga.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1},{\"images\":2,\"slug\":4},[3],\"1.png\",\"other\"]}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "mismatched-series",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://eldermanga.com/manga/sample/episode/chapter"
+      },
+      "responses": [
+        {
+          "url": "https://eldermanga.com/manga/sample/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\": [null, {\"type\": \"data\", \"data\": [{\"series\": 1}, {\"slug\": 2, \"SeriesEpisode\": 3}, \"sample\", [4], {\"slug\": 5, \"order\": 6}, \"chapter\", 1.5]}]}"
+        },
+        {
+          "url": "https://eldermanga.com/manga/sample/chapter/__data.json?x-sveltekit-invalidated=001",
+          "contentType": "application/json",
+          "body": "{\"nodes\":[null,{\"type\":\"data\",\"data\":[{\"episode\":1,\"series\":4},{\"images\":2,\"slug\":6},[3],\"1.png\",{\"slug\":5},\"other\",\"chapter\"]}]}"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }
