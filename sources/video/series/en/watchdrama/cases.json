@@ -3,6 +3,46 @@
   "source": "org.omnira.en.watchdrama",
   "cases": [
     {
+      "name": "discovery-keeps-local-artwork",
+      "request": {
+        "op": "discovery",
+        "version": 1,
+        "operation": "query",
+        "query": {
+          "section": "home"
+        }
+      },
+      "responses": [
+        {
+          "url": "https://watchdrama.app/",
+          "contentType": "text/html",
+          "body": "<a href='/watch/example'><img src='/art/example.webp' alt='Example'></a><a href='/watch/second'><img src='https://unrelated.test/private.jpg' alt='Second'></a>"
+        }
+      ],
+      "expect": {
+        "kind": "discovery",
+        "version": 1,
+        "page": {
+          "items": [
+            {
+              "key": "watch/example",
+              "kind": "series",
+              "title": "Example",
+              "book_url": "https://watchdrama.app/watch/example",
+              "cover_url": "https://watchdrama.app/art/example.webp"
+            },
+            {
+              "key": "watch/second",
+              "kind": "series",
+              "title": "Second",
+              "book_url": "https://watchdrama.app/watch/second",
+              "cover_url": null
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "manifest",
       "request": {
         "op": "manifest"

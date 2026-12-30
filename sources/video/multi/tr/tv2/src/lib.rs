@@ -7,7 +7,7 @@ mod direct;
 #[path = "../../../../series/tr/showtv/src/html.rs"]
 mod html;
 use omnira_cloud_video::renditions;
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<3>);
 
 const ID: &str = "org.omnira.tr.tv2";
 const PROVIDER: &str = "tv2";

@@ -2,6 +2,7 @@ id = "org.omnira.ta.einthusan"
 name = "Einthusan"
 lang = "ta"
 version = 3
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["movie"]

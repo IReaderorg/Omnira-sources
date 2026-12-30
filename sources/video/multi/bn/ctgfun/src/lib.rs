@@ -3,7 +3,7 @@
 #[path = "../../../../anime/en/bingecloud/src/catalog.rs"]
 pub mod catalog;
 
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const ID: &str = "org.omnira.bn.ctgfun";
 const LINKS: Option<catalog::Links> = None;

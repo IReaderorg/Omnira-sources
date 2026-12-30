@@ -15,6 +15,7 @@ use omnira_source_sdk::{
 };
 use serde_json::Value;
 
+const COVER_ORIGINS: Feature = Feature::new("host.cover_origins", 1);
 const SERVICES: Feature = Feature::new("source.playback_services", 1);
 const PROVIDERS: Feature = Feature::new("source.playback_providers", 1);
 
@@ -93,15 +94,15 @@ fn query(section: &str, search: Option<&str>, page: u32) -> Result<BookPage, Fai
 pub type Links = fn(&Request, &str) -> Result<Page, Failure>;
 
 #[derive(Default)]
-pub struct Video;
+pub struct Video<const VERSION: u32>;
 
-impl Source for Video {
+impl<const VERSION: u32> Source for Video<VERSION> {
     fn manifest(&self) -> SourceManifest {
         SourceManifest {
             id: ID.into(),
             name: NAME.into(),
             lang: LANG.into(),
-            version: 4,
+            version: VERSION,
             nsfw: crate::NSFW,
             base_urls: ORIGINS.iter().copied().map(String::from).collect(),
             supports_latest: SECTIONS.iter().any(|(id, _)| *id == "latest"),
@@ -163,7 +164,7 @@ pub fn label(key: &str) -> String {
     format!("{NAME} {key}")
 }
 
-impl ExtendedSource for Video {
+impl<const VERSION: u32> ExtendedSource for Video<VERSION> {
     fn capabilities(&self) -> Vec<Capability> {
         let mut features = vec![
             CONTENT.required(),
@@ -172,6 +173,7 @@ impl ExtendedSource for Video {
             UTILITIES.required(),
             HTML_ROWS.required(),
             DISCOVERY.optional(),
+            COVER_ORIGINS.optional(),
         ];
         if crate::LINKS.is_some() {
             features.extend([
@@ -248,11 +250,12 @@ impl ExtendedSource for Video {
             Some(c) => c
                 .strip_prefix(&prefix)
                 .and_then(|n| n.parse::<u32>().ok())
-                .filter(|n| *n > 1)
+                .filter(|n| (2..=500).contains(n))
                 .ok_or(Failure::Stale)?,
         };
         let found = query(&q.section, q.query.as_deref(), page)?;
-        let mut items = Vec::new();
+        let optional_covers = COVER_ORIGINS.supported();
+        let mut items = Vec::with_capacity(found.books.len());
         for book in found.books {
             let key = path(&book.key)?;
             items.push(Item {
@@ -260,6 +263,13 @@ impl ExtendedSource for Video {
                 kind: crate::kind(key).into(),
                 book_url: book.key,
                 title: book.title,
+                cover_url: book.cover_url.filter(|url| {
+                    optional_covers
+                        || ORIGINS.iter().any(|origin| {
+                            url.strip_prefix(*origin)
+                                .is_some_and(|p| p.starts_with('/'))
+                        })
+                }),
                 ..Item::default()
             });
         }

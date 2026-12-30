@@ -5,7 +5,7 @@ mod catalog;
 mod direct;
 use omnira_cloud_video::renditions;
 
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const LINKS: Option<catalog::Links> = Some(resolve);
 const ID: &str = "org.omnira.en.watchdrama";

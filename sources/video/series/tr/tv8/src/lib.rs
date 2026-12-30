@@ -10,7 +10,7 @@ pub mod direct;
 mod media;
 use omnira_cloud_video::renditions;
 
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<3>);
 
 const ID: &str = "org.omnira.tr.tv8";
 const PROVIDER: &str = "tv8";

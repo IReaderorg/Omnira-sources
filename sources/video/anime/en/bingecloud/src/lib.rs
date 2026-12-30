@@ -15,7 +15,7 @@ use omnira_source_sdk::{
 };
 use serde_json::Value;
 
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const LINKS: Option<catalog::Links> = Some(resolve);
 const ANIZONE_KEYS: &[&str] = &[

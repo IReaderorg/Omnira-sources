@@ -11,7 +11,7 @@ mod media;
 #[path = "../../minikacocuk/src/minika.rs"]
 mod minika;
 use omnira_cloud_video::renditions;
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<3>);
 
 const ID: &str = "org.omnira.tr.minikago";
 const PROVIDER: &str = "minikago";

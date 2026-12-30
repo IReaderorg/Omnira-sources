@@ -2,6 +2,7 @@ id = "org.omnira.tr.minikacocuk"
 name = "Minika Çocuk"
 lang = "tr"
 version = 3
+last_updated = "20261230"
 abi = 1
 public_preview = true
 supported_types = ["series"]

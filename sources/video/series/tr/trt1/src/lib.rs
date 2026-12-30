@@ -6,7 +6,7 @@ mod catalog;
 mod direct;
 use omnira_cloud_video::renditions;
 
-omnira_source_sdk::export_extended_source!(catalog::Video);
+omnira_source_sdk::export_extended_source!(catalog::Video<3>);
 
 const ID: &str = "org.omnira.tr.trt1";
 const PROVIDER: &str = "trt1";
