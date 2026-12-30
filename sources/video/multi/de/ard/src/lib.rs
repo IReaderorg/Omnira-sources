@@ -50,6 +50,7 @@ struct Teaser {
     core_asset_type: Option<String>,
     title: Option<String>,
     short_title: Option<String>,
+    available_from: Option<String>,
     available_to: Option<String>,
     #[serde(skip)]
     unavailable: bool,
@@ -103,7 +104,9 @@ const ASSET_PAGE: usize = 200;
 const MAX_ROWS: usize = 500;
 // The grouping document consumes the first of four resolver requests.
 const ASSET_REQUESTS: usize = 3;
-const GROUP_FIELDS: &[&str] = &[
+// Projection v1 allows 16 paths. A details request needs no episode
+// arrays. A season request needs no long synopsis or editorial artwork.
+const DETAIL_FIELDS: &[&str] = &[
     "id",
     "title",
     "coreAssetType",
@@ -112,6 +115,11 @@ const GROUP_FIELDS: &[&str] = &[
     "publicationService.publisherType",
     "heroImage.src",
     "image.src",
+];
+const GROUP_FIELDS: &[&str] = &[
+    "id",
+    "title",
+    "coreAssetType",
     "widgets.id",
     "widgets.compilationType",
     "widgets.seasonNumber",
@@ -122,6 +130,7 @@ const GROUP_FIELDS: &[&str] = &[
     "widgets.teasers.coreAssetType",
     "widgets.teasers.title",
     "widgets.teasers.shortTitle",
+    "widgets.teasers.availableFrom",
     "widgets.teasers.availableTo",
 ];
 const ASSET_FIELDS: &[&str] = &[
@@ -135,6 +144,7 @@ const ASSET_FIELDS: &[&str] = &[
     "teasers.coreAssetType",
     "teasers.title",
     "teasers.shortTitle",
+    "teasers.availableFrom",
     "teasers.availableTo",
 ];
 
@@ -213,8 +223,13 @@ fn tags(rating: Option<&str>, publisher: Option<&Publisher>) -> Vec<String> {
         rating.filter(|s| *s != "NONE"),
         publisher.and_then(|p| p.name.as_deref()),
         publisher.and_then(|p| p.publisher_type.as_deref()),
-    ].into_iter().flatten().filter_map(|s| text(s, 96))
-        .filter(|s| seen.insert(*s)).map(str::to_owned).collect()
+    ]
+    .into_iter()
+    .flatten()
+    .filter_map(|s| text(s, 96))
+    .filter(|s| seen.insert(*s))
+    .map(str::to_owned)
+    .collect()
 }
 
 #[derive(Deserialize)]
@@ -229,6 +244,7 @@ struct Widget {
     #[serde(default)]
     teasers: Vec<Teaser>,
     image: Option<Image>,
+    images: Option<BTreeMap<String, Image>>,
     synopsis: Option<String>,
     blocked_by_fsk: Option<bool>,
     blocked_by_login_only: Option<bool>,
@@ -237,6 +253,7 @@ struct Widget {
     media_collection: Option<Value>,
     publication_service: Option<Publisher>,
     maturity_content_rating: Option<String>,
+    available_from: Option<String>,
     available_to: Option<String>,
     title: Option<String>,
 }
@@ -247,6 +264,7 @@ struct Document {
     id: Option<String>,
     title: String,
     core_asset_type: Option<String>,
+    #[serde(default)]
     widgets: Vec<Widget>,
     synopsis: Option<String>,
     hero_image: Option<Image>,
@@ -321,7 +339,11 @@ fn item_player(data: &Document, id: &str) -> Result<Option<usize>> {
     let mut unnamed = None;
     let mut players = 0;
     for (index, widget) in data.widgets.iter().enumerate() {
-        if !widget.kind.as_deref().is_some_and(|kind| kind.starts_with("player")) {
+        if !widget
+            .kind
+            .as_deref()
+            .is_some_and(|kind| kind.starts_with("player"))
+        {
             continue;
         }
         players += 1;
@@ -329,11 +351,8 @@ fn item_player(data: &Document, id: &str) -> Result<Option<usize>> {
             continue;
         }
         match widget.id.as_deref() {
-            Some(value) if value == id => {
-                if selected.replace(index).is_some() {
-                    return Err(Fail::Stale);
-                }
-            }
+            Some(value) if value == id && selected.is_some() => return Err(Fail::Stale),
+            Some(value) if value == id => selected = Some(index),
             None => unnamed = Some(index),
             _ => {}
         }
@@ -348,6 +367,17 @@ fn item_player(data: &Document, id: &str) -> Result<Option<usize>> {
     }
     if data.id.as_deref() != Some(id) {
         return Err(Fail::Stale);
+    }
+    // A legacy player can explicitly prohibit embedding. It never
+    // supplies a playable alternative to the selected on-demand widget.
+    if players == 1
+        && data.widgets.iter().any(|w| {
+            w.kind.as_deref() == Some("player")
+                && w.embeddable == Some(false)
+                && w.id.as_deref().is_none_or(|value| value == id)
+        })
+    {
+        return Err(Fail::Permission);
     }
     match players {
         0 => Ok(None),
@@ -373,12 +403,12 @@ fn document(bucket: &str, id: &str, body: &str) -> Result<Document> {
     Ok(data)
 }
 
-fn load(path: &str) -> Result<Document> {
+fn load(path: &str, details: bool) -> Result<Document> {
     let (bucket, id) = parse(path)?;
     if bucket == "grouping" {
         let (body, clock) = europe_video::get_timed_projected(
             &format!("{API}/{path}?seasoned=true&embedded=true"),
-            GROUP_FIELDS,
+            if details { DETAIL_FIELDS } else { GROUP_FIELDS },
         )?;
         let mut data = document(bucket, id, &body)?;
         for widget in &mut data.widgets {
@@ -392,23 +422,34 @@ fn load(path: &str) -> Result<Document> {
     Ok(data)
 }
 
-fn available_until(widget: &Widget, clock: europe_video::publication::ResponseTime) -> Result<Option<u64>> {
-    let page = clock.window(None, widget.available_to.as_deref())?;
+fn available_until(
+    widget: &Widget,
+    clock: europe_video::publication::ResponseTime,
+) -> Result<Option<u64>> {
+    let page = clock.window(
+        widget.available_from.as_deref(),
+        widget.available_to.as_deref(),
+    )?;
     let Some(collection) = widget.media_collection.as_ref() else {
         return Ok(page);
     };
-    let raw = &collection["embedded"]["meta"]["availableToDateTime"];
-    let file = match raw {
-        Value::Null => None,
-        Value::String(end) => clock.window(None, Some(end))?,
-        _ => return Err(Fail::InvalidResponse),
+    let meta = &collection["embedded"]["meta"];
+    let date = |key: &str| match &meta[key] {
+        Value::Null => Ok(None),
+        Value::String(s) => Ok(Some(s.as_str())),
+        _ => Err(Fail::InvalidResponse),
     };
+    let file = clock.window(date("availableFromDateTime")?, date("availableToDateTime")?)?;
     Ok(page.into_iter().chain(file).min())
 }
 
 impl Widget {
     fn limit_teasers(&mut self, clock: europe_video::publication::ResponseTime) -> Result<()> {
-        let dates: Vec<_> = self.teasers.iter().map(|t| (None, t.available_to.as_deref())).collect();
+        let dates: Vec<_> = self
+            .teasers
+            .iter()
+            .map(|t| (t.available_from.as_deref(), t.available_to.as_deref()))
+            .collect();
         let allowed = clock.windows(&dates)?;
         // Preserve the source array for page counts and stale-boundary checks.
         for (teaser, ok) in self.teasers.iter_mut().zip(allowed) {
@@ -586,7 +627,8 @@ fn seasons(
     let limits = windows(&groups)?;
     for (widget, limit) in groups.into_iter().zip(limits) {
         let season = widget.season();
-        let numbered = season.is_some() && widget.compilation_type.as_deref() == Some("itemsOfSeason");
+        let numbered =
+            season.is_some() && widget.compilation_type.as_deref() == Some("itemsOfSeason");
         for (ordinal, teaser) in season_rows(widget, limit, &mut budget, &mut fetch)?
             .into_iter()
             .enumerate()
@@ -615,8 +657,21 @@ fn seasons(
 }
 
 fn player(data: &Document) -> Result<&Widget> {
-    let widget = data.selected_widget
-        .and_then(|index| data.widgets.get(index)).ok_or(Fail::Unavailable)?;
+    let widget = data
+        .selected_widget
+        .and_then(|index| data.widgets.get(index))
+        .ok_or(Fail::Unavailable)?;
+    if let Some(collection) = widget.media_collection.as_ref() {
+        let embedded = &collection["embedded"];
+        for layer in [collection, embedded, &embedded["meta"]] {
+            if layer["isGeoBlocked"] == true {
+                return Err(Fail::Region);
+            }
+            if protected(layer) {
+                return Err(Fail::Permission);
+            }
+        }
+    }
     if widget.geoblocked == Some(true) {
         return Err(Fail::Region);
     }
@@ -631,10 +686,15 @@ fn player(data: &Document) -> Result<&Widget> {
 
 fn programme_title(data: &Document) -> Result<&str> {
     let widget = player(data)?;
-    let embedded = widget.media_collection.as_ref()
+    let embedded = widget
+        .media_collection
+        .as_ref()
         .and_then(|collection| collection["embedded"]["meta"]["title"].as_str());
     [widget.title.as_deref(), embedded, Some(data.title.as_str())]
-        .into_iter().flatten().find_map(|s| text(s, 256)).ok_or(Fail::InvalidResponse)
+        .into_iter()
+        .flatten()
+        .find_map(|s| text(s, 256))
+        .ok_or(Fail::InvalidResponse)
 }
 
 fn protected(value: &Value) -> bool {
@@ -650,6 +710,11 @@ fn protected(value: &Value) -> bool {
         "blockedByLoginOnly",
         "requiresAuth",
         "requestHeaders",
+        "headers",
+        "license",
+        "requiresLogin",
+        "isTrailer",
+        "isPreview",
     ]
     .iter()
     .any(|key| !matches!(value[*key], Value::Null | Value::Bool(false)))
@@ -686,17 +751,43 @@ fn audio_details(media: &Value, fallback: Option<&str>, label: &mut String) -> O
     }
 }
 
+fn media_denied(row: &Value) -> bool {
+    protected(row)
+        || row["audios"]
+            .as_array()
+            .is_some_and(|audio| audio.iter().any(protected))
+}
+
+fn file_path(row: &Value) -> Option<&str> {
+    row["url"].as_str().and_then(https)?.split('?').next()
+}
+
+// A second declaration without the original rights flag must not
+// recover a denied file. Keep unrelated qualities and subtitle files.
+fn denied_paths(embedded: &Value) -> BTreeSet<&str> {
+    let mut denied = BTreeSet::new();
+    for (groups, entries) in [("streams", "media"), ("subtitles", "sources")] {
+        for group in embedded[groups].as_array().into_iter().flatten() {
+            let blocked = protected(group);
+            for row in group[entries].as_array().into_iter().flatten() {
+                if (blocked || media_denied(row))
+                    && let Some(path) = file_path(row)
+                {
+                    denied.insert(path);
+                }
+            }
+        }
+    }
+    denied
+}
+
 fn streams(data: &Document, links: &mut Links) -> Result<()> {
     let widget = player(data)?;
     let collection = widget.media_collection.as_ref().ok_or(Fail::Unavailable)?;
     let row = &collection["embedded"];
-    if row["isGeoBlocked"] == true {
-        return Err(Fail::Region);
-    }
-    if protected(row) || protected(collection) {
-        return Err(Fail::Permission);
-    }
+
     let streams = row["streams"].as_array().ok_or(Fail::Unavailable)?;
+    let denied = denied_paths(row);
     let mut files = BroadcastFiles::until(data.deadline);
     let mut video_count = 0;
     for stream in streams.iter().take(16) {
@@ -717,7 +808,7 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
             let Some(url) = media["url"].as_str().and_then(https) else {
                 continue;
             };
-            if protected(media) || video_count >= 48 {
+            if file_path(media).is_some_and(|p| denied.contains(p)) || video_count >= 48 {
                 continue;
             }
             let mime = media["mimeType"].as_str().unwrap_or_default();
@@ -769,10 +860,7 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
         if protected(item) {
             continue;
         }
-        let lang = item["languageCode"]
-            .as_str()
-            .and_then(language)
-            .unwrap_or("und");
+        let group_lang = item["languageCode"].as_str().and_then(language);
         let tag = item["kind"]
             .as_str()
             .filter(|v| identifier(v) && v.len() <= 48)
@@ -781,9 +869,17 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
             let Some(url) = source["url"].as_str().and_then(https) else {
                 continue;
             };
-            if protected(source) {
+            if file_path(source).is_some_and(|p| denied.contains(p)) {
                 continue;
             }
+            let source_lang = source["languageCode"].as_str().and_then(language);
+            if group_lang
+                .zip(source_lang)
+                .is_some_and(|(a, b)| !a.eq_ignore_ascii_case(b))
+            {
+                continue;
+            }
+            let lang = source_lang.or(group_lang).unwrap_or("und");
             let declared = source["kind"].as_str().unwrap_or_default();
             let hint = match declared.to_ascii_lowercase().as_str() {
                 "webvtt" | "vtt" | "srt" | "text/vtt" | "text/srt" => declared,
@@ -794,7 +890,10 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
                 continue;
             };
             let mut track = subtitle(
-                &format!("sub-{tag}-{lang}-{format}"), lang, format, url.into(),
+                &format!("sub-{tag}-{lang}-{format}"),
+                lang,
+                format,
+                url.into(),
             );
             if tag != "sub" {
                 track.label.push_str(&format!(" · {tag}"));
@@ -806,7 +905,7 @@ fn streams(data: &Document, links: &mut Links) -> Result<()> {
 }
 
 impl Service for Ard {
-    const VERSION: u32 = 4;
+    const VERSION: u32 = 5;
     const ID: &'static str = "org.omnira.de.ard";
     const NAME: &'static str = "ARD Mediathek";
     const LANGUAGE: &'static str = "de";
@@ -870,18 +969,42 @@ impl Service for Ard {
 
     fn details(path: &str) -> Result<BookDetails> {
         let (bucket, _) = parse(path)?;
-        let data = load(path)?;
+        let data = load(path, true)?;
         let (desc, image, genres) = if bucket == "grouping" {
             (
-                data.synopsis.as_ref(),
-                data.hero_image.as_ref().or(data.image.as_ref()),
+                data.synopsis.as_deref(),
+                data.hero_image
+                    .as_ref()
+                    .and_then(picture)
+                    .or_else(|| data.image.as_ref().and_then(picture)),
                 tags(None, data.publication_service.as_ref()),
             )
         } else {
             let widget = player(&data)?;
             (
-                widget.synopsis.as_ref(), widget.image.as_ref(),
-                tags(widget.maturity_content_rating.as_deref(), widget.publication_service.as_ref()),
+                widget.synopsis.as_deref().or_else(|| {
+                    widget.media_collection.as_ref()?["embedded"]["meta"]["synopsis"].as_str()
+                }),
+                widget
+                    .image
+                    .as_ref()
+                    .and_then(picture)
+                    .or_else(|| widget.images.as_ref()?.values().find_map(picture))
+                    .or_else(|| {
+                        // A page-level picture may belong to a different
+                        // programme when the gateway wrapped the chosen player.
+                        if data.id.as_deref() != Some(parse(path).ok()?.1) {
+                            return None;
+                        }
+                        data.image
+                            .as_ref()
+                            .and_then(picture)
+                            .or_else(|| data.hero_image.as_ref().and_then(picture))
+                    }),
+                tags(
+                    widget.maturity_content_rating.as_deref(),
+                    widget.publication_service.as_ref(),
+                ),
             )
         };
         Ok(BookDetails {
@@ -890,12 +1013,13 @@ impl Service for Ard {
                 text(&data.title, 256).ok_or(Fail::InvalidResponse)?
             } else {
                 programme_title(&data)?
-            }.into(),
+            }
+            .into(),
             description: desc
                 .filter(|s| s.len() <= 16_384 && !s.trim().is_empty())
-                .cloned(),
+                .map(str::to_owned),
             author: None,
-            cover_url: image.and_then(picture),
+            cover_url: image,
             status: None,
             genres,
         })
@@ -911,7 +1035,7 @@ impl Service for Ard {
 
     fn programmes(path: &str) -> Result<Vec<Programme>> {
         let (bucket, id) = parse(path)?;
-        let data = load(path)?;
+        let data = load(path, false)?;
         if bucket == "grouping" {
             return seasons(data, |url| {
                 let (body, clock) = europe_video::get_timed_projected(url, ASSET_FIELDS)?;
@@ -928,7 +1052,7 @@ impl Service for Ard {
         if !id_ok(id) {
             return Err(Fail::Permission);
         }
-        streams(&load(&format!("{BASE}item/{id}"))?, links)
+        streams(&load(&format!("{BASE}item/{id}"), false)?, links)
     }
 }
 
@@ -936,6 +1060,15 @@ impl Service for Ard {
 mod tests {
     use super::*;
     use omnira_source_sdk::{ExtendedSource, content::Request};
+
+    #[test]
+    fn projections_fit_the_v1_host_without_losing_episode_bounds() {
+        for paths in [Ard::HOME_FIELDS, DETAIL_FIELDS, GROUP_FIELDS, ASSET_FIELDS] {
+            assert!((1..=16).contains(&paths.len()));
+        }
+        assert!(GROUP_FIELDS.contains(&"widgets.teasers.availableFrom"));
+        assert!(ASSET_FIELDS.contains(&"teasers.availableTo"));
+    }
 
     #[test]
     fn home_projection_is_optional_for_older_hosts() {
@@ -1079,15 +1212,23 @@ mod tests {
 
     #[test]
     fn a_closed_teaser_cannot_reappear_at_a_new_ordinal_on_reload() {
-        let mut data: Document = decode(r#"{"title":"Series","widgets":[
+        let mut data: Document = decode(
+            r#"{"title":"Series","widgets":[
             {"id":"season","compilationType":"itemsOfSeason","seasonNumber":1,
              "pagination":{"totalElements":2},
              "teasers":[{"id":"old","availableTo":"2023-05-01T00:00:00Z","title":"Old"}]}
-        ]}"#).unwrap();
+        ]}"#,
+        )
+        .unwrap();
         data.widgets[0].limit_teasers(Default::default()).unwrap();
-        let rows = seasons(data, |_| decode(r#"{"id":"season",
+        let rows = seasons(data, |_| {
+            decode(
+                r#"{"id":"season",
             "pagination":{"totalElements":2,"pageNumber":0},
-            "teasers":[{"id":"old","title":"Old"},{"id":"new","title":"Second"}]}"#)).unwrap();
+            "teasers":[{"id":"old","title":"Old"},{"id":"new","title":"Second"}]}"#,
+            )
+        })
+        .unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].id, "new");
         assert_eq!(rows[0].number, Some(2));
@@ -1269,8 +1410,13 @@ mod tests {
         let data = document("item", "chosen", raw).unwrap();
         assert_eq!(programme_title(&data).unwrap(), "Selected report");
         let widget = player(&data).unwrap();
-        assert_eq!(tags(widget.maturity_content_rating.as_deref(), widget.publication_service.as_ref()),
-            ["FSK 6", "Station", "Regional"]);
+        assert_eq!(
+            tags(
+                widget.maturity_content_rating.as_deref(),
+                widget.publication_service.as_ref()
+            ),
+            ["FSK 6", "Station", "Regional"]
+        );
         let mut links = Links::default();
         streams(&data, &mut links).unwrap();
         let tracks = links.segment(Edition::movie(), "video").unwrap().tracks;
@@ -1287,12 +1433,18 @@ mod tests {
             {"compilationType":"itemsOfSeason","seasonNumber":2,"teasers":[{"id":"one","title":"A"}]},
             {"compilationType":"itemsOfSeason","seasonNumber":3,"teasers":[{"id":"one","title":"B"}]}
         ]}"#).unwrap();
-        assert!(matches!(seasons(data, |_| panic!("no continuation")), Err(Fail::Stale)));
+        assert!(matches!(
+            seasons(data, |_| panic!("no continuation")),
+            Err(Fail::Stale)
+        ));
     }
 
     #[test]
     fn a_published_end_cannot_be_ignored_when_malformed() {
-        let raw = SAMPLE.replace("\"isGeoBlocked\":false", r#""meta":{"availableToDateTime":true}"#);
+        let raw = SAMPLE.replace(
+            "\"isGeoBlocked\":false",
+            r#""meta":{"availableToDateTime":true}"#,
+        );
         let item = document("item", "filmA", &raw).unwrap();
         assert!(matches!(
             available_until(player(&item).unwrap(), Default::default()),
