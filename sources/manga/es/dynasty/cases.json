@@ -47,6 +47,232 @@
           {"kind":"image_url","url":"https://manhuako.net/sample/a.jpg"}
         ]
       }
+    },
+    {
+      "name": "query-ignores-genre",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Accion"
+          },
+          {
+            "id": "sort",
+            "value": "az"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/mangas?page=2&limit=20&search=Sol&sort=az",
+          "body": "{\"totalPages\":3,\"data\":[{\"id\":7,\"title\":\"Libro\",\"type\":\"novel\"},{\"id\":10,\"title\":\"Sol\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhuako.net/10",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "genre-without-blank-query",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/mangas?page=2&limit=20&genre=Drama",
+          "body": "{\"totalPages\":3,\"data\":[{\"id\":7,\"title\":\"Libro\",\"type\":\"novel\"},{\"id\":10,\"title\":\"Sol\"}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://manhuako.net/10",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "detail-object",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://manhuako.net/10"
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/mangas/10",
+          "body": "{\"id\":10,\"title\":\"Sol\"}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://manhuako.net/10",
+          "title": "Sol"
+        }
+      }
+    },
+    {
+      "name": "deny-reassigned-detail",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://manhuako.net/10"
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/mangas/10",
+          "body": "{\"data\":{\"id\":13,\"title\":\"Otra\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-only-page-before-public",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://manhuako.net/10/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=1&limit=100&sort=desc",
+          "body": "{\"totalPages\":2,\"chapters\":[{\"id\":22,\"number\":2,\"locked\":true}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=2&limit=100&sort=desc",
+          "body": "{\"totalPages\":2,\"chapters\":[{\"id\":21,\"number\":1}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://manhuako.net/api/chapter-pages?chapter_id=21",
+          "body": "[{\"image_url\":\"https://manhuako.net/z.png\"},{\"image_url\":\"https://manhuako.net/a.png\"}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manhuako.net/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://manhuako.net/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve-first-public-page",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "10",
+        "part_key": "10/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://manhuako.net/api/chapters/paginated?manga_id=10&page=1&limit=100&sort=desc",
+          "contentType": "application/json",
+          "body": "{\"totalPages\":1,\"chapters\":[{\"id\":21,\"number\":1}]}"
+        },
+        {
+          "url": "https://manhuako.net/api/chapter-pages?chapter_id=21",
+          "contentType": "application/json",
+          "body": "[{\"image_url\":\"https://manhuako.net/sample/z.jpg\"},{\"image_url\":\"https://manhuako.net/sample/a.jpg\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "10",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "10/episode/21",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://manhuako.net/sample/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://manhuako.net/sample/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

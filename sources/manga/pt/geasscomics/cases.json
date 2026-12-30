@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.geasscomics",
+  "cases": [
+    {
+      "name": "default-search-order",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.geasscomics.xyz/api/works?page=2&limit=24&safe=true&q=Sol&sortBy=recent&sortDir=desc",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"sol\",\"title\":\"Sol\",\"chapters\":[{\"number\":1.0,\"title\":\"Norte\"}]}],\"page\":2,\"pageCount\":3}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://geasscomics.xyz/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "genre-sort-only",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genres",
+            "value": "7"
+          },
+          {
+            "id": "sortDir",
+            "value": "asc"
+          },
+          {
+            "id": "sortBy",
+            "value": "title"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.geasscomics.xyz/api/works?page=2&limit=24&safe=true&sortBy=title&sortDir=asc&genres=7",
+          "body": "{\"data\":{\"items\":[{\"slug\":\"sol\",\"title\":\"Sol\",\"chapters\":[{\"number\":1.0,\"title\":\"Norte\"}]}],\"page\":2,\"pageCount\":3}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://geasscomics.xyz/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "selected-number",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://geasscomics.xyz/sol/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://api.geasscomics.xyz/api/works/sol",
+          "body": "{\"data\":{\"slug\":\"sol\",\"title\":\"Sol\",\"chapters\":[{\"number\":1.0,\"title\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.geasscomics.xyz/api/works/sol/chapters/1",
+          "body": "{\"data\":{\"pages\":[\"https://geasscomics.xyz/z.png\",\"https://geasscomics.xyz/a.png\"]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://geasscomics.xyz/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://geasscomics.xyz/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deny-other-title",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://geasscomics.xyz/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.geasscomics.xyz/api/works/sol",
+          "body": "{\"data\":{\"slug\":\"luna\",\"title\":\"Sol\",\"chapters\":[{\"number\":1.0,\"title\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "resolve-selected-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sol",
+        "part_key": "sol/episode/1"
+      },
+      "responses": [
+        {
+          "url": "https://api.geasscomics.xyz/api/works/sol",
+          "body": "{\"data\":{\"slug\":\"sol\",\"title\":\"Sol\",\"chapters\":[{\"number\":1.0,\"title\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.geasscomics.xyz/api/works/sol/chapters/1",
+          "body": "{\"data\":{\"pages\":[\"https://geasscomics.xyz/z.png\",\"https://geasscomics.xyz/a.png\"]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sol",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sol/episode/1",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://geasscomics.xyz/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://geasscomics.xyz/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://geasscomics.xyz"
+      ]
+    }
+  ]
+}

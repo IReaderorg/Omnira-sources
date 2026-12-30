@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.fokascans",
+  "cases": [
+    {
+      "name": "search-alternate-title",
+      "request": {
+        "op": "search",
+        "query": "luna",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://fokascans.pages.dev/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "numeric-labels-and-order",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://fokascans.pages.dev/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://fokascans.pages.dev/sol/episode/a",
+              "title": "Cap. 1"
+            },
+            {
+              "key": "https://fokascans.pages.dev/sol/episode/b",
+              "title": "Cap. 2: Norte"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-selected-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://fokascans.pages.dev/sol/episode/b"
+      },
+      "responses": [
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://fokascans.pages.dev/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://fokascans.pages.dev/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "locked-selection",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://fokascans.pages.dev/sol/episode/c"
+      },
+      "responses": [
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "special-title",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://fokascans.pages.dev/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"sbs\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"s\",\"title\":\"Especial\"}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://fokascans.pages.dev/sol/episode/s",
+              "title": "Especial"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "resolve-ordered-selected-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sol",
+        "part_key": "sol/episode/b"
+      },
+      "responses": [
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://fokascans-api.themadrefoka.workers.dev/",
+          "body": "{\"library\":[{\"id\":\"other\",\"title\":\"Luna\",\"type\":\"novel\"},{\"id\":\"sol\",\"title\":\"Sol\",\"type\":\"manga\",\"altTitles\":[\"Luna\"],\"chapters\":[{\"id\":\"b\",\"number\":\"2\",\"title\":\"Norte\",\"pages\":[\"https://fokascans.pages.dev/z.png\",\"https://fokascans.pages.dev/a.png\"]},{\"id\":\"c\",\"number\":\"3\",\"locked\":true},{\"id\":\"a\",\"number\":\"1\",\"pages\":[\"https://fokascans.pages.dev/z.png\"]}]}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sol",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sol/episode/b",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://fokascans.pages.dev/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://fokascans.pages.dev/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://fokascans.pages.dev"
+      ]
+    }
+  ]
+}

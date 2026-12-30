@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.dropescan",
+  "cases": [
+    {
+      "name": "short-nonterminal-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.dropescan.com/v1/obras?limit=20&offset=20",
+          "body": "{\"data\":[{\"ObraId\":\"sol\",\"Title\":\"Sol\"}],\"meta\":{\"offset\":20,\"total\":24}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://beta.dropescan.com/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "tag-only-search",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "year",
+            "value": "2020"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.dropescan.com/v1/obras?limit=20&offset=20&year=2020",
+          "body": "{\"data\":[{\"ObraId\":\"sol\",\"Title\":\"Sol\"}],\"meta\":{\"offset\":20,\"total\":24}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://beta.dropescan.com/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "numbered-subtitle",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://beta.dropescan.com/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.dropescan.com/v1/obras/sol/chapters",
+          "body": "{\"data\":{\"chapters\":[{\"ChapterId\":\"a\",\"ChapterNumber\":\"1\",\"ChapterName\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://beta.dropescan.com/sol/episode/a",
+              "title": "Capítulo 1 - Norte"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-page-fields",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://beta.dropescan.com/sol/episode/a"
+      },
+      "responses": [
+        {
+          "url": "https://api.dropescan.com/v1/obras/sol/chapters",
+          "body": "{\"data\":{\"chapters\":[{\"ChapterId\":\"a\",\"ChapterNumber\":\"1\",\"ChapterName\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.dropescan.com/v1/chapter/a",
+          "body": "{\"data\":{\"chapter\":{\"ChapterContent\":[{\"variants\":{\"high\":{\"source\":\"z.png\"}},\"source\":\"low.png\"},{\"sourceHigh\":\"a.png\"}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bucket-1.dropescan.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bucket-1.dropescan.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "legacy-page-fields",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://beta.dropescan.com/sol/episode/a"
+      },
+      "responses": [
+        {
+          "url": "https://api.dropescan.com/v1/obras/sol/chapters",
+          "body": "{\"data\":{\"chapters\":[{\"ChapterId\":\"a\",\"ChapterNumber\":\"1\",\"ChapterName\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.dropescan.com/v1/chapter/a",
+          "body": "{\"data\":{\"chapter\":{\"ChapterContent\":[{\"Source\":\"z.png\"},{\"SourceHigh\":\"a.png\"}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://bucket-1.dropescan.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://bucket-1.dropescan.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve-current-page-fields",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sol",
+        "part_key": "sol/episode/a"
+      },
+      "responses": [
+        {
+          "url": "https://api.dropescan.com/v1/obras/sol/chapters",
+          "body": "{\"data\":{\"chapters\":[{\"ChapterId\":\"a\",\"ChapterNumber\":\"1\",\"ChapterName\":\"Norte\"}]}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://api.dropescan.com/v1/chapter/a",
+          "body": "{\"data\":{\"chapter\":{\"ChapterContent\":[{\"variants\":{\"high\":{\"source\":\"z.png\"}},\"source\":\"low.png\"},{\"sourceHigh\":\"a.png\"}]}}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sol",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sol/episode/a",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://bucket-1.dropescan.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://bucket-1.dropescan.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://bucket-1.dropescan.com"
+      ]
+    }
+  ]
+}

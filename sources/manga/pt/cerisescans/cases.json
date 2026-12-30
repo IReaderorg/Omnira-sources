@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "source": "org.omnira.pt.cerisescans",
+  "cases": [
+    {
+      "name": "series-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://loverstoon.net/#/comic/sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://loverstoon.net/api/comics/sol",
+          "body": "{\"slug\":\"sol\",\"title\":\"Sol\",\"lastChapters\":[{\"id\":\"a\",\"title\":\"Norte\",\"number\":1}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://loverstoon.net/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "genre-only-page-two",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 2,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Drama"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://loverstoon.net/api/comics?page=2&limit=50&genre=Drama",
+          "body": "{\"data\":[{\"slug\":\"sol\",\"title\":\"Sol\",\"lastChapters\":[{\"id\":\"a\",\"title\":\"Norte\",\"number\":1}]}],\"totalPages\":3}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://loverstoon.net/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "foreign-fragment",
+      "request": {
+        "op": "search",
+        "query": "https://invalid.example/#/comic/sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "chapter-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://loverstoon.net/sol/episode/a"
+      },
+      "responses": [
+        {
+          "url": "https://loverstoon.net/api/comics/sol",
+          "body": "{\"slug\":\"sol\",\"title\":\"Sol\",\"lastChapters\":[{\"id\":\"a\",\"title\":\"Norte\",\"number\":1}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://loverstoon.net/api/chapter-images?chapterId=a",
+          "body": "[\"/z.png\",\"/a.png\"]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://loverstoon.net/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://loverstoon.net/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-work",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://loverstoon.net/sol",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://loverstoon.net/api/comics/sol",
+          "body": "{\"slug\":\"luna\",\"title\":\"Sol\",\"lastChapters\":[{\"id\":\"a\",\"title\":\"Norte\",\"number\":1}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "resolve-chapter-order",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "sol",
+        "part_key": "sol/episode/a"
+      },
+      "responses": [
+        {
+          "url": "https://loverstoon.net/api/comics/sol",
+          "body": "{\"slug\":\"sol\",\"title\":\"Sol\",\"lastChapters\":[{\"id\":\"a\",\"title\":\"Norte\",\"number\":1}]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://loverstoon.net/api/chapter-images?chapterId=a",
+          "body": "[\"/z.png\",\"/a.png\"]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "sol",
+          "language": "pt-BR",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "sol/episode/a",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://loverstoon.net/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://loverstoon.net/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

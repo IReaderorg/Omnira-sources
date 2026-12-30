@@ -217,7 +217,11 @@ fn more(data: &Value, n: u32, key: &str) -> bool {
         }
         "drope" => {
             number(data, "data/meta/LastPage").is_some_and(|pages| pages > u64::from(n))
-                || number(data, "meta/total").is_some_and(|total| total > u64::from(n) * 20)
+                || number(data, "meta/total").is_some_and(|total| {
+                    let offset = number(data, "meta/offset").unwrap_or((u64::from(n) - 1) * 20);
+                    let count = data["data"].as_array().map_or(0, Vec::len) as u64;
+                    count > 0 && offset.saturating_add(count) < total
+                })
         }
         "aniverse" => {
             data["hasNextPage"] == true
@@ -253,7 +257,7 @@ fn more(data: &Value, n: u32, key: &str) -> bool {
     }
 }
 
-fn readable(row: &Value) -> bool {
+pub(crate) fn readable(row: &Value) -> bool {
     if matches!(MODULE, "poseidonscans" | "aniverse") && !row["premiumUntil"].is_null() {
         return false;
     }
@@ -534,7 +538,41 @@ fn banchan_title(row: &Value, multi: bool) -> ResultOf<String> {
 
 pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookPage> {
     if MODULE == "lectormangalat" {
+        // LectorMangaLat sends sort only for an explicitly selected order.
+        if mode == "search" && filter_text(f, "sort").is_empty() {
+            let mut filters: Vec<_> = f.iter().filter(|v| v.id != "sort").cloned().collect();
+            filters.push(FilterValue {
+                id: "sort".into(),
+                value: "Actualización".into(),
+            });
+            return lat::catalog(mode, q, n, &filters);
+        }
         return lat::catalog(mode, q, n, f);
+    }
+    if MODULE == "cerisescans" && mode == "search" && q.starts_with("https://") {
+        let fragment = q
+            .strip_prefix(SITE)
+            .and_then(|v| v.strip_prefix("/#/"))
+            .ok_or(DENIED)?;
+        let slug = fragment
+            .strip_prefix("comic/")
+            .or_else(|| fragment.strip_prefix("obra/"))
+            .ok_or(DENIED)?;
+        let slug = clean(slug)?;
+        if n != 1 {
+            return Ok(BookPage {
+                books: vec![],
+                has_next_page: false,
+            });
+        }
+        // Both numeric IDs and slugs are valid fragment targets. The API's
+        // canonical slug is the key for subsequent chapter requests.
+        let item = load(&endpoint(CONFIG.details[0], slug, "", 1, ""))?;
+        let canonical = clean(required(&item["slug"])?)?;
+        if canonical != slug && value(&item, "id").as_deref() != Some(slug) {
+            return Err(DENIED.into());
+        }
+        return Ok(one_book(describe_api(canonical, &item)?));
     }
     if mode == "search"
         && q.starts_with("https://")
@@ -600,6 +638,48 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
         });
     }
     let mut url = endpoint(template, "", "", n, q);
+    if mode == "search" {
+        if q.is_empty()
+            && matches!(
+                MODULE,
+                "dynasty" | "cerisescans" | "dropescan" | "geasscomics"
+            )
+        {
+            // These APIs distinguish an absent query from a blank parameter.
+            let (base, _) = url.rsplit_once('&').ok_or(BAD)?;
+            url = base.to_owned();
+        }
+        if MODULE == "egotoons" {
+            let (base, _) = url.rsplit_once('&').ok_or(BAD)?;
+            url = base.to_owned();
+            let sort = filter_text(f, "ordenarPor");
+            parameter(
+                &mut url,
+                "ordenarPor",
+                if sort.is_empty() { "recentes" } else { sort },
+            );
+            if !q.is_empty() {
+                parameter(&mut url, "busca", q);
+            }
+        } else if MODULE == "geasscomics" {
+            let sort = filter_text(f, "sortBy");
+            let direction = filter_text(f, "sortDir");
+            parameter(
+                &mut url,
+                "sortBy",
+                if sort.is_empty() { "recent" } else { sort },
+            );
+            parameter(
+                &mut url,
+                "sortDir",
+                if direction.is_empty() {
+                    "desc"
+                } else {
+                    direction
+                },
+            );
+        }
+    }
     if MODULE == "mangaflix" && mode == "search" && q.is_empty() {
         let genre = clean(filter_text(f, "_genre"))?;
         url = format!(
@@ -671,6 +751,12 @@ pub fn catalog(mode: &str, q: &str, n: u32, f: &[FilterValue]) -> ResultOf<BookP
             .filter(|v| !v.value.trim().is_empty() && !v.id.starts_with('_'))
         {
             if matches!(MODULE, "mangastop" | "spicyscan") && !q.is_empty() {
+                continue;
+            }
+            if (MODULE == "dynasty" && !q.is_empty() && entry.id == "genre")
+                || (MODULE == "egotoons" && entry.id == "ordenarPor")
+                || (MODULE == "geasscomics" && matches!(entry.id.as_str(), "sortBy" | "sortDir"))
+            {
                 continue;
             }
             if MODULE == "toonkr" && (!q.is_empty() || entry.id == "sort") {
@@ -1083,6 +1169,21 @@ fn library_item<'a>(data: &'a Value, path: &str) -> ResultOf<&'a Value> {
     Ok(row)
 }
 
+// When an endpoint echoes an identifier it must describe the requested
+// work. List-only DTOs on some deployments omit it.
+fn check_work(path: &str, data: &Value) -> ResultOf<()> {
+    let field = match MODULE {
+        "dynasty" | "brscans" | "insanosscan" => "id",
+        "cerisescans" | "geasscomics" => "slug",
+        "dropescan" => "ObraId",
+        _ => return Ok(()),
+    };
+    if data.get(field).is_some() && value(data, field).as_deref() != Some(path) {
+        return Err(DENIED.into());
+    }
+    Ok(())
+}
+
 pub fn details(path: &str) -> ResultOf<BookDetails> {
     if MODULE == "lectormangalat" {
         return lat::details(path);
@@ -1102,6 +1203,7 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     } else {
         pointer(&response, object)?
     };
+    check_work(path, data)?;
     if MODULE == "megabanana" {
         return es::banana_details(path, data);
     }
@@ -1258,10 +1360,41 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     if MODULE == "shadowmanga" && path.starts_with("ext/") {
         return es::shadow_index(path, n);
     }
-    if matches!(MODULE, "dynasty" | "egotoons" | "mangaswat") {
+    if matches!(MODULE, "dynasty" | "egotoons") {
+        return paginated_chapters(path, n);
+    }
+    if MODULE == "mangaswat" {
         return complete_index(path, n, index_page);
     }
     index_page(path, n)
+}
+
+// Pages arrive newest first. Each parsed batch is already oldest first.
+// A page of locked rows must not hide older public chapters.
+fn paginated_chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
+    if n != 1 {
+        return Err("source.removed".into());
+    }
+    let mut batches = Vec::new();
+    let mut keys = BTreeSet::new();
+    for page in 1..=8 {
+        let mut batch = index_page(path, page)?;
+        batch.chapters.retain(|row| keys.insert(row.key.clone()));
+        if keys.len() > 4096 {
+            return Err(LIMIT.into());
+        }
+        batches.push(batch.chapters);
+        if !batch.has_next_page {
+            if keys.is_empty() {
+                return Err(DENIED.into());
+            }
+            return Ok(ChapterPage {
+                chapters: batches.into_iter().rev().flatten().collect(),
+                has_next_page: false,
+            });
+        }
+    }
+    Err(LIMIT.into())
 }
 
 fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
@@ -1283,6 +1416,11 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
         decimal(&work)?;
     }
     let data = load(&endpoint(route, &work, "", n, ""))?;
+    if matches!(MODULE, "brscans" | "cerisescans") {
+        check_work(path, &data)?;
+    } else if MODULE == "geasscomics" {
+        check_work(path, &data["data"])?;
+    }
     let rows = if MODULE == "fokascans" {
         &library_item(&data, path)?["chapters"]
     } else {
@@ -1324,6 +1462,9 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
         });
     }
     for (item_key, row) in entries {
+        if MODULE == "insanosscan" && value(row, "series_id").as_deref() != Some(path) {
+            continue;
+        }
         if !readable(row) {
             continue;
         }
@@ -1418,6 +1559,19 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
             .unwrap_or_else(|| unit.to_string());
         let title = match MODULE {
             "banchanscan" => banchan_title(row, multi_season)?,
+            "fokascans" if library_item(&data, path)?["type"] == "manga" => {
+                let mut label = value(row, numeral)
+                    .map_or_else(|| "Capítulo".to_owned(), |n| format!("Cap. {n}"));
+                if let Some(name) = value(row, title_field) {
+                    label.push_str(": ");
+                    label.push_str(&name);
+                }
+                label
+            }
+            "dropescan" => match value(row, title_field) {
+                Some(title) if title != fallback => format!("{fallback} - {title}"),
+                _ => fallback,
+            },
             "dynasty" => {
                 let subtitle = value(row, title_field).filter(|s| s != "null");
                 match (number, subtitle) {
@@ -1488,7 +1642,7 @@ fn index_page(path: &str, n: u32) -> ResultOf<ChapterPage> {
         dates.push(value(row, date).unwrap_or_default());
     }
     let has_next_page = more(&data, n, last);
-    if chapters.is_empty() && !has_next_page {
+    if chapters.is_empty() && !has_next_page && !matches!(MODULE, "dynasty" | "egotoons") {
         return Err(DENIED.into());
     }
     times(&mut chapters, &dates, None)?;
@@ -1539,6 +1693,9 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
             return Err(DENIED.into());
         }
         let data = load(&endpoint(route, path, clean(chapter)?, 1, ""))?;
+        if !readable(&data) {
+            return Err(DENIED.into());
+        }
         let mut links = vec![];
         for page in array(&data["pages"])? {
             let images = &page["images"];
@@ -1591,7 +1748,24 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
     }
     if MODULE == "egotoons" {
         let index = load(&endpoint(route, path, id, 1, ""))?;
-        let chapter = scalar(&index["capitulo"]["id"])?;
+        let selected = &index["capitulo"];
+        let selected_number = value(selected, "numero_key").or_else(|| {
+            let raw = value(selected, "numero")?;
+            Some(
+                raw.strip_suffix(".00")
+                    .or_else(|| raw.strip_suffix(".0"))
+                    .unwrap_or(&raw)
+                    .to_owned(),
+            )
+        });
+        if !readable(selected)
+            || selected_number
+                .as_deref()
+                .is_some_and(|number| number != id)
+        {
+            return Err(DENIED.into());
+        }
+        let chapter = scalar(&selected["id"])?;
         decimal(&chapter)?;
         let mut offset = 0;
         let mut links = std::collections::BTreeMap::new();
@@ -1600,10 +1774,12 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
                 "https://api.egotoons.com/api/leitor/capitulos/{chapter}/manifest?offset={offset}&limit=24"
             ))?;
             for page in array(&part["pages"])? {
-                links.insert(
-                    number(page, "index").ok_or(BAD)?,
-                    image("https://api.egotoons.com", required(&page["url"])?)?,
-                );
+                let position = number(page, "index").ok_or(BAD)?;
+                let url = image("https://api.egotoons.com", required(&page["url"])?)?;
+                if links.get(&position).is_some_and(|known| known != &url) {
+                    return Err(BAD.into());
+                }
+                links.insert(position, url);
             }
             let Some(next) = number(&part, "nextOffset") else {
                 return direct(links.into_values().collect());

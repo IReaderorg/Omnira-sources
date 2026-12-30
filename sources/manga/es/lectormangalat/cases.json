@@ -39,6 +39,180 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "text-search-no-implicit-sort",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.zerocomics.net/api/series?q=Sol&page=2",
+          "body": "{\"data\":[{\"slug\":\"sol\",\"titulo\":\"Sol\"}],\"meta\":{\"current_page\":2,\"last_page\":3}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lector-mangas.lat/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "explicit-sort-and-status",
+      "request": {
+        "op": "search",
+        "query": "Sol",
+        "page": 2,
+        "filters": [
+          {
+            "id": "sort",
+            "value": "Popularidad"
+          },
+          {
+            "id": "estado",
+            "value": "Finalizado"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.zerocomics.net/api/series?q=Sol&sort=views&estado=Finalizado&page=2",
+          "body": "{\"data\":[{\"slug\":\"sol\",\"titulo\":\"Sol\"}],\"meta\":{\"current_page\":2,\"last_page\":3}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lector-mangas.lat/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "same-work-section-url",
+      "request": {
+        "op": "search",
+        "query": "https://lector-mangas.lat/comics/sol#capitulos",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.zerocomics.net/api/series/sol",
+          "body": "{\"data\":{\"slug\":\"sol\",\"titulo\":\"Sol\"}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://lector-mangas.lat/sol",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foreign-url-denied",
+      "request": {
+        "op": "search",
+        "query": "https://invalid.example/comics/sol",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "resolve-same-number-different-episode-ids",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "nube",
+        "part_key": "nube/episode/14"
+      },
+      "responses": [
+        {
+          "url": "https://api.zerocomics.net/api/series/nube",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"slug\":\"nube\",\"titulo\":\"Nube\",\"capitulos\":[{\"id\":15,\"numero\":3},{\"id\":14,\"numero\":\"3\",\"titulo\":\"Cielo\"}]}}"
+        },
+        {
+          "url": "https://api.zerocomics.net/api/capitulos/14",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"paginas\":[\"https://lector-mangas.lat/z.png\",\"https://lector-mangas.lat/a.png\"]}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "nube",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "nube/episode/14",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://lector-mangas.lat/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://lector-mangas.lat/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://lector-mangas.lat"
+      ]
     }
   ]
 }

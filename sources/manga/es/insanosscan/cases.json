@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "source": "org.omnira.es.insanosscan",
+  "cases": [
+    {
+      "name": "ascending-public-chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://insanoslibrary.com/10",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters",
+          "body": "[{\"id\":1,\"series_id\":10,\"chapter_number\":1,\"is_unlocked\":true},{\"id\":2,\"series_id\":10,\"chapter_number\":2,\"is_unlocked\":true},{\"id\":3,\"series_id\":10,\"chapter_number\":3,\"is_unlocked\":false},{\"id\":4,\"series_id\":20,\"chapter_number\":4,\"is_unlocked\":true}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://insanoslibrary.com/10/episode/1",
+              "title": "Capítulo 1"
+            },
+            {
+              "key": "https://insanoslibrary.com/10/episode/2",
+              "title": "Capítulo 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "other-series-is-not-a-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://insanoslibrary.com/10/episode/4"
+      },
+      "responses": [
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters",
+          "body": "[{\"id\":1,\"series_id\":10,\"chapter_number\":1,\"is_unlocked\":true},{\"id\":2,\"series_id\":10,\"chapter_number\":2,\"is_unlocked\":true},{\"id\":3,\"series_id\":10,\"chapter_number\":3,\"is_unlocked\":false},{\"id\":4,\"series_id\":20,\"chapter_number\":4,\"is_unlocked\":true}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "locked-is-not-a-member",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://insanoslibrary.com/10/episode/3"
+      },
+      "responses": [
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters",
+          "body": "[{\"id\":1,\"series_id\":10,\"chapter_number\":1,\"is_unlocked\":true},{\"id\":2,\"series_id\":10,\"chapter_number\":2,\"is_unlocked\":true},{\"id\":3,\"series_id\":10,\"chapter_number\":3,\"is_unlocked\":false},{\"id\":4,\"series_id\":20,\"chapter_number\":4,\"is_unlocked\":true}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://insanoslibrary.com/10/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters",
+          "body": "[{\"id\":1,\"series_id\":10,\"chapter_number\":1,\"is_unlocked\":true},{\"id\":2,\"series_id\":10,\"chapter_number\":2,\"is_unlocked\":true},{\"id\":3,\"series_id\":10,\"chapter_number\":3,\"is_unlocked\":false},{\"id\":4,\"series_id\":20,\"chapter_number\":4,\"is_unlocked\":true}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters/2/pages",
+          "body": "{\"pages\":[\"https://insanoslibrary.com/z.png\",\"https://insanoslibrary.com/a.png\"]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://insanoslibrary.com/z.png"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://insanoslibrary.com/a.png"
+          }
+        ]
+      }
+    },
+    {
+      "name": "search-by-title",
+      "request": {
+        "op": "search",
+        "query": "SOL",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://insanoslibrary.com/series",
+          "body": "[{\"id\":10,\"title\":\"Sol\"},{\"id\":20,\"title\":\"Luna\"}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://insanoslibrary.com/10",
+              "title": "Sol"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "resolve-selected-chapter",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "10",
+        "part_key": "10/episode/2"
+      },
+      "responses": [
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters",
+          "body": "[{\"id\":1,\"series_id\":10,\"chapter_number\":1,\"is_unlocked\":true},{\"id\":2,\"series_id\":10,\"chapter_number\":2,\"is_unlocked\":true},{\"id\":3,\"series_id\":10,\"chapter_number\":3,\"is_unlocked\":false},{\"id\":4,\"series_id\":20,\"chapter_number\":4,\"is_unlocked\":true}]",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://insanoslibrary.com/series/10/chapters/2/pages",
+          "body": "{\"pages\":[\"https://insanoslibrary.com/z.png\",\"https://insanoslibrary.com/a.png\"]}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "10",
+          "language": "es",
+          "parts": [
+            {
+              "kind": "chapter",
+              "key": "10/episode/2",
+              "segments": [
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://insanoslibrary.com/z.png"
+                    }
+                  ]
+                },
+                {
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://insanoslibrary.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
