@@ -54,6 +54,7 @@ fn names(value:&Value)->Vec<String>{
 }
 
 include!("public_images.rs");
+include!("public_works.rs");
 
 fn book(v:&Value)->Reply<BookItem>{
     let slug=id(&v[IDENT])?;
@@ -73,7 +74,7 @@ fn book(v:&Value)->Reply<BookItem>{
         image.and_then(|s|absolute(API,&s).ok()).filter(|s|origin(s).is_ok_and(|site|ORIGINS.contains(&site)))
     }else{cover(API,image)};
     Ok(BookItem{key:format!("{BASE}/{PREFIX}/{tail}"),title:required(&v[TITLE])?.into(),
-        cover_url:image,author:scalar(&v["author"])})
+        cover_url:image,author:work_author(v)})
 }
 
 fn choose<'a>(f:&'a [FilterValue],key:&str,default:&'a str)->&'a str{
@@ -125,7 +126,7 @@ fn tidal_match(v:&Value,term:&str)->bool{
 }
 
 pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
-    if SLUG=="tidalscans" && n>1{return Ok(BookPage{books:vec![],has_next_page:false});}
+    if (SLUG=="tidalscans" || (SLUG=="luxmanga" && listing!="search")) && n>1{return Ok(BookPage{books:vec![],has_next_page:false});}
     if SLUG=="magusmanga" && q.trim().chars().count()==1{return Ok(BookPage{books:vec![],has_next_page:false});}
     let mut result=api(&listing_route(listing,q.trim(),n,f)?)?;
     let data=if SLUG=="mangade"{&mut result["data"]}else{&mut result};
@@ -137,9 +138,9 @@ pub fn browse(listing:&str,q:&str,n:u32,f:&[FilterValue])->Reply<BookPage>{
         "tidalscans"=>("series",false),
         "paradisescans"=>("data",data["meta"]["last_page"].as_u64().unwrap_or(1)>number),
         "stonescape"=>("data",data["pagination"]["totalPages"].as_u64().unwrap_or(1)>number),
-        "luxmanga"=>("data",data["meta"]["total_pages"].as_u64().unwrap_or(1)>number),
+        "luxmanga"=>("data",unsigned(&data["meta"]["total_pages"]).unwrap_or(1)>number),
         "magusmanga"=>("data",data["next"].as_u64().is_some_and(|p|p>number)),
-        "mangade"=>("list",data["totalPage"].as_u64().ok_or(INVALID)?>number),
+        "mangade"=>("list",unsigned(&data["totalPage"]).ok_or(INVALID)?>number),
         "kodansha"=>("mangas",unsigned(&data["total_count"]).ok_or(INVALID)?>number*24),
         _=>return Err(UNSUPPORTED.into())
     };
@@ -174,11 +175,12 @@ fn metadata(name:&str)->Reply<Value>{
         "luxmanga"=>format!("works/{name}"),
         "magusmanga"=>format!("v1/series/{name}"),
         "stonescape"=>format!("series/by-slug/{name}"),
-        "mangade"=>return Ok(api(&format!("comics/{name}/view"))?["data"].take()),
+        "mangade"=>return matching_id(api(&format!("comics/{name}/view"))?["data"].take(),name),
         "kodansha"=>format!("manga/slug/{name}/v0"),
         _=>return Err(UNSUPPORTED.into())
     };
     let row=api(&route)?;
+    if SLUG=="luxmanga"{return matching_id(row,name);}
     if row["type"]=="NOVEL"{return Err(UNSUPPORTED.into());}
     Ok(row)
 }
@@ -193,10 +195,13 @@ pub fn details(key:&str)->Reply<BookDetails>{
     if SLUG=="luxmanga"{
         genres.extend(names(&api(&format!("works/{name}/genres"))?["data"]));
         genres.extend(names(&api(&format!("works/{name}/metadata"))?["tags"]));
+        let mut seen=std::collections::BTreeSet::new();
+        genres.retain(|tag|seen.insert(tag.to_lowercase()));
     }
     let authors=[names(&v["authors"]),names(&v["creators"])].concat().join(", ");
     let status=scalar(&v["publicationStatus"]).or_else(||scalar(&v["status"]))
         .or_else(||v["is_complete"].as_bool().map(|done|if done{"Completed".into()}else{"Ongoing".into()}));
+    let status=normalized_status(status);
     let description=["description","synopsis","short_description"].iter().find_map(|&field|scalar(&v[field]));
     let key=if SLUG=="mangade"{
         if series(&item.key)?!=name{return Err(DENIED.into());}
@@ -214,7 +219,7 @@ fn installments(name:&str)->Reply<Vec<Value>>{
             else{api(&format!("v2/series/{name}/chapters?limit=100{tail}"))?};
         rows.append(chunk["data"].as_array_mut().ok_or(INVALID)?);
         if SLUG=="luxmanga"{
-            if chunk["meta"]["total_pages"].as_u64().ok_or(INVALID)?<=n{return Ok(rows);}
+            if unsigned(&chunk["meta"]["total_pages"]).ok_or(INVALID)?<=n{return Ok(rows);}
         }else if let Some(cursor)=chunk["nextCursor"].as_str().filter(|s|!s.is_empty()){
             tail=format!("&cursor={}",encode(cursor));
         }else{return Ok(rows);}
@@ -345,12 +350,12 @@ fn chapter_images(name:&str,route:&str)->Reply<Value>{
             api(&format!("series/{name}/chapters/{n}.json"))?["images"].take()
         }
         "magusmanga"=>api(&format!("v1/series/{name}/chapters/{cid}"))?["images"].take(),
-        "luxmanga"=>api(&format!("chapters/{cid}"))?["images"].take(),
+        "luxmanga"=>lux_images(cid)?,
         "stonescape"=>{
             let mut data=api(route)?;
             if data["pages"].as_array().is_some_and(|a|!a.is_empty()){data["pages"].take()}else{data["images"].take()}
         }
-        "mangade"=>api(route)?["data"]["chapter_images"].take(),
+        "mangade"=>mangade_images(route)?,
         "paradisescans" if route.starts_with("series/")=>{
             let list=chapter_data(name)?;
             let c=list.iter().find(|c|available(c) && scalar(&c["number"]).as_deref()==Some(cid)).ok_or(DENIED)?;

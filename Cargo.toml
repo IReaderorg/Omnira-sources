@@ -226,6 +226,7 @@ exclude = [
     "sources/manga/en/myadultcomics",
     "sources/manga/en/myhentaigallery",
     "sources/manga/en/mymangalist",
+    "sources/manga/en/neonichiban",
     "sources/manga/en/nexcomic",
     "sources/manga/en/ninkocomics",
     "sources/manga/en/nortverse",
