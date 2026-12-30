@@ -3,6 +3,188 @@
   "source": "org.omnira.hi.indimanga",
   "cases": [
     {
+      "name": "popular-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail c-tabs-item__content\"><div class=\"post-title\"><a href=\"/manga/test/\">रोशनी</a></div><img data-src=\"/cover.webp\" src=\"/placeholder.webp\"></div>",
+          "method": "POST",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=0&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Borderby%5D=meta_value_num&vars%5Bmeta_key%5D=_wp_manga_views&vars%5Border%5D=DESC"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://indimanga.in/manga/test/",
+              "title": "रोशनी",
+              "cover_url": "https://indimanga.in/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest-cover",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail c-tabs-item__content\"><div class=\"post-title\"><a href=\"/manga/test/\">रोशनी</a></div><img data-src=\"/cover.webp\" src=\"/placeholder.webp\"></div>",
+          "method": "POST",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=0&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Borderby%5D=meta_value_num&vars%5Bmeta_key%5D=_latest_update&vars%5Border%5D=DESC"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://indimanga.in/manga/test/",
+              "title": "रोशनी",
+              "cover_url": "https://indimanga.in/cover.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "keyword-search",
+      "request": {
+        "op": "search",
+        "query": "रोशनी",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail c-tabs-item__content\"><div class=\"post-title\"><a href=\"/manga/test/\">रोशनी</a></div><img data-src=\"/cover.webp\" src=\"/placeholder.webp\"></div>",
+          "method": "POST",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=0&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Bs%5D=%E0%A4%B0%E0%A5%8B%E0%A4%B6%E0%A4%A8%E0%A5%80"
+          }
+        },
+        {
+          "url": "https://indimanga.in/wp-admin/admin-ajax.php",
+          "contentType": "text/html",
+          "body": "<div class=\"page-item-detail c-tabs-item__content\"><div class=\"post-title\"><a href=\"/manga/test/\">रोशनी</a></div><img data-src=\"/cover.webp\" src=\"/placeholder.webp\"></div><div class=\"page-item-detail\"><div class=\"post-title\"><a href=\"/manga/lamp/\">दीप</a></div><img src=\"/lamp.webp\"></div>",
+          "method": "POST",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false,
+            "body": "action=madara_load_more&page=0&template=madara-core%2Fcontent%2Fcontent-archive&vars%5Bpaged%5D=1&vars%5Btemplate%5D=archive&vars%5Bposts_per_page%5D=25&vars%5Bpost_type%5D=wp-manga&vars%5Bpost_status%5D=publish&vars%5Bmanga_archives_item_layout%5D=big_thumbnail&vars%5Bmeta_query%5D%5B0%5D%5Bkey%5D=_wp_manga_chapter_type&vars%5Bmeta_query%5D%5B0%5D%5Bvalue%5D=manga&vars%5Bmeta_query%5D%5Balternative%5D%5Bkey%5D=_wp_manga_alternative&vars%5Bmeta_query%5D%5Balternative%5D%5Bvalue%5D=%E0%A4%B0%E0%A5%8B%E0%A4%B6%E0%A4%A8%E0%A5%80&vars%5Bmeta_query%5D%5Balternative%5D%5Bcompare%5D=LIKE"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://indimanga.in/manga/test/",
+              "title": "रोशनी",
+              "cover_url": "https://indimanga.in/cover.webp"
+            },
+            {
+              "key": "https://indimanga.in/manga/lamp/",
+              "title": "दीप",
+              "cover_url": "https://indimanga.in/lamp.webp"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://indimanga.in/manga/test/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/",
+          "contentType": "text/html",
+          "body": "<div class=\"post-title\"><h1>रोशनी</h1></div><div class=\"summary_image\"><img data-src=\"/cover.webp\"></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://indimanga.in/manga/test/",
+          "title": "रोशनी",
+          "cover_url": "https://indimanga.in/cover.webp"
+        }
+      }
+    },
+    {
+      "name": "chapter-list-to-reader",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://indimanga.in/manga/test/"
+      },
+      "responses": [
+        {
+          "url": "https://indimanga.in/manga/test/ajax/chapters/",
+          "contentType": "text/html",
+          "body": "<li class=\"wp-manga-chapter locked\"><a href=\"/manga/test/coins/\">Chapter 3</a></li><li class=\"wp-manga-chapter\"><a href=\"/manga/test/farewell/\">Chapter 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/manga/test/arrival/\">Chapter 1</a></li>",
+          "method": "POST",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://indimanga.in/manga/test/arrival/",
+              "title": "Chapter 1"
+            },
+            {
+              "key": "https://indimanga.in/manga/test/farewell/",
+              "title": "Chapter 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
       "name": "newly-locked-list",
       "request": {
         "op": "chapter_content",

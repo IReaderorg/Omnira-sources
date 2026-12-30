@@ -46,6 +46,64 @@
       }
     },
     {
+      "name": "text-search",
+      "request": {
+        "op": "search",
+        "query": "बादल",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/browse?q=%E0%A4%AC%E0%A4%BE%E0%A4%A6%E0%A4%B2&sort=popular",
+          "contentType": "text/html",
+          "body": "<a href=\"/manga/cloud/\"><h3>बादल</h3></a>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://readhindimanga.app/manga/cloud/",
+              "title": "बादल",
+              "cover_url": "https://readhindimanga.app/api/vault/stream/cover/cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-url-to-series",
+      "request": {
+        "op": "search",
+        "query": "https://readhindimanga.app/manga/cloud/chapter/25/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://readhindimanga.app/manga/cloud",
+          "contentType": "text/html",
+          "body": "<script id=\"__NEXT_DATA__\" type=\"application/json\">{\"props\":{\"pageProps\":{\"firstChapter\":\"25\",\"manga\":{\"slug\":\"cloud\",\"title\":\"बादल\"}}}}</script>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://readhindimanga.app/manga/cloud",
+              "title": "बादल",
+              "cover_url": "https://readhindimanga.app/api/vault/stream/cover/cloud"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
       "name": "latest-stable-cover",
       "request": {
         "op": "book_list",
