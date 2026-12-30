@@ -4,7 +4,6 @@ use super::*;
 include!("../mihon_mangathemesia/calendar.rs");
 include!("../mihon_mangathemesia/dated_html.rs");
 include!("genres.rs");
-include!("../mihon_mangathemesia/tri_genres.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -58,8 +57,8 @@ fn route(listing: &str, q: &str, n: u32, f: &[FilterValue]) -> Reply<String> {
         let mut url = format!("{base}?name={}&page={n}", encode(q));
         let (included, excluded) = tri_genres(f, GENRES, "genre", "ungenre")?;
         let status = match field(f, "m_status") {
-            "Ongoing" | "1" => "1",
-            "Completed" | "2" => "2",
+            "Completed" | "1" => "1",
+            "Ongoing" | "2" => "2",
             "All" | "" => "",
             _ => return Err(INVALID.into()),
         };
@@ -440,3 +439,5 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         })
         .collect()
 }
+
+include!("../mihon_mangathemesia/tri_genres.rs");

@@ -8,7 +8,6 @@ include!("../mihon_mangathemesia/label.rs");
 include!("../mihon_mangathemesia/labels.rs");
 include!("../mihon_mangathemesia/attr.rs");
 include!("../mihon_mangathemesia/controls.rs");
-include!("../mihon_mangathemesia/multi_genres.rs");
 
 pub const RELATED: Option<Related> = None;
 
@@ -264,3 +263,5 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         .map(|v| absolute(key, &v.map_err(|_| INVALID)?))
         .collect()
 }
+
+include!("../mihon_mangathemesia/multi_genres.rs");

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Keiyoushi MangaReader.kt with MangaNow, RawOtaku and Jmanga overrides.
 use super::*;
-include!("../mihon_mangathemesia/multi_genres.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -309,3 +308,5 @@ fn reader_images(key: &str, id: &str) -> Reply<Vec<String>> {
         })
         .collect()
 }
+
+include!("../mihon_mangathemesia/multi_genres.rs");

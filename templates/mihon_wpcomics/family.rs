@@ -6,7 +6,6 @@ include!("../mihon_mangathemesia/dated_html.rs");
 include!("genres.rs");
 include!("../mihon_mangathemesia/catalog_filters.rs");
 include!("../mihon_mangathemesia/genre_choices.rs");
-include!("../mihon_mangathemesia/tri_genres.rs");
 use omnira_source_sdk::simple::encode_query_component as encode;
 include!("../mihon_mangathemesia/html.rs");
 include!("../mihon_mangathemesia/label.rs");
@@ -657,23 +656,6 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
     Ok(urls)
 }
 
-#[cfg(test)]
-mod cases {
-    use super::*;
-    #[test]
-    fn image_request_must_belong_to_one_chapter() {
-        assert_eq!(
-            net_chapter_id("OLD_CHAPTER_ID = 9; CHAPTER_ID = 42;").as_deref(),
-            Ok("42")
-        );
-        assert!(net_chapter_id("CHAPTER_ID = 11; CHAPTER_ID = 12;").is_err());
-        assert!(net_chapter_id("CHAPTER_ID = missing;").is_err());
-        for invalid in ["42 + 1;", "42.5;", "42suffix;", "42e10;"] {
-            assert!(net_chapter_id(&format!("CHAPTER_ID = {invalid}")).is_err());
-        }
-    }
-}
-
 fn from_link(url: &str) -> Reply<BookDetails> {
     let parts: Vec<_> = path(url)?.trim_end_matches('/').split('/').collect();
     let [directory, name, tail @ ..] = parts.as_slice() else {
@@ -716,4 +698,23 @@ fn from_link(url: &str) -> Reply<BookDetails> {
         return Err(DENIED.into());
     }
     details(&format!("{BASE}/{expected}/{name}"))
+}
+
+include!("../mihon_mangathemesia/tri_genres.rs");
+
+#[cfg(test)]
+mod cases {
+    use super::*;
+    #[test]
+    fn image_request_must_belong_to_one_chapter() {
+        assert_eq!(
+            net_chapter_id("OLD_CHAPTER_ID = 9; CHAPTER_ID = 42;").as_deref(),
+            Ok("42")
+        );
+        assert!(net_chapter_id("CHAPTER_ID = 11; CHAPTER_ID = 12;").is_err());
+        assert!(net_chapter_id("CHAPTER_ID = missing;").is_err());
+        for invalid in ["42 + 1;", "42.5;", "42suffix;", "42e10;"] {
+            assert!(net_chapter_id(&format!("CHAPTER_ID = {invalid}")).is_err());
+        }
+    }
 }
