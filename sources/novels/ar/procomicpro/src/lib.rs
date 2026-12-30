@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.procomicpro";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "ProComicPro";
     const BASE: &'static str = "https://procomic.pro";
     const DESCRIPTION: &'static str = "روايات مترجمة";

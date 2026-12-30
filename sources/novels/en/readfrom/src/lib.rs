@@ -25,7 +25,7 @@ fn reader_page(key: &str) -> R<String> {
 
 impl Profile for ReadFrom {
     const ID: &'static str = "org.omnira.en.readfrom";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Read From Net";
     const LANG: &'static str = "en";
     const BASE: &'static str = "https://readfrom.net";
@@ -88,9 +88,7 @@ impl Profile for ReadFrom {
     fn index_html(key: &str, html: &str) -> R<ChapterPage> {
         let doc = reader_document(html)?;
         if doc
-            .select_first(&reader_selector(
-                "#textToRead:not([hidden]):not([hidden] *)",
-            ))?
+            .select_first(&reader_selector(&visible_section("#textToRead")))?
             .is_none()
             || doc
                 .select_first("div.pages[aria-busy=true], [aria-busy=true] div.pages")?
@@ -106,11 +104,11 @@ impl Profile for ReadFrom {
         }];
         // Only the first pager belongs to the reader. A link may have a
         // printed title rather than a page number (ReadFrom.getChapterList).
-        let Some(pager) = doc.select_first("div.pages:not([hidden]):not([hidden] *)")? else {
+        let Some(pager) = doc.select_first(&visible_section("div.pages"))? else {
             return chapter_page(pages, false);
         };
         let mut seen = BTreeSet::from([key.to_owned()]);
-        for link in pager.select("div.pages > a[href]:not(.locked, .paid, .disabled, [hidden], [aria-disabled=true], [aria-busy=true])")? {
+        for link in pager.select("div.pages > a[href]:not(.locked, .paid, .disabled, [hidden], [aria-hidden=true], [aria-disabled=true], [aria-busy=true])")? {
             let Some(href) = link.attr("href").and_then(|v| optional(&v)) else { continue };
             let Some(title) = optional(&link.text()) else { continue };
             if href.starts_with('#') || matches!(title.to_ascii_lowercase().as_str(),
@@ -144,7 +142,7 @@ impl Profile for ReadFrom {
         body::<Self>(
             key,
             &reader_page(key)?,
-            &["#textToRead:not([hidden]):not([hidden] *)"],
+            &["#textToRead"],
             "",
             "center, span:empty, div.pages",
         )

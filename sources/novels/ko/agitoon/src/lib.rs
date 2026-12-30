@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ko";
     const ID: &'static str = "org.omnira.ko.agitoon";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "Agitoon";
     const BASE: &'static str = "https://agit664.xyz";
     const DESCRIPTION: &'static str = "아지툰 소설";

@@ -127,8 +127,8 @@ impl Profile for Novel {
             key,
             &Self::get(key)?.body,
             &[
-                &visible_section(".reading-content.current"),
-                &visible_section(".reading-content-wrap.chapter-type-text"),
+                ".reading-content.current",
+                ".reading-content-wrap.chapter-type-text",
             ],
             "h3.chapter-name",
             concat!(

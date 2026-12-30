@@ -3,6 +3,24 @@
   "source": "org.omnira.ar.riwyat",
   "cases": [
     {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://cenele.com/cont/harbor/part-1/","version":1},
+      "responses": [{"url":"https://cenele.com/cont/harbor/part-1/","body":"<form id='challenge-form'></form><div class=\"reading-content current\"><p>عدنا إلى المرفأ.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://cenele.com/cont/harbor/part-1/","version":1},
+      "responses": [{"url":"https://cenele.com/cont/harbor/part-1/","body":"<form class='post-password-form'></form><div class=\"reading-content current\"><p>عدنا إلى المرفأ.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://cenele.com/cont/harbor/part-1/","version":1},
+      "responses": [{"url":"https://cenele.com/cont/harbor/part-1/","body":"<div class=\"reading-content current\"><div aria-hidden='true'><p>…</p></div><p>عدنا إلى المرفأ.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"عدنا إلى المرفأ.","images":[]}
+    },
+    {
       "name": "chapter-index-skips-unavailable-links",
       "request": {"op":"chapters","book_key":"https://cenele.com/cont/harbor/","page":1},
       "responses": [{"url":"https://cenele.com/cont/harbor/","body":"<div class=\"nhv-novel-recent\"><ul><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-1/\">الفصل 1</a></li></ul></div><ul><li class='wp-manga-chapter locked'><a href='/cont/harbor/part-2/'>الفصل 2</a></li><li class=\"wp-manga-chapter\"><a href=\"/cont/harbor/part-1/\">الفصل 1</a></li></ul>"}],

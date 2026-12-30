@@ -3,6 +3,24 @@
   "source": "org.omnira.ar.markazriwayat",
   "cases": [
     {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://markazriwayat.com/novel/port/1/","version":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/1/","body":"<form id='challenge-form'></form><main class='reading-content'><p>الميناء القديم</p></main>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://markazriwayat.com/novel/port/1/","version":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/1/","body":"<form class='post-password-form'></form><main class='reading-content'><p>الميناء القديم</p></main>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://markazriwayat.com/novel/port/1/","version":1},
+      "responses": [{"url":"https://markazriwayat.com/novel/port/1/","body":"<main class='reading-content'><div aria-hidden='true'><p>…</p></div><p>الميناء القديم</p></main>"}],
+      "expect": {"kind":"reader_chapter","text":"الميناء القديم","images":[]}
+    },
+    {
       "name": "chapter-index-skips-unavailable-links",
       "request": {"op":"chapters","book_key":"https://markazriwayat.com/novel/port/","page":1},
       "responses": [{"url":"https://markazriwayat.com/novel/port/","body":"<div id=\"manga-chapters-list\" data-manga-id=\"17\"></div><div class='ch-row'><a class='chapter-locked' href='/novel/port/3/'><span class='ch-title'>مغلق</span></a></div><div class=\"ch-row\"><a href=\"/novel/port/2/\"><span class=\"ch-title\">الثاني</span></a></div><div class=\"ch-row\"><a href=\"/novel/port/1/\"><span class=\"ch-title\">الأول</span></a></div>"},{"url":"https://markazriwayat.com/wp-json/theam/v1/manga-chapters?manga_id=17&order=DESC&page=1&per_page=100","contentType":"application/json","body":"{\"items\":[],\"has_more\":false}"}],

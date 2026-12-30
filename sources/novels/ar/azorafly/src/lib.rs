@@ -11,7 +11,7 @@ pub struct Novel;
 impl Profile for Novel {
     const LANG: &'static str = "ar";
     const ID: &'static str = "org.omnira.ar.azorafly";
-    const VERSION: u32 = 3;
+    const VERSION: u32 = 4;
     const NAME: &'static str = "AzoraFly";
     const BASE: &'static str = "https://azorafly.com";
     const DESCRIPTION: &'static str = "روايات عربية مترجمة";

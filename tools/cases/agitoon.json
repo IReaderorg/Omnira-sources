@@ -3,6 +3,30 @@
   "source": "org.omnira.ko.agitoon",
   "cases": [
     {
+      "name": "visible-chapter-after-hidden-copy",
+      "request": {"op":"reader_chapter","chapter_key":"https://agit664.xyz/novel/view/61/2","version":1},
+      "responses": [{"url":"https://agit664.xyz/novel/view/61/2","body":"<div aria-hidden='true'><div id=\"id_wr_content\"><p>…</p></div></div><div id=\"id_wr_content\"><p>바람이 불었다.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"바람이 불었다.","images":[]}
+    },
+    {
+      "name": "verification-form-stops-reader",
+      "request": {"op":"reader_chapter","chapter_key":"https://agit664.xyz/novel/view/61/2","version":1},
+      "responses": [{"url":"https://agit664.xyz/novel/view/61/2","body":"<form id='challenge-form'></form><div id=\"id_wr_content\"><p>바람이 불었다.</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
+      "name": "password-prompt-is-not-reader-text",
+      "request": {"op":"reader_chapter","chapter_key":"https://agit664.xyz/novel/view/61/2","version":1},
+      "responses": [{"url":"https://agit664.xyz/novel/view/61/2","body":"<form class='post-password-form'></form><div id=\"id_wr_content\"><p>바람이 불었다.</p></div>"}],
+      "expectError": "source.authentication"
+    },
+    {
+      "name": "article-excludes-inactive-sections",
+      "request": {"op":"reader_chapter","chapter_key":"https://agit664.xyz/novel/view/61/2","version":1},
+      "responses": [{"url":"https://agit664.xyz/novel/view/61/2","body":"<div id=\"id_wr_content\"><div aria-hidden='true'><p>…</p></div><p>바람이 불었다.</p></div>"}],
+      "expect": {"kind":"reader_chapter","text":"바람이 불었다.","images":[]}
+    },
+    {
       "name": "missing-row-preserves-source-number",
       "request": {"op":"chapters","book_key":"https://agit664.xyz/novel/list/8","page":1},
       "responses": [{"url":"https://agit664.xyz/novel/list.update.php","method":"POST","expectRequest":{"body":"mode=get_data_novel_list_c&wr_id_p=8&page_no=1&cnt_list=10000&order_type=Asc"},"body":"{\"list\":[{\"wr_id\":61,\"wr_subject\":\"제1화\"},{\"wr_id\":62},{\"wr_subject\":\"미정\"},{\"wr_id\":\"64\",\"wr_subject\":\"제4화\"}]}"}],
@@ -29,7 +53,7 @@
     {
       "name": "identity",
       "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ko.agitoon","name":"Agitoon","version":3,"lang":"ko","nsfw":false,"base_urls":["https://agit664.xyz"]}}
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ko.agitoon","name":"Agitoon","version":4,"lang":"ko","nsfw":false,"base_urls":["https://agit664.xyz"]}}
     },
     {
       "name": "monday",
