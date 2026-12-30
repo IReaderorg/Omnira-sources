@@ -2,32 +2,14 @@
   "version": 1,
   "source": "org.omnira.en.supermega",
   "cases": [
-    {
-      "name": "two-panels",
-      "request": {
-        "op": "chapter_content",
-        "chapter_key": "https://www.supermegacomics.com/%3Fi=2"
-      },
-      "responses": [
-        {
-          "url": "https://www.supermegacomics.com/?i=2",
-          "contentType": "text/html",
-          "body": "<img border='4' src='/comics/a.png'><img border='4' src='/comics/b.png'>"
-        }
-      ],
-      "expect": {
-        "kind": "chapter_content",
-        "pages": [
-          {
-            "kind": "image_url",
-            "url": "https://www.supermegacomics.com/comics/a.png"
-          },
-          {
-            "kind": "image_url",
-            "url": "https://www.supermegacomics.com/comics/b.png"
-          }
-        ]
-      }
-    }
+    {"name":"two-panels","request":{"op":"chapter_content","chapter_key":"https://www.supermegacomics.com/%3Fi=2"},"responses":[{"url":"https://www.supermegacomics.com/","contentType":"text/html","body":"<a href='/?i=1'><img name='bigbuttonprevious'></a>"},{"url":"https://www.supermegacomics.com/?i=2","contentType":"text/html","body":"<img border='4' src='/comics/a.png'><img border='4' src='/comics/b.png'>"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.supermegacomics.com/comics/a.png"},{"kind":"image_url","url":"https://www.supermegacomics.com/comics/b.png"}]}},
+    {"name":"catalog-cover","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[]},"responses":[],"expect":{"kind":"book_page","page":{"books":[{"key":"https://www.supermegacomics.com/%3Fi=1","title":"SUPER MEGA","cover_url":"https://www.supermegacomics.com/runningman.png"}],"has_next_page":false}}},
+    {"name":"search","request":{"op":"search","query":"super mega","page":1,"filters":[]},"responses":[],"expect":{"kind":"book_page","page":{"books":[{"key":"https://www.supermegacomics.com/%3Fi=1","title":"SUPER MEGA","cover_url":"https://www.supermegacomics.com/runningman.png"}],"has_next_page":false}}},
+    {"name":"no-page-two","request":{"op":"book_list","listing_id":"popular","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"details","request":{"op":"book_details","book_key":"https://www.supermegacomics.com/%3Fi=1"},"responses":[],"expect":{"kind":"book_details","details":{"key":"https://www.supermegacomics.com/%3Fi=1","title":"SUPER MEGA","cover_url":"https://www.supermegacomics.com/runningman.png"}}},
+    {"name":"archive","request":{"op":"chapters","book_key":"https://www.supermegacomics.com/%3Fi=1","page":1},"responses":[{"url":"https://www.supermegacomics.com/","contentType":"text/html","body":"<a href='/?i=1'><img name='bigbuttonprevious'></a>"}],"expect":{"kind":"chapter_page","page":{"chapters":[{"key":"https://www.supermegacomics.com/%3Fi=1","title":"Chapter 1"},{"key":"https://www.supermegacomics.com/%3Fi=2","title":"Chapter 2"}],"has_next_page":false}}},
+    {"name":"reject-query-work-key","request":{"op":"resolve","version":1,"work_key":"%3Fi=1","part_key":"%3Fi=2"},"expectError":"source.invalid_response"},
+    {"name":"unlisted-chapter","request":{"op":"chapter_content","chapter_key":"https://www.supermegacomics.com/%3Fi=3"},"responses":[{"url":"https://www.supermegacomics.com/","contentType":"text/html","body":"<a href='/?i=1'><img name='bigbuttonprevious'></a>"}],"expectError":"source.permission"},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://outsider.invalid/path"},"responses":[],"expectError":"source.permission"}
   ]
 }

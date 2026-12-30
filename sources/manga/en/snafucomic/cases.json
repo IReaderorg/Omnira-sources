@@ -2,32 +2,14 @@
   "version": 1,
   "source": "org.omnira.en.snafucomic",
   "cases": [
-    {
-      "name": "two-panels",
-      "request": {
-        "op": "chapter_content",
-        "chapter_key": "https://www.snafu-comics.com/demo/strip"
-      },
-      "responses": [
-        {
-          "url": "https://www.snafu-comics.com/demo/strip",
-          "contentType": "text/html",
-          "body": "<img src='/comics/a.png'><img src='/comics/b.png'>"
-        }
-      ],
-      "expect": {
-        "kind": "chapter_content",
-        "pages": [
-          {
-            "kind": "image_url",
-            "url": "https://www.snafu-comics.com/comics/a.png"
-          },
-          {
-            "kind": "image_url",
-            "url": "https://www.snafu-comics.com/comics/b.png"
-          }
-        ]
-      }
-    }
+    {"name":"two-panels","request":{"op":"chapter_content","chapter_key":"https://www.snafu-comics.com/demo/strip"},"responses":[{"url":"https://www.snafu-comics.com/demo/archive","contentType":"text/html","body":"<select><option value='/wrong/page'>Other</option><option value='strip'>Strip</option></select>"},{"url":"https://www.snafu-comics.com/demo/strip","contentType":"text/html","body":"<img src='/comics/a.png'><img src='/comics/b.png'>"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.snafu-comics.com/comics/a.png"},{"kind":"image_url","url":"https://www.snafu-comics.com/comics/b.png"}]}},
+    {"name":"catalog-cover","request":{"op":"book_list","listing_id":"popular","page":1,"filters":[]},"responses":[{"url":"https://www.snafu-comics.com/all-comics","contentType":"text/html","body":"<a href='/demo'><img src='/demo.jpg' alt='Demo'>Demo by Team</a>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://www.snafu-comics.com/demo","title":"Demo","cover_url":"https://www.snafu-comics.com/demo.jpg"}],"has_next_page":false}}},
+    {"name":"search","request":{"op":"search","query":"demo","page":1,"filters":[]},"responses":[{"url":"https://www.snafu-comics.com/all-comics","contentType":"text/html","body":"<a href='/demo'><img src='/demo.jpg' alt='Demo'>Demo by Team</a>"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://www.snafu-comics.com/demo","title":"Demo","cover_url":"https://www.snafu-comics.com/demo.jpg"}],"has_next_page":false}}},
+    {"name":"no-page-two","request":{"op":"book_list","listing_id":"popular","page":2,"filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
+    {"name":"details","request":{"op":"book_details","book_key":"https://www.snafu-comics.com/demo"},"responses":[{"url":"https://www.snafu-comics.com/all-comics","contentType":"text/html","body":"<a href='/demo'><img src='/demo.jpg' alt='Demo'>Demo by Team</a>"}],"expect":{"kind":"book_details","details":{"key":"https://www.snafu-comics.com/demo","title":"Demo","cover_url":"https://www.snafu-comics.com/demo.jpg"}}},
+    {"name":"archive","request":{"op":"chapters","book_key":"https://www.snafu-comics.com/demo","page":1},"responses":[{"url":"https://www.snafu-comics.com/demo/archive","contentType":"text/html","body":"<select><option value='/wrong/page'>Other</option><option value='strip'>Strip</option></select>"}],"expect":{"kind":"chapter_page","page":{"chapters":[{"key":"https://www.snafu-comics.com/demo/strip","title":"Strip"}],"has_next_page":false}}},
+    {"name":"fresh-illustrated","request":{"op":"resolve","version":1,"work_key":"demo","part_key":"demo/strip"},"responses":[{"url":"https://www.snafu-comics.com/demo/archive","contentType":"text/html","body":"<select><option value='/wrong/page'>Other</option><option value='strip'>Strip</option></select>"},{"url":"https://www.snafu-comics.com/demo/strip","contentType":"text/html","body":"<img src='/comics/a.png'><img src='/comics/b.png'>"}],"expect":{"kind":"content","work":{"key":"demo","parts":[{"key":"demo/strip","segments":[{"tracks":[{"url":"https://www.snafu-comics.com/comics/a.png"}]},{"tracks":[{"url":"https://www.snafu-comics.com/comics/b.png"}]}]}]}}},
+    {"name":"unlisted-chapter","request":{"op":"chapter_content","chapter_key":"https://www.snafu-comics.com/demo/other"},"responses":[{"url":"https://www.snafu-comics.com/demo/archive","contentType":"text/html","body":"<select><option value='/wrong/page'>Other</option><option value='strip'>Strip</option></select>"}],"expectError":"source.permission"},
+    {"name":"foreign-chapter","request":{"op":"chapter_content","chapter_key":"https://outsider.invalid/path"},"responses":[],"expectError":"source.permission"}
   ]
 }

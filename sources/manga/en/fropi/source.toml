@@ -1,0 +1,12 @@
+id = "org.omnira.en.fropi"
+name = "Fropi"
+lang = "en"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga", "manhwa", "manhua"]
+nsfw = true
+origins = ["https://fropi.net", "https://api.fropi.net"]
+cover_origins = ["https://fropi.net", "https://api.fropi.net"]
+description = "Public English comics on Fropi. Only currently listed chapters are available."

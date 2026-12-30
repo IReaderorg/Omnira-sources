@@ -1,0 +1,12 @@
+id = "org.omnira.en.vyvymanga"
+name = "VyvyManga"
+lang = "en"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga", "manhwa", "manhua"]
+nsfw = true
+origins = ["https://mangavyvy.net"]
+cover_origins = ["https://mangavyvy.net"]
+description = "Public English comics on VyvyManga. Only currently listed chapters are available."
