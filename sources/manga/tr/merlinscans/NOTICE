@@ -1,0 +1,5 @@
+Adapted in Rust from Keiyoushi extensions-source@79b9d048914d49008d943dbc4aacd8e6dea07af5
+src/tr/merlinscans/src/eu/kanade/tachiyomi/extension/tr/merlinscans/MerlinScans.kt and
+lib-multisrc/initmanga/src/eu/kanade/tachiyomi/multisrc/initmanga/{InitManga,Dto}.kt.
+Copyright the respective extension contributors. Apache License 2.0.
+Public HTML images only. Locked chapters and protected galleries are unavailable.

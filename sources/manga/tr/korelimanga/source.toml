@@ -1,0 +1,12 @@
+id = "org.omnira.tr.korelimanga"
+name = "Koreli Manga"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://korelimanga.com"]
+cover_origins = ["https://korelimanga.com"]
+description = "Koreli Manga · Türkçe · Herkese açık görsel bölümler"

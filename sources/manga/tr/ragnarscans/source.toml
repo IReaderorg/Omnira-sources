@@ -1,0 +1,12 @@
+id = "org.omnira.tr.ragnarscans"
+name = "Ragnar Scans"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ragnarscans2.com"]
+cover_origins = ["https://ragnarscans2.com"]
+description = "Ragnar Scans · Türkçe · Herkese açık görsel bölümler"

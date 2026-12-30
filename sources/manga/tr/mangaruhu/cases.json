@@ -1,0 +1,649 @@
+{
+  "version": 1,
+  "source": "org.omnira.tr.mangaruhu",
+  "cases": [
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.mangaruhu",
+          "version": 1,
+          "name": "Manga Ruhu",
+          "lang": "tr",
+          "nsfw": false,
+          "supports_latest": true,
+          "base_urls": [
+            "https://ruhmanga.net"
+          ]
+        }
+      }
+    },
+    {
+      "name": "popular-cover-and-next",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga-ranking/",
+          "contentType": "text/html",
+          "body": "<div class=manga-card><h3><a href=\"/manga/rain/\">Rain</a></h3><img data-original-src=\"data:image/png,placeholder\" data-src=\"/full.jpg\" src=\"/cover.jpg\"></div><div class=manga-card><h3><a href=\"/manga/rain/\">Rain</a></h3><img data-original-src=\"data:image/png,placeholder\" data-src=\"/full.jpg\" src=\"/cover.jpg\"></div><ul class=\"uk-pagination\"><li><a href=\"#\"><span uk-pagination-next></span></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ruhmanga.net/manga/rain/",
+              "title": "Rain",
+              "cover_url": "https://ruhmanga.net/full.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "latest-page-two",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/recently-updated/page/2/",
+          "contentType": "text/html",
+          "body": "<div class=manga-item-details><h3><a href=\"/manga/rain/\">Rain</a></h3><img data-original-src=\"data:image/png,placeholder\" data-src=\"/full.jpg\" src=\"/cover.jpg\"></div><ul class=\"uk-pagination\"><li class=uk-disabled><a href=\"#\"><span uk-pagination-next></span></a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ruhmanga.net/manga/rain/",
+              "title": "Rain",
+              "cover_url": "https://ruhmanga.net/full.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-skips-stickers",
+      "request": {
+        "op": "search",
+        "query": "Rain",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/wp-json/initlise/v1/search?term=Rain&page=2",
+          "contentType": "application/json",
+          "body": "[{\"title\":\"Not a title\",\"post_type\":\"sticker\",\"url\":\"https://ruhmanga.net/manga/rain/\"},{\"title\":\"Rain &amp; ink\",\"post_type\":\"manga\",\"url\":\"https://ruhmanga.net/manga/rain/\",\"thumb\":\"/cover.jpg\"}]"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ruhmanga.net/manga/rain/",
+              "title": "Rain & ink",
+              "cover_url": "https://ruhmanga.net/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-genre-from-index",
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "Macera"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/",
+          "contentType": "text/html",
+          "body": "<ul class=\"uk-list uk-text-small\"><li><a href=\"/kategori/macera/\">Macera</a></li></ul>"
+        },
+        {
+          "url": "https://ruhmanga.net/kategori/macera/",
+          "contentType": "text/html",
+          "body": "<div class=manga-card><h3><a href=\"/manga/rain/\">Rain</a></h3><img data-original-src=\"data:image/png,placeholder\" data-src=\"/full.jpg\" src=\"/cover.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ruhmanga.net/manga/rain/",
+              "title": "Rain",
+              "cover_url": "https://ruhmanga.net/full.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "deep-link-selected-work",
+      "request": {
+        "op": "search",
+        "query": "https://ruhmanga.net/manga/rain/bolum-1/",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://ruhmanga.net/manga/rain/",
+              "title": "Rain",
+              "cover_url": "https://ruhmanga.net/full.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details-local-cover",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://ruhmanga.net/manga/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://ruhmanga.net/manga/rain/",
+          "title": "Rain",
+          "cover_url": "https://ruhmanga.net/full.jpg",
+          "description": "Demo",
+          "genres": [
+            "Macera"
+          ],
+          "status": "Devam ediyor"
+        }
+      }
+    },
+    {
+      "name": "public-index-only",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ruhmanga.net/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://ruhmanga.net/manga/rain//episode/bolum-1",
+              "title": "Bölüm 1 - Part One",
+              "number": 1,
+              "date_upload": 1735776000000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "preserve-public-order",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        },
+        {
+          "url": "https://ruhmanga.net/manga/rain/bolum-1/",
+          "contentType": "text/html",
+          "body": "<div id=chapter-content><img data-original-src=\"/b\" src=\"/low\"><img data-original-src=\"data:image/png,placeholder\" data-src=\"/a\"><img src=\"/c\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://ruhmanga.net/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://ruhmanga.net/a"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://ruhmanga.net/c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "selected-current-issue",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/rain/~episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        },
+        {
+          "url": "https://ruhmanga.net/manga/rain/bolum-1/",
+          "contentType": "text/html",
+          "body": "<div id=chapter-content><img data-original-src=\"/b\" src=\"/low\"><img data-original-src=\"data:image/png,placeholder\" data-src=\"/a\"><img src=\"/c\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "manga/rain/",
+          "title": "Rain",
+          "parts": [
+            {
+              "key": "manga/rain/~episode/bolum-1",
+              "title": "Bölüm 1 - Part One",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://ruhmanga.net/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://ruhmanga.net/a"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-3",
+                  "tracks": [
+                    {
+                      "url": "https://ruhmanga.net/c"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "locked-rows-do-not-end-pagination",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ruhmanga.net/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false}],\"total_pages\":2}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "later-public-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ruhmanga.net/manga/rain/",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=2",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":2}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://ruhmanga.net/manga/rain//episode/bolum-1",
+              "title": "Bölüm 1 - Part One"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "locked-no-reader-request",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-2"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "missing-lock-state-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"is_purchased\":false}],\"total_pages\":1}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "protected-gallery-denied",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        },
+        {
+          "url": "https://ruhmanga.net/manga/rain/bolum-1/",
+          "contentType": "text/html",
+          "body": "<div class=\"imip-protected-gallery\"></div><div id=chapter-content><img data-original-src=\"/b\" src=\"/low\"><img data-original-src=\"data:image/png,placeholder\" data-src=\"/a\"><img src=\"/c\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "canvas-not-partial",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        },
+        {
+          "url": "https://ruhmanga.net/manga/rain/bolum-1/",
+          "contentType": "text/html",
+          "body": "<div id=chapter-content><img data-original-src=\"/b\" src=\"/low\"><img data-original-src=\"data:image/png,placeholder\" data-src=\"/a\"><img src=\"/c\"><canvas data-enc></canvas></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "stale-reader-lock",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        },
+        {
+          "url": "https://ruhmanga.net/manga/rain/bolum-1/",
+          "contentType": "text/html",
+          "body": "<div class=\"lock-card\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "manga/rain/",
+        "part_key": "manga/other/~episode/bolum-1"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "rate-limited-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ruhmanga.net/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        }
+      ],
+      "expectError": "source.rate_limited"
+    },
+    {
+      "name": "reader-origin-review-required",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        },
+        {
+          "url": "https://ruhmanga.net/manga/rain/bolum-1/",
+          "contentType": "text/html",
+          "body": "<div id=chapter-content><img data-original-src=\"/b\" src=\"/low\"><img data-original-src=\"data:image/png,placeholder\" data-src=\"/a\"><img src=\"https://other.invalid/c\"></div>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ignore-non-body-post-id",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ruhmanga.net/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<script>let tag = \"postid-99\";</script><body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\":[{\"number\":2,\"title\":\"Member\",\"slug\":\"bolum-2\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"member\",\"is_purchased\":false},{\"number\":1,\"title\":\"Part One\",\"slug\":\"bolum-1\",\"created_at\":\"2025-01-02 03:00:00\",\"lock_type\":\"none\",\"is_purchased\":false}],\"total_pages\":1}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://ruhmanga.net/manga/rain//episode/bolum-1",
+              "title": "Bölüm 1 - Part One",
+              "number": 1,
+              "date_upload": 1735776000000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "reject-ambiguous-post",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://ruhmanga.net/manga/rain/",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42 postid-24\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "conflicting-lock-wins",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://ruhmanga.net/manga/rain//episode/bolum-1"
+      },
+      "responses": [
+        {
+          "url": "https://ruhmanga.net/manga/rain/",
+          "contentType": "text/html",
+          "body": "<body class=\"single postid-42\"><h1>Rain</h1><meta property=\"og:image\" content=\"https://other.invalid/art\"><a class=\"story-cover\"><img data-original-src=\"/full.jpg\" src=\"/cover.jpg\"></a><div id=\"genre-tags\"><a>Macera</a><a class=\"uk-disabled\">Other</a></div><span id=\"manga-status\">Devam ediyor</span><div id=\"manga-description\">Demo</div></body>"
+        },
+        {
+          "url": "https://ruhmanga.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "application/json",
+          "body": "{\"items\": [{\"number\": 2, \"title\": \"Member\", \"slug\": \"bolum-1\", \"created_at\": \"2025-01-02 03:00:00\", \"lock_type\": \"member\", \"is_purchased\": true}, {\"number\": 1, \"title\": \"Part One\", \"slug\": \"bolum-1\", \"created_at\": \"2025-01-02 03:00:00\", \"lock_type\": \"none\", \"is_purchased\": false}], \"total_pages\": 1}"
+        }
+      ],
+      "expectError": "source.permission"
+    }
+  ]
+}

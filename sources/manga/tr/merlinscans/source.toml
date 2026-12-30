@@ -1,0 +1,12 @@
+id = "org.omnira.tr.merlinscans"
+name = "Merlin Scans"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://merlintoon.net"]
+cover_origins = ["https://merlintoon.net"]
+description = "Merlin Scans · Türkçe · Herkese açık görsel bölümler"

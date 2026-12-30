@@ -1,0 +1,12 @@
+id = "org.omnira.tr.mangaruhu"
+name = "Manga Ruhu"
+lang = "tr"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manga"]
+nsfw = false
+origins = ["https://ruhmanga.net"]
+cover_origins = ["https://ruhmanga.net"]
+description = "Manga Ruhu · Türkçe · Herkese açık görsel bölümler"
