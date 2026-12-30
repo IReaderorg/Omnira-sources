@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Independent AniKage JSON client. Only an explicit server selection loads sources.
+mod selection;
 use omnira_regional_video::{
-    Guest, Site, media, players,
+    Guest, Site,
     raghav::{self, Result, positive},
-    routing,
     web::steps,
 };
 use omnira_source_sdk::{
@@ -13,6 +13,7 @@ use omnira_source_sdk::{
     protocol::{BookDetails, BookItem, BookPage, HostHttpRequest},
     templates::media::Edition,
 };
+use selection::{Choice, component, field, public, read, servers};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -20,70 +21,10 @@ struct AniKage;
 const API: &str = "https://anikage.cc/api/media/anime";
 const PROVIDER: &str = "anikage";
 
-fn read(path: &str) -> Result<Value> {
-    raghav::json(HostHttpRequest::get(format!("{API}/{path}")))
-}
-fn field(value: &Value) -> Option<&str> {
-    value.as_str().map(str::trim).filter(|s| {
-        !s.is_empty() && s.len() <= 256 && !s.chars().any(char::is_control) && !s.contains("://")
-    })
-}
-fn component(raw: &str, max: usize) -> bool {
-    (1..=max).contains(&raw.len())
-        && raw
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-}
 fn slug(path: &str) -> Result<&str> {
     path.strip_prefix("anime/")
         .filter(|s| component(s, 90))
         .ok_or(Failure::InvalidResponse)
-}
-fn public(row: &Value) -> bool {
-    row.is_object()
-        && [
-            "isAdult",
-            "adult",
-            "nsfw",
-            "drm",
-            "isDrm",
-            "isEncrypted",
-            "requiresAuth",
-            "requiresLogin",
-            "premium",
-            "isPremium",
-            "locked",
-            "protected",
-            "isPreview",
-            "isTrailer",
-            "notWebReady",
-        ]
-        .iter()
-        .all(|k| row[*k].is_null() || row[*k] == false)
-        && [
-            "behaviorHints",
-            "headers",
-            "proxyHeaders",
-            "requestHeaders",
-            "license",
-            "licenseUrl",
-            "widevine",
-            "cookies",
-            "cookie",
-            "referer",
-            "referrer",
-            "authorization",
-            "expiresAt",
-            "expires_at",
-        ]
-        .iter()
-        .all(|k| row[*k].is_null())
-        && !row["genres"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(field)
-            .any(|g| g.eq_ignore_ascii_case("hentai"))
 }
 fn card(row: &Value) -> Option<BookItem> {
     if !public(row) {
@@ -130,7 +71,7 @@ fn browse(text: &str, page: u32) -> Result<BookPage> {
 impl Site for AniKage {
     const ID: &'static str = "org.omnira.en.anikage";
     const NAME: &'static str = "AniKage";
-    const BASE: &'static str = "https://anikage.cc";
+    const BASE: &'static str = selection::ORIGIN;
     const INFO: &'static str = "Browse AniKage and select an episode, server and audio version.";
     const LANG: &'static str = "en";
     const LISTS: &'static [(&'static str, &'static str)] = &[("popular", "Popular")];
@@ -187,41 +128,6 @@ impl Site for AniKage {
     }
 }
 
-fn servers(path: &str) -> Result<BTreeMap<(String, String), String>> {
-    let doc = read(&format!("{path}/servers"))?;
-    let mut out = BTreeMap::new();
-    for row in doc["servers"].as_array().ok_or(Failure::InvalidResponse)? {
-        if !public(row) {
-            continue;
-        }
-        let Some(id) = row["id"].as_str().filter(|s| component(s, 32)) else {
-            continue;
-        };
-        let provider = match row["providerId"].as_str() {
-            None if row["providerId"].is_null() => id,
-            Some("") => id,
-            Some(p) if component(p, 32) => p,
-            _ => continue,
-        };
-        for audio in ["sub", "dub"] {
-            let types = &row["subTypes"];
-            if !types.is_null()
-                && !types
-                    .as_array()
-                    .is_some_and(|a| a.is_empty() || a.iter().any(|t| t == audio))
-            {
-                continue;
-            }
-            if let Some(prev) = out.insert((id.to_owned(), audio.to_owned()), provider.to_owned())
-                && prev != provider
-            {
-                return Err(Failure::Stale);
-            }
-        }
-    }
-    Ok(out)
-}
-
 fn index(req: &Request) -> Result<Page> {
     let id = slug(&req.work_key)?;
     let response = read(&format!("{id}/episodes"))?;
@@ -268,7 +174,7 @@ fn index(req: &Request) -> Result<Page> {
         if more {
             page.next_cursor = Some(key.clone())
         }
-        let choices = match servers(&format!("{id}/episodes/{number}")) {
+        let choices = match servers(id, number as u32) {
             Ok(v) => v,
             Err(e) if steps::missing(&e) => continue,
             Err(e) => return Err(e),
@@ -305,88 +211,6 @@ fn index(req: &Request) -> Result<Page> {
     Ok(page)
 }
 
-fn language(label: &str) -> Option<&str> {
-    match label.to_ascii_lowercase().as_str() {
-        "english" | "english cc" => Some("en"),
-        "spanish" => Some("es"),
-        "japanese" => Some("ja"),
-        "indonesian" => Some("id"),
-        "french" => Some("fr"),
-        "hindi" => Some("hi"),
-        "portuguese" => Some("pt"),
-        _ => media::language(label).filter(|v| {
-            v.split(['-', '_']).next().is_some_and(|s| {
-                (2..=3).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphabetic())
-            })
-        }),
-    }
-}
-
-fn tracks(body: &Value, server: &str, mode: &str) -> (Vec<Track>, Vec<Track>) {
-    let mut videos = vec![];
-    let mut subs = vec![];
-    for row in body["sources"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|r| public(r))
-    {
-        let Some(url) = row["url"].as_str() else {
-            continue;
-        };
-        let declared = match row["type"].as_str() {
-            Some("hls" | "m3u8") => Some("hls"),
-            Some("mp4") => Some("mp4"),
-            Some("video" | "") | None if row["isM3U8"] == true => Some("hls"),
-            Some("video" | "") | None => None,
-            _ => continue,
-        };
-        let quality = field(&row["quality"])
-            .or_else(|| field(&row["label"]))
-            .and_then(media::quality);
-        let lang = field(&row["audio"]).and_then(language);
-        if let Some(mut t) = media::video(url, declared, server, quality, None, lang, "") {
-            t.edition = Some(mode.into());
-            t.seekable = true;
-            videos.push(t);
-        }
-    }
-    // Offer only exact pages known to a registered player, never an arbitrary iframe.
-    for (key, field) in [
-        ("embeds", "url"),
-        ("embedOptions", "url"),
-        ("sources", "embedUrl"),
-    ] {
-        for row in body[key]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|r| public(r))
-        {
-            if let Some(url) = row[field].as_str()
-                && let Some(player) = players::registered(url)
-                && let Ok(t) = player.proposed(url)
-            {
-                videos.push(t);
-            }
-        }
-    }
-    for sub in body["subtitles"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|r| public(r))
-    {
-        if let Some(url) = sub["file"].as_str()
-            && let Some(lang) = field(&sub["label"]).and_then(language)
-            && let Some(track) = media::caption(url, lang, None)
-        {
-            subs.push(track);
-        }
-    }
-    (videos, subs)
-}
-
 fn resolve(req: &Request, handle: &str) -> Result<Page> {
     let raw = handle
         .strip_prefix("builtin.anikage.")
@@ -407,8 +231,8 @@ fn resolve(req: &Request, handle: &str) -> Result<Page> {
     {
         return Err(Failure::Permission);
     }
-    let path = format!("{id}/episodes/{n}");
-    let available = servers(&path)?;
+    let number = positive(n).ok_or(Failure::Permission)?;
+    let available = servers(id, number)?;
     if available
         .get(&(server.into(), audio.into()))
         .map(String::as_str)
@@ -416,59 +240,15 @@ fn resolve(req: &Request, handle: &str) -> Result<Page> {
     {
         return Err(Failure::Stale);
     }
-    let fetch = |s: &str| {
-        read(&format!(
-            "{path}/sources?provider={provider}&lang={audio}&server={s}"
-        ))
-    };
-    let base = fetch(server)?;
-    if base["stale"] == true {
-        return Err(Failure::Stale);
+    Choice {
+        slug: id,
+        number,
+        server,
+        provider,
+        audio,
     }
-    if !public(&base) {
-        return Err(Failure::Unavailable);
-    }
-    let mode = if audio == "dub" { "Dub" } else { "Sub" };
-    let (mut rows, mut captions) = tracks(&base, server, mode);
-    if extended.is_some() {
-        let mut seen = BTreeSet::from([server]);
-        for mirror in base["mirrors"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .filter(|s| component(s, 32) && seen.insert(*s))
-            .take(2)
-        {
-            let response = match fetch(mirror) {
-                Ok(doc) if public(&doc) && doc["stale"] != true => doc,
-                Ok(_) => continue,
-                Err(e) if steps::missing(&e) => continue,
-                Err(e) => return Err(e),
-            };
-            let (other, subs) = tracks(&response, mirror, mode);
-            if other.is_empty() {
-                continue;
-            }
-            // The player shares sidecars within a selection. Never mix different cuts.
-            if rows.is_empty() {
-                captions = subs
-            } else {
-                captions.retain(|cc| subs.iter().any(|t| t.key == cc.key && t.url == cc.url))
-            }
-            rows.extend(other);
-        }
-    }
-    if rows.is_empty() {
-        return Err(Failure::Unavailable);
-    }
-    rows.extend(captions);
-    let mut keys = BTreeSet::new();
-    let mut urls = BTreeSet::new();
-    rows.retain(|t| {
-        keys.insert(t.key.clone()) && t.url.as_ref().is_none_or(|s| urls.insert(s.clone()))
-    });
-    routing::selected(req, Edition::anime(), "AniKage", rows)
+    .load(if extended.is_some() { 2 } else { 0 })?
+    .selected(req, "AniKage")
 }
 omnira_source_sdk::export_extended_source!(Guest<AniKage>);
 
@@ -501,7 +281,16 @@ mod tests {
             {"url":"https://cdn.example.test/three.mp4","isDrm":true},
             {"url":"https://cdn.example.test/four.mp4","audio":"English","quality":"720p"}
         ],"subtitles":[{"file":"https://cdn.example.test/song.mp4","label":"en"}]});
-        let (rows, subs) = tracks(&response, "sky", "Dub");
+        let selection = Choice {
+            slug: "sky",
+            number: 2,
+            server: "sky",
+            provider: "sky",
+            audio: "dub",
+        }
+        .tracks(&response, "sky");
+        let rows = selection.videos;
+        let subs = selection.captions;
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].language.as_deref(), Some("en"));
         assert_eq!(rows[0].label, "720p");
