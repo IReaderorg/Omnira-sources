@@ -187,6 +187,170 @@
       ],
       "responses": [],
       "expectError": "source.permission"
+    },
+    {
+      "name": "prefer-title-grid-over-unrelated-navigation",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?sort=popular",
+          "contentType": "text/html",
+          "body": "<nav><a href=\"/haber\" title=\"Haber\"><img src=\"/nav.jpg\"></a></nav><article class=\"mac\"><a href=\"/nehir\" title=\"Nehir\"><img src=\"/img/poster.jpg\"></a><a href=\"/takvim\" title=\"Takvim\"><img src=\"/img/xy.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animeler.live/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "published-parent-title-and-poster",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?search=Nehir",
+          "contentType": "text/html",
+          "body": "<article class='mac'><img src='/poster.jpg'><h3 class='mac__title'>Nehir</h3><a href='/nehir?ref=front'>İzle</a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animeler.live/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search-result-with-a-localized-title",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?search=Nehir",
+          "contentType": "text/html",
+          "body": "<div class='anime-grid-modern'><a href='/river' title='Irmak'><img src='/poster.jpg'></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Irmak",
+              "key": "https://animeler.live/river"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "denied-search-is-terminal",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?search=Nehir",
+          "contentType": "text/html",
+          "body": "Denied",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-and-private-cards-are-never-routes",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://animeler.live/filtre?sort=popular",
+          "contentType": "text/html",
+          "body": "<article class='mac'><a href='https://outside.example.test/story'><img src='/poster.jpg'></a><h3>Other</h3></article><article class=\"mac\"><a href=\"/nehir\" title=\"Nehir\"><img src=\"/img/poster.jpg\"></a><a href=\"/takvim\" title=\"Takvim\"><img src=\"/img/xy.jpg\"></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://animeler.live/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.animeler",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

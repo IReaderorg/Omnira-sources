@@ -25,6 +25,7 @@ fn link(raw: &str) -> Option<&str> {
     let s = raw.trim().trim_end_matches('/');
     slug(
         s.strip_prefix("https://sonanime.com/anime/")
+            .or_else(|| s.strip_prefix("/anime/"))
             .unwrap_or_else(|| s.strip_prefix('/').unwrap_or(s)),
     )
 }
@@ -74,7 +75,7 @@ fn matching<'a>(path: &'a str, data: &Value) -> Result<&'a str> {
 
 fn index(raw: &Value) -> Option<u32> {
     raw.as_str()
-        .and_then(|s| s.parse().ok())
+        .and_then(|s| s.trim().parse().ok())
         .or_else(|| u32::try_from(raw.as_u64()?).ok())
         .filter(|n| (1..=999_999).contains(n))
 }
@@ -93,8 +94,8 @@ fn parts<'a>(data: &'a Value, show: &str) -> Result<BTreeMap<(u32, u32), &'a Val
             continue;
         };
         let season = match row.get("anime_season") {
+            None | Some(Value::Null) => 1,
             Some(field) => index(field).ok_or(Failure::InvalidResponse)?,
-            None => 1,
         };
         if out.insert((season, n), row).is_some() {
             return Err(Failure::Stale);
@@ -115,6 +116,7 @@ fn position(raw: &str) -> Option<(&str, u32, u32)> {
 }
 
 fn stream_url(raw: &str) -> Option<String> {
+    let raw = raw.trim();
     if raw.is_empty()
         || raw.starts_with("//")
         || raw.contains(['?', '#', '%', '@', '\\'])
@@ -266,7 +268,7 @@ impl Web for Registration {
     }
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 5>);
 
 #[cfg(test)]
 mod tests {
@@ -298,5 +300,20 @@ mod tests {
         ] {
             assert!(stream_url(path).is_none());
         }
+    }
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+    #[test]
+    fn series_routes_and_quality_paths_are_not_interchangeable() {
+        assert_eq!(link("/anime/nehir/"), Some("nehir"));
+        assert_eq!(link("/anime/nehir/bolum-2"), None);
+        assert_eq!(
+            stream_url("  /film.mp4  ").as_deref(),
+            Some("https://sonanime.com/film.mp4")
+        );
+        assert!(stream_url(" //outside.example.test/other.mp4 ").is_none());
     }
 }

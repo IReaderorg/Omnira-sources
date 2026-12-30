@@ -37,9 +37,36 @@ fn root(target: &str) -> Option<String> {
     Some(path)
 }
 
+fn next_search(path: &str, href: &str) -> bool {
+    let Some((_, page)) = path.rsplit_once("&paged=") else {
+        return false;
+    };
+    let Some(next) = page.parse::<u32>().ok().and_then(|n| n.checked_add(1)) else {
+        return false;
+    };
+    let Some((root, query)) = href.split_once('?') else {
+        return false;
+    };
+    if !matches!(
+        root.strip_prefix(Registration::BASE).unwrap_or(root),
+        "" | "/"
+    ) {
+        return false;
+    }
+    query
+        .split('&')
+        .find_map(|p| p.strip_prefix("paged="))
+        .and_then(|s| s.parse::<u32>().ok())
+        == Some(next)
+}
+
 fn catalog(path: &str, search: bool) -> Result<BookPage> {
     let html = web::fetch::<Registration>(&format!("{}/{path}", Registration::BASE))?;
-    let more = search && !rows(&html, ".pagination a.next", &[("", "href")], 4)?.is_empty();
+    let more = search
+        && rows(&html, ".pagination a.next[href]", &[("", "href")], 4)?
+            .iter()
+            .filter_map(|row| field(row, 0))
+            .any(|href| next_search(path, href));
     let mut out = web::catalog::<Registration>(
         &html,
         "article.bs",
@@ -73,7 +100,7 @@ fn index(path: &str, html: &str) -> Result<Vec<(Episode, String)>> {
         return Err(Failure::Stale);
     }
     let shape = if path.ends_with('/') { "d" } else { "p" };
-    let mut found = BTreeMap::new();
+    let mut found = BTreeMap::<Option<u32>, (Episode, String)>::new();
     let mut seen = std::collections::BTreeSet::new();
     for row in list {
         let Some(url) = field(&row, 0).and_then(|p| local_page::<Registration>(p, "")) else {
@@ -86,8 +113,15 @@ fn index(path: &str, html: &str) -> Result<Vec<(Episode, String)>> {
             None
         } else {
             let Some(n) = field(&row, 1)
-                .and_then(|s| s.split_whitespace().next())
-                .and_then(|s| s.trim_end_matches('.').parse::<u32>().ok())
+                .and_then(|s| {
+                    let end = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
+                    let suffix = s[end..].trim_start_matches([' ', '.']);
+                    if suffix.is_empty() || suffix.to_lowercase().starts_with("bölüm") {
+                        s[..end].parse::<u32>().ok()
+                    } else {
+                        None
+                    }
+                })
                 .filter(|n| (1..=999999).contains(n))
             else {
                 continue;
@@ -115,6 +149,12 @@ fn index(path: &str, html: &str) -> Result<Vec<(Episode, String)>> {
             number,
             season: None,
         };
+        if found
+            .get(&number)
+            .is_some_and(|(old, _)| old.target == item.target && old.title == item.title)
+        {
+            continue;
+        }
         if !seen.insert(url.to_owned()) || found.insert(number, (item, url.to_owned())).is_some() {
             return Err(Failure::Stale);
         }
@@ -251,7 +291,7 @@ impl Web for Registration {
         }
         let path = root(target).ok_or(Failure::Permission)?;
         let body = web::fetch::<Self>(&format!("{}/{path}", Self::BASE))?;
-        let (_, episode) = index(&path, &body)?
+        let (chosen, episode) = index(&path, &body)?
             .into_iter()
             .find(|(e, _)| e.target == target)
             .ok_or(Failure::Stale)?;
@@ -260,6 +300,11 @@ impl Web for Registration {
         } else {
             web::fetch::<Self>(&format!("{}/{episode}", Self::BASE))?
         };
+        omnira_regional_video::episode::merge(
+            (None, chosen.number),
+            omnira_regional_video::players::page_scope(&page)?,
+        )
+        .ok_or(Failure::Stale)?;
         let services = anime_mirror::choices(&page, "#pembed")?;
         routing::selected(req, edition, Self::NAME, services.into_tracks())
     }
@@ -268,5 +313,20 @@ impl Web for Registration {
 #[path = "../../../../../../templates/regional_genres/reader.rs"]
 mod genres;
 
-type Catalog = Guest<Hosted<Registration>, 4>;
+type Catalog = Guest<Hosted<Registration>, 5>;
 omnira_source_sdk::export_extended_source!(genres::Grouped<Catalog, 1>);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_the_next_search_page() {
+        let page = "?s=Su&paged=2";
+        assert!(next_search(page, "/?s=Su&paged=3"));
+        assert!(!next_search(page, "/?s=Su&paged=2"));
+        assert!(!next_search(
+            page,
+            "https://outside.example.test/?s=Su&paged=3"
+        ));
+    }
+}

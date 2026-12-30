@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use bigbull_public::{Provider, Public, shelves};
+use bigbull_public::{Provider, shelves};
 
+mod cards;
+mod release;
+use omnira_source_sdk::{capabilities::Failure, protocol::BookPage};
+const LAYOUT: cards::Layout = cards::Layout {
+    containers: "article.mac",
+    title: ".mac__title, h3",
+    grid: Some("article.mac a[href],div.anime-grid-modern a[href]"),
+};
 struct Registration;
 
 impl Provider for Registration {
@@ -13,6 +21,13 @@ impl Provider for Registration {
     const SEARCH: (&'static str, &'static str) = ("filtre", "search");
     const EXCLUDE: &'static [&'static str] = &["az", "birlikte", "filtre", "takvim", "genre"];
     const FRAME_LIMIT: usize = 6;
+
+    fn list(section: &str, n: u32) -> Result<BookPage, Failure> {
+        cards::list::<Self>(section, n, LAYOUT)
+    }
+    fn search(query: &str, n: u32) -> Result<BookPage, Failure> {
+        cards::search::<Self>(query, n, LAYOUT)
+    }
 
     shelves!(
         "popular", "Popüler", "filtre?sort=popular";
@@ -27,4 +42,4 @@ impl Provider for Registration {
     );
 }
 
-omnira_source_sdk::export_extended_source!(Public<Registration>);
+omnira_source_sdk::export_extended_source!(release::Catalog<Registration, 5>);

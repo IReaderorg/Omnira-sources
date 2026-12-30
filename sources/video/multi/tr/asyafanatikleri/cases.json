@@ -307,6 +307,148 @@
           "has_next_page": true
         }
       }
+    },
+    {
+      "name": "prefer-published-card-title-to-image-alt",
+      "request": {
+        "op": "book_list",
+        "listing_id": "kr",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/kore-dizileri-izle-dq",
+          "contentType": "text/html",
+          "body": "<a href=\"/dizi/nehir\" class=\"poster-card\"><img alt=\"Nehir 2020 Afiş\" src=\"/icons/poster.jpg\"><span class=\"poster-card-title\">Nehir</span></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyafanatikleri.vip/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "series-card-without-artwork",
+      "request": {
+        "op": "book_list",
+        "listing_id": "kr",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/kore-dizileri-izle-dq",
+          "contentType": "text/html",
+          "body": "<a href=\"/dizi/nehir\" class=\"poster-card\"><span class=\"poster-card-title\">Nehir</span></a>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyafanatikleri.vip/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "page-count-with-turkish-suffix",
+      "request": {
+        "op": "book_list",
+        "listing_id": "kr",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/kore-dizileri-izle-dq/sayfa/2",
+          "contentType": "text/html",
+          "body": "<a class=\"poster-card\" href=\"/film/nehir\"><img src=\"/i.jpg\" alt=\"Nehir\"></a><p class=\"page-info\">Sayfa 2 / 12 sayfa</p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asyafanatikleri.vip/film/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "last-page-with-extra-text",
+      "request": {
+        "op": "book_list",
+        "listing_id": "kr",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/kore-dizileri-izle-dq/sayfa/2",
+          "contentType": "text/html",
+          "body": "<a class=\"poster-card\" href=\"/film/nehir\"><img src=\"/i.jpg\" alt=\"Nehir\"></a><p class=\"page-info\">Sayfa 2 / 2 sayfa</p>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://asyafanatikleri.vip/film/nehir",
+              "title": "Nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.asyafanatikleri",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

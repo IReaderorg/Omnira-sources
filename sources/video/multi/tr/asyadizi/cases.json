@@ -338,6 +338,170 @@
           ]
         }
       }
+    },
+    {
+      "name": "catalog-rejects-navigation-shelves",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/",
+          "contentType": "text/html",
+          "body": "<a href=\"/filmler-arsivi/\" title=\"Arşiv\"><img src=\"/archive.jpg\"></a><div class=\"poster\"><a href=\"/dizi/nehir\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a><a href=\"/login/account\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyadizi.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "use-enclosing-title-and-strip-campaign",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/?s=Nehir",
+          "contentType": "text/html",
+          "body": "<article class='movie-box'><h2>Nehir</h2><a href='/dizi/nehir?ref=foo' title='Poster'><img src='/img/art.jpg' alt='Poster'></a></article>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyadizi.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "parent-title-with-turkish-diacritics",
+      "request": {
+        "op": "search",
+        "query": "cagri",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/?s=cagri",
+          "contentType": "text/html",
+          "body": "<div class='movie-box'><div class='name'>Çağrı</div><a href='/dizi/nehir'><img src='/img/art.jpg' alt='Poster'></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Çağrı",
+              "key": "https://asyadizi.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "denied-search-is-terminal",
+      "request": {
+        "op": "search",
+        "query": "Nehir",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/?s=Nehir",
+          "contentType": "text/html",
+          "body": "Denied",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          },
+          "status": 403
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-and-private-cards-are-never-routes",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://asyadizi.com/",
+          "contentType": "text/html",
+          "body": "<article class='movie-box'><a href='https://outside.example.test/story'><img src='/poster.jpg'></a><h3>Other</h3></article><div class=\"poster\"><a href=\"/dizi/nehir\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a><a href=\"/login/account\" title=\"Nehir\"><img src=\"/img/river.jpg\"></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "title": "Nehir",
+              "key": "https://asyadizi.com/dizi/nehir"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "manifest",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.tr.asyadizi",
+          "lang": "tr",
+          "version": 5
+        }
+      }
     }
   ]
 }

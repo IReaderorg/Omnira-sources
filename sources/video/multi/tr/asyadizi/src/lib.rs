@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use bigbull_public::{Provider, Public, shelves};
+use bigbull_public::{Provider, shelves};
 
+#[path = "../../../../anime/tr/animeler/src/cards.rs"]
+mod cards;
+#[path = "../../../../anime/tr/animeler/src/release.rs"]
+mod release;
+use omnira_source_sdk::{capabilities::Failure, protocol::BookPage};
+const LAYOUT: cards::Layout = cards::Layout {
+    containers: "article, .movie-box",
+    title: ".name, .title, h2, h3",
+    grid: None,
+};
 struct Registration;
 
 impl Provider for Registration {
@@ -21,6 +31,13 @@ impl Provider for Registration {
     const SEARCH: (&'static str, &'static str) = ("", "s");
     const HAS_ALTERNATIVES: bool = true;
 
+    fn list(section: &str, n: u32) -> Result<BookPage, Failure> {
+        cards::list::<Self>(section, n, LAYOUT)
+    }
+    fn search(query: &str, n: u32) -> Result<BookPage, Failure> {
+        cards::search::<Self>(query, n, LAYOUT)
+    }
+
     shelves!(
         "latest", "Son Eklenenler", "";
         "korea", "Kore Dizileri", "kore-dizileri-izle/";
@@ -34,4 +51,4 @@ impl Provider for Registration {
     );
 }
 
-omnira_source_sdk::export_extended_source!(Public<Registration>);
+omnira_source_sdk::export_extended_source!(release::Catalog<Registration, 5>);
