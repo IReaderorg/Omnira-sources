@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.readnovelfull",
+  "cases": [
+    {
+      "name": "first-ready-reader-excludes-site-heading",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<h2>Other books</h2><article id=\"chr-content\"><p>Waves.</p><aside class=\"chr-nav\">Next</aside><p>Rain.</p></article><article class=\"chr-c\"><p>Waves.</p></article>"}],
+      "expect": {"kind":"reader_chapter","text":"Waves.\n\nRain.","images":[]}
+    },
+    {
+      "name": "private-snippet-is-not-the-chapter",
+      "request": {"op":"chapter_content","chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<section class=\"paywall\"><div class=\"chr-c\"><p>Excerpt</p></div></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "ajax-index-not-ready",
+      "request": {"op":"chapters","page":1,"book_key":"https://readnovelfull.com/sea.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea.html","body":"<div data-novel-id=\"22\"></div>"},{"url":"https://readnovelfull.com/ajax/chapter-archive?novelId=22","body":"<ul class=\"list-chapter\" aria-busy=\"true\"><li><a href=\"/sea/chapter-1-wave.html\">Wave</a></li></ul>"}],
+      "expectError": "page.incomplete"
+    },
+    {
+      "name": "busy-sibling-and-child",
+      "request": {"op":"reader_chapter","version":1,"chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<div id='chr-content' aria-busy='true'><p>Pending.</p></div><div class='chr-c'><p>Wind.</p><div aria-busy='true'>Loading</div></div>"}],
+      "expect": {"kind":"reader_chapter","text":"Wind.","images":[]}
+    },
+    {
+      "name": "manifest",
+      "request": {"op":"manifest"},
+      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.en.readnovelfull","name":"ReadNovelFull","lang":"en","version":4,"base_urls":["https://readnovelfull.com"],"nsfw":true,"supports_latest":true}}
+    },
+    {
+      "name": "listings",
+      "request": {"op":"listings"},
+      "expect": {"kind":"listings","listings":[{"id":"latest"}]}
+    },
+    {
+      "name": "filters",
+      "request": {"op":"filters"},
+      "expect": {"kind":"filters","filters":[{"kind":"select","id":"sort"},{"kind":"select","id":"genre"}]}
+    },
+    {
+      "name": "latest",
+      "request": {"op":"book_list","listing_id":"latest","page":1,"filters":[]},
+      "responses": [{"url":"https://readnovelfull.com/novel-list/latest-release-novel?page=1","body":"<div class='row'><img class='cover' src='/sea.jpg'><div class='novel-title'><a href='/sea.html'>Sea</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://readnovelfull.com/sea.html","title":"Sea","cover_url":"https://readnovelfull.com/sea.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "sorted",
+      "request": {"op":"book_list","listing_id":"latest","page":2,"filters":[{"id":"sort","value":"Completed"},{"id":"genre","value":"Martial arts"}]},
+      "responses": [{"url":"https://readnovelfull.com/novel-list/completed-novel?page=2&genre=martial-arts","body":"<div class='row'><img class='cover' src='/sea.jpg'><div class='novel-title'><a href='/sea.html'>Sea</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://readnovelfull.com/sea.html","title":"Sea","cover_url":"https://readnovelfull.com/sea.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "search-escaped",
+      "request": {"op":"search","query":"Moon & Sky","page":1,"filters":[]},
+      "responses": [{"url":"https://readnovelfull.com/novel-list/search?keyword=Moon%20%26%20Sky&page=1","body":"<div class='row'><img class='cover' src='/sea.jpg'><div class='novel-title'><a href='/sea.html'>Sea</a></div></div>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://readnovelfull.com/sea.html","title":"Sea","cover_url":"https://readnovelfull.com/sea.jpg"}],"has_next_page":true}}
+    },
+    {
+      "name": "details",
+      "request": {"op":"book_details","book_key":"https://readnovelfull.com/sea.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea.html","body":"<div class='book'><img src='/sea.jpg'></div><h3 class='title'>Sea</h3><span itemprop='author'><meta itemprop='name' content='Ari'></span>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://readnovelfull.com/sea.html","title":"Sea","cover_url":"https://readnovelfull.com/sea.jpg","author":"Ari"}}
+    },
+    {
+      "name": "chapters",
+      "request": {"op":"chapters","book_key":"https://readnovelfull.com/sea.html","page":1},
+      "responses": [{"url":"https://readnovelfull.com/sea.html","body":"<div data-novel-id='22'></div>"},{"url":"https://readnovelfull.com/ajax/chapter-archive?novelId=22","body":"<ul class='list-chapter'><li><a href='/sea/chapter-3-day.html'>Sun</a></li><li><a href='https://readnovelfull.com/sea/chapter-1-wave.html'><span class='nchr-text'>Rain</span></a></li><li><a href='/other/chapter-2-night.html'>Other</a></li></ul>"}],
+      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://readnovelfull.com/sea/chapter-1-wave.html","title":"Rain"},{"key":"https://readnovelfull.com/sea/chapter-3-day.html","title":"Sun"}],"has_next_page":false}}
+    },
+    {
+      "name": "reader",
+      "request": {"op":"chapter_content","chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<div id='chr-content'><p>Sun.</p><img src='/sea.jpg'></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Sun."},{"kind":"image_url","url":"https://readnovelfull.com/sea.jpg"}]}
+    },
+    {
+      "name": "missing-text",
+      "request": {"op":"chapter_content","chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<main></main>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "ready-reader-after-loading-shell",
+      "request": {"op":"chapter_content","chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<div class='chr-c'><p>Loading...</p></div><div id='chr-content'><p>Sun.</p><img src='/sea.jpg'></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Sun."},{"kind":"image_url","url":"https://readnovelfull.com/sea.jpg"}]}
+    },
+    {
+      "name": "no-content-after-shell",
+      "request": {"op":"chapter_content","chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<div class='chr-c'>Loading...</div><div id='chr-content'><div class='ads'>Skip</div></div>"}],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "visible-author-and-book-info-artwork",
+      "request": {"op":"book_details","book_key":"https://readnovelfull.com/sea.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea.html","body":"<h3 class='title'>Sea</h3><div class='book-info'><img data-src='/sea.jpg'></div><span itemprop='author'>Ari</span>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://readnovelfull.com/sea.html","title":"Sea","cover_url":"https://readnovelfull.com/sea.jpg","author":"Ari"}}
+    },
+    {
+      "name": "protected-preview-never-becomes-content",
+      "request": {"op":"chapter_content","chapter_key":"https://readnovelfull.com/sea/chapter-1-wave.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea/chapter-1-wave.html","body":"<section class='chapter-paywall'><div id='chr-content'><p>Sun.</p><img src='/sea.jpg'></div></section>"}],
+      "expectError": "source.subscription"
+    },
+    {
+      "name": "loading-word-inside-title",
+      "request": {"op":"book_details","book_key":"https://readnovelfull.com/sea.html"},
+      "responses": [{"url":"https://readnovelfull.com/sea.html","body":"<div class='book'><img src='/sea.jpg'></div><h3 class='title'>Downloading Stars</h3><span itemprop='author'><meta itemprop='name' content='Ari'></span>"}],
+      "expect": {"kind":"book_details","details":{"key":"https://readnovelfull.com/sea.html","title":"Downloading Stars","cover_url":"https://readnovelfull.com/sea.jpg","author":"Ari"}}
+    }
+  ]
+}

@@ -70,7 +70,7 @@ impl Site for ReadNovelFull {
             id: "org.omnira.en.readnovelfull".into(),
             name: "ReadNovelFull".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: true,
             base_urls: vec![BASE.into()],
             supports_latest: true,
@@ -213,17 +213,24 @@ impl Site for ReadNovelFull {
         }
         let doc = Node::parse(&response.body)?;
         let title = novel::text(&doc, "h3.title")?
-            .filter(|s| !s.to_ascii_lowercase().contains("loading"))
+            .filter(|s| {
+                !s.trim_end_matches(['.', '…'])
+                    .eq_ignore_ascii_case("loading")
+            })
             .ok_or("page.incomplete")?;
         let author = doc
             .select_first("[itemprop=author] meta[itemprop=name]")?
             .and_then(|n| n.attr("content"))
             .filter(|v| !v.trim().is_empty());
+        let author = match author {
+            Some(name) => Some(name),
+            None => novel::text(&doc, "[itemprop=author]")?,
+        };
         Ok(BookDetails {
             key: key.into(),
             title,
             author,
-            cover_url: novel::cover(def, &doc, key, ".book img")?,
+            cover_url: novel::cover(def, &doc, key, ".book img, .book-info img")?,
             description: novel::text(&doc, ".desc-text")?,
             genres: Vec::new(),
             status: None,

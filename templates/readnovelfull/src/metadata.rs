@@ -29,10 +29,12 @@ fn cover(
         return Ok(None);
     };
     // A blocked CDN cover must not hide an otherwise readable book.
-    Ok(["data-src", "src"].into_iter().find_map(|name| {
-        let raw = image.attr(name).and_then(non_blank)?;
-        site.image(def, url, &raw, Use::Cover).ok()
-    }))
+    Ok(["data-src", "data-lazy-src", "data-original", "src"]
+        .into_iter()
+        .find_map(|name| {
+            let raw = image.attr(name).and_then(non_blank)?;
+            site.image(def, url, &raw, Use::Cover).ok()
+        }))
 }
 
 pub fn catalog(
@@ -50,6 +52,7 @@ pub fn catalog(
         return Err(LIMIT.into());
     }
     let url = &response.final_url;
+    let had_rows = !rows.is_empty();
     let mut books = Vec::new();
     let mut seen = BTreeSet::new();
     for row in rows {
@@ -65,7 +68,12 @@ pub fn catalog(
         else {
             continue;
         };
-        let key = def.link(url, &raw, Use::Page)?;
+        if raw.starts_with('#') {
+            continue;
+        }
+        let Ok(key) = def.link(url, &raw, Use::Page) else {
+            continue;
+        };
         if !seen.insert(key.clone()) {
             continue;
         }
@@ -79,7 +87,7 @@ pub fn catalog(
             cover_url: cover(site, def, url, &row, cards.cover)?,
         });
     }
-    if books.is_empty()
+    if !had_rows
         && doc
             .select_first(".archive, .col-content, .list-novel, .ul-list1, .no-results")?
             .is_none()
@@ -89,7 +97,7 @@ pub fn catalog(
     // Both search endpoints accept one query and no page parameter. For
     // listings, only follow a link matching our own next route exactly.
     let mut has_next_page = false;
-    if matches!(browse, Browse::Listing(_)) && !books.is_empty() && page < 100 {
+    if matches!(browse, Browse::Listing(_)) && page < 100 {
         match site.request(def, Operation::Catalog(browse, page + 1, filters)) {
             Ok(next) => {
                 has_next_page = doc
