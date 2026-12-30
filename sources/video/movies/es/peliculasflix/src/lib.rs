@@ -24,7 +24,7 @@ mod buttons;
 
 const PLAYER: &str = "https://pelisplus.esplay.io";
 struct SiteEs;
-type PeliculasFlix = Guest<SiteEs, 4>;
+type PeliculasFlix = Guest<SiteEs, 5>;
 omnira_source_sdk::export_extended_source!(PeliculasFlix);
 
 fn film(path: &str) -> Option<&str> {
@@ -40,16 +40,17 @@ fn local(href: &str) -> Option<&str> {
     film(local.strip_prefix('/').unwrap_or(local))
 }
 
-fn cover(row: &web::Row, index: usize) -> Option<String> {
-    let value = field(row, index)?;
-    let local = value
-        .strip_prefix(SiteEs::BASE)
-        .unwrap_or(value)
-        .strip_prefix('/')?;
-    if local.starts_with('/') || local.contains('?') {
-        return None;
-    }
-    https(&format!("{}/{local}", SiteEs::BASE)).map(str::to_owned)
+fn cover(row: &web::Row) -> Option<String> {
+    (2..row.len()).find_map(|index| {
+        let value = field(row, index)?;
+        let url = web::direct_url(SiteEs::BASE, value)?;
+        let local = url.strip_prefix(SiteEs::BASE)?.strip_prefix('/')?;
+        if local.starts_with('/') || local.contains(['?', ':', '%']) || value.contains("..") {
+            return None;
+        }
+        https(&url)?;
+        Some(url)
+    })
 }
 
 fn entries(url: &str, selector: &str) -> Result<BookPage> {
@@ -57,7 +58,14 @@ fn entries(url: &str, selector: &str) -> Result<BookPage> {
     for row in rows(
         &get(url)?,
         selector,
-        &[("a", "href"), (".item-detail p", ""), ("img", "src")],
+        &[
+            ("a", "href"),
+            (".item-detail p", ""),
+            ("img.poster", "data-src"),
+            ("img.poster", "src"),
+            ("img", "data-src"),
+            ("img", "src"),
+        ],
         256,
     )? {
         let Some(path) = field(&row, 0).and_then(local) else {
@@ -72,7 +80,7 @@ fn entries(url: &str, selector: &str) -> Result<BookPage> {
                 key,
                 title: name.into(),
                 author: None,
-                cover_url: cover(&row, 2),
+                cover_url: cover(&row),
             });
         }
     }
@@ -212,6 +220,7 @@ impl Site for SiteEs {
             &[
                 ("h1.title span[itemprop=name]", ""),
                 ("div.description p", ""),
+                ("img[alt*=poster]", "data-src"),
                 ("img[alt*=poster]", "src"),
             ],
             1,
@@ -225,7 +234,7 @@ impl Site for SiteEs {
             title: title.into(),
             author: None,
             status: None,
-            cover_url: cover(row, 2),
+            cover_url: cover(row),
             description: field(row, 1).and_then(|s| text(s, 8192)).map(str::to_owned),
             genres: vec![],
         })
@@ -323,7 +332,9 @@ impl Site for SiteEs {
                 url,
                 None,
                 "ESPlay",
-                json["label"].as_str().and_then(media::quality),
+                ["label", "quality"]
+                    .into_iter()
+                    .find_map(|field| json[field].as_str().and_then(media::quality)),
                 None,
                 None,
                 key,
