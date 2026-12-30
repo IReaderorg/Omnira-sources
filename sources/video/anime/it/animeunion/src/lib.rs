@@ -16,7 +16,7 @@ use omnira_source_sdk::{
 use std::collections::BTreeSet;
 
 struct Union;
-type AnimeUnion = Guest<Hosted<Union>, 5>;
+type AnimeUnion = Guest<Hosted<Union>, 6>;
 omnira_source_sdk::export_extended_source!(AnimeUnion);
 
 fn slug(path: &str) -> Option<&str> {
@@ -31,11 +31,36 @@ fn words(text: &str) -> String {
         .collect()
 }
 
+fn local(raw: &str) -> Option<&str> {
+    let link = raw.strip_prefix(Union::BASE).unwrap_or(raw);
+    let path = link
+        .strip_prefix('/')?
+        .split('?')
+        .next()?
+        .trim_end_matches('/');
+    web::route(path).ok()?;
+    Some(path)
+}
+
+fn verify(path: &str, body: &str) -> Result<()> {
+    for row in rows(body, "link[rel~=canonical]", &[("", "href")], 4)? {
+        if field(&row, 0).and_then(local) != Some(path) {
+            return Err(Fail::Stale);
+        }
+    }
+    Ok(())
+}
+
+fn public(row: &web::Row, flags: usize) -> bool {
+    !row[flags..flags + 4].iter().any(Option::is_some)
+        && field(row, flags + 4).is_none_or(|v| !v.eq_ignore_ascii_case("true"))
+}
+
 fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookPage> {
     let selector = if section.is_some() {
-        "section h2, section a[href^='/anime/']"
+        "section h2, section a[href*='/anime/']"
     } else {
-        "a[href^='/anime/']"
+        "a[href*='/anime/']"
     };
     let data = rows(
         body,
@@ -47,6 +72,11 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
             ("img", "alt"),
             ("", ""),
             ("img", "data-src"),
+            ("", "disabled"),
+            ("", "hidden"),
+            ("", "data-locked"),
+            ("", "data-premium"),
+            ("", "aria-disabled"),
         ],
         512,
     )?;
@@ -61,12 +91,11 @@ fn cards(body: &str, section: Option<&str>, query: Option<&str>) -> Result<BookP
             continue;
         };
         let image = field(&row, 5).or_else(|| field(&row, 2));
-        if !active || (image.is_none() && field(&row, 3).is_none()) {
+        if !active || !public(&row, 6) || (image.is_none() && field(&row, 3).is_none()) {
             continue;
         }
-        let Some(key) = link
-            .strip_prefix("/anime/")
-            .and_then(|s| s.split(['/', '?']).next())
+        let Some(key) =
+            local(link).and_then(|s| slug(s).or_else(|| target(s).map(|(slug, _)| slug)))
         else {
             continue;
         };
@@ -142,21 +171,34 @@ impl Web for Union {
 
     fn search(query: &str, page: u32) -> Result<BookPage> {
         let needle = words(query);
-        if page != 1 || needle.trim().is_empty() {
+        if page == 0 || needle.trim().is_empty() {
             return Ok(web::empty());
         }
         let q = encode_query_component(query);
         for field in ["q", "search", "query"] {
-            let html = web::fetch::<Self>(&format!("{}/anime?{field}={q}", Self::BASE))?;
-            let page = cards(&html, None, Some(&needle))?;
-            if !page.books.is_empty() {
-                return Ok(page);
+            // Only a matching provider query can advertise continuation.
+            let base = format!("/anime?{field}={q}");
+            let path = if page == 1 {
+                base.clone()
+            } else {
+                format!("{base}&page={page}")
+            };
+            let html = web::fetch::<Self>(&format!("{}{path}", Self::BASE))?;
+            let mut result = cards(&html, None, Some(&needle))?;
+            let next = format!("{base}&page={}", page.saturating_add(1));
+            result.has_next_page = rows(&html, "a[href*='page=']", &[("", "href")], 128)?
+                .iter()
+                .filter_map(|row| web::field(row, 0))
+                .any(|href| href.strip_prefix(Self::BASE).unwrap_or(href) == next);
+            if !result.books.is_empty() || result.has_next_page {
+                return Ok(result);
             }
         }
         Ok(web::empty())
     }
 
     fn details(path: &str, body: &str) -> Result<BookDetails> {
+        verify(path, body)?;
         web::info::<Self>(
             path,
             body,
@@ -173,37 +215,46 @@ impl Web for Union {
 
     fn episodes(path: &str, body: &str) -> Result<Vec<Episode>> {
         let selected = slug(path).ok_or(Fail::Permission)?;
+        verify(path, body)?;
         let links = rows(
             body,
-            "a[href^='/anime/']:not(.group)",
+            "a[href*='/anime/']:not(.group)",
             &[
                 ("", "href"),
                 ("span.text-primary", ""),
                 ("div.flex-1 span", ""),
                 ("img", "src"),
                 ("img", "alt"),
+                ("", "disabled"),
+                ("", "hidden"),
+                ("", "data-locked"),
+                ("", "data-premium"),
+                ("", "aria-disabled"),
             ],
             512,
         )?;
         let mut seen = BTreeSet::new();
         let mut episodes = vec![];
         for row in &links {
-            if field(row, 3).is_some() || field(row, 4).is_some() {
+            if !public(row, 5) || field(row, 3).is_some() || field(row, 4).is_some() {
                 continue;
             }
-            let Some(url) = field(row, 0).and_then(|s| s.split('?').next()) else {
+            let Some(url) = field(row, 0).and_then(local) else {
                 continue;
             };
-            let Some((series, n)) = url.strip_prefix('/').and_then(target) else {
+            let Some((series, n)) = target(url) else {
                 continue;
             };
-            if series != selected || !seen.insert(url) {
+            if series != selected {
                 continue;
             }
-            if let Some(given) = field(row, 1).and_then(|s| s.parse::<u32>().ok())
-                && given != n
+            if let Some(given) = field(row, 1).filter(|v| v.bytes().any(|b| b.is_ascii_digit()))
+                && number(given) != Some(n)
             {
                 return Err(Fail::Stale);
+            }
+            if !seen.insert(url) {
+                continue;
             }
             let label = field(row, 2)
                 .and_then(|v| text(v, 256))

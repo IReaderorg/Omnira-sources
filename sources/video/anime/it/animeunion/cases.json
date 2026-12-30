@@ -3,6 +3,60 @@
   "source": "org.omnira.it.animeunion",
   "cases": [
     {
+      "name": "absolute-public-search",
+      "request": {"op":"search","query":"Il Fiume","page":1,"filters":[]},
+      "responses": [{"url":"https://animeunion.tv/anime?q=Il%20Fiume","contentType":"text/html","body":"<a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a><a href=\"https://animeunion.tv/anime/fiume/\"><img src=\"/post.jpg\"><p>Il Fiume</p></a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://animeunion.tv/anime/fiume"}],"has_next_page":false}}
+    },
+    {
+      "name": "indexed-query-next",
+      "request": {"op":"search","query":"Il Fiume","page":1,"filters":[]},
+      "responses": [{"url":"https://animeunion.tv/anime?q=Il%20Fiume","contentType":"text/html","body":"<a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a><a href=\"/anime/fiume\"><img src=\"/post.jpg\"><p>Il Fiume</p></a><a rel=\"next\" href=\"/anime?q=Il%20Fiume&amp;page=2\">2</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://animeunion.tv/anime/fiume"}],"has_next_page":true}}
+    },
+    {
+      "name": "indexed-query-page-two",
+      "request": {"op":"search","query":"Il Fiume","page":2,"filters":[]},
+      "responses": [{"url":"https://animeunion.tv/anime?q=Il%20Fiume&page=2","contentType":"text/html","body":"<a href=\"/anime/mare\"><img src=\"/b.jpg\"><p>Mare</p></a><a href=\"/anime/fiume\"><img src=\"/post.jpg\"><p>Il Fiume</p></a><a href=\"https://another.example.org/anime?q=Il%20Fiume&amp;page=3\">3</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"book_page","page":{"books":[{"title":"Il Fiume","key":"https://animeunion.tv/anime/fiume"}],"has_next_page":false}}
+    },
+    {
+      "name": "episode-absolute-and-normalized",
+      "request": {"op":"resolve","version":1,"work_key":"anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<h1>Il Fiume</h1><a href=\"https://animeunion.tv/anime/fiume/1/\"><span class=\"text-primary\">Episodio 1</span></a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"anime/fiume","parts":[{"key":"p.anime.fiume.1","number":"1"}]}}
+    },
+    {
+      "name": "label-mismatch",
+      "request": {"op":"resolve","version":1,"work_key":"anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<h1>Il Fiume</h1><a href=\"/anime/fiume/1\"><span class=\"text-primary\">Episodio 3</span></a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "duplicate-label-disagrees",
+      "request": {"op":"resolve","version":1,"work_key":"anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<h1>Il Fiume</h1><a href=\"/anime/fiume/1\">1</a><a href=\"/anime/fiume/1?lang=DUB_ITA\"><span class=\"text-primary\">2</span></a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "locked-skipped-before-selection",
+      "request": {"op":"resolve","version":1,"work_key":"anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<a href=\"/anime/fiume/2\" data-locked=\"true\">2</a><a href=\"/anime/fiume/3\" aria-disabled=\"true\">3</a><h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">1</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expect": {"kind":"content","work":{"key":"anime/fiume","parts":[{"key":"p.anime.fiume.1","number":"1"}]}}
+    },
+    {
+      "name": "stale-article-7",
+      "request": {"op":"book_details","book_key":"https://animeunion.tv/anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://animeunion.tv/anime/mare\"><h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">1</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "stale-article-9",
+      "request": {"op":"resolve","version":1,"work_key":"anime/fiume"},
+      "responses": [{"url":"https://animeunion.tv/anime/fiume","contentType":"text/html","body":"<link rel=\"canonical\" href=\"https://animeunion.tv/anime/mare\"><h1>Il Fiume</h1><p class=\"whitespace-pre-line\">Il test</p><a href=\"/anime/genere/a\">A</a><a href=\"/anime/fiume/1\"><span class=\"text-primary\">1</span></a><a href=\"/anime/fiume/1?lang=DUB_ITA\">1</a><a href=\"/anime/fiume/2\" class=\"group\"><img src=\"/i.jpg\"></a><a href=\"/anime/mare/1\">1</a>","expectRequest":{"credential":"none","cookie":false}}],
+      "expectError": "source.stale"
+    },
+    {
       "name": "duplicate-with-restriction-has-no-clear-copy",
       "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.animeunion.anime.p.anime.fiume.1"},
       "playbackProvider": "animeunion",
