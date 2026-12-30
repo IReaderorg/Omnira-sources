@@ -23,7 +23,7 @@ impl Site for Ranobes {
             id: "org.omnira.en.ranobes".into(),
             name: "Ranobes".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: true,
@@ -195,23 +195,26 @@ impl Site for Ranobes {
         response: &HostHttpResponse,
     ) -> Result<Vec<Part>, String> {
         let doc = Node::parse(&response.body)?;
+        reader_gate(&doc)?;
         if doc.select_first(".paywall, .chapter-locked")?.is_some() {
             return Err(PAID.into());
         }
         let root = doc
-            .select_first(&reader_selector(".shortstory"))?
-            .or(doc.select_first(&reader_selector("#dle-content"))?)
+            .select_first(&reader_selector(&visible_nodes(".shortstory")))?
+            .or(doc.select_first(&reader_selector(&visible_nodes("#dle-content")))?)
             .ok_or(UNAVAILABLE)?;
         if !root
-            .select(&reader_selector("p"))?
+            .select(&reader_selector(&visible_nodes("p")))?
             .iter()
             .any(|p| !p.text().trim().is_empty())
-            && root.select_first(&reader_selector("p img"))?.is_none()
+            && root
+                .select_first(&reader_selector(&visible_nodes("p img")))?
+                .is_none()
         {
             return Err(UNAVAILABLE.into());
         }
         let html = root
-            .select(&reader_selector("h1, h3, p"))?
+            .select(&reader_selector(&visible_nodes("h1, h3, p")))?
             .iter()
             .map(Node::outer_html)
             .collect::<String>();
@@ -282,9 +285,13 @@ impl Ranobes {
                 author: None,
             });
         }
-        books(
+        let arrow = visible_nodes(concat!(
+            ".icon-right:not(.disabled):not(.disabled *):not([disabled]):not([disabled] *)",
+            ":not([aria-disabled=true]):not([aria-disabled=true] *)"
+        ));
+        paged_books(
             list,
-            page < 100 && Node::parse(&html)?.select_first(".icon-right")?.is_some(),
+            page < 100 && Node::parse(&html)?.select_first(&arrow)?.is_some(),
         )
     }
 }

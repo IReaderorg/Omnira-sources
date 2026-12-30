@@ -19,7 +19,7 @@ impl Site for Gutenberg {
             id: "org.omnira.en.gutenberg".into(),
             name: "Project Gutenberg".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into(), "https://gutendex.com".into()],
             supports_latest: false,
@@ -213,7 +213,7 @@ impl Gutenberg {
             });
         }
         let next = string(&result["next"]);
-        books(
+        paged_books(
             list,
             !next.is_empty() && !next.eq_ignore_ascii_case("null") && page < 100,
         )
@@ -245,7 +245,7 @@ fn split_key(key: &str) -> Result<(&str, String), String> {
 }
 
 fn metadata(row: &Value, def: &Definition<'_>) -> Result<BookDetails, String> {
-    if row["copyright"].as_bool() == Some(true) {
+    if access_flag(&row["copyright"]) == Some(true) {
         return Err(DENIED.into());
     }
     let id = row["id"]

@@ -3,6 +3,24 @@
   "source": "org.omnira.en.gutenberg",
   "cases": [
     {
+      "name": "next-after-unavailable-editions",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://gutendex.com/books/?languages=en&search=Stars&page=1","body":"{\"results\":[{\"id\":123,\"title\":\"Unavailable\",\"copyright\":true}],\"next\":\"https://gutendex.com/books/?languages=en&search=Stars&page=2\"}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "text-flag-does-not-admit-restricted-title",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://gutendex.com/books/?languages=en&search=Stars&page=1","body":"{\"results\":[{\"id\":77,\"title\":\"Not free\",\"copyright\":\"true\"},{\"id\":123,\"title\":\"Stars\",\"copyright\":false}]}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.gutenberg.org/ebooks/123","title":"Stars"}]}}
+    },
+    {
+      "name": "following-public-result-page",
+      "request": {"op":"search","query":"Stars","page":2},
+      "responses": [{"url":"https://gutendex.com/books/?languages=en&search=Stars&page=2","body":"{\"results\":[{\"id\":123,\"title\":\"Stars\",\"authors\":[{\"name\":\"Mira\"}],\"copyright\":false}]}","contentType":"application/json"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.gutenberg.org/ebooks/123","title":"Stars"}]}}
+    },
+    {
       "name": "gutendex-omits-only-unusable-rows",
       "request": {"op":"book_list","listing_id":"popular","page":1,"filters":[]},
       "responses": [{"url":"https://gutendex.com/books/?languages=en&sort=popular&page=1","body":"{\"results\":[{\"title\":\"Missing ID\"},{\"id\":5},{\"id\":0,\"title\":\"Zero\"},{\"id\":7,\"title\":\"Restricted\",\"copyright\":true},{\"id\":\"123\",\"title\":\"Stars\",\"copyright\":false},{\"id\":124,\"title\":\"Sea\",\"copyright\":false}],\"next\":\"NULL\"}"}],
@@ -24,7 +42,7 @@
         "manifest": {
           "id": "org.omnira.en.gutenberg",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://www.gutenberg.org",

@@ -19,7 +19,7 @@ impl Site for ArchiveOfOurOwn {
             id: "org.omnira.en.ao3".into(),
             name: "Archive Of Our Own".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: true,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -192,6 +192,8 @@ impl Site for ArchiveOfOurOwn {
             "#feedback",
             ".kudos",
             ".secondary",
+            "[hidden]",
+            "[aria-hidden=true]",
         ];
         let mut eligible = String::new();
         for css in excluded {
@@ -242,20 +244,32 @@ impl ArchiveOfOurOwn {
         for row in rows(
             &html,
             "li.work",
-            &[(link, "href"), (link, ""), ("a[rel=author]", "")],
+            &[
+                (link, "href"),
+                (link, ""),
+                ("a[rel=author]", ""),
+                (link, "title"),
+            ],
             1024,
         )? {
-            if cell(&row, 0).is_empty() || cell(&row, 1).is_empty() {
+            let Some(title) = clean(cell(&row, 1)).or_else(|| clean(cell(&row, 3))) else {
+                continue;
+            };
+            if cell(&row, 0).is_empty() {
                 continue;
             }
             list.push(BookItem {
                 key: route(cell(&row, 0), false)?,
-                title: cell(&row, 1).to_owned(),
+                title,
                 author: clean(cell(&row, 2)),
                 cover_url: None,
             });
         }
-        books(list, doc.select_first("li.next a")?.is_some())
+        let next = visible_nodes(concat!(
+            "li.next a[href]:not([aria-disabled=true]):not([aria-disabled=true] *)",
+            ":not(.disabled):not(.disabled *):not([href='']):not([href='#'])"
+        ));
+        paged_books(list, page < 100 && doc.select_first(&next)?.is_some())
     }
 }
 

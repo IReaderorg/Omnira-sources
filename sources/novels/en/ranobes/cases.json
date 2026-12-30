@@ -3,6 +3,30 @@
   "source": "org.omnira.en.ranobes",
   "cases": [
     {
+      "name": "next-after-empty-result-card",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://ranobes.top/index.php?do=search&subaction=search&search_start=0&full_search=0&result_from=1&story=Stars","body":"<div class='shortstory'><a href='#'></a></div><a href='/index.php?do=search&amp;search_start=1'><i class='icon-right'></i></a>"}],
+      "expect": {"kind":"book_page","page":{"books":[],"has_next_page":true}}
+    },
+    {
+      "name": "disabled-page-arrow-is-terminal",
+      "request": {"op":"search","query":"Stars","page":1},
+      "responses": [{"url":"https://ranobes.top/index.php?do=search&subaction=search&search_start=0&full_search=0&result_from=1&story=Stars","body":"<div class=\"shortstory\"><a href=\"/novels/42-stars.html\">Stars</a></div><a aria-disabled='true'><i class='icon-right'></i></a>"}],
+      "expect": {"kind":"book_page","page":{"books":[{"key":"https://ranobes.top/novels/42-stars.html","title":"Stars"}],"has_next_page":false}}
+    },
+    {
+      "name": "inactive-reader-before-current-copy",
+      "request": {"op":"chapter_content","chapter_key":"https://ranobes.top/read-100.html"},
+      "responses": [{"url":"https://ranobes.top/read-100.html","body":"<div class='shortstory' aria-hidden='true'><p>Old copy</p></div><div class=\"shortstory\"><p>Morning</p></div>"}],
+      "expect": {"kind":"chapter_content","pages":[{"kind":"text","text":"Morning"}]}
+    },
+    {
+      "name": "verification-stops-reader",
+      "request": {"op":"chapter_content","chapter_key":"https://ranobes.top/read-100.html"},
+      "responses": [{"url":"https://ranobes.top/read-100.html","body":"<form id='challenge-form'></form><div class=\"shortstory\"><p>Morning</p></div>"}],
+      "expectError": "source.verification"
+    },
+    {
       "name": "busy-body-with-heading",
       "request": {"op":"chapter_content","chapter_key":"https://ranobes.top/read-1.html"},
       "responses": [{"url":"https://ranobes.top/read-1.html","body":"<div class='shortstory'><h1>Daybreak</h1><div aria-busy='true'><p>Wait.</p></div></div>"}],
@@ -64,7 +88,7 @@
         "manifest": {
           "id": "org.omnira.en.ranobes",
           "lang": "en",
-          "version": 3,
+          "version": 4,
           "nsfw": false,
           "base_urls": [
             "https://ranobes.top"

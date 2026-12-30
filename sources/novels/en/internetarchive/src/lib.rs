@@ -18,7 +18,7 @@ impl Site for InternetArchive {
             id: "org.omnira.en.internetarchive".into(),
             name: "Internet Archive".into(),
             lang: "en".into(),
-            version: 3,
+            version: 4,
             nsfw: false,
             base_urls: vec![ORIGIN.into()],
             supports_latest: false,
@@ -177,9 +177,18 @@ impl InternetArchive {
                 cover_url: Some(format!("{ORIGIN}/services/img/{id}")),
             });
         }
-        let start = field(&result["start"]).parse::<usize>().unwrap_or(0);
+        // An ignored page parameter repeats earlier titles. Verify the
+        // response window before preserving continuation across filtered hits.
+        let start = field(&result["start"]).parse::<usize>().ok();
+        let offset = (page as usize - 1) * 20;
+        if (page > 1 || !result["start"].is_null()) && start != Some(offset) {
+            return Err(INVALID.into());
+        }
         let count = field(&result["numFound"]).parse::<usize>().unwrap_or(0);
-        books(list, start.saturating_add(docs.len()) < count && page < 100)
+        paged_books(
+            list,
+            !docs.is_empty() && offset.saturating_add(docs.len()) < count && page < 100,
+        )
     }
 }
 
