@@ -109,17 +109,24 @@ impl Portal for Registration {
             Err(Failure::Removed) => return Ok(None),
             Err(error) => return Err(error),
         };
-        let posts: Vec<Post> = serde_json::from_str(&body).map_err(|_| Failure::InvalidResponse)?;
+        let posts: Vec<PostRow> =
+            serde_json::from_str(&body).map_err(|_| Failure::InvalidResponse)?;
         if posts.len() > 25 {
             return Err(Failure::InvalidResponse);
         }
         if posts.is_empty() {
             return Ok(None);
         }
+        if !posts.iter().any(|row| matches!(row, PostRow::Valid(_))) {
+            return Err(Failure::InvalidResponse);
+        }
         let more = query.is_none() && page < 1000 && posts.len() == 24;
         let mut result = web::empty();
         let mut seen = BTreeSet::new();
-        for post in posts {
+        for row in posts {
+            let PostRow::Valid(post) = row else {
+                continue;
+            };
             let title = post.title.rendered;
             if post.categories.contains(&72)
                 || excluded(&title)
@@ -128,7 +135,10 @@ impl Portal for Registration {
             {
                 continue;
             }
-            let image = post.meta.and_then(|meta| meta.fifu_image_url);
+            let image = match post.meta {
+                Some(Images::Fields { fifu_image_url }) => fifu_image_url,
+                Some(Images::Empty(_)) | None => None,
+            };
             if let Some(book) = web::item::<Feed<Self>>(&post.link, &title, image.as_deref())
                 && seen.insert(book.key.clone())
             {
@@ -146,21 +156,12 @@ impl Portal for Registration {
             let Some(script) = field(&row, 0) else {
                 continue;
             };
-            let mut declarations = script.match_indices("const mediaData");
-            let Some((at, prefix)) = declarations.next() else {
+            let Some(source) = media_declaration(script)? else {
                 continue;
             };
-            if selection.is_some()
-                || declarations.next().is_some()
-                || !script[..at].trim().is_empty()
-            {
+            if selection.is_some() {
                 return Err(Failure::InvalidResponse);
             }
-            let source = script[at + prefix.len()..]
-                .trim_start()
-                .strip_prefix('=')
-                .ok_or(Failure::InvalidResponse)?
-                .trim_start();
             selection = Some(media_rows(source)?);
         }
         match selection {
@@ -171,10 +172,18 @@ impl Portal for Registration {
 }
 
 #[derive(Deserialize)]
+#[serde(untagged)]
+enum PostRow {
+    Valid(Post),
+    // Keep the page boundary without trusting a malformed entry's filters.
+    Invalid(serde::de::IgnoredAny),
+}
+
+#[derive(Deserialize)]
 struct Post {
     link: String,
     title: Title,
-    categories: Vec<u16>,
+    categories: Vec<u32>,
     #[serde(default)]
     class_list: Vec<String>,
     meta: Option<Images>,
@@ -185,8 +194,10 @@ struct Title {
     rendered: String,
 }
 #[derive(Deserialize)]
-struct Images {
-    fifu_image_url: Option<String>,
+#[serde(untagged)]
+enum Images {
+    Fields { fifu_image_url: Option<String> },
+    Empty([(); 0]),
 }
 
 #[derive(Default, Deserialize)]
@@ -206,14 +217,42 @@ struct Quality {
     link: String,
 }
 
-fn media_rows(input: &str) -> Result<Vec<Row>> {
-    let (json, _) = input.split_once("];").ok_or(Failure::InvalidResponse)?;
-    if !json.starts_with('[') || json.len() > 256 * 1024 {
+fn media_declaration(script: &str) -> Result<Option<&str>> {
+    let mut declarations = script.match_indices("const").filter_map(|(pos, prefix)| {
+        let rest = &script[pos + prefix.len()..];
+        if !rest.starts_with(char::is_whitespace) {
+            return None;
+        }
+        rest.trim_start()
+            .strip_prefix("mediaData")
+            .map(|value| (pos, value))
+    });
+    let Some((at, value)) = declarations.next() else {
+        return Ok(None);
+    };
+    if declarations.next().is_some() || !script[..at].trim().is_empty() {
         return Err(Failure::InvalidResponse);
     }
-    let entries: Vec<Entry> =
-        serde_json::from_str(&input[..=json.len()]).map_err(|_| Failure::InvalidResponse)?;
-    if entries.len() > 512 {
+    value
+        .trim_start()
+        .strip_prefix('=')
+        .map(str::trim_start)
+        .map(Some)
+        .ok_or(Failure::InvalidResponse)
+}
+
+fn media_rows(input: &str) -> Result<Vec<Row>> {
+    // Find the end of the literal array with the JSON parser. A title may itself
+    // contain a closing bracket and semicolon. Never evaluate script expressions.
+    const LIMIT: usize = 256 * 1024;
+    let bytes = input.as_bytes();
+    let mut stream = serde_json::Deserializer::from_slice(&bytes[..bytes.len().min(LIMIT)])
+        .into_iter::<Vec<Entry>>();
+    let entries = stream
+        .next()
+        .and_then(std::result::Result::ok)
+        .ok_or(Failure::InvalidResponse)?;
+    if entries.len() > 512 || !input[stream.byte_offset()..].trim_start().starts_with(';') {
         return Err(Failure::InvalidResponse);
     }
     let single = entries.len() == 1;
@@ -257,11 +296,31 @@ fn media_rows(input: &str) -> Result<Vec<Row>> {
     Ok(out)
 }
 
-omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 4>);
+omnira_source_sdk::export_extended_source!(Guest<Hosted<Feed<Registration>>, 5>);
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_single_standalone_literal_can_define_episode_rows() {
+        let raw = r#"const   mediaData = [{"type":"episode","title":"E3","link":"a];b"}]  ;"#;
+        let data = media_declaration(raw)
+            .expect("valid script")
+            .expect("declaration");
+        assert_eq!(
+            field(&media_rows(data).expect("valid rows")[0], 0),
+            Some("a];b")
+        );
+        assert!(media_declaration(&format!("{raw} {raw}")).is_err());
+        assert!(media_declaration("other(); const mediaData=[];").is_err());
+        assert!(
+            media_declaration("const metadata=[];")
+                .expect("unrelated script")
+                .is_none()
+        );
+        assert!(media_rows("[]  + data;").is_err());
+    }
 
     #[test]
     fn refuse_expression_handoffs_and_cross_episode_quality_rows() {

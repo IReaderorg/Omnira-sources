@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //! LayarWarna public HTML branch. See NOTICE for CloudX attribution.
 #[path = "../../../../multi/id/kawanfilm/src/gmr.rs"]
-mod gmr;
+pub mod gmr;
 
 const ID: &str = "org.omnira.id.layarwarna";
 const KEY: &str = "layarwarna";
 const NAME: &str = "LayarWarna";
 const BASE: &str = "https://free.layarwarna21.tv";
-const DESCRIPTION: &str = "Telusuri film di LayarWarna. Hanya tautan video langsung yang dapat dipilih.";
+const DESCRIPTION: &str =
+    "Telusuri film di LayarWarna. Hanya tautan video langsung yang dapat dipilih.";
 const SERIES: bool = false;
 const HOME: &str = "article.item";
 const SEARCH: &str = "article.item";
@@ -39,5 +40,5 @@ const PATHS: &[&str] = &[
     "country/philippines/page/%d/",
 ];
 
-type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 4>;
+type Guest = omnira_regional_video::Guest<omnira_regional_video::web::Hosted<gmr::Registration>, 5>;
 omnira_source_sdk::export_extended_source!(Guest);
