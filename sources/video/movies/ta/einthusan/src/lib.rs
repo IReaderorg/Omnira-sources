@@ -6,7 +6,7 @@ pub mod catalog;
 pub mod direct;
 use omnira_cloud_video::renditions;
 
-omnira_source_sdk::export_extended_source!(catalog::Video<3>);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const ID: &str = "org.omnira.ta.einthusan";
 const PROVIDER: &str = "einthusan";
@@ -87,6 +87,14 @@ fn identify(key: &str) -> Result<&str, Failure> {
     url(key).map(|_| key)
 }
 
+fn poster(raw: &str) -> Option<String> {
+    if raw.starts_with("//") {
+        direct::home_href(&format!("https:{raw}"))
+    } else {
+        direct::home_href(raw)
+    }
+}
+
 fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
     let rows = html_rows(
         body,
@@ -95,6 +103,7 @@ fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
             ("div.block2 > a.title", "href"),
             ("div.block2 > a.title > h3", ""),
             ("div.block1 > a > img", "src"),
+            ("div.block1 > a > img", "data-src"),
         ],
         256,
     )
@@ -102,7 +111,7 @@ fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
     Ok(rows
         .iter()
         .filter_map(|r| {
-            let [Some(link), Some(title), cover] = r.as_slice() else {
+            let [Some(link), Some(title), cover, lazy] = r.as_slice() else {
                 return None;
             };
             let id = work(link)?;
@@ -110,7 +119,10 @@ fn cards(body: &str) -> Result<Vec<BookItem>, Failure> {
                 key: format!("{}/{id}", ORIGINS[0]),
                 title: catalog::text(title)?.into(),
                 author: None,
-                cover_url: cover.as_deref().and_then(direct::home_href),
+                cover_url: lazy
+                    .as_deref()
+                    .and_then(poster)
+                    .or_else(|| cover.as_deref().and_then(poster)),
             })
         })
         .collect())
@@ -209,7 +221,14 @@ fn media(fields: &[Option<String>]) -> Vec<Value> {
     [mp4, hls]
         .into_iter()
         .filter_map(|candidate| {
-            let link = candidate.as_deref()?;
+            let raw = candidate.as_deref()?;
+            let local;
+            let link = if raw.starts_with('/') {
+                local = direct::home_href(raw)?;
+                local.as_str()
+            } else {
+                raw
+            };
             let path = link.split('?').next()?;
             if !link.starts_with("https://") || !(path.ends_with(".m3u8") || path.ends_with(".mp4"))
             {
@@ -220,7 +239,16 @@ fn media(fields: &[Option<String>]) -> Vec<Value> {
         .collect()
 }
 
-fn player(id: &str) -> Result<Vec<Value>, Failure> {
+const RESTRICTED: &str = concat!(
+    "[hidden],[disabled],[aria-disabled=true],.locked,.premium,.preview,.trailer,",
+    "[data-requires-login],[data-requires-auth],[data-locked],[data-encrypted],",
+    "[data-protected],[data-headers],[data-cookie],[data-license],[data-referer],",
+    "[data-premium]:not([data-premium=false]):not([data-premium='0']),",
+    "[data-drm]:not([data-drm=false]):not([data-drm='0']),",
+    "[data-preview]:not([data-preview=false]):not([data-preview='0'])"
+);
+
+fn player(id: &str) -> Result<(Vec<Value>, Vec<Value>), Failure> {
     let (_, body) = entry(id)?;
     let rows = html_rows(
         &body,
@@ -238,11 +266,59 @@ fn player(id: &str) -> Result<Vec<Value>, Failure> {
     let [row] = rows.as_slice() else {
         return Err(Failure::Unavailable);
     };
+    // A public-looking URL inside a gated container is not a playable option.
+    for selector in [
+        format!(":is({RESTRICTED}) #UIVideoPlayer"),
+        format!("#UIVideoPlayer:is({RESTRICTED})"),
+    ] {
+        if !html_rows(&body, &selector, &[("", "id")], 1)
+            .map_err(|_| Failure::InvalidResponse)?
+            .is_empty()
+        {
+            return Err(Failure::Unavailable);
+        }
+    }
     let links = media(row);
     if links.is_empty() {
         return Err(Failure::Unavailable);
     }
-    Ok(links)
+    let mut denied = BTreeSet::new();
+    for selector in [
+        format!("#UIVideoPlayer :is({RESTRICTED}) track[src]"),
+        format!("#UIVideoPlayer track[src]:is({RESTRICTED})"),
+    ] {
+        for row in
+            html_rows(&body, &selector, &[("", "src")], 32).map_err(|_| Failure::InvalidResponse)?
+        {
+            if let Some(url) = row[0].as_deref().and_then(direct::home_href) {
+                denied.insert(url);
+            }
+        }
+    }
+    let cues = html_rows(
+        &body,
+        "#UIVideoPlayer track[src][srclang]",
+        &[("", "kind"), ("", "src"), ("", "srclang")],
+        32,
+    )
+    .map_err(|_| Failure::InvalidResponse)?;
+    let captions = cues
+        .iter()
+        .filter_map(|fields| {
+            let [Some(kind), Some(raw), Some(lang)] = fields.as_slice() else {
+                return None;
+            };
+            if !matches!(kind.as_str(), "subtitles" | "captions") {
+                return None;
+            }
+            let url = direct::home_href(raw)?;
+            if denied.contains(&url) || !(url.ends_with(".vtt") || url.ends_with(".srt")) {
+                return None;
+            }
+            Some(serde_json::json!({"url":url,"language":lang}))
+        })
+        .collect();
+    Ok((links, captions))
 }
 
 fn index(req: &Request, id: &str) -> Result<Page, Failure> {
@@ -267,7 +343,8 @@ fn index(req: &Request, id: &str) -> Result<Page, Failure> {
 fn resolve(req: &Request, handle: &str) -> Result<Page, Failure> {
     direct::selected(req, handle, "movie", |suffix, links| {
         let id = suffix.replace('.', "/");
-        direct::emit(&player(identify(&id)?)?, &[], links)
+        let (streams, captions) = player(identify(&id)?)?;
+        direct::emit(&streams, &captions, links)
     })
 }
 
@@ -298,6 +375,31 @@ mod tests {
             assert!(work(invalid).is_none());
         }
         assert!(url("film/x/s/watch/abc").is_err());
+    }
+
+    #[test]
+    fn only_same_site_posters_and_relative_files() {
+        assert_eq!(
+            poster("//einthusan.tv/img/a.jpg"),
+            Some("https://einthusan.tv/img/a.jpg".into())
+        );
+        for raw in [
+            "//offsite.test/a.jpg",
+            "//einthusan.tv.other.test/a.jpg",
+            "/../a.jpg",
+            "/a.jpg?key=1",
+        ] {
+            assert!(poster(raw).is_none());
+        }
+        let links = media(&[
+            Some("/play/movie.mp4".into()),
+            Some("//offsite.test/list.m3u8".into()),
+            None,
+            None,
+            None,
+        ]);
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0]["url"], "https://einthusan.tv/play/movie.mp4");
     }
 
     #[test]
