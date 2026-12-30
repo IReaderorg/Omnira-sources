@@ -1,8 +1,8 @@
 //! PelaTeam.kt. The original guest stores the whole relative URL, query included.
 //! Compare decoded series names, but never rewrite saved work or chapter keys.
 use crate::{SITE, reader::*, shared::*};
-use std::collections::BTreeMap;
-inputs!(public, page, shown, at, select, detail_line);
+use std::collections::{BTreeMap, BTreeSet};
+inputs!(public, page, shown, at, select, detail_line, public_link);
 
 pub fn filters() -> Vec<FilterDef> {
     vec![]
@@ -14,8 +14,12 @@ fn series(path: &str) -> ResultOf<String> {
     }
     local_path(&format!("{SITE}/{path}"))?;
     let mut series = None;
+    let mut fields = BTreeSet::new();
     for pair in path.split_once('?').ok_or(DENIED)?.1.split('&') {
         let (label, raw) = pair.split_once('=').ok_or(DENIED)?;
+        if !fields.insert(label) {
+            return Err(DENIED.into());
+        }
         let value = decode_query_value(raw)?;
         if value.trim().is_empty()
             || value.contains(['#', '%', '/', '\\', '&', '?', '='])
@@ -24,7 +28,7 @@ fn series(path: &str) -> ResultOf<String> {
             return Err(DENIED.into());
         }
         match label {
-            "manga" if series.is_none() => series = Some(value.into_owned()),
+            "manga" => series = Some(value.into_owned()),
             "cap" | "capitolo" | "chapter" | "id" | "page"
                 if value
                     .chars()
@@ -54,17 +58,27 @@ fn card(row: &Node) -> ResultOf<BookItem> {
     let base = format!("{SITE}/Computer/");
     let path = link(&base, &need(row, ".nomeserie a@href")?)?;
     validate(&path)?;
-    let art = attr(row, "a.thumb img", "src")?.and_then(|s| at(&base, &s).ok());
+    let art = row.select_first("a.thumb img")?.and_then(|img| {
+        ["data-src", "src"].into_iter().find_map(|key| {
+            let raw = img.attr(key)?;
+            let url = at(&base, raw.trim()).ok()?;
+            cover(Some(&url))
+        })
+    });
     book(&path, &need(row, ".nomeserie a")?, art.as_deref())
 }
 pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage> {
     if n != 1 {
-        return Err("source.removed".into());
+        return Ok(BookPage {
+            books: vec![],
+            has_next_page: false,
+        });
     }
     let base = format!("{SITE}/Computer/");
     if q.contains("://") {
-        let path = link(&base, q)?;
-        series(&path)?;
+        // A pasted public alias can identify the work. Only SITE may be fetched.
+        let path = public_link(q, &["www.pelateam.org"])?;
+        series(path)?;
         let raw = path
             .split_once('?')
             .ok_or(DENIED)?
@@ -75,10 +89,11 @@ pub fn catalog(_: &str, q: &str, n: u32, _: &[FilterValue]) -> ResultOf<BookPage
         return Ok(one_book(details(&format!("Computer/?manga={raw}"))?));
     }
     let mut books = vec![];
+    let mut seen = BTreeSet::new();
     let query = q.trim().to_lowercase();
     for row in page(&base)?.select("div.listed")? {
         let item = card(&row)?;
-        if item.title.to_lowercase().contains(&query) {
+        if item.title.to_lowercase().contains(&query) && seen.insert(item.key.clone()) {
             books.push(item)
         }
     }
@@ -190,8 +205,10 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         return Err(DENIED.into());
     }
     let url = format!("{SITE}/{id}");
+    // Collect the entire selected document before checking continuity. Returning
+    // after the first script can truncate a chapter or miss a conflicting page.
+    let mut pages = BTreeMap::new();
     for script in page(&url)?.select("script")? {
-        let mut pages = BTreeMap::new();
         for piece in script.outer_html().split("imageArray[").skip(1) {
             let Some((index, tail)) = piece.split_once(']') else {
                 continue;
@@ -202,11 +219,16 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
             let Some(value) = tail.trim_start().strip_prefix('=') else {
                 continue;
             };
-            let (raw, _) = value
-                .trim_start()
-                .strip_prefix('\'')
-                .and_then(|s| s.split_once('\''))
+            let literal = value.trim_start();
+            let quote = literal
+                .chars()
+                .next()
+                .filter(|c| matches!(c, '\'' | '"'))
                 .ok_or(BAD)?;
+            let (raw, rest) = literal[1..].split_once(quote).ok_or(BAD)?;
+            if !rest.trim().is_empty() && !rest.trim_start().starts_with([';', '<']) {
+                return Err(BAD.into());
+            }
             if n > 1024 {
                 return Err(LIMIT.into());
             }
@@ -214,12 +236,11 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
                 return Err(BAD.into());
             }
         }
-        if let (Some(&first), Some(&last)) = (pages.keys().next(), pages.keys().next_back()) {
-            if first > 1 || (last - first + 1) as usize != pages.len() {
-                return Err(BAD.into());
-            }
-            return direct(pages.into_values().collect());
-        }
     }
-    Err(BAD.into())
+    let first = *pages.keys().next().ok_or(BAD)?;
+    let last = *pages.keys().next_back().ok_or(BAD)?;
+    if first > 1 || (last - first + 1) as usize != pages.len() {
+        return Err(BAD.into());
+    }
+    direct(pages.into_values().collect())
 }

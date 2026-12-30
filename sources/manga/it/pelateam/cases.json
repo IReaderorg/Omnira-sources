@@ -333,6 +333,185 @@
         "filters": []
       },
       "expectError": "source.permission"
+    },
+    {
+      "name": "public-www-link-uses-canonical-host",
+      "request": {
+        "op": "search",
+        "query": "https://www.pelateam.org/Computer/?manga=Sample%20Story&cap=1#reading",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story",
+          "method": "GET",
+          "body": "<div class=\"listed2\"><div class=\"nomeserie\"><a href=\"/Computer/?manga=Sample%20Story\">Sample</a></div><div class=\"riqtesto\"><b>Storia:</b> Example <br><b>Disegni:</b> Ink <br><b>Stato:</b> Concluso</div><div class=\"riqtesto\">Summary</div><div class=\"riqcap12\"><a>Ultimo: Capitolo 2</a><c1>12/03/2024</c1></div></div><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=2\"><b>Capitolo 2</b></a><a title=\"English\" href=\"https://example.invalid/\">Skip</a><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=1\"><b>Capitolo 1</b></a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://pelateam.org/Computer/?manga=Sample%20Story",
+              "title": "Sample"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "no-extra-public-query-parameters",
+      "request": {
+        "op": "search",
+        "query": "https://pelateam.org/Computer/?manga=Sample%20Story&cap=1&cap=8",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-duplicate-index-selector",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://pelateam.org/Computer/?manga=Sample%20Story"
+      },
+      "responses": [
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story",
+          "method": "GET",
+          "body": "<div class=\"listed2\"><div class=\"nomeserie\"><a href=\"/Computer/?manga=Sample%20Story\">Sample</a></div><div class=\"riqtesto\"><b>Storia:</b> Example <br><b>Disegni:</b> Ink <br><b>Stato:</b> Concluso</div><div class=\"riqtesto\">Summary</div><div class=\"riqcap12\"><a>Ultimo: Capitolo 2</a><c1>12/03/2024</c1></div></div><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=2&cap=8\"><b>Capitolo 2</b></a><a title=\"English\" href=\"https://example.invalid/\">Skip</a><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=1\"><b>Capitolo 1</b></a>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "selected-pages-over-several-scripts",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://pelateam.org/Computer/?manga=Sample%20Story/episode/Computer/?manga=Sample%20Story&cap=2"
+      },
+      "responses": [
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story",
+          "method": "GET",
+          "body": "<div class=\"listed2\"><div class=\"nomeserie\"><a href=\"/Computer/?manga=Sample%20Story\">Sample</a></div><div class=\"riqtesto\"><b>Storia:</b> Example <br><b>Disegni:</b> Ink <br><b>Stato:</b> Concluso</div><div class=\"riqtesto\">Summary</div><div class=\"riqcap12\"><a>Ultimo: Capitolo 2</a><c1>12/03/2024</c1></div></div><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=2\"><b>Capitolo 2</b></a><a title=\"English\" href=\"https://example.invalid/\">Skip</a><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=1\"><b>Capitolo 1</b></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story&cap=2",
+          "method": "GET",
+          "body": "<script>imageArray[1] = '../pages/a.webp';</script><script>var pages = imageArray.length;</script><script>imageArray[0] = \"../pages/z.webp\";</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://pelateam.org/pages/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://pelateam.org/pages/a.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-later-page-conflict",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://pelateam.org/Computer/?manga=Sample%20Story/episode/Computer/?manga=Sample%20Story&cap=2"
+      },
+      "responses": [
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story",
+          "method": "GET",
+          "body": "<div class=\"listed2\"><div class=\"nomeserie\"><a href=\"/Computer/?manga=Sample%20Story\">Sample</a></div><div class=\"riqtesto\"><b>Storia:</b> Example <br><b>Disegni:</b> Ink <br><b>Stato:</b> Concluso</div><div class=\"riqtesto\">Summary</div><div class=\"riqcap12\"><a>Ultimo: Capitolo 2</a><c1>12/03/2024</c1></div></div><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=2\"><b>Capitolo 2</b></a><a title=\"English\" href=\"https://example.invalid/\">Skip</a><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=1\"><b>Capitolo 1</b></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story&cap=2",
+          "method": "GET",
+          "body": "<script>imageArray[1] = '../pages/a.webp'; imageArray[0]='../pages/z.webp';</script><script>imageArray[1] = '../pages/wrong.webp';</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "no-truncated-page-set",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://pelateam.org/Computer/?manga=Sample%20Story/episode/Computer/?manga=Sample%20Story&cap=2"
+      },
+      "responses": [
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story",
+          "method": "GET",
+          "body": "<div class=\"listed2\"><div class=\"nomeserie\"><a href=\"/Computer/?manga=Sample%20Story\">Sample</a></div><div class=\"riqtesto\"><b>Storia:</b> Example <br><b>Disegni:</b> Ink <br><b>Stato:</b> Concluso</div><div class=\"riqtesto\">Summary</div><div class=\"riqcap12\"><a>Ultimo: Capitolo 2</a><c1>12/03/2024</c1></div></div><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=2\"><b>Capitolo 2</b></a><a title=\"English\" href=\"https://example.invalid/\">Skip</a><a title=\"Capitolo Italiano\" href=\"/Computer/?manga=Sample%20Story&cap=1\"><b>Capitolo 1</b></a>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://pelateam.org/Computer/?manga=Sample%20Story&cap=2",
+          "method": "GET",
+          "body": "<script>imageArray[1] = '../pages/a.webp'; imageArray[0]='../pages/z.webp';</script><script>imageArray[4] = '../pages/later.webp';</script>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "artwork-on-relative-card",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://pelateam.org/Computer/",
+          "method": "GET",
+          "body": "<div class=\"listed\"><a class=\"thumb\"><img data-src=\"../img/violet.jpg\" src=\"data:image/png;base64,AAAA\"></a><div class=\"nomeserie\"><a href=\"/Computer/?manga=Sample%20Story\">Sample</a></div><div class=\"riqtesto\"><b>Storia:</b> Example <br><b>Disegni:</b> Ink <br><b>Stato:</b> Concluso</div><div class=\"riqtesto\">Summary</div><div class=\"riqcap12\"><a>Ultimo: Capitolo 2</a><c1>12/03/2024</c1></div></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://pelateam.org/Computer/?manga=Sample%20Story",
+              "title": "Sample",
+              "cover_url": "https://pelateam.org/img/violet.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "single-page-catalog",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
