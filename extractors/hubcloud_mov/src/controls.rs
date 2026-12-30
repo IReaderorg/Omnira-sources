@@ -6,6 +6,8 @@
 mod hubcdn;
 #[path = "controls/multicloud.rs"]
 mod multicloud;
+#[path = "controls/selected.rs"]
+mod selected;
 
 use crate::reference::Family;
 use omnira_regional_video::{
@@ -316,7 +318,13 @@ fn reviewable(label: &str) -> bool {
 // Additional Cloudstream e873fe0c HubCloud.getUrl controls. The caller has
 // already checked the full exact selected origin. Never apply the upstream
 // wildcard match, fetch remote embeds here, or invent an interstitial.
-fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> Result<()> {
+fn hub_controls(
+    stage: View,
+    page: &str,
+    body: &str,
+    items: &mut Collection,
+    scoped: bool,
+) -> Result<()> {
     let Some((host, _)) = page
         .strip_prefix("https://")
         .and_then(|v| v.split_once('/'))
@@ -343,7 +351,8 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
             2,
         )?;
         if let [row] = anchors.as_slice()
-            && let Some(text) = evidence(field(row, 1).unwrap_or_default(), field(row, 2))
+            && let Some(text) =
+                selected::label(scoped, field(row, 1).unwrap_or_default(), field(row, 2))
             && let Some(url) = field(row, 0).and_then(|href| absolute(&origin, href))
             && url != page
             && url.starts_with(&origin)
@@ -380,7 +389,7 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
                 .unwrap_or_default(),
         );
         let (title, _) = hub_button(field(&row, 2).unwrap_or_default());
-        let Some(text) = evidence(&label, Some(&title)) else {
+        let Some(text) = selected::label(scoped, &label, Some(&title)) else {
             continue;
         };
         if label.is_empty()
@@ -418,7 +427,13 @@ fn hub_controls(stage: View, page: &str, body: &str, items: &mut Collection) -> 
     Ok(())
 }
 
-pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<Collection> {
+pub fn controls(
+    family: Family,
+    stage: View,
+    page: &str,
+    body: &str,
+    scoped: bool,
+) -> Result<Collection> {
     if family == Family::MultiCloud {
         return multicloud::controls(stage, page, body);
     }
@@ -448,7 +463,7 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
         let text = field(&row, 1)
             .or_else(|| field(&row, 4))
             .unwrap_or_default();
-        let Some(bound) = evidence(text, field(&row, 4)) else {
+        let Some(bound) = selected::label(scoped, text, field(&row, 4)) else {
             continue;
         };
         let Some(url) = field(&row, 0).and_then(|raw| absolute(page, raw)) else {
@@ -483,7 +498,7 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
         });
     }
     if family == Family::Hub {
-        hub_controls(stage, page, body, &mut result)?;
+        hub_controls(stage, page, body, &mut result, scoped)?;
     }
     if family == Family::HubDrive && stage == View::Entry {
         // Only publicly rendered HubCloud anchors in the second layout.
@@ -526,7 +541,9 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
             &[("", "href"), ("", ""), ("", "title")],
             8,
         )? {
-            let Some(bound) = evidence(field(&row, 1).unwrap_or_default(), field(&row, 2)) else {
+            let Some(bound) =
+                selected::label(scoped, field(&row, 1).unwrap_or_default(), field(&row, 2))
+            else {
                 continue;
             };
             let Some(url) = field(&row, 0).and_then(|v| absolute(page, v)) else {
@@ -541,6 +558,9 @@ pub fn controls(family: Family, stage: View, page: &str, body: &str) -> Result<C
                 language: None,
             });
         }
+    }
+    if scoped && !result.options.is_empty() {
+        selected::retain_public(&mut result, page, body)?;
     }
     Ok(result)
 }
