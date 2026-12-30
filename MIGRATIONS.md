@@ -8,7 +8,7 @@ The Cloudstream and CSX revisions [below](#cinestream-v11-independent-subtitle-l
 
 In [the CineStream resolvers](sources/video/multi/en/cinestream/src/builtin/resolvers.rs), Anineko separates an entirely recognized caption query from the media path. Only cues shared by the selected direct files may cross those cuts. Extractors use an independent segment on negotiated edition handles. Legacy requests keep their single group. SkyMovies keeps explicit episode sidecars across audio renditions. Movies4u recognizes season-index navigation before validating the episode. Both it and Akwam use selectors under the host's 512-byte limit. No origin, authentication or download rights changed.
 
-Use a CLI with the four-step replay fix in Omnira `182e9018`. All 152 native tests and 199 offline CLI cases passed on each of the raw and optimized modules. All 109 repository tool checks passed, along with strict native and WASM Clippy. The locally optimized typed package is 773,961 bytes. Live availability, permitted playback and caption timing still need separate evidence.
+Use a CLI with the four-step replay fix in Omnira `182e9018`. The CLI inspection caught the initial v13 build that still identified itself as v12. A new native test compares the guest version with the declared release. All 153 native tests and 199 offline CLI cases passed on each of the raw and optimized modules. All 109 repository tool checks passed, along with strict native and WASM Clippy. The locally optimized typed package is 773,961 bytes. CLI validation matched its v13 manifest, SHA-256 and package entry in an isolated index. Live availability, permitted playback and caption timing still need separate evidence.
 
 ## SDK 0.1.3 and CineStream v12
 

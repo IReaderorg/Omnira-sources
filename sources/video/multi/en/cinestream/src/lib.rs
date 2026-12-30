@@ -44,7 +44,7 @@ impl Source for CineStream {
             id: "org.omnira.local.cinestream".into(),
             name: "CineStream".into(),
             lang: "en".into(),
-            version: 12,
+            version: 13,
             nsfw: false,
             base_urls: [
                 catalog::META,
@@ -233,4 +233,17 @@ impl ExtendedSource for CineStream {
             ..Page::default()
         }))
     }
+}
+
+#[test]
+fn shipped_version_matches_catalog() {
+    let catalog = include_str!("../source.toml");
+    let version = catalog
+        .lines()
+        .take_while(|line| !line.starts_with('['))
+        .find_map(|line| line.strip_prefix("version = "))
+        .expect("source version")
+        .parse::<u32>()
+        .expect("numeric version");
+    assert_eq!(CineStream.manifest().version, version);
 }
