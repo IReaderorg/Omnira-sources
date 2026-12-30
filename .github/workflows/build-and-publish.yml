@@ -23,7 +23,13 @@ jobs:
           toolchain: 1.98.1
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      # Keep cache state bounded as standalone source manifests grow.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: "omnira-source-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'sources/**/Cargo.lock', 'extractors/**/Cargo.lock', 'templates/**/Cargo.lock') }}"
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Test workspace
@@ -84,9 +90,12 @@ jobs:
         with:
           toolchain: 1.98.1
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          key: guest-${{ matrix.shard }}
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: "omnira-source-registry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'sources/**/Cargo.lock', 'extractors/**/Cargo.lock', 'templates/**/Cargo.lock') }}"
       - name: Install Binaryen (wasm-opt)
         run: |
           BINARYEN_VERSION="version_134.a"
