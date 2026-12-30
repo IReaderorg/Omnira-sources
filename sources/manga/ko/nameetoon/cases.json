@@ -38,7 +38,7 @@
         "page": {
           "books": [
             {
-              "key": "https://namee134.asia/namee/list.php?i=4",
+              "key": "toon/namee/4",
               "title": "바람"
             }
           ],
@@ -51,7 +51,7 @@
       "request": {
         "op": "resolve",
         "version": 1,
-        "work_key": "namee/list.php?i=4",
+        "work_key": "toon/namee/4",
         "part_key": "other/episode/9"
       },
       "expectError": "source.permission"
@@ -87,6 +87,613 @@
           }
         ]
       }
+    },
+    {
+      "name": "both-search-statuses",
+      "request": {
+        "op": "search",
+        "query": "a'b",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/more.php?search=a_b&wt_fin=%EC%97%B0%EC%9E%AC%EC%A4%91&c=0",
+          "body": "[]",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=a_b&wt_fin=%EC%99%84%EA%B2%B0&c=0",
+          "body": "[{\"wt_idx\": \"4\", \"wt_title\": \"바람\"}]",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/namee/4",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "current-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "toon/namee/4"
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "body": "<div class=\"book\" data-title=\"바람\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=%EB%B0%94%EB%9E%8C&wt_fin=%EC%97%B0%EC%9E%AC%EC%A4%91&c=0",
+          "body": "[]",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=%EB%B0%94%EB%9E%8C&wt_fin=%EC%99%84%EA%B2%B0&c=0",
+          "body": "[{\"wt_idx\": \"4\", \"wt_title\": \"바람\"}]",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "toon/namee/4",
+          "title": "바람"
+        }
+      }
+    },
+    {
+      "name": "legacy-details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://namee134.asia/namee/list.php?i=4"
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "body": "<div class=\"book\" data-title=\"바람\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=%EB%B0%94%EB%9E%8C&wt_fin=%EC%97%B0%EC%9E%AC%EC%A4%91&c=0",
+          "body": "[]",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=%EB%B0%94%EB%9E%8C&wt_fin=%EC%99%84%EA%B2%B0&c=0",
+          "body": "[{\"wt_idx\": \"4\", \"wt_title\": \"바람\"}]",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://namee134.asia/namee/list.php?i=4",
+          "title": "바람"
+        }
+      }
+    },
+    {
+      "name": "link-by-query",
+      "request": {
+        "op": "search",
+        "query": "https://namee134.asia/list.php?from=banner&i=4#list",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "body": "<div class=\"book\" data-title=\"바람\"></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=%EB%B0%94%EB%9E%8C&wt_fin=%EC%97%B0%EC%9E%AC%EC%A4%91&c=0",
+          "body": "[]",
+          "contentType": "application/json",
+          "method": "POST"
+        },
+        {
+          "url": "https://namee134.asia/more.php?search=%EB%B0%94%EB%9E%8C&wt_fin=%EC%99%84%EA%B2%B0&c=0",
+          "body": "[{\"wt_idx\": \"4\", \"wt_title\": \"바람\"}]",
+          "contentType": "application/json",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/namee/4",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "duplicate-work",
+      "request": {
+        "op": "search",
+        "query": "https://namee134.asia/list.php?i=4&i=5",
+        "page": 1,
+        "filters": []
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "legacy-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://namee134.asia/namee/list.php?i=4",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_data\"><li><a href=\"detail.php?wi=7\">1화</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://namee134.asia/namee/list.php?i=4/episode/7",
+              "title": "1화"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/namee/4"
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "contentType": "text/html",
+          "body": "<ul class=\"list_data\"><li><a href=\"detail.php?wi=7\">1화</a></li></ul>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "toon/namee/4",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "toon/namee/4/episode/7",
+              "title": "1화"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cross-front",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/namee/4",
+        "part_key": "toon/mtoon/4/episode/7"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "dated-index",
+      "request": {
+        "op": "chapters",
+        "book_key": "toon/namee/4",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "toon/namee/4/episode/7",
+              "title": "1화",
+              "date_upload": 1704034800000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "namee-legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "toon/namee/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://namee134.asia/detail.php?wi=7",
+          "body": "<div class=\"toon_view\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://namee134.asia/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://namee134.asia/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "namee-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/namee/4",
+        "part_key": "toon/namee/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://namee134.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://namee134.asia/detail.php?wi=7",
+          "body": "<div class=\"toon_view\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "toon/namee/4",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "toon/namee/4/episode/7",
+              "title": "1화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://namee134.asia/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://namee134.asia/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mtoon-listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "front",
+            "value": "머니툰"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://mtoon174.asia/more.php?wt_fin=%EC%97%B0%EC%9E%AC%EC%A4%91&cate=%EC%A0%84%EC%B2%B4&c=0",
+          "body": "[{\"wt_idx\": \"4\", \"wt_title\": \"바람\"}]",
+          "contentType": "text/html",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/mtoon/4",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "mtoon-legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "toon/mtoon/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://mtoon174.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mtoon174.asia/detail.php?wi=7",
+          "body": "<div class=\"toon_view\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://mtoon174.asia/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://mtoon174.asia/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mtoon-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/mtoon/4",
+        "part_key": "toon/mtoon/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://mtoon174.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://mtoon174.asia/detail.php?wi=7",
+          "body": "<div class=\"toon_view\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "toon/mtoon/4",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "toon/mtoon/4/episode/7",
+              "title": "1화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://mtoon174.asia/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://mtoon174.asia/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "foc-listing",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "front",
+            "value": "무료툰"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://foc145.asia/more.php?wt_fin=%EC%97%B0%EC%9E%AC%EC%A4%91&cate=%EC%A0%84%EC%B2%B4&c=0",
+          "body": "[{\"wt_idx\": \"4\", \"wt_title\": \"바람\"}]",
+          "contentType": "text/html",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "toon/foc/4",
+              "title": "바람"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "foc-legacy-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "toon/foc/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://foc145.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://foc145.asia/detail.php?wi=7",
+          "body": "<div class=\"toon_view\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://foc145.asia/b"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://foc145.asia/a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "foc-selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/foc/4",
+        "part_key": "toon/foc/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://foc145.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://foc145.asia/detail.php?wi=7",
+          "body": "<div class=\"toon_view\"><img src=\"/b\"><img src=\"/a\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "toon/foc/4",
+          "kind": "manhwa",
+          "parts": [
+            {
+              "key": "toon/foc/4/episode/7",
+              "title": "1화",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://foc145.asia/b"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://foc145.asia/a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/foc/4",
+        "part_key": "toon/foc/4/episode/8"
+      },
+      "responses": [
+        {
+          "url": "https://foc145.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"./detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "wrong-front-link",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "toon/foc/4",
+        "part_key": "toon/foc/4/episode/7"
+      },
+      "responses": [
+        {
+          "url": "https://foc145.asia/list.php?i=4",
+          "body": "<ul class=\"list_data\"><li><a href=\"https://namee134.asia/detail.php?ref=a&amp;wi=7#start\">1화</a><span class=\"l_d_d\">2024-01-01</span></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "old-query-is-not-illustrated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "namee/list.php?i=4",
+        "part_key": "namee/list.php?i=4/episode/7"
+      },
+      "expectError": "source.invalid_response"
     }
   ]
 }

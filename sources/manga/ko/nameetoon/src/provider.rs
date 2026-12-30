@@ -68,8 +68,21 @@ fn front(key: &str) -> ResultOf<&'static str> {
         .ok_or_else(|| DENIED.into())
 }
 
+// A query string is not an illustrated work key. Preserve absolute ABI 1
+// records while the three current fronts use stable, distinct paths.
+const WORK: &str = "toon/";
+#[derive(Default)]
+pub struct Front;
+impl Profile for Front {
+    const RELATIVE_PREFIX: Option<&'static str> = Some(WORK);
+}
+
 fn split(path: &str) -> ResultOf<(&str, &str)> {
-    let (key, id) = path.split_once("/list.php?i=").ok_or(DENIED)?;
+    let (key, id) = match path.strip_prefix(WORK) {
+        Some(rest) => rest.split_once('/'),
+        None => path.split_once("/list.php?i="),
+    }
+    .ok_or(DENIED)?;
     Ok((front(key)?, decimal(id)?))
 }
 
@@ -99,10 +112,24 @@ fn search(host: &str, q: &str, n: u32) -> ResultOf<(Vec<Value>, bool)> {
     Ok((rows, more))
 }
 
+fn query_id<'a>(query: &'a str, name: &str) -> ResultOf<&'a str> {
+    let mut values = query
+        .split('#')
+        .next()
+        .ok_or(DENIED)?
+        .split('&')
+        .filter_map(|part| part.strip_prefix(name));
+    let id = values.next().ok_or(DENIED)?;
+    if values.next().is_some() {
+        return Err(DENIED.into());
+    }
+    decimal(id)
+}
+
 pub fn catalog(_: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<BookPage> {
     for (i, &host) in ORIGINS.iter().enumerate() {
-        if let Some(arg) = q.strip_prefix(&format!("{host}/list.php?i=")) {
-            let path = format!("{}/list.php?i={}", FRONT.options[i].1, decimal(arg)?);
+        if let Some(arg) = q.strip_prefix(&format!("{host}/list.php?")) {
+            let path = format!("{WORK}{}/{}", FRONT.options[i].1, query_id(arg, "i=")?);
             return Ok(one_book(details(&path)?));
         }
     }
@@ -125,11 +152,12 @@ pub fn catalog(_: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf<Bo
     };
     let mut books = vec![];
     for row in rows {
-        let path = format!("{key}/list.php?i={}", decimal(required(&row["wt_idx"])?)?);
+        let path = format!("{WORK}{key}/{}", decimal(required(&row["wt_idx"])?)?);
         let thumb = row["wt_thumb"]
             .as_str()
             .map(|s| format!("{host}/img/data/webtoon/{s}"));
         let mut item = book(&path, required(&row["wt_title"])?, thumb.as_deref())?;
+        item.key = path;
         item.author = row["wt_author"].as_str().map(str::to_owned);
         books.push(item);
     }
@@ -175,7 +203,11 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
     )?
     .and_then(|s| image(host, &s).ok());
     Ok(BookDetails {
-        key: format!("{SITE}/{path}"),
+        key: if path.starts_with(WORK) {
+            path.to_owned()
+        } else {
+            format!("{SITE}/{path}")
+        },
         title,
         author: info("wt_author"),
         cover_url: cover(src.as_deref()),
@@ -189,17 +221,28 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
     let mut chapters = vec![];
     if n == 1 {
         let (host, id) = split(path)?;
-        let doc = document(&format!("{host}/list.php?i={id}"))?;
+        let url = format!("{host}/list.php?i={id}");
+        let doc = document(&url)?;
+        let mut dates = vec![];
         for row in doc.select(".list_data li")? {
-            let link = row.select_first("a[href*='detail.php']")?.ok_or(BAD)?;
-            let value = link.attr("href").ok_or(BAD)?;
-            let query = value.split_once('?').ok_or(BAD)?.1;
-            let wi = query
-                .split('&')
-                .find_map(|s| s.strip_prefix("wi="))
-                .ok_or(BAD)?;
-            chapters.push(chapter(path, decimal(wi)?, &link.text(), None)?);
+            let Some(link) = row.select_first("a[href*='detail.php']")? else {
+                continue;
+            };
+            let href = link.attr("href").ok_or(BAD)?;
+            let url = omnira_source_sdk::host::utilities::join(&url, href.trim())?;
+            let query = url
+                .strip_prefix(&format!("{host}/detail.php?"))
+                .ok_or(DENIED)?;
+            let wi = query_id(query, "wi=")?;
+            chapters.push(chapter(path, wi, &link.text(), None)?);
+            dates.push(
+                field(&row, ".l_d_d")?
+                    .filter(|s| s.len() == 10)
+                    .map(|s| format!("{s}T00:00:00+09:00"))
+                    .unwrap_or_default(),
+            );
         }
+        upload_dates(&mut chapters, &dates);
     }
     Ok(ChapterPage {
         chapters,
@@ -215,4 +258,21 @@ pub fn images(path: &str, id: &str) -> ResultOf<Images> {
         urls.push(image(host, &img.attr("src").ok_or(BAD)?)?);
     }
     Ok(Images::Direct(urls))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn front_keys_cannot_be_paths_or_queries() {
+        assert_eq!(split("toon/foc/4"), split("foc/list.php?i=4"));
+        assert!(split("toon/foc/4?i=7").is_err());
+        assert!(split("toon/namee/../4").is_err());
+        assert!(split("toon/other/4").is_err());
+    }
+    #[test]
+    fn reject_ambiguous_links() {
+        assert_eq!(query_id("x=3&wi=7#end", "wi="), Ok("7"));
+        assert!(query_id("wi=1&wi=2", "wi=").is_err());
+    }
 }

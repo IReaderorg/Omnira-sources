@@ -1,0 +1,12 @@
+id = "org.omnira.ko.toomics"
+name = "Toomics Korea"
+lang = "ko"
+version = 1
+last_updated = "20261230"
+abi = 1
+draft = true
+supported_types = ["manhwa"]
+nsfw = true
+origins = ["https://m.toomics.com"]
+cover_origins = ["https://m.toomics.com"]
+description = "Toomics Korea · ko manhwa"

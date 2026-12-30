@@ -274,6 +274,7 @@ exclude = [
     "sources/manga/ja/ubunchu",
     "sources/manga/ja/wanpanman",
     "sources/manga/ko/keep",
+    "sources/manga/ko/toomics",
     "sources/manga/multi/commons",
     "sources/manga/multi/commons-archive",
     "sources/manga/multi/gocomics",

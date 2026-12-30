@@ -1,0 +1,633 @@
+{
+  "version": 1,
+  "source": "org.omnira.ko.toomics",
+  "cases": [
+    {
+      "name": "popular",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/top100/type/famous",
+          "body": "<div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/7\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div>",
+          "contentType": "text/html",
+          "method": "POST",
+          "expectRequest": {
+            "body": "page=1&load_contents=Y",
+            "cookie": false,
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+              "title": "별",
+              "cover_url": "https://m.toomics.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "latest",
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/weekly",
+          "body": "<div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/7\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div>",
+          "contentType": "text/html",
+          "method": "POST",
+          "expectRequest": {
+            "body": "page=1&load_contents=Y",
+            "cookie": false,
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+              "title": "별",
+              "cover_url": "https://m.toomics.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "second-page",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/top100/type/famous",
+          "body": "<div></div>",
+          "contentType": "text/html",
+          "method": "POST",
+          "expectRequest": {
+            "body": "page=2&load_contents=Y",
+            "cookie": false,
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "search",
+      "request": {
+        "op": "search",
+        "query": "sky",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/search?search_val=sky&from=search",
+          "body": "<li class=\"srchs__li\"><a href=\"/webtoon/bridge/toon/7\"><img src=\"/cover.jpg\"><b class=\"srch__title-text\">별</b></a></li><li class=\"srchs__li\">Unavailable</li><li class=\"srchs__li\"><a href=\"/webtoon/bridge/toon/7\"><img src=\"/cover.jpg\"><b class=\"srch__title-text\">별</b></a></li>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+              "title": "별",
+              "cover_url": "https://m.toomics.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "linked-episode",
+      "request": {
+        "op": "search",
+        "query": "https://m.toomics.com/webtoon/detail/code/71/ep/1/toon/7",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+              "title": "별",
+              "cover_url": "https://m.toomics.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "details",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://m.toomics.com/webtoon/bridge/toon/7"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+          "title": "별",
+          "cover_url": "https://m.toomics.com/cover.jpg",
+          "author": "A, B",
+          "genres": [
+            "우주"
+          ],
+          "description": "하늘",
+          "status": "Completed"
+        }
+      }
+    },
+    {
+      "name": "chapters",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://m.toomics.com/webtoon/bridge/toon/7",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7/episode/71",
+              "title": "제 1화 - 시작",
+              "number": 1,
+              "date_upload": 1704034800000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/bridge/toon/7",
+          "kind": "manhwa",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "webtoon/bridge/toon/7/episode/71",
+              "kind": "chapter",
+              "title": "제 1화 - 시작"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "selected",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/71"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.toomics.com/webtoon/detail/code/71/ep/1/toon/7",
+          "body": "<img src=\"/upload/contents/other.jpg\"><div class=\"viewer__img\"><img src=\"/ad.jpg\"><img src=\"/upload/contents/z.jpg\"><img src=\"/upload/contents/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "webtoon/bridge/toon/7",
+          "kind": "manhwa",
+          "language": "ko",
+          "parts": [
+            {
+              "key": "webtoon/bridge/toon/7/episode/71",
+              "kind": "chapter",
+              "title": "제 1화 - 시작",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "url": "https://m.toomics.com/upload/contents/z.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "tracks": [
+                    {
+                      "url": "https://m.toomics.com/upload/contents/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "chapter-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://m.toomics.com/webtoon/bridge/toon/7/episode/71"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.toomics.com/webtoon/detail/code/71/ep/1/toon/7",
+          "body": "<img src=\"/upload/contents/other.jpg\"><div class=\"viewer__img\"><img src=\"/ad.jpg\"><img src=\"/upload/contents/z.jpg\"><img src=\"/upload/contents/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://m.toomics.com/upload/contents/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://m.toomics.com/upload/contents/a.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wrong-parent",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "other/episode/71"
+      },
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unlisted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/gone"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "paid",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/72"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "trailer",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/73"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "changed-price",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/71"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/71/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "member-only",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/71"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/73/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\"><i class=\"sp-icon__play\"></i></b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/72/ep/1/toon/7\"><div class=\"episode_coin\">paid</div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a onclick=\"read('/webtoon/detail/code/71/ep/1/toon/7')\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://m.toomics.com/webtoon/detail/code/71/ep/1/toon/7",
+          "body": "<div>Sign in</div>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign-series",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7",
+        "part_key": "webtoon/bridge/toon/7/episode/71"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/71/ep/1/toon/8\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-code",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/71/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/71/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "age-restricted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><meta property=\"product:category3\" content=\"성인\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "same-number-distinct-codes",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "webtoon/bridge/toon/7"
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/episode/toon/7/ord/desc",
+          "body": "<h1 class=\"episode__title\">별</h1><img class=\"episode__thumbnail\" src=\"/cover.jpg\"><div class=\"episode__author\">A / B</div><div class=\"episode__summary-article-content\">하늘</div><div class=\"episode__tags\"><b class=\"tag\">#완결</b><b class=\"tag\">#우주</b></div><ul><li class=\"eps__li\"><a href=\"/webtoon/detail/code/74/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li><li class=\"eps__li\"><a href=\"/webtoon/detail/code/71/ep/1/toon/7\"><div class=\"episode_coin\"><span class=\"ep__bill--free\"></span></div><b class=\"ep__num\">제 1화</b><span class=\"ep__title-two\">별 시작</span><time class=\"ep__date\">2024.01.01</time></a></li></ul>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "webtoon/bridge/toon/7",
+          "parts": [
+            {
+              "key": "webtoon/bridge/toon/7/episode/74"
+            },
+            {
+              "key": "webtoon/bridge/toon/7/episode/71"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "completed-genre",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "판타지"
+          },
+          {
+            "id": "list",
+            "value": "완결"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/finish/ord/latest/genre/1066",
+          "body": "<div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/7\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div>",
+          "contentType": "text/html",
+          "method": "POST",
+          "expectRequest": {
+            "body": "page=1&load_contents=Y",
+            "cookie": false,
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+              "title": "별",
+              "cover_url": "https://m.toomics.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "genre-ranking",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": [
+          {
+            "id": "genre",
+            "value": "판타지"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/top100/genre/1066",
+          "body": "<div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/7\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div>",
+          "contentType": "text/html",
+          "method": "POST",
+          "expectRequest": {
+            "body": "page=1&load_contents=Y",
+            "cookie": false,
+            "headers": {
+              "content-type": "application/x-www-form-urlencoded"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://m.toomics.com/webtoon/bridge/toon/7",
+              "title": "별",
+              "cover_url": "https://m.toomics.com/cover.jpg"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "full-screen",
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://m.toomics.com/webtoon/top100/type/famous",
+          "body": "<div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/1\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/2\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/3\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/4\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/5\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/6\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/7\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/8\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/9\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/10\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/11\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/12\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/13\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/14\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/15\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/16\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/17\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/18\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/19\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/20\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/21\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/22\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/23\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div><div class=\"grid__li\"><a href=\"/webtoon/bridge/toon/24\"><img data-original=\"/cover.jpg\"><b class=\"toon__title\">별</b></a></div>",
+          "contentType": "text/html",
+          "method": "POST"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "has_next_page": true
+        }
+      }
+    }
+  ]
+}
