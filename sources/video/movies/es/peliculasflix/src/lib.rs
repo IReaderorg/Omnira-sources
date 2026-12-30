@@ -59,7 +59,7 @@ fn entries(url: &str, selector: &str) -> Result<BookPage> {
         &get(url)?,
         selector,
         &[
-            ("a", "href"),
+            ("a[href*='/pelicula/'], a[href^='pelicula/']", "href"),
             (".item-detail p", ""),
             ("img.poster", "data-src"),
             ("img.poster", "src"),
@@ -125,17 +125,26 @@ fn variant(text: &str) -> Option<(&'static str, &'static str)> {
     matched.next().is_none().then_some(item)
 }
 
+// Missing numbers are the legacy unnumbered option. An explicit but
+// malformed or repeated marker must never collapse onto that option.
 fn number(label: &str) -> Option<u32> {
-    let lower = label.to_lowercase();
-    let option = lower
-        .split_once("opción ")
-        .or_else(|| lower.split_once("opcion "))?
-        .1;
-    let n = option
-        .split(|c: char| !c.is_ascii_digit())
-        .next()?
-        .parse::<u32>()
-        .ok()?;
+    let lower = label.to_lowercase().replace("opci\u{f3}n", "opcion");
+    let Some((_, rest)) = lower.split_once("opcion") else {
+        return Some(0);
+    };
+    if rest.contains("opcion") {
+        return None;
+    }
+    let token = rest
+        .trim_start()
+        .strip_prefix(':')
+        .unwrap_or(rest)
+        .trim_start();
+    let digits = token.bytes().take_while(u8::is_ascii_digit).count();
+    if !(1..=2).contains(&digits) || token[digits..].starts_with(|c: char| c.is_alphanumeric()) {
+        return None;
+    }
+    let n = token[..digits].parse().ok()?;
     (1..=99).contains(&n).then_some(n)
 }
 
@@ -324,10 +333,15 @@ impl Site for SiteEs {
             {
                 return Err(Fail::Stale);
             }
-            let url = json["file"]
-                .as_str()
-                .and_then(https)
-                .ok_or(Fail::Unavailable)?;
+            let file = json["file"].as_str().ok_or(Fail::Unavailable)?;
+            let relative;
+            let url = if file.starts_with('/') && !file.starts_with("//") {
+                relative = format!("{PLAYER}{file}");
+                https(&relative)
+            } else {
+                https(file)
+            }
+            .ok_or(Fail::Unavailable)?;
             let mut track = media::video(
                 url,
                 None,
@@ -372,6 +386,11 @@ mod tests {
     fn no_ambiguous_edition_or_option() {
         assert_eq!(provider("esplay-castellano-3"), Some("Castellano"));
         assert!(provider("esplay-latino-03").is_none());
+        assert_eq!(number("Latino Opcion: 3"), Some(3));
+        assert_eq!(number("Latino Opcion: 2 Opcion 3"), None);
+        assert_eq!(number("Latino Opcion: 2a"), None);
+        assert_eq!(number("Latino Opcion: 720p"), None);
+        assert_eq!(number("Latino 720p"), Some(0));
         assert!(variant("Latino / Castellano").is_none());
         assert_eq!(number("Inglés · Opción 8"), Some(8));
     }

@@ -29,17 +29,12 @@ pub(super) fn option(row: &web::Row) -> Option<(&'static str, &'static str, u32)
     if variant(full)?.0 != name {
         return None;
     }
-    let option = number(label);
-    let fallback = number(full);
-    if option.is_some() && fallback.is_some() && option != fallback {
+    let option = number(label)?;
+    let full_option = number(full)?;
+    if option != 0 && option != full_option {
         return None;
     }
-    let lower = full.to_lowercase();
-    let count = lower.matches("opción ").count() + lower.matches("opcion ").count();
-    if count > 1 || (count == 1 && fallback.is_none()) {
-        return None;
-    }
-    Some((name, display, option.or(fallback).unwrap_or(0)))
+    Some((name, display, full_option))
 }
 
 pub(super) fn language(key: &str) -> Option<String> {

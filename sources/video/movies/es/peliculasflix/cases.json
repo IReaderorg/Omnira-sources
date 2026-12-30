@@ -447,6 +447,179 @@
           ]
         }
       }
+    },
+    {
+      "name": "split-voice-and-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pelicula/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain/",
+          "contentType": "text/html",
+          "body": "<ul><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino</span><span>Opción: 1 720p</span></li><li data-server=\"aHR0cHM6Ly9mb3JlaWduLmludmFsaWQvZW1iZWQvU2FtcGxlMDM=\" ><span>Latino</span><span>Opción: 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9IaWRkZW4=\" data-locked><span>Latino</span><span>Opción: 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QcmVtaWVy\" ><span>Latino</span><span>Opción: 1 Premium</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOA==\" ><span>Latino</span><span>Opción: 1 1080p</span></li><li data-server=\"aHR0cHM6Ly9wZWxpc3BsdXMuZXNwbGF5LmlvL3BsYXllci5odG1sI3NhbXBsZTAx\" ><span>Latino</span><span>Opción: 1</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino</span><span>Opción: 1 720p</span></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "pelicula/rain/",
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "esplay-latino-1",
+                      "deferred_key": "links.v1.builtin.esplay-latino-1.movie.sample01",
+                      "language": "es-419"
+                    },
+                    {
+                      "kind": "video",
+                      "key": "frame-latino-1",
+                      "deferred_key": "links.v1.builtin.frame-latino-1.movie.d.rain",
+                      "language": "es-419"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-double-number",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "pelicula/rain/"
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/pelicula/rain/",
+          "contentType": "text/html",
+          "body": "<ul><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción: 1 Opción: 2 720p</span></li><li data-server=\"aHR0cHM6Ly9mb3JlaWduLmludmFsaWQvZW1iZWQvU2FtcGxlMDM=\" ><span>Latino Opción: 1 Opción: 2</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9IaWRkZW4=\" data-locked><span>Latino Opción: 1 Opción: 2</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9QcmVtaWVy\" ><span>Latino Opción: 1 Opción: 2 Premium</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOA==\" ><span>Latino Opción: 1 Opción: 2 1080p</span></li><li data-server=\"aHR0cHM6Ly9wZWxpc3BsdXMuZXNwbGF5LmlvL3BsYXllci5odG1sI3NhbXBsZTAx\" ><span>Latino Opción: 1 Opción: 2</span></li><li data-server=\"aHR0cHM6Ly9nb29kc3RyZWFtLm9uZS9lbWJlZC9TYW1wbGUwOQ==\" ><span>Latino Opción: 1 Opción: 2 720p</span></li></ul>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "same-player-relative-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esplay-latino-1.movie.item7"
+      },
+      "playbackProvider": "esplay-latino-1",
+      "grants": [
+        "https://pelisplus.esplay.io"
+      ],
+      "responses": [
+        {
+          "url": "https://pelisplus.esplay.io/video/item7",
+          "contentType": "application/json",
+          "body": "{\"id\":\"item7\",\"file\":\"/media/demo.mp4\",\"label\":\"720p\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "language": "es-419",
+                      "url": "https://pelisplus.esplay.io/media/demo.mp4",
+                      "format": "mp4",
+                      "label": "720p"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reject-protocol-relative-file",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.esplay-latino-1.movie.item7"
+      },
+      "playbackProvider": "esplay-latino-1",
+      "grants": [
+        "https://pelisplus.esplay.io"
+      ],
+      "responses": [
+        {
+          "url": "https://pelisplus.esplay.io/video/item7",
+          "contentType": "application/json",
+          "body": "{\"id\":\"item7\",\"file\":\"//else.example.org/media/demo.mp4\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.unavailable"
+    },
+    {
+      "name": "film-result-has-decorative-link-first",
+      "request": {
+        "op": "search",
+        "query": "Rain",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://pelisflixhd.love/busqueda/Rain",
+          "contentType": "text/html",
+          "body": "<section><dl><div class=\"movie-item\"><a href=\"/tag/spring\">Spring</a><a href=\"/pelicula/rain\"></a><div class=\"item-detail\"><p>Rain</p></div></div><div class=\"movie-item\"><a href=\"https://example.org/pelicula/other\"></a><div class=\"item-detail\"><p>Other</p></div></div></dl></section>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://pelisflixhd.love/pelicula/rain",
+              "title": "Rain"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }
