@@ -449,6 +449,169 @@
           "version": 5
         }
       }
+    },
+    {
+      "name": "season-from-parent-with-sorted-parts",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div class=\"yd-ep-grid\" data-season=\"02\"><a class=\"yd-ep-link\" href=\"/dizi/nehir/bolum-3\"><span class=\"yd-ep-sub\">3. Bölüm</span></a></div><div class=\"yd-ep-grid\" data-season=\"1\"><a class=\"yd-ep-link\" href=\"/dizi/nehir/sezon-1/bolum-3\"><span class=\"yd-ep-sub\">3. Bölüm</span></a></div><div class=\"yd-ep-grid\" data-season=\"3\"><a class=\"yd-ep-link\" href=\"/dizi/nehirler/bolum-3\"><span class=\"yd-ep-sub\">3. Bölüm</span></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "dizi/nehir",
+          "kind": "series",
+          "parts": [
+            {
+              "key": "p.ep.dizi.nehir.sezon-1.bolum-3",
+              "number": "3",
+              "collection_key": "s1"
+            },
+            {
+              "key": "p.ep.dizi.nehir.bolum-3",
+              "number": "3",
+              "collection_key": "s2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "conflicting-grid-and-path",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div class=\"yd-ep-grid\" data-season=\"3\"><a class=\"yd-ep-link\" href=\"/dizi/nehir/sezon-2/bolum-3\"><span class=\"yd-ep-sub\">3. Bölüm</span></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "one-target-cannot-belong-to-two-seasons",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div class=\"yd-ep-grid\" data-season=\"1\"><a class=\"yd-ep-link\" href=\"/dizi/nehir/bolum-3\"><span class=\"yd-ep-sub\">3. Bölüm</span></a></div><div class=\"yd-ep-grid\" data-season=\"2\"><a class=\"yd-ep-link\" href=\"/dizi/nehir/bolum-3\"><span class=\"yd-ep-sub\">3. Bölüm</span></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "conflicting-episode-label",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "dizi/nehir"
+      },
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir",
+          "contentType": "text/html",
+          "body": "<h1>Nehir</h1><div class=\"yd-ep-grid\" data-season=\"2\"><a class=\"yd-ep-link\" href=\"/dizi/nehir/bolum-3\"><span class=\"yd-ep-sub\">4. Bölüm</span></a></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "grid-selected-exact-target-and-subtitles",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.asyafanatikleri.series.p.ep.dizi.nehir.bolum-3"
+      },
+      "playbackProvider": "asyafanatikleri",
+      "grants": [
+        "https://asyafanatikleri.vip"
+      ],
+      "responses": [
+        {
+          "url": "https://asyafanatikleri.vip/dizi/nehir/bolum-3",
+          "contentType": "text/html",
+          "body": "<video><source src=\"/watch/public.m3u8\" type=\"application/x-mpegURL\"><track kind=\"subtitles\" src=\"/watch/tr.vtt\" srclang=\"tr\"></video><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe><iframe data-src=\"https://goodstream.one/embed/BlueRiver\"></iframe><iframe src=\"https://vidoza.net/embed-Example3.html\"></iframe>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.asyafanatikleri.series.p.ep.dizi.nehir.bolum-3",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "tr",
+                      "format": "vtt"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.vidozapublic/public1.Example3",
+                      "seekable": true,
+                      "label": "Vidoza"
+                    },
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.es.goodstream/e.BlueRiver",
+                      "seekable": true,
+                      "label": "Goodstream"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
