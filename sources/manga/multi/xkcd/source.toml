@@ -1,7 +1,7 @@
 id = "org.omnira.multi.xkcd"
 name = "xkcd"
 lang = "multi"
-version = 4
+version = 5
 last_updated = "20261230"
 abi = 1
 public_preview = true

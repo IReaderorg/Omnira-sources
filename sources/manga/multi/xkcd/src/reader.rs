@@ -2,6 +2,11 @@
 //! Static comic pages only. Preserve accompanying text as image descriptions.
 use super::SITE;
 use mihon_illustrated::*;
+use omnira_source_sdk::{
+    capabilities::Failure,
+    content::{Page, Request},
+    templates::media::{Edition, illustrated::review_origin},
+};
 use omnira_source_sdk::{host::html::Node, templates::catalog::Select};
 use std::collections::{BTreeMap, HashMap};
 
@@ -321,7 +326,7 @@ impl Reader for Provider {
             .into_iter()
             .find(|(c, _)| c.key == part)
             .ok_or(DENIED)?;
-        comic(lang, &url)
+        Ok(vec![comic(lang, &url, false)?])
     }
     fn listed_pages(
         &self,
@@ -333,11 +338,11 @@ impl Reader for Provider {
             .borrow_mut()
             .remove(&chapter.key)
             .ok_or(DENIED)?;
-        comic(self.language(work), &url)
+        Ok(vec![comic(self.language(work), &url, false)?])
     }
 }
 
-fn comic(lang: &str, url: &str) -> ResultOf<Vec<(String, Option<String>)>> {
+fn comic(lang: &str, url: &str, review: bool) -> ResultOf<(String, Option<String>)> {
     let doc = Node::parse(&get(url)?)?;
     let selector = match lang {
         "fr" => "#content .s img[src^='strips/']",
@@ -365,7 +370,19 @@ fn comic(lang: &str, url: &str) -> ResultOf<Vec<(String, Option<String>)>> {
     } else {
         None
     };
-    let image = preferred.map_or_else(|| approved(&src), Ok)?;
+    let image = preferred
+        .or_else(|| approved(&src).ok())
+        .or_else(|| {
+            if !review || lang != "en" {
+                return None;
+            }
+            srcset
+                .split_whitespace()
+                .next()
+                .and_then(|s| comic_asset(s.trim_end_matches(',')))
+                .or_else(|| comic_asset(&src))
+        })
+        .ok_or(DENIED)?;
     let first = if lang == "fr" {
         doc.select_first("#content .s div:not(.buttons)")?
             .map(|n| n.text())
@@ -383,5 +400,92 @@ fn comic(lang: &str, url: &str) -> ResultOf<Vec<(String, Option<String>)>> {
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
         .join("\n");
-    Ok(vec![(image, (!alt.is_empty()).then_some(alt))])
+    if alt.len() > 4096 {
+        return Err(LIMIT.into());
+    }
+    Ok((image, (!alt.is_empty()).then_some(alt)))
+}
+
+const IMAGES: &str = "https://imgs.xkcd.com";
+
+fn comic_asset(raw: &str) -> Option<String> {
+    let path = raw
+        .strip_prefix("https://")
+        .or_else(|| raw.strip_prefix("//"))?
+        .strip_prefix("imgs.xkcd.com/comics/")?;
+    let (stem, ext) = path.rsplit_once('.')?;
+    if stem.is_empty()
+        || stem.len() > 200
+        || !matches!(ext, "png" | "jpg" | "jpeg" | "gif" | "webp")
+        || !stem
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+    {
+        return None;
+    }
+    Some(format!("{IMAGES}/comics/{path}"))
+}
+
+fn failure(err: String) -> Failure {
+    match err.as_str() {
+        DENIED => Failure::Permission,
+        INVALID | LIMIT => Failure::InvalidResponse,
+        UNSUPPORTED => Failure::Unsupported,
+        "source.authentication" => Failure::Authentication,
+        "source.verification" => Failure::Verification,
+        "source.subscription" => Failure::Subscription,
+        "source.removed" => Failure::Removed,
+        "source.rate_limited" => Failure::RateLimited,
+        "source.unavailable" => Failure::Unavailable,
+        _ => Failure::Network,
+    }
+}
+
+pub(super) fn selected_english(req: &Request, key: &str) -> Result<Page, Failure> {
+    let (chapter, url) = chapters(&req.work_key)
+        .map_err(failure)?
+        .into_iter()
+        .find(|(c, _)| c.key == key)
+        .ok_or(Failure::Permission)?;
+    let (image, alt) = comic("en", &url, true).map_err(failure)?;
+    let review = image.starts_with("https://imgs.xkcd.com/");
+    let edition = Edition {
+        direction: Some(SITE.direction),
+        language: Some("en"),
+        ..Edition::manga()
+    };
+    let mut segments = edition.numbered_images(0, [image])?;
+    segments[0].alt = alt;
+    let mut part = edition.part(key, &chapter.title, segments);
+    part.number = chapter.number.map(|n| n.to_string());
+    let page = edition.work(&req.work_key, SITE.name, vec![part]).into();
+    if review {
+        review_origin(req, page, IMAGES)
+    } else {
+        Ok(page)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_exact_english_image_paths_can_be_proposed() {
+        assert_eq!(
+            comic_asset("//imgs.xkcd.com/comics/one_2x.png").as_deref(),
+            Some("https://imgs.xkcd.com/comics/one_2x.png")
+        );
+        for s in [
+            "http://imgs.xkcd.com/comics/a.png",
+            "//imgs.xkcd.com/comics/../a.png",
+            "//imgs.xkcd.com/comics/abc.svg",
+            "//imgs.xkcd.com/comics/a.png?q=11",
+            "//imgs.xkcd.com/comics/%2E.png",
+            "//imgs.xkcd.com.invalid/comics/a.png",
+        ] {
+            assert!(comic_asset(s).is_none());
+        }
+        assert!(!SITE.origins.contains(&IMAGES));
+    }
 }
