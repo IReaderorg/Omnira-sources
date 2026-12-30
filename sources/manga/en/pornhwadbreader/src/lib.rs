@@ -12,8 +12,8 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "PornhwaDB Reader · en · manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-const PREFIX:&str="series";
-const RECOMMENDATIONS:bool=true;
+const PREFIX: &str = "series";
+const RECOMMENDATIONS: bool = true;
 
 #[path = "../../../../../templates/mihon_english/editions.rs"]
 mod family;

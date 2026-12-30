@@ -12,8 +12,8 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "LGBToon · en · manga";
 const MATURE: bool = true;
 const LATEST: bool = true;
-const PREFIX:&str="title";
-const RECOMMENDATIONS:bool=false;
+const PREFIX: &str = "title";
+const RECOMMENDATIONS: bool = false;
 
 #[path = "../../../../../templates/mihon_english/editions.rs"]
 mod family;

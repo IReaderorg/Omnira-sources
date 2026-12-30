@@ -12,8 +12,8 @@ const KIND: &str = "manga";
 const DESCRIPTION: &str = "8Muses (unoriginal) · en · manga";
 const MATURE: bool = true;
 const LATEST: bool = false;
-const PREFIX:&str="comics";
-const RECOMMENDATIONS:bool=true;
+const PREFIX: &str = "comics";
+const RECOMMENDATIONS: bool = true;
 
 #[path = "../../../../../templates/mihon_english/editions.rs"]
 mod family;
