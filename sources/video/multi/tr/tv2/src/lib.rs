@@ -9,7 +9,7 @@ mod html;
 #[path = "../../../../series/tr/minikacocuk/src/turkish.rs"]
 mod turkish;
 use omnira_cloud_video::renditions;
-omnira_source_sdk::export_extended_source!(catalog::Video<3>);
+omnira_source_sdk::export_extended_source!(catalog::Video<4>);
 
 const ID: &str = "org.omnira.tr.tv2";
 const PROVIDER: &str = "tv2";
