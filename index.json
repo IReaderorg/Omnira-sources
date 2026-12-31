@@ -3342,7 +3342,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.anime3rb.wasm",
-      "sha256": "e1c5ac687f234814c6c1dbda252c1f362131c3058df7c593104e1e97805f4eaa",
+      "sha256": "b6905d4af2e8b7468ccd09a0baab3861ea8624cc132d6ffff564edd86909e203",
       "icon_url": null,
       "supportedTypes": [
         "anime",
@@ -3362,7 +3362,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.anime4up.wasm",
-      "sha256": "6b897963a05db2a053a7d1c269343a6e0297ec98ce747f887ce6f704b34e006c",
+      "sha256": "ce04ae679a5051f3ac52a185944d245ef46b27fd1c6590265f5761052adcb2cb",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3381,7 +3381,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.animeblkom.wasm",
-      "sha256": "811e619dbbea11fd07076100c2ab31c26e41913bdfd941aae56c25622241d77c",
+      "sha256": "8a0e1396ab1ffed53817b8b6d950dd4d72b42279b82b95274aa9fb41883a8d47",
       "icon_url": null,
       "supportedTypes": [
         "anime",
@@ -3401,7 +3401,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.animephoenix.wasm",
-      "sha256": "36988aeabef5d17f39b2d941787f0afca5f1da818136a5bc18f63a684980bbdd",
+      "sha256": "90a9cfa51dc91f78adc6502cdae2fe87c835b2a4cd0037fb2100cf311cf39fbd",
       "icon_url": null,
       "supportedTypes": [
         "anime",
@@ -3421,7 +3421,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.animerco.wasm",
-      "sha256": "54bc7dda5357c92af1566d16844593acd6bf07b5fcd57791fea22869f784ee77",
+      "sha256": "a8a054440958a13754cff32a5184bbb3052e26a65ec115fe26756ff47f9f5ff3",
       "icon_url": null,
       "supportedTypes": [
         "anime",
@@ -3441,7 +3441,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.conanaraby.wasm",
-      "sha256": "871fca7264b407646f0ca8c4201ad19e60d04b05e087f58ca735ffea25c0e2c5",
+      "sha256": "d376d0c149d7f90c9185a82a3cea37de6d5b1f0ba4eeaa22b9700cf2c1ecfafb",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3460,7 +3460,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.shahiidanime.wasm",
-      "sha256": "78f442ba890c513dda8a778933e376677c96d24f2c49119b86772ab18c0f8429",
+      "sha256": "90616c21e26d2f4d6013675dcfa125fd7459fe4c3a0dfbec0d0d0b95fd0ce6e0",
       "icon_url": null,
       "supportedTypes": [
         "anime",
@@ -3546,7 +3546,7 @@
         "https://s4.anilist.co"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.raghavanime.wasm",
-      "sha256": "d67119a46850cbd9921402be4a10f575536a53519ffb063ebd4ae3a88848d9e7",
+      "sha256": "aa4a46056b7f9b793c9b02640a465fa4b9e6ef9c57feb6d36ea53f331aef18d1",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3569,7 +3569,7 @@
         "https://media.kitsu.app"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.raghavanimekitsu.wasm",
-      "sha256": "acceb113b4e8094c807e179fbd6927dcf7f125a970417be5342b77f6690a84a0",
+      "sha256": "2f5fc79d9bde1d6906102996c1994e4c062d5394c6edb53138350e6004fe5372",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3588,7 +3588,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.es.animeav1.wasm",
-      "sha256": "6696d04f4ce1547f0f112d58997fc8f0ac305f64866c9229b51db8a5573e9746",
+      "sha256": "b4b59f6b8124c33f980598b20a9155a7673917acfabbb31a8472cafb4df1ff85",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3626,7 +3626,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.es.latanime.wasm",
-      "sha256": "80a5e6dc7939eab520b8b316b5ad88db53bcaf849da2eab97bc6f4b61d2e5829",
+      "sha256": "1f92d34b1c90c0a449cbafa0288a8205eef47e600385bb4bf9717511559e2f06",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3645,7 +3645,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.fr.animesama.wasm",
-      "sha256": "4443c33147a18733d2f17b50331ec3f8799f37231a39886e5a54a2dfd92463f1",
+      "sha256": "4bbbc442098e155127b0c1b42fc7e2d15deee2a2b7bc1210ad6dc64a68a4cb4b",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3684,7 +3684,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.nekokun.wasm",
-      "sha256": "08cb5fe657730457ec10b237571d30ddc700041676779114ff5617300aa6a270",
+      "sha256": "e797dd6f289add497ca43d185765ba24f7578430ad1acd4cfefb8244a6a85506",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3703,7 +3703,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.sokuja.wasm",
-      "sha256": "7b9fa34725dd786f985d7b0290d6731a2c13ea727a630041b7817452d17e6648",
+      "sha256": "ffd67a71d644753f9ab9081242f4295e429560e620b3e960aaae5363aa526aee",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3722,7 +3722,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.it.animeunion.wasm",
-      "sha256": "e9f88e4d222d358d9364c01a36598488f65ce68a4e47d1cd1d3165a198ca6553",
+      "sha256": "93a02f62d546739904e575ec3e1dac2f6e5c128af64b2ae2d6e05f707594adab",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3741,7 +3741,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.it.animeworld.wasm",
-      "sha256": "37b914cb877f51f7561cc56e4332d411d4a33ec8f03985096f0023d8135917d5",
+      "sha256": "977caa0231ddac68fab62a2e8d337b6413c1c8d04323cbd1c1519d741c22d9d4",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3760,7 +3760,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.it.animeworld.wasm",
-      "sha256": "37b914cb877f51f7561cc56e4332d411d4a33ec8f03985096f0023d8135917d5",
+      "sha256": "977caa0231ddac68fab62a2e8d337b6413c1c8d04323cbd1c1519d741c22d9d4",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3779,7 +3779,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.it.animeworld.wasm",
-      "sha256": "37b914cb877f51f7561cc56e4332d411d4a33ec8f03985096f0023d8135917d5",
+      "sha256": "977caa0231ddac68fab62a2e8d337b6413c1c8d04323cbd1c1519d741c22d9d4",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3817,7 +3817,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.pt.anitube.wasm",
-      "sha256": "133c5d29545b04cd5299950d5e9a7c2bcc4507e79743703dcf2e0b7bf23dc745",
+      "sha256": "b94d7e2eea181a325ea090ba0113aacfdee0de39df8f8916cf2fe645799e3d91",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3836,7 +3836,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.aniarsiv.wasm",
-      "sha256": "6b97d18bb5de665560b2763b484db0eb7a75e5c5dd578702c6d57e651dd50c44",
+      "sha256": "ecca85bd7f8317444b271c95d4d5b9a4a1904df81edae21a3fc1404dafe1d386",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3855,7 +3855,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.animeler.wasm",
-      "sha256": "33c39259f47c40651362b3624c5c577130c769dd26c11c3d3e5d8b272d72ca8c",
+      "sha256": "c980d826be823cfec58a07317af5e50e28b8afadf9bc5de91cbd4920dd58054f",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3912,7 +3912,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.deokwave.wasm",
-      "sha256": "4cc714e4569cbd17593d300ac789b59b140b3ee9dd706cf24fa9492f4c5d7d9a",
+      "sha256": "3cbebfb96f77ca478f97c5fd4d4d7ec0f7d2610f89a37005da51badd646f61e9",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -3950,7 +3950,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.sonanime.wasm",
-      "sha256": "a131ea4fea85270e2428381cb65356561dd317ade020c330a217c22c3ed2eafe",
+      "sha256": "cb7650ce8e9b5b06143e45a558d808d6efaf71a622548a24b71bf8ebe893bf6a",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -4039,7 +4039,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.cleanwatch.wasm",
-      "sha256": "d8a06c2e24bb7b30a1530c45d684b0b9877102dddd073f5140438cd629f334eb",
+      "sha256": "16c09d93cc6f28f83be2e8da176cfb7c69943b4870efc309f4ca83a1a1decb07",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4058,7 +4058,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.qfilm.wasm",
-      "sha256": "362d85f0acc94262279e371499a4c94c9a1d148e75bc83e9eb5dd920a8d4eeb5",
+      "sha256": "6b32374d1a7246538127884330bc1007fdfcf5c592086e46fb69c883e158fd93",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4216,7 +4216,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.fullmatchshows.wasm",
-      "sha256": "0f7b5af219f173db27f59954c2616d6d0511c1c8cce9624a8bd0d59c34f0a9a4",
+      "sha256": "ef0922d8aafddf8f29aba7f7203d8e347ef67ac6d095f9e0cf9431dcbd71a2b8",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4277,7 +4277,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.supercartoons.wasm",
-      "sha256": "2be80232f03a27a925e2e03b9a8748a19c850f64e0a83ced77c5354ecce6ae38",
+      "sha256": "6c8b8329745d9fe1b0e484534c3e79965fe82b93ea5a5d9d1d7fa0945b3878b0",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4296,7 +4296,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.es.peliculasflix.wasm",
-      "sha256": "7eb7ff2e9f8d433e71ce60160df2fc171975a101cf3c513e58f7a563de3c2f61",
+      "sha256": "f6ebb0f2f77d91ff921d22b2426cab41f3e740b6306a1db480316c8d2884bfe7",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4315,7 +4315,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.fr.yablom.wasm",
-      "sha256": "1a7c9393430bd3101eb46b3573e983e61d3f00d7adb01e06bd6a3850c28f4d82",
+      "sha256": "5986d48595172802a819a331539d220f302da1bd59aff2f75d2ff8f9c402d920",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4334,7 +4334,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.mp4moviez.wasm",
-      "sha256": "0c7a4d7ee9ca6ff0f9f9fbab80c7ca8173b19ddb6dca4e476d5cc053be322f16",
+      "sha256": "a2083558fcc0c6149cbe18aedcd8031b15e01ebf493ad90867a77a5118cef8dc",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4353,7 +4353,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.dubbindo.wasm",
-      "sha256": "2cb4ed13b7f21140f7ff196da734102d23b173dfb27fa6867ab6cc541010ceeb",
+      "sha256": "109b9d6525f2a2fb3c072297983f3e4f40fbbd6d1abb763a7043be1f5af689bb",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4372,7 +4372,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.filmlokal.wasm",
-      "sha256": "36fab5d1208a84a422ba317394ed7343d43a7cfb7e2107d5d2bd3c1f8bfe0823",
+      "sha256": "f2ea588048bf0781f826aeea0cf5cfd2f7157d3c5f981f6e07bc461afc86fe99",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4391,7 +4391,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.layarwarna.wasm",
-      "sha256": "b7caceb425b5e9d9cc392d56c6402ee5dc641285bd1983c70266fe203077ab21",
+      "sha256": "d86ee5ad63c2d4d2cf02a108a5f73ef4afc9a814423ef4d945a14f921793f56e",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4429,7 +4429,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.filmdozu.wasm",
-      "sha256": "d9dda4e4d3de2e6e2d65009df711e60a0f7175db3dbe45a492e613ea3cb893b8",
+      "sha256": "19980623e5dd37b6167c89af88e9fd2d2d8a4b95bc12d18db261b3ac46d69125",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4448,7 +4448,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.filmizyon.wasm",
-      "sha256": "ff2aa7ee6e7b6b381ddc691b7f8eecdcaa7c41d2ed8495c26707fa0111693d2f",
+      "sha256": "8880844e8bf0e404938c4cb8ba08e1911a9b3c0a0f4574615f4f074e42f8652a",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4467,7 +4467,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.filmkovasi.wasm",
-      "sha256": "a5db0fda807dc7d65face57f3fe7b5386a4a9cdb4960485dd9aada870caada5e",
+      "sha256": "4f82f7b24facbbfc5d76272650ec40bd4895cbdc08be99bee27fbea824d8fb1c",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4486,7 +4486,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.filmmakinesi.wasm",
-      "sha256": "8b570d0e405a5b5d8e0ed44ef537232255c50634825a2f8c776c0f9a088277b0",
+      "sha256": "af6ab23e307f31aa4c7fdd9ab51517da535fb5bf6313411c480ad97c15e1c353",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4505,7 +4505,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.hdfilmdelisi.wasm",
-      "sha256": "000920ca41cf43f19781701eaaa1dfe3a3d00720d70e8e6e0a81d6cb11c24290",
+      "sha256": "6cd22bf066d0860d369021393914866c883b5997c62136ee4d2364c95c82345f",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4524,7 +4524,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.izlefilm.wasm",
-      "sha256": "e9ece2a929c2a18adb2d593ac35bc88810c4570548491aeb1a38340b34a719bc",
+      "sha256": "ac24c9db9622cb89881b1e032b7c12a5ea399ca11fc97d6b2afa9eef06a3667e",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4543,7 +4543,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.venusfilmizle.wasm",
-      "sha256": "39565ece4aa08a576b434055811b4ec52dc554d8d5c53e37c4edb2b2356100de",
+      "sha256": "aee18ce4367c1e605b522360e97ccf241b1545ed5a00b7b8dcf7cc9b21e5182e",
       "icon_url": null,
       "supportedTypes": [
         "movie"
@@ -4562,7 +4562,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.aflaam.wasm",
-      "sha256": "aaca69c094328347f0b413069721a666298d57027d23eb5d9248c5ee60916b56",
+      "sha256": "0395a89b544761a0389c020fad8ec117d5bde5dac499fa309e69aad70e991b2d",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4582,7 +4582,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.akwam.wasm",
-      "sha256": "e4469108ccff42d8e3e1f7db7a4efed0bd7834d2e0e0dae70fea770da75007a8",
+      "sha256": "a136c85de6b15242d9ae94aef2a6215a36e391466d61dd6fa8e8e3c967a84436",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4602,7 +4602,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.arabictoons.wasm",
-      "sha256": "573998ace980ce146766f042ea0341516fb8b683d2a8dcaf53f057d92d448d02",
+      "sha256": "5fc0bfa965bd438df3e2143512e056aec99c8f7cb794e94994c01e6da61d7699",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4622,7 +4622,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.asia2tv.wasm",
-      "sha256": "1362e24f13bcd3021b8ea6507a2a5bfdda95d30e9a6cf82cb04982bb20e24ea7",
+      "sha256": "7dab76d50607853fe9deffc2741a18cd9a1d414e1d887689a6365c45ed557a33",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4642,7 +4642,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.bristege.wasm",
-      "sha256": "d4b21c6624a308c679f5cf182a15fbe603832b4e426e1ae11b3266933c956af8",
+      "sha256": "2cf62e1e949c8ae51ea172ad3dc2d88267ab20c1d5598a250f6fb8433b067fa6",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4662,7 +4662,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.cartoony.wasm",
-      "sha256": "3ff5c80922b0fc6d2ddbacbcd2a2d89d4cb7e07be0f5cefa685d42a9a9e50631",
+      "sha256": "4d411233d4988618ccf2fd4d2a435143d6ff83e63f7f508da68fe88fe5cb0079",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4682,7 +4682,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.cimaclub.wasm",
-      "sha256": "123b161107499ffc38063ea5e2fac1bf4cc86b7e68fb073c80dce6fdc780034b",
+      "sha256": "b5dd4b1fd0e1546d41ad2ff09c13b1b3648f92d61cbd02017f3ef2674ee97080",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4702,7 +4702,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.cimalight.wasm",
-      "sha256": "3633e2a743b07285906e6265adea8441df95789eec414008d1d5e8d1921881ff",
+      "sha256": "c608ab3d4f76ded5ede22f30e0483c3afc697c266147cfd77e9e3436b3c00d1a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4722,7 +4722,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.cimatn.wasm",
-      "sha256": "83a202d161f59da7d4a6822162cb2325b00a13043b2ed3296d0bbea6432cdeab",
+      "sha256": "9b88ca2031a94eda13afd1bcd030d5b6cf40fd212b7bc4bbb3cb26f815146977",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4742,7 +4742,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.cimawbas.wasm",
-      "sha256": "3c0bde56d0de58af5c13354a141a0fb5e808f1a1242c76a22cdb217095f0a0bb",
+      "sha256": "bc10b2d1bf9f7069c5f862e81af9df18be8ae84d4f0ea6eb2eec24cb8fb64eef",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4762,7 +4762,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.dimatoon.wasm",
-      "sha256": "4fc61e8f2550fa5af29f1e4dbc4b7b814dd53ff55510fa0dfa4d84f792be98c8",
+      "sha256": "3b262fda00d77044cf393d74e8d5d530ddaa6d2f82ba798630c7b40e25d4fab6",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4782,7 +4782,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.egibest.wasm",
-      "sha256": "a532ea2271b78c3ce140b9fad7bdda68fc5ba9f8fc637af86f6217057cfce667",
+      "sha256": "dc84895426e9c5506306321611277635c77e28bf8cc8e405c03e27d10b8ce3d4",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4795,7 +4795,7 @@
       "id": "org.omnira.ar.egydead",
       "name": "EgyDead",
       "lang": "ar",
-      "version": 4,
+      "version": 5,
       "abi": 1,
       "nsfw": false,
       "origins": [
@@ -4803,7 +4803,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.egydead.wasm",
-      "sha256": "c97027e9f3603e2a7a9684eea16a86cf687987837af69a30b3828b92db842c88",
+      "sha256": "fe4daba317f27bb2a92411c71a5531f5e9606cab7300da2b6b88aacecec85816",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4823,7 +4823,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.elifnews.wasm",
-      "sha256": "b4778fff987104a203ac399b675391c6c939ffe37c36ebf09d56416b78ea286e",
+      "sha256": "3869085496097d303012f3ab6d57b4dcf82dbdf789097d0445c9dfed95dcfb04",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4863,7 +4863,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.fivetv.wasm",
-      "sha256": "133f0b3a97d77781794a1a64a675d1f80137d385406c9ef844af65f2c3757511",
+      "sha256": "ce7b36fb492548e3f898e62057c3f491079574f35dd681738644a29a8cd4b003",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4884,7 +4884,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.larozatv.wasm",
-      "sha256": "23035dc3ec82237254317a880266a9802a3d88d4ed83f4375d6db5089a0db681",
+      "sha256": "56860f45ef274883133aaf6d25c35386a9f5830c72d17ae810f849a3c3af3a96",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4904,7 +4904,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.myseed.wasm",
-      "sha256": "e2dcc4045db1e6e809c86c185a299a97ad1d99339a8dbd73d172b1831a280945",
+      "sha256": "fc05554c1f11733493dd5d1adbb13d282286db3dfe1e1dfe27c0df36e2a056c6",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4924,7 +4924,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.qeseh.wasm",
-      "sha256": "f55f78dd62346e19ca1f693e2a7964a733d6a8690defdd18a48dad7f5c80e638",
+      "sha256": "3ee67176e31d41f9329dc9826111b8624a24c72dbc85d6745f876408796debbc",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4944,7 +4944,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.shahid4u.wasm",
-      "sha256": "3765ce19afb51edabe8dc21b0f405e57911d6dcfe83a4536b58cb4dc53ff1a9e",
+      "sha256": "69763ac4d996154711c68cd8c58a7fe585fadb9842f7939c1b74323a07f3b0a9",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4965,7 +4965,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.shahidwbas.wasm",
-      "sha256": "a3baa24f4b5a6dda5619823fc62f6536673784e5beb3b03141c598cd6822e795",
+      "sha256": "4639fa29ab6570a2dd07e775a859bbbf7695460060bad30ee2722622a432008b",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -4985,7 +4985,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.stardima.wasm",
-      "sha256": "19f536a77e829203f61e5a2e1eef2a265c270e109235a7ca255854fdc74722bf",
+      "sha256": "b49ab39c932d571e0819e75703f2aeff94669412dc2b194058341fdcddc29054",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5005,7 +5005,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.topcima.wasm",
-      "sha256": "24c116044655b65d951ee97a0185991d31fdf6072f78274b5348dc40d94b5e46",
+      "sha256": "8dbf9728f0c436c139108bf9c18d9c5a1e4781492a793b506b6ffe65a4d141fd",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5026,7 +5026,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.tuktukcima.wasm",
-      "sha256": "69bb98da15b5e5009ac12e4fac428b7e6c8282fce0a58959353f23a3be4e401a",
+      "sha256": "377a8c0acdebc87437f8bab4db1777e875c96d3f822e7f07e25272a8eeb650f9",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5046,7 +5046,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.tunflixblog.wasm",
-      "sha256": "b22644d22d74b59d23143c8d310a3ee98bad0c4eb54d1c320386f72d9fde61ff",
+      "sha256": "206038e17e44433ae25ecd16abf252f56d272cec86934991657616b9da43cebc",
       "icon_url": null,
       "supportedTypes": [
         "series",
@@ -5066,7 +5066,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.tuniflix.wasm",
-      "sha256": "ced65106ad1b0bf7449fd6709d07bdc7af18d35b4adbfee53940bf84a1195eb3",
+      "sha256": "83abefcab463be8b1dd5c91ef0387c67f8f02f94a30834881c4bbb2f1333538d",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5086,7 +5086,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.viola.wasm",
-      "sha256": "0b81ba01239562376541eb257c6469fa0d7f3930465805661569958b5eaea899",
+      "sha256": "13d82d4accac42b78516b2327818f5550c368b44585b7cd5069c218a9eaeebaa",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5167,7 +5167,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.bn.mlsbd.wasm",
-      "sha256": "5cb7940f3b856336c1ef91883556a2f154d04307117274522edb223f957bb6da",
+      "sha256": "19548ec6f519d8dd948ff2a4a76a1a3d1eff1b66686cfb84416be2093a8dcf8a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5405,7 +5405,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.anizone.wasm",
-      "sha256": "452aa3feb08d3f66a4402bbfadaca23b57e4a2ecf830c4aef73966f5f65e4e95",
+      "sha256": "220ee1349df634adfa34cd48ff2202cfcac57c41d20092145039ae17679ba97e",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5493,7 +5493,7 @@
       "id": "org.omnira.local.cinestream",
       "name": "CineStream",
       "lang": "en",
-      "version": 19,
+      "version": 21,
       "abi": 1,
       "nsfw": false,
       "origins": [
@@ -5509,7 +5509,7 @@
         "https://media.kitsu.app"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.local.cinestream.wasm",
-      "sha256": "41f4aefef0f9187cd8b2fcc0016b3db171886b3a73fdcbaa392f192327d71c4c",
+      "sha256": "4a46fe1b9c8e46dbfd4e020f98febef10ec6cdf9976d7ee807bdd40050d1c33d",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5530,7 +5530,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.moviesmod.wasm",
-      "sha256": "154eac82ec62b192caae797644866849b4d83ae5583e8071334f0413b2076dfb",
+      "sha256": "e12ad5dd3d49c0d453eb9df12089372856b682d6bef3a820d67528bc8c35a3a7",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5571,7 +5571,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd.wasm",
-      "sha256": "b683947fed4d8d1efa8f717093fc86d51d64bedd6c207fe4e1742fd1820cf76d",
+      "sha256": "45a5fb7072dad2c3a5897e7eb3092dc36ef53a9aa3d3c2726635dcaa55783530",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5591,7 +5591,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_4khdhub.wasm",
-      "sha256": "545f0495a434b37d4e204c15d65cb297d055706b72bfbcf4be93a2b95c3e3be8",
+      "sha256": "b9a99084db1492312e17595d2598ddc67322e8068ce5a6c6bd3ec1dc72bd5e76",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5611,7 +5611,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_anikage.wasm",
-      "sha256": "2966f6cd3570ed581f47190edce1c33050a643066d86af7b5157e0785583fd7b",
+      "sha256": "0835f86c1c63e3ebc994f3c70a73019474bc40a0f7233b4fafc22941e2042d83",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5631,7 +5631,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_castle.wasm",
-      "sha256": "792ef445060c9279c956b26bb5940998bbaf49b71130d4c1ed915cde8905c461",
+      "sha256": "3b418a2ffb29fea91c07fcac95f3011ac7c423d01ed6796950243d17133bafc4",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5651,7 +5651,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_cinecalidad.wasm",
-      "sha256": "523fb3db023329df5e12b4e0b809f6259526fd4987ae81ee93b4f75bbe636988",
+      "sha256": "2a02da7fa470d0786d02d4db1878316e6755b8377b0feb601a7f14ef78eda3e5",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5671,7 +5671,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_cinejoy.wasm",
-      "sha256": "eb6ce61fbad9728249f6c0c47b240b4e0ec5727efcd6d21796b5a5b0ac7ae2ca",
+      "sha256": "6976bd99cfd4d93a72a566a23cbb796ca8af5c8b1100ad2b106bf07d67ddf8d7",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5691,7 +5691,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_cinezo.wasm",
-      "sha256": "83549a330b695f730469f785ef3b79f696d83d8efc735b4459a2a2cdf38fff89",
+      "sha256": "fbd1a9ee34a26bd5e4da6d37b03889dd6cced537ad32c4aaff69209dda8dc0c4",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5711,7 +5711,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_dexter.wasm",
-      "sha256": "39f8ba21383de9da51fdb84573ebc399e921a868f74de1d478cbb6fa0098d624",
+      "sha256": "711b936d48782b19e8625c1b2a59d59b938f912fcd9dce3e8c1f348c3f1a3d8a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5731,7 +5731,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_dulo.wasm",
-      "sha256": "6f44c5adaec1b5ca780645bd6d7888465f83ebb78a797e74829f1013409714cc",
+      "sha256": "07b0ae15ab1073a828c83858ee70b020e083b47335907ed2c69a8ed6adbfce61",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5751,7 +5751,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_einthusan.wasm",
-      "sha256": "00fb3687cf7de087bef2df7f3429a04fa6418038dbad55064694079cac56bbc0",
+      "sha256": "56e3a3ce13d48ae551b03fc34026e8908855cdd059e4d8bfc0dbb795c2b879e2",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5771,7 +5771,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_hackstore.wasm",
-      "sha256": "8fda9b352e384e158c1e3ce9acd78bd65122247c9824d1fb851ebe5aaa6c3b47",
+      "sha256": "0562bc5e7cc04564ab9459532f4a78af7bdf638e08da9d79aa941d907ec87770",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5791,7 +5791,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_hdhub4u.wasm",
-      "sha256": "5bf344d0f093cfea5f66fb526e07dc7e1e262eca80daa149f38c965db54ae24d",
+      "sha256": "8d2abb4537f84ba7c73956badcbcc50dfc0d70c36d3d2f76466d7c13635f9924",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5811,7 +5811,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_hdmovie4.wasm",
-      "sha256": "e072c25f2395623d2e630d21f586851cd2e2314ab38ae71e66c3e936972aa5b3",
+      "sha256": "dab9cfe45947d7924c56ea4104b074ce713a69b85f527a0f180cf206e6a32b18",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5831,7 +5831,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_kisskh.wasm",
-      "sha256": "4b19b878cf0fdd71c2e9132429365bd9d5094aa0f222c109ec909c93fe857fbd",
+      "sha256": "1dc841a5289267ed6b5c805198b33e791d921dd0c37512d9d3cd1e570d3046aa",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5851,7 +5851,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_kmmovies.wasm",
-      "sha256": "5875dc001398bfe7deff60662cd3b563c781c1af677530f910bb2c1e915abcca",
+      "sha256": "ebae4deaaf8b662815e36834870295b8d7039496b74d0d51d89ec2168328fa33",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5871,7 +5871,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_lamovie.wasm",
-      "sha256": "e3fe2dd3794e50608d3a1250d30e2377257b6e9521b50fce9688e42a7fd4cd55",
+      "sha256": "08e2eef7022edf1b291c1379bb847a56f17edb9fe1893c1c4ab91f533896d575",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5891,7 +5891,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_mallumv.wasm",
-      "sha256": "4c12f495e0c02c23fe476cdd29a85a40d88daa8e8458fa5f33ec760585cc1762",
+      "sha256": "2daad6d21354e116f4bbb57e5c53690a8446939ce130e3eff358ae407a124c30",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5911,7 +5911,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_mapple.wasm",
-      "sha256": "f5e7c7db6581deb0d59f560cd3531a61617a367ef2111f0a7f35225e52cfae00",
+      "sha256": "b459d265bb70e7edc00a7b7ee0094272fc35fb637499be02fb33a8d0d1f9ea2d",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5931,7 +5931,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_maxvod.wasm",
-      "sha256": "749c8ca3f4dd4972dcb0a8eebbdbca529119a92d7c746f7d230652879489af05",
+      "sha256": "100bdb370e0b4ab1b3e293153ffb7c545bae930e2277f5a7643af643097dd3b4",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5951,7 +5951,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_moviebox.wasm",
-      "sha256": "6ac209de05a99e148dae0141b0f21847e3d8aff56daae2fabe7cf7c709feecd9",
+      "sha256": "1a988c6cdd30362c803e866c2790b61a8d5201435180119e4a61f65fb1642841",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5971,7 +5971,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_movielinkbd.wasm",
-      "sha256": "dd39fd34b7a2c7738ed78aaa16a014366ce6c079274f1d5f54694154d5ed4194",
+      "sha256": "812a6304b7eee0d3febde5e766b699053807e086826af7ee586a26eba7907680",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -5991,7 +5991,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_movies4u.wasm",
-      "sha256": "4fddef0226b1e58f4594cc4201fe57c652d36198473fb2efb8e40f74559bc996",
+      "sha256": "44e2589b3bb29ef1f3722df29bfab713d71730308d2b1902b9ba745b92b5c858",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6011,7 +6011,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_moviesbazar.wasm",
-      "sha256": "ea4475bc2896d55e5f0eeb32c37dd58bbe71583956e79b96a9165549221fbde1",
+      "sha256": "150f2b3412cf19c4381fcff898cf38e5d5eb583644a16f22bd3625741a67190b",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6031,7 +6031,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_moviesdrive.wasm",
-      "sha256": "43ac37818eb269629799e17e1f3ba76ce18f500255cce85cdb210562e7a5314e",
+      "sha256": "f35789ed1f156a2ff735dcb8508d53e1931e68f80f90d52820f3eedc5b671a0e",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6051,7 +6051,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_movieshunt.wasm",
-      "sha256": "1c42c1f0a69553999d4827c98b85e9f8a892c7d512ed6ddb45f2905e92d4b8fb",
+      "sha256": "a0c860c3613aa82ad1b7e8a8fe4b5604e2afae05e1f8a6e2144a0e57a302e2e3",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6071,7 +6071,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_moviesmod.wasm",
-      "sha256": "f3f3c74e09f65fee357e9ef85e704810f248fdc036353c9e4d94d217b91b0f61",
+      "sha256": "b54106ed12dea7734bfc1160f3c7a3f5102e1d1318ef1a4b83ec22c9db298407",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6091,7 +6091,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_movy.wasm",
-      "sha256": "162fe2f2d51847f535cbf5404f0457e80cab5b90d556876daa7883cf4d4f1161",
+      "sha256": "322973f3a4efe18b129e784e834ccfe3ebe993fa625b86fe7d0388646970ff8f",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6111,7 +6111,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_multimovies.wasm",
-      "sha256": "e795dd0b86063b08a319703c7f9244d4c07de64148fe02c8f849d7810d857035",
+      "sha256": "fa642d394ada0dd09ccd7fd1cc67e7a8fac424c3ece9851f614387e222d74256",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6131,7 +6131,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_netmirror.wasm",
-      "sha256": "1e98d240db42593f600f0f5bc7c61d0f86979bf87f90f990e8ae95c1ec4a6063",
+      "sha256": "4767c226cb9e9ad557a1072c3e8d95b81bd34f5c36d6c0c02d85bdd74b1e18d3",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6151,7 +6151,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_nxsha.wasm",
-      "sha256": "03d76dd35698aaa684ba14624c568aff617ed8aeb5c8cc42be3d7498a33f3ce3",
+      "sha256": "f374d381c1f02786b5dfa6b3e94f59cf3c71117fe770ba9ca1c2a38835ae064f",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6171,7 +6171,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_obejrzyj.wasm",
-      "sha256": "ee4d9da9f9e09c6493cac4bc599211ec9824163deac3b280eb1d1ac21c74f67d",
+      "sha256": "4a88834c02fc963ec01fc957052469e35c249221d0fd33b2ca5694c2a62eadee",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6191,7 +6191,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_ondaspanish.wasm",
-      "sha256": "4baf5e6b116a4133b10889d37fdb6444490a6096a3fdc8daadc9be59e804ae08",
+      "sha256": "1fad86ee1088486986d6e86ce200f645f8586f150b99fb92b5f935318ee414b6",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6211,7 +6211,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_premiumsmart.wasm",
-      "sha256": "a8a43cc19b1fb598d88374fd3e555fe6dfb1cee2df73eb5e07c2fb6a3620f4fe",
+      "sha256": "c1dc59658cd2d351b1b9d26d8773155c481693aa05d19546d513ce8af3910f76",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6231,7 +6231,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_sorastream.wasm",
-      "sha256": "60e1d4389944fc4900bbab7956a006de8bc0af568379ab638fe4fc6e28ebeb4d",
+      "sha256": "67413cd9cac655b09d0a41a81276147c427add18b8adec5ed52647cce0dbace2",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6251,7 +6251,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_spacedom.wasm",
-      "sha256": "bab39f5a87becc18bee089372ffb1e3159e0abb30dcbffc73e931ad93a749715",
+      "sha256": "22b3b572815d078fc0b7ddb00ede9d2276e48557521a382ed802157ad377c3b8",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6271,7 +6271,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_tamilblasters.wasm",
-      "sha256": "85ecbb4ae04ba87c8edf6c7aa6cb480e8e5f04ed7fc254d8291acb3a241ff061",
+      "sha256": "972c7f56c47fab52b27208fae53a362c92bc24db94d83bba9ae761fc1f2d4cb0",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6291,7 +6291,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_toonworld4all.wasm",
-      "sha256": "e87091a454f5d8ee13b00dbabd4997a441045115ecfcf5f7a48ed284fce751bf",
+      "sha256": "b33d98ac7c235911b072cbdca64cca5b828e48a4d2f24162771b5fa6da856949",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6311,7 +6311,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_uhdmovies.wasm",
-      "sha256": "da1c62c4448f4b91ff3476b61711f8982c6f1785ffb744258da9d310431cf26b",
+      "sha256": "ab956e1eff6d43684b4dfe7cc5d522570a1218660a09169ef4589e5403a3e34a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6331,7 +6331,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vaplayer.wasm",
-      "sha256": "fdbe20ebdc12db939572805928a8b1a53a335e87afbaa15682c906fc16f0206c",
+      "sha256": "7b944dd09793170b4c8c0d4c1dfb2047b05ec8b01424529b40a780bab3fe7bcb",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6351,7 +6351,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vegamovies.wasm",
-      "sha256": "580ff4dcc26e78873a604eee11028101caa454f049df821af29f25a72a50ba4d",
+      "sha256": "584b0baa33b5d89ecf1bb8c9bfad1220e48ac010f7ba368060f76383650c332f",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6371,7 +6371,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vidbolt.wasm",
-      "sha256": "85c6f6fd65a6beebac27db31c7b560fc287884aa6a7b3e7e426cbc357581364a",
+      "sha256": "2fff117fa43a704994c877c2547f9e4e15db052c3d064edbfe586c998189896e",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6391,7 +6391,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vidfast.wasm",
-      "sha256": "c689bf3f4bdef4c90ac281a23a790c5590f36282467844112068e3cbfbfc2dfd",
+      "sha256": "a884fbf6140b92ba55dda2ececdda369c2b0ddf2e25543916df261cfb1e05195",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6411,7 +6411,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vidlink.wasm",
-      "sha256": "a6741ce1264be836f3960b9c51255031a57e1f9e57ed60e3752360e1526417bc",
+      "sha256": "7726c5a296d68cdf4f69f4b21029d97bc828b6f726f866541664b7170200d561",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6431,7 +6431,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vidnest.wasm",
-      "sha256": "c184de120997048939d2c9448e8c7696e420d726aaf76ed895f1d0dc3269b546",
+      "sha256": "396736d767b0d1ef892ee3186da6e3c7ee754657b696cb4ec93742a215c0a522",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6451,7 +6451,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_vidrock.wasm",
-      "sha256": "c99d96e23092fa666b6f70bbe044d5eba5351ec7159812905087a9fa5882b792",
+      "sha256": "58f9271f4850eefafc9473b00ab3b417d8f7d4f98dc39bf062785adf66b129f9",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6471,7 +6471,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.plaviohd_way2movies.wasm",
-      "sha256": "7031f10d8835db7a8e797fabb74aeeacaa219dc4a68457dc8d19f733f2223376",
+      "sha256": "dea4a8f11f6c3be47e2c7f015a58d39f09c3a501aa4f7b75032f9c38768c658e",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6599,7 +6599,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.fr.flemmix.wasm",
-      "sha256": "2cdac5ea1bfc9a03a81c1f075a00972261323de25d51f04f6c140b13bdce2a68",
+      "sha256": "9aacb38a8cf8af46dd25b77619b5ad2f20a3e065d468a271dbdccc2286c0eba5",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6619,7 +6619,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.fr.frembed.wasm",
-      "sha256": "cc5ab5e2e707fdb5f52a5d11e0c7a9d837d31a79d2a4a64f2f63a256706cc5a5",
+      "sha256": "52d0ef3acddbdd0ab5c01b459145da89c3fad1aefa73ae8f021aa21737b797ef",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6639,7 +6639,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.fr.purstream.wasm",
-      "sha256": "676b67dedb1d50d1a855690edf155ab8d4d5f06caee5523d934bee2868e15d87",
+      "sha256": "fb7cdea319af6a3878f16445dfb5bdbbc98c5cfa2c429fe40038ab92a80eff62",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6659,7 +6659,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.bollyflix.wasm",
-      "sha256": "07363a1e78132c173f520a3522bbba5666d809515795cf7aa55a9259cf4dc79f",
+      "sha256": "933e5dea2fe06168d6996138588b4a3c9b6d0dba05c71cd2f9f8415125540c4d",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6680,7 +6680,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.hdhub4u.wasm",
-      "sha256": "33de6341c0e2ae96c0506363f3adfe473986c6ac211d5cbe6764a086972cae42",
+      "sha256": "1c9b14407f89f231de8ef07e2024737f45530a3a6469edd3f400c519a5152e74",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6700,7 +6700,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.hindidrama.wasm",
-      "sha256": "9220f50aaad5eca93f75132c5051e943c23eb51dad138c920bcf526cb248b966",
+      "sha256": "f4557365a47b6b6de802278390b0217e66feb2970d7a593672cbaaaf0794bd51",
       "icon_url": null,
       "supportedTypes": [
         "series",
@@ -6720,7 +6720,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.india4movies.wasm",
-      "sha256": "fdbf24af1fa16e697839249f48ba6be113f83cd85120c85bff50ea96df338848",
+      "sha256": "778007733923249bdad203d597a38908b81c60e704358b0228663e5e66e524dc",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6741,7 +6741,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.indstream.wasm",
-      "sha256": "02bda48d44897f373e9426aeda13a3d95c1d2cdc59c48496c44ebc5eec65615e",
+      "sha256": "2c2be79414760a1743ad6fcbaa2eb6315d32192da20ad55191922879d56d807f",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6761,7 +6761,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.katdrama.wasm",
-      "sha256": "aa9a10f85d1b3f4347c1b213612de2e97b40cefa833c4f5748c9807cbdcca0e1",
+      "sha256": "7143cf5a1b043df652bf1a1e96c273604f24e5d3435abc31d89e8502211e5763",
       "icon_url": null,
       "supportedTypes": [
         "series",
@@ -6782,7 +6782,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.kmmovies.wasm",
-      "sha256": "3d3efe267e9468a104db8b6e9b037bcc5493fb641d0601657c448c1b8ac1bc0f",
+      "sha256": "f71e881a15546d7f355acc52571bac6afd9dc0d65e8551e00eaea2c6037c0102",
       "icon_url": null,
       "supportedTypes": [
         "anime",
@@ -6803,7 +6803,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.moviesdrive.wasm",
-      "sha256": "e1234b0daef80e52a120ba99b65b7655e25f746d36481fb06da1e68bf8f49b8e",
+      "sha256": "86c9a47e316486e44381dfd4b90ca6e151669c93d7dc2fa5f151c6b0346419a5",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6864,7 +6864,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.olamovies.wasm",
-      "sha256": "28f4838e94cc83ac2a265c57defcb7cde76710dc1597b13b67edb62904327d23",
+      "sha256": "c1715ce7744fb4b44b1ad31c20b653c9b9502e16b312eb4d870c71352de182e7",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6885,7 +6885,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.rogmovies.wasm",
-      "sha256": "a7a7d2938a4541500c69dcf6ca63176b7a516b1f7cbb531fdf6cc65ef3ccbce2",
+      "sha256": "a866a6d9511a83502e75148a0d1edf300ab73f54d462c38db4022600bca861da",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6905,7 +6905,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.skymovieshd.wasm",
-      "sha256": "63d73ffeab6a98004b21297117b397ec915de1e6f7d1e16341b3559252e9e2c4",
+      "sha256": "b376a9d81d16189c8855f4657adae5e17225a746b8d1ad70c26d68140b93d49c",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6965,7 +6965,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.toonix.wasm",
-      "sha256": "0dc010d97035a2f564fcab592bf89a3ce1a7ad36bb9240ba78704dcf350221eb",
+      "sha256": "b5ea8660c0cf2ff16706267406371b593a13314a7e9f4602b1fabed31cfe6dd0",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -6985,7 +6985,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.topmovies.wasm",
-      "sha256": "2eaad439d619116bbfab7331cc9b50c1739461b2544d617251e9ae3acda50800",
+      "sha256": "2d28f935f9caa397c4d1a1e645f917928d988ce2cc684f51e491fc1e4173ae6d",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7006,7 +7006,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.vegamovies.wasm",
-      "sha256": "70dccb470c56dc2536165b02828a2acab28abfae5c7584c5850335fe0b2666b8",
+      "sha256": "3470e4e82e887653a0eca1f8ff0b85e132436b09eb7ea1170fb3307f580508e1",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7027,7 +7027,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.dutamovie.wasm",
-      "sha256": "a582fc9ab69100f6dd0b6adf9bad478b08e0f81642e9e83ec12a7bd8eda27179",
+      "sha256": "1f0d1324c4a42f2ed702789ee3e003a59f2269689dbf4775bf34ca6ca37420cc",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7047,7 +7047,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.filmkita.wasm",
-      "sha256": "5e24a642ff98871eade4a7754be006dacdbabab83a633213296d59ae7fa7bc18",
+      "sha256": "d01ab78f4cd37ed94dbe3bed25b3665a24e71ffaae432796f1c5865ee9eb6a9e",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7067,7 +7067,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.indomax.wasm",
-      "sha256": "44fe396f576c18279b45d4c893de26b038ab5320e6cf972bcf5554d3a4acdad7",
+      "sha256": "16c2d7a5946282512a30dbd01cbfb16faa5c67beac6bc59fb93252310466d2ce",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7087,7 +7087,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.kawanfilm.wasm",
-      "sha256": "b5b9a9e23cf34efffec81dd5eb603f6bc49ef41ff40af17655f80c409091cd66",
+      "sha256": "1b2f6468858da7ce3f9c4f9d105852b5f701126fae9eda3931452f25e6599057",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7107,7 +7107,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.klikxxi.wasm",
-      "sha256": "3227f77986f90b7427d708a0e682939b08f3cbcf7f7670052ab99b2154fa97b5",
+      "sha256": "c55b51bd3db6f85533b88ead174f67116ffc68aa25f4783e242a1fdb823fd79b",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7127,7 +7127,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.ngefilm.wasm",
-      "sha256": "2f992ac197814af7aa5d2c54066988c143e2bd6b8f9ed4a5a03456459100b423",
+      "sha256": "ed11375d59b3bea98d4402815a52738e48c5ed983e58aa122b9e1c2280fa0ec0",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7147,7 +7147,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.pencurimovie.wasm",
-      "sha256": "60eab8d51fca74512de2873108818c72df0c42d8407e6efb8fc5f6f4b50034de",
+      "sha256": "7a931757be69716fe5d31be83f3bba36a1b45b19fdea0d1e9b1ef6e8e38c9f8a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7167,7 +7167,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.pusatfilm.wasm",
-      "sha256": "c857451ee7f282b0a892cafe6194dd23153eb30ac5c313c429de34cd56007d2a",
+      "sha256": "6fc56a37b172db876be8338c25c49d4c0ef181ee82ce2557c175874001e99674",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7187,7 +7187,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.pusatmovie.wasm",
-      "sha256": "4c6c111f2d80a0478a50dbb36af4034a5599e26e56235e9129a3ff7a82671d9a",
+      "sha256": "bfb892efd5ac7fc4fac3eb574240a2a8bee5bf7a24d8cdbf146ca9446fcf5c16",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7207,7 +7207,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.sarangfilm.wasm",
-      "sha256": "e09b0c1491e188d27eb7d19dead8085fd7b69e292f63c569f53bcb38b8df85f2",
+      "sha256": "85d8665bb722ba5694cce71e86c2e25bbaea16ac6ad77dc6d841b0594833fa08",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7227,7 +7227,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.savefilm.wasm",
-      "sha256": "880a5abf313a7a095effe2396db1f95e1e15bdca0b9c4f6c790811383aa45b76",
+      "sha256": "0cd84a3f8508a62c36b9f32a8314dc115ef0d9c33154bebc6eb66329943c773a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7247,7 +7247,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.id.wgfilm21.wasm",
-      "sha256": "1bba8eac07f177a8c1d68f2ea3b9c1567bac3bc02dc6d3f5251e252057de8982",
+      "sha256": "6c63e4c160e14c322b7d52a0fa64b556a43af9be647e6d0cc5e75208a5a86fdc",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7313,7 +7313,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.pt.doramogo.wasm",
-      "sha256": "142d411e8284f737317bbfc49ea235be1870a83ed8affb33a38214a7a08eed96",
+      "sha256": "6dcfda40d0bc4eeec522471dad0a0c50de60573d5bebcd7bd9866900528e494b",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7333,7 +7333,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.pt.mendigoflix.wasm",
-      "sha256": "054221d9233962850499d5db12416754404c18303d47ef184a435ae7ce75a97e",
+      "sha256": "a32c5a892a9acbb9bd8973d390f7b4e1280394a08836d4be447414e470085dd3",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7399,7 +7399,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.asyadizi.wasm",
-      "sha256": "023713802692b92f1e9ef9d86a0e50a614810981972833afa1275f6830623d1d",
+      "sha256": "f1954f5192cf2aadf6a891161a1d98ece33e6b205e93c1c8437bb4687d0c16fc",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7419,7 +7419,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.asyadizileriizle.wasm",
-      "sha256": "a977c5d7f075cffff08ea959e8527058f6a6f008bfefc1f32b6fc34a5173ed99",
+      "sha256": "4735886f1c5aa0ff0c5c1136b85267450a45478f8604b477274a5935bd2c006f",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7439,7 +7439,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.asyafanatikleri.wasm",
-      "sha256": "4518b329d5e30a69a7b40d3433a4feb5f9a135c4dee9d538627580ab8e033d1e",
+      "sha256": "a751889e3fddc2bc67bf497d0e288304b3f4b61be777d16b3cd68270e170d166",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7459,7 +7459,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.asyawatch.wasm",
-      "sha256": "1e18df3b4b76f5e9abda96305c2169697997efd1a9c6ecddca7d654f1c6d2784",
+      "sha256": "cd9f586199c7d5a194a7aa781517cb093c9d44e524a4e6d643999bae3c4af1f2",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7479,7 +7479,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.diziboxtv.wasm",
-      "sha256": "dd2320bf4fb152244bd5df5034261a957dd28ffe87d724fde8a515527c51b42b",
+      "sha256": "932d8e2155b7425d01d528e79b2eb40f76944e3c8fc847eee637303787618691",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7499,7 +7499,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizican.wasm",
-      "sha256": "8f7647a6595b61b33e0f12d5f0236d4ba667d1c236ec8207079d6b4a62a0e90c",
+      "sha256": "1cc9f95193560d6e8c48e3c51471b98f0fd4e69654e88a0a251b429d5d7444cb",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7519,7 +7519,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizifilmizle.wasm",
-      "sha256": "64193f23103d269abd870da4f888d2a658c8e9dfddb59551acec73c7ecf95938",
+      "sha256": "984326a5bd16fddf088f31412a49cda25194dadbea0a52a591308b41a6ecc5af",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7539,7 +7539,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizigom.wasm",
-      "sha256": "559aeac370c1194c98147bffdb02a447888b8b6ad704a67cec9995b83b0d0ce2",
+      "sha256": "49f4cdf7a2d82821f73b2cf9a416da25c18fb9527a04657ef722ab351b194934",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7559,7 +7559,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizikorea3.wasm",
-      "sha256": "dfe44e9118f9ba11112e003c7c27dec8c980e0eeb2a02cee49f54b7491ffacd8",
+      "sha256": "cf3de40d7fcefe65d788798015a22e8f7cde9f1f9d091a6e283851ca91e18ba1",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7579,7 +7579,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizilife.wasm",
-      "sha256": "c19a49fad8db2dfaa839750aa0062466943c9c99f9bceca6a57786745c0096e9",
+      "sha256": "45f33bc34dd5f80f9e33f554139eb28b1de4b2cf44ff61bb772f7a6f815eb9f1",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7599,7 +7599,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizipod.wasm",
-      "sha256": "da09cc6f2fbc77ad940de070361d37fb5b74d26909d9b017b76c2912e74cb020",
+      "sha256": "2387c489e2b53b146fd25305547eee397671e36fefcb071e4b68ba141209a9e5",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7619,7 +7619,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.hdfilmcehennemi2.wasm",
-      "sha256": "7cdd4496236fae3ed25143cef4a975f4cee13bb8663ec95ec849a825d84e438f",
+      "sha256": "debf8749143e20e7e9606f2084ed9dcc53d589d9be4205c4449ccd36d7eb8114",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7639,7 +7639,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.hdfilmdiziizle.wasm",
-      "sha256": "bdf7e2e87765ec0065e58d23f39288a94b3043bd1e746678db8dcb35c4c3d3b3",
+      "sha256": "e93bf594951940d4bf9df12987ea201dfb99ce0eda57dfdba0cb94f5511ae62a",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7659,7 +7659,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.hdfilmizlebest.wasm",
-      "sha256": "0b991f891e59a3aed1d9255db932e66b93d68e98a7ac6408ded37fd7c3bdda18",
+      "sha256": "5588e78efdd3bffaf193c1b9e7cac55dae3656b99544123053f819d5bde453ac",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7679,7 +7679,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.turkcedizi.wasm",
-      "sha256": "4a175192f692134e5f11ff3fc645c24a222d098f4a307a9be59d7cb2ac01cf73",
+      "sha256": "bf7878a29aaa5cc71aa48c943e50a59177ddca5a50bf4fc3ce3bb9484ab2a2db",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7719,7 +7719,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.yesilcamtv.wasm",
-      "sha256": "55ceb7ad5fcb41d4660632b14ce5d349566f27e9f722a2c106e5f05c672c1e1d",
+      "sha256": "f0d95b3e02367eb68099e578bbc447ac89f348da404eaa66148d1d70f14a33b9",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7739,7 +7739,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.uk.bambooua.wasm",
-      "sha256": "530fd04677ecf8842443098fc8dd109f92cfd1e09f29ed89a68b332533c5bf48",
+      "sha256": "e050fb17b0e4e890e91714eccb9185a0efdfadcae96b98c151de75b73fb64a42",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7760,7 +7760,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.uk.doramyworld.wasm",
-      "sha256": "b2e677ba9d5b09de8187c0ece91450ae776cb9813e79ada1d6f44c70ab5654d1",
+      "sha256": "c79f2f9fcf71ee8336ce1824b985e1e27d1b6230b6e5802c75828cc2b164b9da",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7781,7 +7781,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.uk.kinostrain.wasm",
-      "sha256": "f987112f1ab40be98d2d58f298bffa61490469c3ff5dc0265b29ff0bde5830c3",
+      "sha256": "af683e4631a1624fe0df257a572f4d96e815d3a42cbedd6fcbbfa7f518b5ce81",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7802,7 +7802,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.uk.uakino.wasm",
-      "sha256": "66cc5122ca7713d26273480386438af499b43ab1a4c4cbe2feea0ce811dd269d",
+      "sha256": "ef4c1bc90a4690e98f5d0dd21c76b423b559d71c807d3becbf9a106abcbbfb39",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -7823,7 +7823,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.alooytv.wasm",
-      "sha256": "a3865cc93a481b9e01c04347448a4460df87a6d11744680caf5ad04eba92a44a",
+      "sha256": "e1da80132eefb54622c5541185226ffb2571ce4246f3cbdf487cd42865e747bd",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -7842,7 +7842,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.krmzy.wasm",
-      "sha256": "d5d63c24ee566e0dcbf6f04d57afe6b654fed1c0852dbf6432907d57415bf0c4",
+      "sha256": "94b9957f256e1fcb5275df859779c8058eb815b6012ada6412d3c84c106073f8",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -7861,7 +7861,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.ar.vodu.wasm",
-      "sha256": "3ed4851f4f779e6e2b1539392627e30fe43b4ad230d6b3f7242c3d1355f56fad",
+      "sha256": "286f3a733f7a9c6ae9eac53ff431c12816bfbe05fbf53565f9bd07b95de61253",
       "icon_url": null,
       "supportedTypes": [
         "series",
@@ -7919,7 +7919,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.en.onshort.wasm",
-      "sha256": "fe6716ffcaa8fc1d37122191c8ecdbee30f7bbfceff5e208fe7e775df78c6f25",
+      "sha256": "3ae99c8825391507c7d3883298be2d77c2d641b3dc3782dbeb741fb2e4855c2f",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -7978,7 +7978,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.hi.dramaverse.wasm",
-      "sha256": "51a3ceebf80f9b0196913f1b557c9013ef2f6f066313c6b9327a22e0fab45b1d",
+      "sha256": "e613493be6f7de2dc0ac3a535c67ec834cfae03f99a08116dfffe7f1017123a9",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -7997,7 +7997,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.asyamax.wasm",
-      "sha256": "cbf0f8a736b313fe3dc61fe9468746e394700ce75052543bc5bbb6076ac3f616",
+      "sha256": "d91bdbbba6e6df963965fc7faec162dde08979f035241a7681477e15b40375e1",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8035,7 +8035,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.belgeselx.wasm",
-      "sha256": "2e4ef5d359fd2ec31ed9d10c3dff1f27963221248914fc72e2c28cba6df3416f",
+      "sha256": "af139e49f63274ca32fe3e42b6c43160b158db738f01d60ee2185fcad21071cd",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8054,7 +8054,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.birasyadizi.wasm",
-      "sha256": "5e8fb8cec8a5a01171d356589331d72b730ad1d554455043c6476797295e24f7",
+      "sha256": "a7baa9c09915f19dc2de4e9800c4a1477ebe288bf66fb15c2947b2b8a2a49b8e",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8073,7 +8073,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.canlidizi.wasm",
-      "sha256": "bfcfe8c086b37736745583b0d69a66d7c86ce2af6233c2d54cd96f67096ee16f",
+      "sha256": "e45699f04cc0594ff51baa23f98fcc62f102f218a7f729626a494fcb8cb51c45",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8092,7 +8092,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.ddizi.wasm",
-      "sha256": "54dc75adebf1354f87961cb54dab7d4f6872d41a2b1380c0b56e72ab90412db8",
+      "sha256": "a5e32420dbd40b6a60bf7c22e3431d1529ab23526b5b4a5aca163e0b45a806f4",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8111,7 +8111,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.diziabi.wasm",
-      "sha256": "cd51ee2e904ab5dfe4f976087458d1a70fa732538bf1015387f8eaeee9535f0a",
+      "sha256": "e3df2b1f0b594d2cbedd6415145d4650574b7b390a9bf7f56f0db659b95c8735",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8130,7 +8130,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.diziboxizle.wasm",
-      "sha256": "67cf2fc8a57789160d4e81178046e6679e5a9aa119b3eb7291fab6da30ae6373",
+      "sha256": "de64d1ecda306fec8e1c2392636d232c4c1d4de83efca3af70563525f5be40b2",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8149,7 +8149,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizifon.wasm",
-      "sha256": "64a665f17a5cbd64f83a97d2c4e4b2d09f709d85ad575ff12e1c3a702e41511a",
+      "sha256": "caeea9a96da9edfcc9b779404efba6f3d337972eb408f6da18c1ead4feb8c685",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8168,7 +8168,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizikutusu.wasm",
-      "sha256": "cf98dcc66fd7150515ab10144d7b6a29c26526f5b5e6d57affed4206ab707159",
+      "sha256": "f40d6aabd2bf7c9f5328d562051a56b166c7a17b2b9d511c19b160cba9cac64d",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8187,7 +8187,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizilab.wasm",
-      "sha256": "34d8420256fd2c1a1714cea29358e30285f2b4d8e55fa5f43429b36dfc8b8b84",
+      "sha256": "2bf571e90c243dbb3e47f6c87363c5cc1575e82853ad9372a3a5392f37a4186c",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8206,7 +8206,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizimanya.wasm",
-      "sha256": "7d4a2f64f80def8cc282567e13895af4edb2f9057de39eee4890ac97979516e9",
+      "sha256": "98bdd2c047d6e350ea9bc7373f9842bf5036c7bb60538907614310bdbe490037",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8225,7 +8225,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.dizirella.wasm",
-      "sha256": "d7f02b7af2329cc53dda397873fa6b5f0008c1ade4de3109ab6b9e7567e883b6",
+      "sha256": "8d20f5d8d20c65c584d2441633bfa2cef9ea9859b90b12cb50f38f9f41d2a3a2",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8244,7 +8244,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.diziyou.wasm",
-      "sha256": "ad7e3a77d3efbd2499e6026967b8dc3378e5bbee0a2f55c595e73eb57c761918",
+      "sha256": "746e9f51f2aa5176ae4324c4edede8ea7d5917d4dfd2f3773c59f45f788a1469",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8301,7 +8301,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.koreanturk.wasm",
-      "sha256": "0bec7cd59623460b066e2633cf9bf3a13b72cb17a8d1b04b1b2a4a8cbf8d1314",
+      "sha256": "143f26bffc15376e2d7aa027405a0ebba2c04e033b532ebb18d8415ba6350214",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8415,7 +8415,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.tvdiziler.wasm",
-      "sha256": "f8ba9711b228efcaeba15604d01c8652f7cbc48f445dc26d635774a064caa74b",
+      "sha256": "bdfff312103bd75d28788446759e063ba023e995e809bb8240e5fab47ca1a206",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8434,7 +8434,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.weboo.wasm",
-      "sha256": "a16863d087097fa6a278a5a058ef695d93b316e6ef717b5edade0ccd50f701dd",
+      "sha256": "a76e18a4b3b6cd8f41432cd15b4e6265986d7fa5d3230d5d891fcc8a681a3ccb",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8453,7 +8453,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.tr.yerlidiziler.wasm",
-      "sha256": "487272ac8ef392568bbc7949473a1fead3c2f6326f4e59b6da41e9b9f6c1e938",
+      "sha256": "a3516ffa321d220017aeb41156825df1240cb71c4802efc8ba26ce2728adb9cd",
       "icon_url": null,
       "supportedTypes": [
         "series"
@@ -8494,7 +8494,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/wasm/org.omnira.uk.csst.wasm",
-      "sha256": "8ec87b0c2d903b915db0e9d9ffbf39ff19739f1f261a235741cb71d95bd7a8ca",
+      "sha256": "f9142ea955e52e025469c9a10a307c1591a36d74c5d4fd7ab461e9ccf02e9ca1",
       "icon_url": null,
       "supportedTypes": [
         "anime"
@@ -8879,17 +8879,17 @@
   "source_indexes": [
     {
       "path": "manga-en/index.min.json",
-      "sha256": "d025a3dccbe47f75b4bc36c3103dbb20a993af4eea8b5c51291e791c329e12df",
+      "sha256": "3f889fdf4b7b8571cf63a99b6f2dd67b15e8e27242b6c3c34dcc1912855030f3",
       "size": 237875
     },
     {
       "path": "manga-asia/index.min.json",
-      "sha256": "5f188371859b8be5ad5c078963ba12a103efd28fd78778e188d5f7310e68fb9a",
+      "sha256": "f743f1248667f59a01815bd0b162c9b676b9819313f0d07b5044c69061bba4d4",
       "size": 228522
     },
     {
       "path": "manga-world/index.min.json",
-      "sha256": "610c1caaff8c3bd3a2678f9389b505a0f5de527dc898a24c68a5a2551a485738",
+      "sha256": "4a245a915ac7e3204fab28c7a35aa1715105521055182b92f13b09a2af62268a",
       "size": 235044
     }
   ]

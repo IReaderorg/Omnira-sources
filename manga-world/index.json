@@ -100,7 +100,7 @@
         "https://arabtaku.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.ar.arabtaku.wasm",
-      "sha256": "ea9b5cfc6119bc30cfae0ed66f6f01664e22a8e84f1b13f495d9ede01afa128c",
+      "sha256": "d73a7e9ea2250e8a015dcd82efe3c47a5ae8e89a11487490699e14ed241376b4",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -163,7 +163,7 @@
         "https://ar.kenmanga.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.ar.areamanga.wasm",
-      "sha256": "405c45eca7e5086e3ae1d291df600e20e2b582da93cf949d79686e1be898de81",
+      "sha256": "cdb89e26cb5a813b7022864ccb194b25b2c67a1e01ff1257f4bcc30e7b0991f5",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -442,7 +442,7 @@
         "https://hijala.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.ar.hijala.wasm",
-      "sha256": "65e2cc45e51d57fd82b215dea9988e063e4e6657b1ae24923c5630744fb9d996",
+      "sha256": "bfb168fb2de498dff94d4a30df45cf4b21a127942b53081023bda07941b3c70d",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -505,7 +505,7 @@
         "https://lavascans.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.ar.lavascans.wasm",
-      "sha256": "d55e4e3e3e80f2840edcc415d3f6ec10e6e51fd9cae3d3afa6e49905d3ab68a8",
+      "sha256": "f18199593386fde3321da597164e95eedd57be79614a552128b3865701b13296",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -1247,7 +1247,7 @@
         "https://evil-manga.eu"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.cs.evilproduction.wasm",
-      "sha256": "a9c3a6ba746372c4ea79c1604c21d13dcf258c27780212d1c3cd23ee7bda1d50",
+      "sha256": "99087dfb06f9d8ee5c658241184081d9da9a3ab6fb17b539e84acfcfc2f6f0f5",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -1352,7 +1352,7 @@
         "https://asialotuss.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.asialotus.wasm",
-      "sha256": "b6c6a1b81debd2a5b8e5d2a55da78e15a107255141368d5239f079286f7f658e",
+      "sha256": "27758f6d89295a9182ebdaf0a5019a20022fddc91f87d61926abd0023d069ca7",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -1415,7 +1415,7 @@
         "https://bloomscans.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.bloomscans.wasm",
-      "sha256": "bbab3cf316625407c90bc5b5a213ff92e5cced96f2201e3f4143490255670ffd",
+      "sha256": "fc1460a58546c3a5bce6b42027101fa584529d6cc451085777f71ca22efd6b3d",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -1436,7 +1436,7 @@
         "https://bokugents.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.bokugentranslation.wasm",
-      "sha256": "16e7b8dec8ba51cab417e93d1c6f02ba4436392068f208fdddeaa26ec64951d6",
+      "sha256": "9cda7142315461519667f43264648d71664ffa56710276f76846a57db0d99419",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -1457,7 +1457,7 @@
         "https://bymichiby.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.bymichiscan.wasm",
-      "sha256": "081a3006565548fde328d8ee6c97228e1223fc8c34c96105affbcc6659e812ee",
+      "sha256": "a3ff44ce8107c88051feff23bb6c8961329ab77bf7f0084302e8001befa60792",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -1520,7 +1520,7 @@
         "https://legionscans.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.cerberusseries.wasm",
-      "sha256": "7e14093104250bcac62914ed15e0bea07a760488488395d7ec02d9902273ef83",
+      "sha256": "b27b408104ff4ceeb850db43403ec9b55f1190ba2e50123e9a40ed582b024a62",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -2762,7 +2762,7 @@
         "https://nekoproject.org"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.nekoscans.wasm",
-      "sha256": "67407012aa7681e4fc7dc8a92a7217d6b7618f26872d00d142a1e7ed65c0cefc",
+      "sha256": "c0aaa541033e4b402a8f32f225c3ba3ccd3d1a7e9926689b1d68cd35b26783ad",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -2995,7 +2995,7 @@
         "https://rakuentranslations.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.rakuentranslations.wasm",
-      "sha256": "d37d3bbccda570da20e62d02ab76c559cb9b5c861f3f8fe2e22e1195d463c600",
+      "sha256": "832b4fcbcc472d0fa63bbe36ea604458134b813cd9fbe9cad1917d52799509c4",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -3339,7 +3339,7 @@
         "https://uchuujinmangas.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.uchuujinprojects.wasm",
-      "sha256": "f06c2f7c5185198819ee07226af88a18e6611b5d45e2e764b39804a9a55fb05f",
+      "sha256": "764c97a05312e207cf116b282ba96f78d1c5f926313ffba312d365e89c16c5d9",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -3360,7 +3360,7 @@
         "https://undertranslations.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.undertranslations.wasm",
-      "sha256": "80ed210178f6951ecc95bfca9c6cf9b5269c15346f5b1d28282194209086a4db",
+      "sha256": "5088a6e0c2c32375b6a635e94b5779257579da2c6bbce3df8991856c1ddaaccc",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -4021,7 +4021,7 @@
         "https://www.lelmanga.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.fr.lelmanga.wasm",
-      "sha256": "8737a8056d260c29e62303a439ff9babb42e6d28932df257ea6986ef941a606a",
+      "sha256": "6e8d8039eb2278e46e0ba29d4fe592aa7ef569da4d6ff4a76da5b4175ee1e928",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -4537,7 +4537,7 @@
         "https://sushiscan.net"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.fr.sushiscan.wasm",
-      "sha256": "86d13fc0d5a54fec5a59b50fd48792ed7459c5bbe65e33ccd3090c405ec85a7a",
+      "sha256": "38b0b62e10cea06f5bcb0755ce4a9539b9677ae621aaa40057a24fd6c8402f72",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -5020,7 +5020,7 @@
         "https://www.walpurgiscan.it"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.it.walpurgisscan.wasm",
-      "sha256": "9ca8db223aa8119f2d7a1d2ecfb8103d4f87ffb92376e8f17d0605239d14fda2",
+      "sha256": "5f3c88ea46f0980ed85772a958db345d002a865360bc5735aec47eb5d766980c",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -5167,7 +5167,7 @@
         "https://capitoons.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.pt.apecomics.wasm",
-      "sha256": "ddf576ac9a1f1a886d02bb77a8302d08278fa8a93ee35a1969334335cfffd805",
+      "sha256": "3d5ea2a547a8922aef534c73fefed45b8ac4209b6ad75e8e5831adc2b0a454d0",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -6639,7 +6639,7 @@
         "https://pizzariacomics.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.pt.pizzariascan.wasm",
-      "sha256": "1fcf3ee11956bb5bb8af664f6e8084297c223849aaf68951e546a16f82b1972f",
+      "sha256": "3ccdbfef284644abd7f98f80c5e5207979443e42912d2cb048c92bee740fb18f",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -7119,7 +7119,7 @@
         "https://tsundoku.com.br"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.pt.tsundokutraducoes.wasm",
-      "sha256": "a76456b2074511258d75c569334b047eabf1ae0d56cd43e9b88465212fbe1b3d",
+      "sha256": "075e939404c6305c15e670bdeeb7caabe61678fca5a6857a367e6a6242752529",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -7758,7 +7758,7 @@
         "https://www.amangaplanet.com.tr"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.amangaplanet.wasm",
-      "sha256": "46ed825434d6b26b1eda962daa8f349ded1dc690c9d13299ba5512736f798bed",
+      "sha256": "38faf58f22dc59dabb6ba58f199ef176c078fe59637de9e674ce93bfe232972b",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -7800,7 +7800,7 @@
         "https://arcurafansub.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.arcurafansub.wasm",
-      "sha256": "eab51c7e2ce73e99d65de051f47e14d32602a376578f5e3ec6464e9c4baf86e2",
+      "sha256": "a27b34bb8eca6d3b2a1a315ff9ac74099c2dafa1675dd5cbc88cef89c9b81fc2",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -7951,7 +7951,7 @@
         "https://gaiatoon.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.gaiatoon.wasm",
-      "sha256": "545bd99c5d7cd07132a489e63c70d2cb687a800211bdc6ef42b5afce834d91e3",
+      "sha256": "9e6c1911f0564532148a8194c9f27f9fdf733ffe7295147f2f108a1a132cb0b9",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8079,7 +8079,7 @@
         "https://www.nabicix.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.koreliscans.wasm",
-      "sha256": "a192cb77732949aefcd9752492d78f78da867db4b2a0a087387a89a95666700c",
+      "sha256": "46046836b574372015a826ba1231bb774dbeadb8816e55bde1ecaae726466677",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8142,7 +8142,7 @@
         "https://www.lethescans.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.lethescans.wasm",
-      "sha256": "cda3045152cac3124f6e63542fd8f54681e9064586c16d03b909d6e5a4ed07c3",
+      "sha256": "318c6b3357cc4ac6e58df3cde0d3cb0154b86ac8f9a2f16147b7ca568403b18f",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8270,7 +8270,7 @@
         "https://mangakusu.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.mangakusu.wasm",
-      "sha256": "0def0eb1c8a231c931ca4f0a86da8f150ab80dd7716549c8b8b4cfaee3960c51",
+      "sha256": "e01baa7169a734c864c92b9fa960d8d8c9ce77b075cbb38a1c633ed20a66fd9d",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8568,7 +8568,7 @@
         "https://moondaisyscans.xyz"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.moondaisyscans.wasm",
-      "sha256": "e7599a0aa554645be0ba3849dc7727c11cfd598638295d5c1c59903e05e88f99",
+      "sha256": "1744ad0a562fcfc3f806bd9d9e8c55b1c31de67311f343fdc5efe4b2f89c1a89",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8633,7 +8633,7 @@
         "https://nirvanamanga.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.nirvanamanga.wasm",
-      "sha256": "b76ae71f405b6911e5e3cd88b90436a1135672d8a5df542b7145837ba18475c3",
+      "sha256": "d7f81502774526efb2e2590ff810ee710400649f76e9d8f06c231842d904d8a0",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8696,7 +8696,7 @@
         "https://noxsubs.net"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.noxsubs.wasm",
-      "sha256": "69cbc3ad1744deb3decd1cbab6bcc09b086fd8a69e44fff7c2856bdd39493e8d",
+      "sha256": "32c0a95491f0d49b3ebccbd06a312fe99fd858c8b21114be33c1255f2da14e9d",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8803,7 +8803,7 @@
         "https://www.patimanga.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.patimanga.wasm",
-      "sha256": "9b7101644ae229fcca846517298ecb2d8b5aa0f23531186ceecfe483a426b661",
+      "sha256": "ce9f41779d71b65e6fb79d1be4ab215552345c8bb77283ff12fa68c63267a8ec",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8824,7 +8824,7 @@
         "https://www.raindropteamfan.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.raindropfansub.wasm",
-      "sha256": "a7ae48884541d7ae8c8ec25b402a2fc6ab209cbe0ef778e5522e61b1dea17a20",
+      "sha256": "b2256908422564bdf55e1e54e0dab30a0dd1f62ca473b704a2dd00582e40594a",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8908,7 +8908,7 @@
         "https://sereinscan.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.sereinscan.wasm",
-      "sha256": "10f98b6215b27d016768c7370b65938ca6805c178226a66aff92be3b246a9029",
+      "sha256": "88ab3b6d0a470d970841078fdbdb9dc19788f2e8a9fec6c60e475076e131c157",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8952,7 +8952,7 @@
         "https://shijiescans.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.shijiescans.wasm",
-      "sha256": "753fbe604691b7d36f08ef335ad11207b68360f5899672d528b1672c03d196e4",
+      "sha256": "4993434d7a81f7de0cad630b233cab6ea422e5611c3567900a22e1bc163ba949",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8973,7 +8973,7 @@
         "https://strayfansub.buzz"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.strayfansub.wasm",
-      "sha256": "a1b59b24d4840197da8481c3b4bda3bcd47a9640fb11307c58b92657b4187b29",
+      "sha256": "a706953c539ee630a2aaaa16976398137e8592e4850436ab3878a86c67afdf98",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -8994,7 +8994,7 @@
         "https://summertoons.xyz"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.summertoon.wasm",
-      "sha256": "52f46d80584d1a3137250bc3f58fe65fb9aca50d97264bfc45c9aa404c31775b",
+      "sha256": "52ce0c33083bcaa5ef64301ad108b7a61cc6e745051503146e3659ea91f94314",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -9334,7 +9334,7 @@
         "https://zenithscans.com"
       ],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.tr.zenithscans.wasm",
-      "sha256": "692f9634765e19778c553bdfdc47dec8aa045370ba2eca2337d4ef2b8de73d5b",
+      "sha256": "8c517470a3f3222967a791994de02906d84d8b91b8d7ac822bbe14434cce03b7",
       "icon_url": null,
       "supportedTypes": [
         "manga"
@@ -9531,7 +9531,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.goodstream.wasm",
-      "sha256": "d725ede1489d9949184e8b0a0b036cdc90618b67912e37f8e734cb0ab0eec849",
+      "sha256": "6298f36e5b55c4bd97187b914bf1301194dd2875e26981292937ba1af9544575",
       "icon_url": null,
       "supportedTypes": [
         "movie",
@@ -9552,7 +9552,7 @@
       ],
       "cover_origins": [],
       "wasm_url": "https://raw.githubusercontent.com/IReaderorg/Omnira-sources/repo/manga-world/wasm/org.omnira.es.sendvid.wasm",
-      "sha256": "c46bc2520990d4bc9534cacdb9e6a560b80f442fe190f13d43455c73f9083338",
+      "sha256": "8b20ada5098bd312f449175e9589662563fc046876ce7d43e0bea160a231878a",
       "icon_url": null,
       "supportedTypes": [
         "series"
