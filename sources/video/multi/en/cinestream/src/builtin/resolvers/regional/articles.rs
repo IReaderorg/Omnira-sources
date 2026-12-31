@@ -240,7 +240,7 @@ pub(super) fn resolve(
     let (search, selector) = if site == UHD {
         let query = encode_query_component(&format!("{name} {year}"));
         (
-            format!("{}/search/{query}", site.origin),
+            format!("{}/search/{query}", site.base()),
             "article div.entry-image a",
         )
     } else if site == MOVIES4U && crate::STEPS.supported() {
@@ -249,7 +249,7 @@ pub(super) fn resolve(
             None => format!("{name} {year}"),
         };
         let query = encode_query_component(&query).replace("%20", "+");
-        (format!("{}/?s={query}", site.origin), "article h3 a")
+        (format!("{}/?s={query}", site.base()), "article h3 a")
     } else {
         return Err(Failure::Unsupported);
     };
@@ -354,7 +354,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             pages,
-            [(format!("{}/episodes/", MOVIES4U.origin), "1080p".to_owned())]
+            [(format!("{}/episodes/", MOVIES4U.base()), "1080p".to_owned())]
         );
         let picks = buttons(
             vec![

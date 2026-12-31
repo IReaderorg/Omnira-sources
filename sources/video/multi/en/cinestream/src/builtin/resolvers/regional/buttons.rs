@@ -28,7 +28,7 @@ fn controls(body: &str, selector: &str) -> Result<Vec<super::Row>, Failure> {
 
 fn article(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<String, Failure> {
     let hits = if site == DUDE {
-        let url = format!("{}/?s={}", site.origin, target.imdb);
+        let url = format!("{}/?s={}", site.base(), target.imdb);
         rows(
             &get(&url)?,
             &format!("a.simple-grid-grid-post-thumbnail-link{}", steps::CLEAR),
@@ -37,7 +37,7 @@ fn article(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<S
     } else {
         let (name, year) = title.and_then(split_title).ok_or(Failure::Permission)?;
         let query = encode_query_component(&format!("{name} {year}"));
-        let url = format!("{}/?s={query}", site.origin);
+        let url = format!("{}/?s={query}", site.base());
         let tag = if target.episode.is_some() {
             "tvshows"
         } else {

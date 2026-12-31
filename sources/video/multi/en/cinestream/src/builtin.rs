@@ -241,7 +241,46 @@ pub(super) fn resolve(
 }
 
 fn get(url: &str) -> Result<String, Failure> {
-    catalog::body(catalog::anonymous_get(url)?)
+    let response = catalog::anonymous_get(url).inspect_err(|_| unreachable_site::mark(url))?;
+    // A moved site answers with a redirect, a missing page or a server
+    // error. A normal page with no match is not a sign that it moved.
+    if matches!(response.status, 300..=399 | 404 | 410 | 500..=599) {
+        unreachable_site::mark(url);
+    }
+    catalog::body(response)
+}
+
+/// GETs in this invocation that failed the way a moved site's would.
+pub(super) mod unreachable_site {
+    use std::cell::RefCell;
+
+    thread_local! {
+        static FAILED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    pub(in crate::builtin) fn mark(url: &str) {
+        FAILED.with(|failed| {
+            let mut failed = failed.borrow_mut();
+            if failed.len() < 16 {
+                failed.push(url.to_owned());
+            }
+        });
+    }
+
+    pub(in crate::builtin) fn clear() {
+        FAILED.with(|failed| failed.borrow_mut().clear());
+    }
+
+    /// Whether a failed GET went to `root` itself, never to a link page or
+    /// file host it pointed at. Clears the record.
+    pub(in crate::builtin) fn take(root: &str) -> bool {
+        FAILED.with(|failed| {
+            failed.take().iter().any(|url| {
+                url.strip_prefix(root)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '?']))
+            })
+        })
+    }
 }
 
 use crate::renditions::proposals as collect;

@@ -53,7 +53,7 @@ fn slug(value: &str) -> bool {
 }
 
 fn local(raw: &str, section: Option<&str>) -> Result<String, Failure> {
-    let path = raw.strip_prefix(AKWAM.origin).unwrap_or(raw);
+    let path = raw.strip_prefix(AKWAM.base()).unwrap_or(raw);
     let tail = path.strip_prefix('/').ok_or(Failure::Permission)?;
     let public = tail.strip_suffix('/').unwrap_or(tail);
     if path.len() > 768
@@ -67,7 +67,7 @@ fn local(raw: &str, section: Option<&str>) -> Result<String, Failure> {
     if section.is_some_and(|s| public.split('/').next() != Some(s)) {
         return Err(Failure::Stale);
     }
-    Ok(format!("{}{path}", AKWAM.origin))
+    Ok(format!("{}{path}", AKWAM.base()))
 }
 
 fn unique(selected: &mut Option<String>, url: String) -> Result<(), Failure> {
@@ -259,7 +259,7 @@ pub(super) fn resolve(
     } else {
         "movie"
     };
-    let query = utilities::query(&format!("{}/search", AKWAM.origin), "q", name)
+    let query = utilities::query(&format!("{}/search", AKWAM.base()), "q", name)
         .map_err(|_| Failure::InvalidResponse)?;
     let search = get(&format!(
         "{query}&section={kind}&year={year}&rating=0&formats=0&quality=0"

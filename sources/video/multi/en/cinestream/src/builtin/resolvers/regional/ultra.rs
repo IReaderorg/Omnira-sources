@@ -124,7 +124,7 @@ pub(super) fn resolve(target: &ImdbTarget<'_>, title: &str) -> Result<Choices, F
     {
         return Err(Failure::Permission);
     }
-    let search = format!("{}/?s={}", SITE.origin, encode_query_component(name));
+    let search = format!("{}/?s={}", SITE.base(), encode_query_component(name));
     let results = rows(
         &get(&search)?,
         "div.card-grid > a[href]:not([onclick])",
@@ -165,7 +165,7 @@ mod tests {
         let title = "River (2023)";
         assert_eq!(
             search_hit(title, &[wrong, extra, selected.clone()]).unwrap(),
-            format!("{}/river/", SITE.origin)
+            format!("{}/river/", SITE.base())
         );
         assert!(search_hit(title, &[selected, card("River 2023", "/ambiguous/")]).is_err());
         assert!(search_hit(title, &[card("River 2023", "https://other.example.org/x/")]).is_err());

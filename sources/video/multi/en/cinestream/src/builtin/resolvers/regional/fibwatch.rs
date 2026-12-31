@@ -107,7 +107,7 @@ fn files(
                 continue;
             };
             let url = if url.starts_with('/') && !url.starts_with("//") {
-                format!("{}{url}", SITE.origin)
+                format!("{}{url}", SITE.base())
             } else {
                 url.to_owned()
             };
@@ -178,7 +178,7 @@ pub(super) fn resolve(
         return Err(Failure::Permission);
     }
     let query = encode_query_component(name).replace("%20", "+");
-    let search = format!("{}/search?keyword={query}&page_id=1", SITE.origin);
+    let search = format!("{}/search?keyword={query}&page_id=1", SITE.base());
     let hits = rows(
         &read(&search)?,
         "div.video-thumb",
@@ -209,7 +209,7 @@ pub(super) fn resolve(
     }
     let response = read(&format!(
         "{}/ajax/resolution_switcher.php?video_id={video}",
-        SITE.origin
+        SITE.base()
     ))?;
     if response.len() > 128 * 1024 {
         return Err(Failure::InvalidResponse);
@@ -234,7 +234,7 @@ mod tests {
         ];
         assert_eq!(
             detail(requested, &rows).unwrap(),
-            format!("{}/selected/", SITE.origin)
+            format!("{}/selected/", SITE.base())
         );
         assert!(detail(requested, &rows[..1]).is_err());
         assert!(detail(requested, &[card("Quiet River", "//another.example/")]).is_err());

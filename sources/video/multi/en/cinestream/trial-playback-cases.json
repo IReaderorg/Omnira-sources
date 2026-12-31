@@ -1983,6 +1983,169 @@
           ]
         }
       }
+    },
+    {
+      "name": "regional-moved-site-follows-current-list",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mlsbd.movie.tt9100101"
+      },
+      "grants": [
+      "https://mlsbd.co"
+    ],
+      "playbackProvider": "mlsbd",
+      "playbackTitle": "Quiet River (2021)",
+      "responses": [
+        {
+          "url": "https://mlsbd.co/?s=Quiet+River",
+          "status": 404,
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://raw.githubusercontent.com/SaurabhKaperwan/Utils/refs/heads/main/urls.json",
+          "contentType": "application/json",
+          "body": "{\"mlsbd\": \"https://mlsbd.lol\", \"movies4u\": \"https://www.google.com\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://mlsbd.lol/?s=Quiet+River",
+          "contentType": "text/html",
+          "body": "<div class=\"single-post\"><div class=\"thumb\"><a href=\"/quiet-river-2021/\">Poster</a></div><h2 class=\"post-title\">Quiet River (2021)</h2></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://mlsbd.lol/quiet-river-2021/",
+          "contentType": "text/html",
+          "body": "<h1 class=\"single-post-title\">Quiet River (2021)</h1><a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><div class=\"post-content\"><div class=\"post-section-title download\">Download Now</div><p><a href=\"https://media.example.org/film.mp4\" class=\"Dbtn hd\">720p</a><a href=\"https://media.example.org/large.m3u8\" class=\"Dbtn hd\">1080p</a><a href=\"https://media.example.org/fr.srt\" class=\"Dbtn\" hreflang=\"fr\">Subtitles</a><a href=\"https://media.example.org/watch.html\" class=\"Dbtn\">Other</a></p></div>",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "links.v1.builtin.mlsbd.movie.tt9100101",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "label": "720p",
+                      "format": "mp4",
+                      "server": "MLSBD",
+                      "seekable": false,
+                      "adaptive": false
+                    },
+                    {
+                      "kind": "video",
+                      "label": "1080p",
+                      "format": "hls",
+                      "server": "MLSBD",
+                      "seekable": false,
+                      "adaptive": true
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "fr",
+                      "format": "srt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "regional-moved-site-without-list-keeps-error",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mlsbd.movie.tt9100101"
+      },
+      "grants": [
+      "https://mlsbd.co"
+    ],
+      "playbackProvider": "mlsbd",
+      "playbackTitle": "Quiet River (2021)",
+      "responses": [
+        {
+          "url": "https://mlsbd.co/?s=Quiet+River",
+          "status": 404,
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://raw.githubusercontent.com/SaurabhKaperwan/Utils/refs/heads/main/urls.json",
+          "status": 404,
+          "contentType": "text/plain",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.removed"
+    },
+    {
+      "name": "regional-list-naming-the-same-root-does-not-retry",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.mlsbd.movie.tt9100101"
+      },
+      "grants": [
+      "https://mlsbd.co"
+    ],
+      "playbackProvider": "mlsbd",
+      "playbackTitle": "Quiet River (2021)",
+      "responses": [
+        {
+          "url": "https://mlsbd.co/?s=Quiet+River",
+          "status": 404,
+          "contentType": "text/html",
+          "body": "",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://raw.githubusercontent.com/SaurabhKaperwan/Utils/refs/heads/main/urls.json",
+          "contentType": "application/json",
+          "body": "{\"mlsbd\": \"https://mlsbd.co\"}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.removed"
     }
   ]
 }

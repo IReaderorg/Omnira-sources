@@ -77,7 +77,7 @@ fn select(title: &str, slot: Episode, cards: &[Row]) -> Result<Option<String>, F
         let Ok(url) = page_url(SITE, href) else {
             continue;
         };
-        let slug = url[SITE.origin.len()..].trim_matches('/');
+        let slug = url[SITE.base().len()..].trim_matches('/');
         if !slug.contains('-') || slug.contains('.') {
             continue;
         }
@@ -97,7 +97,7 @@ fn lookup(title: &str, slot: Episode) -> Result<String, Failure> {
         } else {
             format!("/page/{n}/")
         };
-        let body = get(&format!("{}{path}", SITE.origin))?;
+        let body = get(&format!("{}{path}", SITE.base()))?;
         let cards = rows(
             &body,
             "ul.recent-movies li.thumb",
@@ -156,7 +156,7 @@ fn controls(scope: Scope, items: &[Row]) -> Vec<Row> {
         let stream = href.ends_with(".m3u8") && lower.contains("watch");
         // External controls may only become installed-player proposals.
         // The shared resolver restricts actual media to this publisher.
-        if !caption && !stream && (href.starts_with('/') || href.starts_with(SITE.origin)) {
+        if !caption && !stream && (href.starts_with('/') || href.starts_with(SITE.base())) {
             continue;
         }
         let label = if caption {
@@ -266,7 +266,7 @@ mod tests {
         let article = select(TITLE, target, &cards).unwrap();
         assert_eq!(
             article,
-            Some(format!("{}/river-road-season-2/", SITE.origin))
+            Some(format!("{}/river-road-season-2/", SITE.base()))
         );
         assert_eq!(
             select(TITLE, target, &[right, card("/copy-one/", name)]),

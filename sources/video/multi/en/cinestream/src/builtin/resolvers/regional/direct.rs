@@ -217,7 +217,7 @@ fn direct(site: Site, href: &str) -> Option<(String, usize)> {
         return None;
     }
     let url = if href.starts_with('/') {
-        format!("{}{href}", site.origin)
+        format!("{}{href}", site.base())
     } else {
         href.to_owned()
     };
@@ -378,7 +378,7 @@ pub(super) fn routed(
             || super::super::film::named_page(&url)
             || site == super::DRIVE && scope == Scope::Film
             || matches!(site, super::MOD | super::TOP | super::hdhub::SITE)
-                && &url[..start] != site.origin
+                && &url[..start] != site.base()
         {
             continue;
         }

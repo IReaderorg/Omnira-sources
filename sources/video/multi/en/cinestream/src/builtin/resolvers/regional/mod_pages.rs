@@ -257,8 +257,8 @@ mod tests {
         assert_eq!(
             pages(TOP, None, &rows).unwrap(),
             [
-                (format!("{}/last/", TOP.origin), "1080p".to_owned()),
-                (format!("{}/first/", TOP.origin), "720p".to_owned()),
+                (format!("{}/last/", TOP.base()), "1080p".to_owned()),
+                (format!("{}/first/", TOP.base()), "720p".to_owned()),
             ]
         );
         let only_wrappers = [
@@ -282,7 +282,7 @@ mod tests {
         let pages = pages(MOD, episode, &groups).unwrap();
         assert_eq!(
             pages,
-            [(format!("{}/season-2/", MOD.origin), "720p".to_owned())]
+            [(format!("{}/season-2/", MOD.base()), "720p".to_owned())]
         );
         let anchors = vec![
             row(None, "Episode 03"),

@@ -6,6 +6,7 @@ mod akwam;
 mod articles;
 mod buttons;
 mod direct;
+mod domains;
 mod fibwatch;
 mod hdhub;
 mod mod_pages;
@@ -129,6 +130,12 @@ pub(super) fn indian_production(meta: &Value) -> Option<bool> {
 }
 
 impl Site {
+    /// The root to contact. Starts as the built-in `origin` and moves to
+    /// the address in CSX's public list once a lookup there has failed.
+    pub(super) fn base(self) -> &'static str {
+        domains::base(self)
+    }
+
     pub(super) fn needs_title(self) -> bool {
         matches!(
             self,
@@ -298,7 +305,7 @@ fn heading(title: &str, raw: &str, episode: Episode) -> Option<Scope> {
 // Do not use arbitrary URL resolution for the second GET. Accept only a
 // local article slug, with no query, credentials, escapes or redirect target.
 fn page_url(site: Site, href: &str) -> Result<String, Failure> {
-    let path = match href.strip_prefix(site.origin) {
+    let path = match href.strip_prefix(site.base()) {
         Some(path) if path.starts_with('/') => path,
         Some(_) => return Err(Failure::Permission),
         None => href,
@@ -336,7 +343,7 @@ fn page_url(site: Site, href: &str) -> Result<String, Failure> {
     } else {
         ""
     };
-    Ok(format!("{}{prefix}{slug}{suffix}", site.origin))
+    Ok(format!("{}{prefix}{slug}{suffix}", site.base()))
 }
 
 fn article(
@@ -415,7 +422,7 @@ fn lookup(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<St
             "#content_box article > a"
         };
         rows(
-            &super::get(&format!("{}/search/{query}", site.origin))?,
+            &super::get(&format!("{}/search/{query}", site.base()))?,
             &format!("{selector}{}", steps::CLEAR),
             &[("", ""), ("", "href")],
         )?
@@ -426,7 +433,7 @@ fn lookup(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<St
             return Err(Failure::Unavailable);
         }
         if site == SKY {
-            let search = utilities::query(&format!("{}/search.php", site.origin), "search", title)
+            let search = utilities::query(&format!("{}/search.php", site.base()), "search", title)
                 .map_err(|_| Failure::InvalidResponse)?;
             rows(
                 &super::get(&format!("{search}&cat=All"))?,
@@ -436,7 +443,7 @@ fn lookup(site: Site, target: &ImdbTarget<'_>, title: Option<&str>) -> Result<St
         } else {
             // Use the site's normal search so a guessed post slug or a
             // cross-origin redirect can never stand in for a matching work.
-            let search = utilities::query(&format!("{}/", site.origin), "s", name)
+            let search = utilities::query(&format!("{}/", site.base()), "s", name)
                 .map_err(|_| Failure::InvalidResponse)?;
             rows(
                 &super::get(&search)?,
@@ -478,23 +485,51 @@ pub(super) fn routed(
     } else {
         None
     };
+    use crate::builtin::unreachable_site;
+    unreachable_site::clear();
+    match lookup_at(site, kind, &target, title.clone(), links) {
+        // A moved site answers on its old root with a connection failure,
+        // a redirect, a missing page or a server error. Retry once on the
+        // root named by the public list. A page that simply lacks the
+        // title keeps its own error and costs no extra request.
+        Err(error) => {
+            if unreachable_site::take(site.base()) && domains::refresh(site) {
+                // This collector belongs to the selected server alone.
+                // Drop anything the failed attempt collected on the old root.
+                *links = Links::default();
+                lookup_at(site, kind, &target, title, links)
+            } else {
+                Err(error)
+            }
+        }
+        other => other,
+    }
+}
+
+fn lookup_at(
+    site: Site,
+    kind: &str,
+    target: &ImdbTarget<'_>,
+    title: Option<String>,
+    links: &mut Links,
+) -> Result<super::film::Choices, Failure> {
     if matches!(site, buttons::ZINK | buttons::DUDE) {
-        return buttons::resolve(site, kind, &target, title.as_deref(), links);
+        return buttons::resolve(site, kind, target, title.as_deref(), links);
     }
     if site == AKWAM {
-        akwam::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links)?;
+        akwam::resolve(target, title.as_deref().ok_or(Failure::Permission)?, links)?;
         return super::film::Choices::default().finish(true);
     }
     if site == ultra::SITE {
-        return ultra::resolve(&target, title.as_deref().ok_or(Failure::Permission)?);
+        return ultra::resolve(target, title.as_deref().ok_or(Failure::Permission)?);
     }
     if site == fibwatch::SITE {
-        return fibwatch::resolve(&target, title.as_deref().ok_or(Failure::Permission)?, links);
+        return fibwatch::resolve(target, title.as_deref().ok_or(Failure::Permission)?, links);
     }
     if site == hdhub::SITE {
         return hdhub::resolve(
             kind,
-            &target,
+            target,
             title.as_deref().ok_or(Failure::Permission)?,
             links,
         );
@@ -503,15 +538,15 @@ pub(super) fn routed(
         return articles::resolve(
             site,
             kind,
-            &target,
+            target,
             title.as_deref().ok_or(Failure::Permission)?,
             links,
         );
     }
     if site.stepped(kind) && (site != BOLLY || target.episode.is_some()) {
-        return steps::resolve(site, kind, &target, links);
+        return steps::resolve(site, kind, target, links);
     }
-    let article = lookup(site, &target, title.as_deref())?;
+    let article = lookup(site, target, title.as_deref())?;
     let html = super::get(&article)?;
     let ids = rows(&html, r#"a[href*="imdb.com/title/"]"#, &[("", "href")])?;
     imdb(target.imdb, &ids)?;

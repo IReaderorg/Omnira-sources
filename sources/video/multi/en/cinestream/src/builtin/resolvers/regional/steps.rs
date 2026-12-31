@@ -16,7 +16,7 @@ pub(super) const CLEAR: &str = concat!(
 );
 
 pub(super) fn landing(site: Site, raw: &str) -> Result<String, Failure> {
-    let path = raw.strip_prefix(site.origin).unwrap_or(raw);
+    let path = raw.strip_prefix(site.base()).unwrap_or(raw);
     let tail = path.strip_prefix('/').ok_or(Failure::Permission)?;
     let segments = tail.strip_suffix('/').unwrap_or(tail);
     if segments.len() > 512
@@ -48,7 +48,7 @@ pub(super) fn landing(site: Site, raw: &str) -> Result<String, Failure> {
     {
         return Err(Failure::Permission);
     }
-    Ok(format!("{}{path}", site.origin))
+    Ok(format!("{}{path}", site.base()))
 }
 
 fn matched(site: Site, json: &str, expected: &str) -> Result<String, Failure> {
@@ -189,7 +189,7 @@ pub(super) fn index_control(site: Site, season: u32, label: &str, href: &str) ->
         _ => label,
     };
     let path = href
-        .strip_prefix(site.origin)
+        .strip_prefix(site.base())
         .unwrap_or(href)
         .trim_end_matches('/');
     let scope = Scope::Episode(season, u32::MAX);
@@ -387,7 +387,7 @@ pub(super) fn resolve(
         lookup(site, target, None)?
     } else {
         let page = if site == DRIVE { "" } else { "&page=1" };
-        let search = format!("{}/search.php?q={}{page}", site.origin, target.imdb);
+        let search = format!("{}/search.php?q={}{page}", site.base(), target.imdb);
         matched(site, &get(&search)?, target.imdb)?
     };
     let body = get(&article)?;
@@ -608,7 +608,7 @@ mod tests {
             .unwrap();
             assert_eq!(
                 pages,
-                [(format!("{}/season2/episodes/", site.origin), "720p".into())]
+                [(format!("{}/season2/episodes/", site.base()), "720p".into())]
             );
         }
     }

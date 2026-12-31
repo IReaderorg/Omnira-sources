@@ -55,7 +55,7 @@ fn one_complete_title_and_season_selects_one_same_site_article() {
     ];
     assert_eq!(
         select(&rows).unwrap(),
-        format!("{}/movie/quiet.html", SKY.origin)
+        format!("{}/movie/quiet.html", SKY.base())
     );
     assert_eq!(select(&[correct, other]), Err(Failure::Unavailable));
     for href in [
