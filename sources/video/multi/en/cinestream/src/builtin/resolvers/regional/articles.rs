@@ -18,7 +18,7 @@ pub(super) const MOVIES4U: Site = Site {
 pub(super) const UHD: Site = Site {
     key: "uhdmovies",
     name: "UHDMovies",
-    origin: "https://uhdmovies.my",
+    origin: "https://uhdmovies.ceo",
 };
 
 fn plain(label: &str) -> bool {

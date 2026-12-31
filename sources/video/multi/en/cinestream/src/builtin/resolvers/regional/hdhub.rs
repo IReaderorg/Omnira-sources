@@ -11,7 +11,7 @@ use super::{
 pub(super) const SITE: Site = Site {
     key: "hdhub4u",
     name: "HDHub4u",
-    origin: "https://new17.hdhub4u.cl",
+    origin: "https://new19.hdhub4u.cl",
 };
 
 fn visible(value: &str) -> bool {

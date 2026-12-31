@@ -13,7 +13,7 @@ use serde_json::json;
 pub(super) const SITE: Site = Site {
     key: "4khdhub",
     name: "4KHDHub",
-    origin: "https://4khdhub.one",
+    origin: "https://4khdhub.lol",
 };
 
 fn search_hit(title: &str, entries: &[Row]) -> Result<String, Failure> {

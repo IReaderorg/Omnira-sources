@@ -5,29 +5,29 @@
     {
       "name": "vega-exact-id-precedes-unidentified-posts",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
-      "grants": ["https://vegamovies.mq"],
+      "grants": ["https://1vegamovies.shop"],
       "playbackProvider": "vegamovies",
       "responses": [
         {
-          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "url": "https://1vegamovies.shop/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\": [{\"document\": {\"permalink\": \"/first/\"}}, {\"document\": {\"permalink\": \"/other/\"}}, {\"document\": {\"permalink\": \"/selected/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/last/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/selected/",
+          "url": "https://1vegamovies.shop/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><a href=\"/buttons/fhd/\"><button class=\"dwd-button\">1080p</button></a><a href=\"/buttons/hd/\"><button class=\"dwd-button\">720p</button></a>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/buttons/fhd/",
+          "url": "https://1vegamovies.shop/buttons/fhd/",
           "contentType": "text/html",
           "body": "<p><a href=\"https://first.example.org/movie.mp4\">1080p</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/buttons/hd/",
+          "url": "https://1vegamovies.shop/buttons/hd/",
           "contentType": "text/html",
           "body": "<p><a href=\"https://second.example.org/movie.m3u8\">720p Hindi Audio</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -38,11 +38,11 @@
     {
       "name": "vega-same-id-different-articles",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
-      "grants": ["https://vegamovies.mq"],
+      "grants": ["https://1vegamovies.shop"],
       "playbackProvider": "vegamovies",
       "responses": [
         {
-          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "url": "https://1vegamovies.shop/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\": [{\"document\": {\"permalink\": \"/one/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/two/\", \"imdb_id\": \"tt9100101\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
@@ -53,11 +53,11 @@
     {
       "name": "vega-no-fallback-to-foreign-exact-post",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
-      "grants": ["https://vegamovies.mq"],
+      "grants": ["https://1vegamovies.shop"],
       "playbackProvider": "vegamovies",
       "responses": [
         {
-          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "url": "https://1vegamovies.shop/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\": [{\"document\": {\"permalink\": \"/selected/\"}}, {\"document\": {\"permalink\": \"https://other.test/foreign/\", \"imdb_id\": \"tt9100101\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
@@ -68,23 +68,23 @@
     {
       "name": "rog-exact-id-precedes-unidentified-posts",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\": [{\"document\": {\"permalink\": \"/last/\"}}, {\"document\": {\"permalink\": \"/selected/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/other/\"}}, {\"document\": {\"permalink\": \"/first/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/selected/",
+          "url": "https://rogmovies.hair/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/season-2/",
+          "url": "https://rogmovies.hair/season-2/",
           "contentType": "text/html",
           "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -95,11 +95,11 @@
     {
       "name": "rog-same-id-different-articles",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\": [{\"document\": {\"permalink\": \"/one/\", \"imdb_id\": \"tt9100101\"}}, {\"document\": {\"permalink\": \"/two/\", \"imdb_id\": \"tt9100101\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
@@ -110,11 +110,11 @@
     {
       "name": "rog-no-fallback-to-foreign-exact-post",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\": [{\"document\": {\"permalink\": \"/selected/\"}}, {\"document\": {\"permalink\": \"https://other.test/foreign/\", \"imdb_id\": \"tt9100101\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
@@ -125,23 +125,23 @@
     {
       "name": "rog-vcloud-season-button",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/selected/",
+          "url": "https://rogmovies.hair/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">VCloud</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/season-2/",
+          "url": "https://rogmovies.hair/season-2/",
           "contentType": "text/html",
           "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -152,29 +152,29 @@
     {
       "name": "vega-no-season-directory-for-movie",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
-      "grants": ["https://vegamovies.mq"],
+      "grants": ["https://1vegamovies.shop"],
       "playbackProvider": "vegamovies",
       "responses": [
         {
-          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "url": "https://1vegamovies.shop/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/selected/",
+          "url": "https://1vegamovies.shop/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><a href=\"/season-2/\"><button class=\"dwd-button\">Watch</button></a><a href=\"/buttons/fhd/\"><button class=\"dwd-button\">1080p</button></a><a href=\"/buttons/hd/\"><button class=\"dwd-button\">720p</button></a>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/buttons/fhd/",
+          "url": "https://1vegamovies.shop/buttons/fhd/",
           "contentType": "text/html",
           "body": "<p><a href=\"https://first.example.org/movie.mp4\">1080p</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/buttons/hd/",
+          "url": "https://1vegamovies.shop/buttons/hd/",
           "contentType": "text/html",
           "body": "<p><a href=\"https://second.example.org/movie.m3u8\">720p Hindi Audio</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -185,29 +185,29 @@
     {
       "name": "vega-skip-protected-directory-keep-public-mirror",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.vegamovies.steps.movie.tt9100101"},
-      "grants": ["https://vegamovies.mq"],
+      "grants": ["https://1vegamovies.shop"],
       "playbackProvider": "vegamovies",
       "responses": [
         {
-          "url": "https://vegamovies.mq/search.php?q=tt9100101&page=1",
+          "url": "https://1vegamovies.shop/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/selected/",
+          "url": "https://1vegamovies.shop/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><a href=\"/private/\"><button class=\"dwd-button\">Watch</button></a><a href=\"/buttons/fhd/\"><button class=\"dwd-button\">1080p</button></a><a href=\"/buttons/hd/\"><button class=\"dwd-button\">720p</button></a>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/buttons/fhd/",
+          "url": "https://1vegamovies.shop/buttons/fhd/",
           "contentType": "text/html",
           "body": "<p><a href=\"https://first.example.org/movie.mp4\">1080p</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://vegamovies.mq/buttons/hd/",
+          "url": "https://1vegamovies.shop/buttons/hd/",
           "contentType": "text/html",
           "body": "<p><a href=\"https://second.example.org/movie.m3u8\">720p Hindi Audio</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -218,23 +218,23 @@
     {
       "name": "rog-decline-explicit-private-episode",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/selected/",
+          "url": "https://rogmovies.hair/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/season-2/",
+          "url": "https://rogmovies.hair/season-2/",
           "contentType": "text/html",
           "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/private/e03.webm\">Single</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -456,23 +456,23 @@
     {
       "name": "rog-match-caption-to-named-cut",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/selected/",
+          "url": "https://rogmovies.hair/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/season-2/",
+          "url": "https://rogmovies.hair/season-2/",
           "contentType": "text/html",
           "body": "<h4>Episode 03</h4><p><a href=\"/main.mp4\">720p Hindi Dubbed</a><a href=\"/other.mp4\">1080p Dual Audio</a><a href=\"/english.vtt\" hreflang=\"en\">English Subtitles Dubbed</a><a href=\"/unknown.vtt\" hreflang=\"de\">Deutsch</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
@@ -483,23 +483,23 @@
     {
       "name": "rog-no-caption-for-absent-cut",
       "request": {"op": "resolve","version": 1,"work_key": "links.v1.builtin.rogmovies.steps.series.tt9100101.2.3"},
-      "grants": ["https://rogmovies.vip"],
+      "grants": ["https://rogmovies.hair"],
       "playbackProvider": "rogmovies",
       "responses": [
         {
-          "url": "https://rogmovies.vip/search.php?q=tt9100101&page=1",
+          "url": "https://rogmovies.hair/search.php?q=tt9100101&page=1",
           "contentType": "application/json",
           "body": "{\"hits\":[{\"document\":{\"permalink\":\"/selected/\"}}]}",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/selected/",
+          "url": "https://rogmovies.hair/selected/",
           "contentType": "text/html",
           "body": "<a href=\"https://www.imdb.com/title/tt9100101/\">IMDb</a><h3>Season 2 720p</h3><p><a href=\"/season-2/\">Single Episodes</a></p>",
           "expectRequest": {"credential": "none","cookie": false}
         },
         {
-          "url": "https://rogmovies.vip/season-2/",
+          "url": "https://rogmovies.hair/season-2/",
           "contentType": "text/html",
           "body": "<h4>Episode 03</h4><p><a href=\"https://media.example.org/e03.webm\">Single</a><a href=\"/other.vtt\" hreflang=\"en\">English Subtitles Dubbed</a></p><h4>Episode 30</h4><p><a href=\"https://media.example.org/e30.mp4\">Wrong</a></p>",
           "expectRequest": {"credential": "none","cookie": false}

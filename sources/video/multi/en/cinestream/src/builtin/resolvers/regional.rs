@@ -43,7 +43,7 @@ pub(super) struct Site {
 const SKY: Site = Site {
     key: "skymovies",
     name: "SkyMovies",
-    origin: "https://new6.skymovieshd.clinic",
+    origin: "https://new7.skymovieshd.clinic",
 };
 const MLS: Site = Site {
     key: "mlsbd",
@@ -63,27 +63,27 @@ const AKWAM: Site = Site {
 const VEGA: Site = Site {
     key: "vegamovies",
     name: "VegaMovies",
-    origin: "https://vegamovies.mq",
+    origin: "https://1vegamovies.shop",
 };
 const ROG: Site = Site {
     key: "rogmovies",
     name: "RogMovies",
-    origin: "https://rogmovies.vip",
+    origin: "https://rogmovies.hair",
 };
 const DRIVE: Site = Site {
     key: "moviesdrive",
     name: "MoviesDrive",
-    origin: "https://moviesdrive.forum",
+    origin: "https://new8.moviesdrive.cyou",
 };
 const TOP: Site = Site {
     key: "topmovies",
     name: "TopMovies",
-    origin: "https://topmovies.pet",
+    origin: "https://moviesleech.club",
 };
 pub(super) const MOD: Site = Site {
     key: "moviesmod",
     name: "Moviesmod",
-    origin: "https://moviesleech.rest",
+    origin: "https://moviesmod.ceo",
 };
 pub(super) const SITES: [Site; 16] = [
     SKY,

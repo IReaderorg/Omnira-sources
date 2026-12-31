@@ -1,8 +1,8 @@
 id = "org.omnira.local.cinestream"
 name = "CineStream"
 lang = "en"
-version = 19
-last_updated = "20261230"
+version = 20
+last_updated = "20261231"
 abi = 1
 public_preview = true
 supported_types = ["movie", "series", "anime"]

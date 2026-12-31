@@ -492,7 +492,7 @@ mod tests {
         assert_eq!(
             film_pages(&choices).unwrap(),
             [(
-                "https://moviesdrive.forum/file-index/".into(),
+                "https://new8.moviesdrive.cyou/file-index/".into(),
                 "720p".into()
             ),]
         );
@@ -548,7 +548,7 @@ mod tests {
         let result = r#"{"hits":[{"document":{"imdb_id":"tt9100101","permalink":"/one/"}},{"document":{"imdb_id":"tt9100102","permalink":"/two/"}}]}"#;
         assert_eq!(
             matched(DRIVE, result, "tt9100101").as_deref(),
-            Ok("https://moviesdrive.forum/one/")
+            Ok("https://new8.moviesdrive.cyou/one/")
         );
         let anonymous = r#"{"hits":[{"document":{"permalink":"/one/"}}]}"#;
         assert_eq!(
@@ -557,14 +557,14 @@ mod tests {
         );
         assert_eq!(
             matched(VEGA, anonymous, "tt9100101").as_deref(),
-            Ok("https://vegamovies.mq/one/")
+            Ok("https://1vegamovies.shop/one/")
         );
         assert_eq!(
             matched(VEGA, &result.replace("tt9100102", "tt9100101"), "tt9100101"),
             Err(Failure::Unavailable)
         );
         assert_eq!(
-            landing(ROG, "https://vegamovies.mq/one/"),
+            landing(ROG, "https://1vegamovies.shop/one/"),
             Err(Failure::Permission)
         );
         assert_eq!(landing(BOLLY, "/page/?id=123"), Err(Failure::Permission));
