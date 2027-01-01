@@ -1,9 +1,9 @@
 id = "org.omnira.multi.mangadraft"
 name = "MangaDraft"
 lang = "multi"
-version = 3
+version = 4
 abi = 1
-draft = true
+draft = false
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://www.mangadraft.com"]

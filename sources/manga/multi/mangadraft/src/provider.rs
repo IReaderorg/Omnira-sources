@@ -5,6 +5,8 @@ use omnira_source_sdk::{host::http, templates::embedded};
 use std::collections::BTreeSet;
 
 const ENDPOINT: &str = "api/catalog/projects";
+const SEARCH_PAGE_SIZE: usize = 20;
+const SEARCH_PAGE_BUDGET: u32 = 32;
 
 fn accessible(row: &Value) -> bool {
     [
@@ -49,32 +51,80 @@ pub fn catalog(mode: &str, query: &str, n: u32, filters: &[FilterValue]) -> Resu
         "search" => crate::filters::query(filters)?,
         _ => return Err(UNSUPPORTED.into()),
     };
-    // Upstream sends the public filter parameters, not the free-form
-    // query. Apply title matching locally and preserve the server's cursor.
-    let data = xhr_json(&format!("{SITE}/{ENDPOINT}?{params}&page={n}&number=20"))?;
-    let rows = array(&data["data"])?;
-    if rows.len() > 20 {
-        return Err(LIMIT.into());
-    }
+    // Upstream exposes the public filters but not free-form title search.
+    // Search the filtered catalog pages within the host's existing request
+    // budget so an empty first page does not hide later matches.
+    let paged_search = mode == "search" && !query.trim().is_empty();
+    let offset = if paged_search {
+        usize::try_from(n.saturating_sub(1))
+            .ok()
+            .and_then(|page| page.checked_mul(SEARCH_PAGE_SIZE))
+            .ok_or(LIMIT)?
+    } else {
+        0
+    };
+    let mut page = if paged_search { 1 } else { n };
+    let mut requests = 0;
     let mut books = vec![];
     let mut seen = BTreeSet::new();
-    let needle = query.to_lowercase();
-    for row in rows {
-        if !accessible(row) {
-            continue;
+    let needle = query.trim().to_lowercase();
+    let mut matched = 0usize;
+    let has_next_page;
+    loop {
+        if requests >= SEARCH_PAGE_BUDGET {
+            return Err(LIMIT.into());
         }
-        let key = path(required(&row["url"])?)?;
-        let title = required(&row["name"])?;
-        if !seen.insert(key.clone()) {
-            return Err(BAD.into());
+        let data = xhr_json(&format!(
+            "{SITE}/{ENDPOINT}?{params}&page={page}&number={SEARCH_PAGE_SIZE}"
+        ))?;
+        let rows = array(&data["data"])?;
+        if rows.len() > SEARCH_PAGE_SIZE {
+            return Err(LIMIT.into());
         }
-        if title.to_lowercase().contains(&needle) {
-            books.push(book(&key, title, row["avatar"].as_str())?);
+        requests += 1;
+        let has_provider_next = rows.len() == SEARCH_PAGE_SIZE;
+        let mut page_seen = BTreeSet::new();
+        let mut exact_match = false;
+        for row in rows {
+            if !accessible(row) {
+                continue;
+            }
+            let key = path(required(&row["url"])?)?;
+            let title = required(&row["name"])?;
+            if !page_seen.insert(key.clone()) {
+                return Err(BAD.into());
+            }
+            if !seen.insert(key.clone()) {
+                continue;
+            }
+            if title.to_lowercase().contains(&needle) {
+                exact_match |= title.trim().eq_ignore_ascii_case(query.trim());
+                if !paged_search || (matched >= offset && books.len() < SEARCH_PAGE_SIZE) {
+                    books.push(book(&key, title, row["avatar"].as_str())?);
+                }
+                matched += 1;
+            }
         }
+        if !has_provider_next || !paged_search {
+            has_next_page = has_provider_next;
+            break;
+        }
+        if books.len() >= SEARCH_PAGE_SIZE || (n == 1 && exact_match) {
+            has_next_page = true;
+            break;
+        }
+        if requests == SEARCH_PAGE_BUDGET {
+            if books.is_empty() {
+                return Err(LIMIT.into());
+            }
+            has_next_page = true;
+            break;
+        }
+        page = page.checked_add(1).ok_or(LIMIT)?;
     }
     Ok(BookPage {
         books,
-        has_next_page: rows.len() == 20,
+        has_next_page,
     })
 }
 
