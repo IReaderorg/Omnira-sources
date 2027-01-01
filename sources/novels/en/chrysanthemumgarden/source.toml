@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["88", "1604161563211314815"]
 id = "org.omnira.en.chrysanthemumgarden"

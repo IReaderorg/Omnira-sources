@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["49", "7901266723452589635"]
 id = "org.omnira.en.royalroad"

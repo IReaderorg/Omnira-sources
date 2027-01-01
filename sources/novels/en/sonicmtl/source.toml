@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["77", "6617238382094245814"]
 id = "org.omnira.en.sonicmtl"

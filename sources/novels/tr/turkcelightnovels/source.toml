@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["76", "6268824866070402479"]
 id = "org.omnira.tr.turkcelightnovels"

@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["91", "6938628683888032691"]
 id = "org.omnira.en.fictionzone"

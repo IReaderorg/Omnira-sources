@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["4553407678232489809"]
 id = "org.omnira.en.wattpad"

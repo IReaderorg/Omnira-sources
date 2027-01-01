@@ -1,4 +1,3 @@
-draft = true
 supported_types = ["novel"]
 ireader_ids = ["30", "1532879115917586894"]
 id = "org.omnira.en.scribblehub"

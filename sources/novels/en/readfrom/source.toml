@@ -1,4 +1,3 @@
-draft = true
 ireader_ids = ["94", "6553279975040906178"]
 id = "org.omnira.en.readfrom"
 name = "Read From Net"
