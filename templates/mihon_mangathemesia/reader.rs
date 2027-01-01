@@ -49,6 +49,12 @@ fn local(url: &str) -> Reply<&str> {
     Ok(url)
 }
 
+fn granted(url: &str) -> Reply<&str> {
+    let host = origin(url)?;
+    if !ORIGINS.contains(&host) { return Err(DENIED.into()); }
+    Ok(host)
+}
+
 fn path(url: &str) -> Reply<&str> {
     let key = local(url)?.get(SITE.len()+1..).ok_or(DENIED)?;
     if key.is_empty() || key.len() > 256 || key.contains([':', '?']) || key.starts_with('/') || key.contains("//") {
@@ -141,7 +147,7 @@ fn selected_pages(row:&ChapterRow) -> Reply<Vec<String>> {
 fn checked_urls(urls:Vec<String>) -> Reply<Vec<String>> {
     if urls.is_empty() { return Err(INVALID.into()); }
     if urls.len() > 512 { return Err(LIMIT.into()); }
-    for url in &urls { origin(url)?; }
+    for url in &urls { granted(url)?; }
     Ok(urls)
 }
 
@@ -239,7 +245,7 @@ impl Source for Reader {
         let urls = pages(key)?;
         if urls.len() > 128 { return Err(LIMIT.into()); }
         urls.into_iter().map(|url| {
-            local(&url)?;
+            granted(&url)?;
             Ok(ChapterPageContent::ImageUrl { url, alt: None })
         }).collect()
     }

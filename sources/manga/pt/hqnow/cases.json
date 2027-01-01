@@ -364,7 +364,10 @@
             }
           ]
         }
-      }
+      },
+      "grants": [
+        "https://www.hq-now.com"
+      ]
     },
     {
       "name": "foreign-parent",
@@ -538,6 +541,41 @@
           "status": "Ongoing"
         }
       }
+    },
+    {
+      "name": "resolve-foreign-page-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "7",
+        "part_key": "7/episode/21"
+      },
+      "responses": [
+        {
+          "url": "https://admin.hq-now.com/graphql",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"getHqsById\":[{\"id\":7,\"name\":\"Sample\",\"publisherName\":\"Example\",\"synopsis\":\"Summary\",\"status\":\"Concluído\",\"capitulos\":[{\"id\":21,\"number\":2,\"name\":\"End\"},{\"id\":20,\"number\":1,\"name\":\"Start\"}]}]}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://admin.hq-now.com/graphql",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"getChapterById\":{\"pictures\":[{\"pictureUrl\":\"https://foreign.invalid/pages/z.webp\"},{\"pictureUrl\":\"https://www.hq-now.com/pages/a.webp\"}]}}}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://www.hq-now.com"
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

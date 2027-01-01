@@ -1,7 +1,579 @@
-{"version":1,"source":"org.omnira.en.schlockmercenary","cases":[
- {"name":"leap","request":{"op":"chapter_content","chapter_key":"book/chapter/2024-02-28"},
- "responses":[{"url":"https://www.schlockmercenary.com/archives/","contentType":"text/html","body":"<div class='archive-book'><h4><a href='/book'>Demo</a></h4><ul class='chapters'><li><a href='/2024-02-28'>First</a></li><li><a href='/2024-03-01'>Second</a></li></ul></div>"},
- {"url":"https://www.schlockmercenary.com/2024-02-28","contentType":"text/html","body":"<div id='strip-2024-02-28'><img src='/a'></div>"},
- {"url":"https://www.schlockmercenary.com/2024-02-29","contentType":"text/html","body":"<div id='strip-2024-02-29'><img src='/b'></div>"}],
- "expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://www.schlockmercenary.com/a"},{"kind":"image_url","url":"https://www.schlockmercenary.com/b"}]}}
-]}
+{
+  "version": 1,
+  "source": "org.omnira.en.schlockmercenary",
+  "cases": [
+    {
+      "name": "leap",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/chapter/2024-02-28"
+      },
+      "responses": [
+        {
+          "url": "https://www.schlockmercenary.com/archives/",
+          "contentType": "text/html",
+          "body": "<div class='archive-book'><h4><a href='/book'>Demo</a></h4><ul class='chapters'><li><a href='/2024-02-28'>First</a></li><li><a href='/2024-03-01'>Second</a></li></ul></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-28",
+          "contentType": "text/html",
+          "body": "<div id='strip-2024-02-28'><img src='/a'></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-29",
+          "contentType": "text/html",
+          "body": "<div id='strip-2024-02-29'><img src='/b'></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/a"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chapter-index-preserves-42-day-key",
+      "request": {
+        "op": "chapters",
+        "book_key": "book"
+      },
+      "responses": [
+        {
+          "url": "https://www.schlockmercenary.com/archives/",
+          "contentType": "text/html",
+          "body": "<div class=\"archive-book\"><h4><a href=\"/book\">Demo</a></h4><ul class=\"chapters\"><li><a href=\"/2024-01-01\">First</a></li><li><a href=\"/2024-02-12\">Second</a></li></ul></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "book/chapter/2024-01-01",
+              "title": "First",
+              "number": 1
+            },
+            {
+              "key": "book/chapter/2024-02-12",
+              "title": "Second",
+              "number": 2
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "chapter-first-31-day-part",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/chapter/2024-01-01"
+      },
+      "responses": [
+        {
+          "url": "https://www.schlockmercenary.com/archives/",
+          "contentType": "text/html",
+          "body": "<div class=\"archive-book\"><h4><a href=\"/book\">Demo</a></h4><ul class=\"chapters\"><li><a href=\"/2024-01-01\">First</a></li><li><a href=\"/2024-02-01\">Second</a></li></ul></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-01",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-01\"><img src=\"/pages/2024-01-01.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-02",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-02\"><img src=\"/pages/2024-01-02.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-03",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-03\"><img src=\"/pages/2024-01-03.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-04",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-04\"><img src=\"/pages/2024-01-04.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-05",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-05\"><img src=\"/pages/2024-01-05.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-06",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-06\"><img src=\"/pages/2024-01-06.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-07",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-07\"><img src=\"/pages/2024-01-07.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-08",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-08\"><img src=\"/pages/2024-01-08.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-09",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-09\"><img src=\"/pages/2024-01-09.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-10",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-10\"><img src=\"/pages/2024-01-10.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-11",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-11\"><img src=\"/pages/2024-01-11.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-12",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-12\"><img src=\"/pages/2024-01-12.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-13",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-13\"><img src=\"/pages/2024-01-13.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-14",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-14\"><img src=\"/pages/2024-01-14.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-15",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-15\"><img src=\"/pages/2024-01-15.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-16",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-16\"><img src=\"/pages/2024-01-16.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-17",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-17\"><img src=\"/pages/2024-01-17.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-18",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-18\"><img src=\"/pages/2024-01-18.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-19",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-19\"><img src=\"/pages/2024-01-19.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-20",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-20\"><img src=\"/pages/2024-01-20.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-21",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-21\"><img src=\"/pages/2024-01-21.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-22",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-22\"><img src=\"/pages/2024-01-22.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-23",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-23\"><img src=\"/pages/2024-01-23.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-24",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-24\"><img src=\"/pages/2024-01-24.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-25",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-25\"><img src=\"/pages/2024-01-25.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-26",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-26\"><img src=\"/pages/2024-01-26.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-27",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-27\"><img src=\"/pages/2024-01-27.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-28",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-28\"><img src=\"/pages/2024-01-28.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-29",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-29\"><img src=\"/pages/2024-01-29.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-30",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-30\"><img src=\"/pages/2024-01-30.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-01-31",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-01-31\"><img src=\"/pages/2024-01-31.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-01.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-02.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-03.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-04.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-05.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-06.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-07.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-08.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-09.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-10.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-11.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-12.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-13.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-14.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-15.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-16.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-17.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-18.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-19.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-20.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-21.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-22.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-23.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-24.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-25.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-26.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-27.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-28.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-29.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-30.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.schlockmercenary.com/pages/2024-01-31.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "name": "resolve-page-continuation-33-to-42",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book",
+        "part_key": "book/chapter/2024-01-01",
+        "cursor": "32"
+      },
+      "responses": [
+        {
+          "url": "https://www.schlockmercenary.com/archives/",
+          "contentType": "text/html",
+          "body": "<div class=\"archive-book\"><h4><a href=\"/book\">Demo</a></h4><ul class=\"chapters\"><li><a href=\"/2024-01-01\">First</a></li><li><a href=\"/2024-02-12\">Second</a></li></ul></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-02",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-02\"><img src=\"/pages/2024-02-02.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-03",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-03\"><img src=\"/pages/2024-02-03.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-04",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-04\"><img src=\"/pages/2024-02-04.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-05",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-05\"><img src=\"/pages/2024-02-05.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-06",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-06\"><img src=\"/pages/2024-02-06.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-07",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-07\"><img src=\"/pages/2024-02-07.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-08",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-08\"><img src=\"/pages/2024-02-08.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-09",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-09\"><img src=\"/pages/2024-02-09.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-10",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-10\"><img src=\"/pages/2024-02-10.jpg\"></div>"
+        },
+        {
+          "url": "https://www.schlockmercenary.com/2024-02-11",
+          "contentType": "text/html",
+          "body": "<div id=\"strip-2024-02-11\"><img src=\"/pages/2024-02-11.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "book",
+          "title": "Schlock Mercenary",
+          "kind": "manga",
+          "language": "en",
+          "parts": [
+            {
+              "key": "book/chapter/2024-01-01",
+              "kind": "chapter",
+              "title": "First",
+              "number": "1",
+              "direction": "ltr",
+              "segments": [
+                {
+                  "key": "page-33",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-33",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-02.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-34",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-34",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-03.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-35",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-35",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-04.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-36",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-36",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-05.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-37",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-37",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-06.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-38",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-38",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-07.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-39",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-39",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-08.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-40",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-40",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-09.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-41",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-41",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-10.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-42",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-42",
+                      "url": "https://www.schlockmercenary.com/pages/2024-02-11.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolve-invalid-page-cursor",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book",
+        "part_key": "book/chapter/2024-01-01",
+        "cursor": "31"
+      },
+      "responses": [
+        {
+          "url": "https://www.schlockmercenary.com/archives/",
+          "contentType": "text/html",
+          "body": "<div class=\"archive-book\"><h4><a href=\"/book\">Demo</a></h4><ul class=\"chapters\"><li><a href=\"/2024-01-01\">First</a></li><li><a href=\"/2024-02-12\">Second</a></li></ul></div>"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    }
+  ]
+}

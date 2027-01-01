@@ -159,6 +159,20 @@ pub trait Reader: Default {
     ) -> ResultOf<Vec<(String, Option<String>)>> {
         self.illustrated_pages(work, &chapter.key)
     }
+    // A selected chapter may keep its provider key while returning its page
+    // list in bounded continuations. The cursor belongs to this one chapter.
+    fn illustrated_batch(
+        &self,
+        work: &str,
+        chapter: &ChapterItem,
+        _next_chapter: Option<&ChapterItem>,
+        cursor: Option<&str>,
+    ) -> ResultOf<(usize, Vec<(String, Option<String>)>, Option<String>)> {
+        if cursor.is_some() {
+            return Err(UNSUPPORTED.into());
+        }
+        Ok((0, self.listed_pages(work, chapter)?, None))
+    }
     fn language<'a>(&self, _key: &'a str) -> &'a str {
         self.site().lang
     }
@@ -306,72 +320,90 @@ impl<R: Reader, const VERSION: u32> ExtendedSource for Guest<R, VERSION> {
     }
 
     fn resolve(&self, req: &Request) -> Result<Page, Failure> {
-        if (req.cursor.is_some() && req.part_key.is_some()) || req.asset_key.is_some() {
+        if req.asset_key.is_some() {
             return Err(Failure::Unsupported);
         }
         let key = &req.work_key;
         let site = self.0.site();
         let language = Some(self.0.language(key).to_string());
-        let mut parts = Vec::new();
-        let start = match req.cursor.as_deref() {
-            Some(value) => value
-                .parse::<usize>()
-                .ok()
-                .filter(|n| *n > 0 && *n % CHAPTER_BATCH == 0)
-                .ok_or(Failure::InvalidResponse)?,
-            None => 0,
-        };
         let all = self.0.chapters(key).map_err(failure)?;
-        let take = if req.part_key.is_some() {
-            all.len()
-        } else {
-            CHAPTER_BATCH
-        };
-        let next_cursor =
-            (all.len().saturating_sub(start) > take).then(|| (start + take).to_string());
-        for chapter in all.into_iter().skip(start).take(take) {
-            if req
-                .part_key
-                .as_ref()
-                .is_some_and(|target| target != &chapter.key)
-            {
-                continue;
+        let (parts, next_cursor) = if let Some(part_key) = &req.part_key {
+            let index = all
+                .iter()
+                .position(|chapter| chapter.key == *part_key)
+                .ok_or(Failure::Permission)?;
+            let chapter = &all[index];
+            let (start, pages, next_cursor) = self
+                .0
+                .illustrated_batch(key, chapter, all.get(index + 1), req.cursor.as_deref())
+                .map_err(failure)?;
+            if pages.is_empty() || pages.len() > 512 {
+                return Err(Failure::InvalidResponse);
             }
-            let mut segments = Vec::new();
-            if req.part_key.is_some() {
-                for (i, (url, alt)) in self
-                    .pages(key, &chapter.key, Some(&chapter))
-                    .map_err(failure)?
-                    .into_iter()
-                    .enumerate()
-                {
-                    let n = i + 1;
-                    segments.push(Segment {
-                        key: format!("page-{n}"),
-                        kind: "image".into(),
-                        alt,
-                        tracks: vec![Track::file(
-                            &format!("image-{n}"),
-                            "image",
-                            &format!("Page {n}"),
-                            url,
-                        )],
-                        ..Segment::default()
-                    });
+            let mut segments = Vec::with_capacity(pages.len());
+            for (i, (url, alt)) in pages.into_iter().enumerate() {
+                if alt.as_ref().is_some_and(|value| value.len() > 4096) {
+                    return Err(Failure::InvalidResponse);
                 }
+                let n = start
+                    .checked_add(i)
+                    .and_then(|n| n.checked_add(1))
+                    .ok_or(Failure::InvalidResponse)?;
+                let url = site.image(&url).map_err(failure)?;
+                segments.push(Segment {
+                    key: format!("page-{n}"),
+                    kind: "image".into(),
+                    alt,
+                    tracks: vec![Track::file(
+                        &format!("image-{n}"),
+                        "image",
+                        &format!("Page {n}"),
+                        url,
+                    )],
+                    ..Segment::default()
+                });
             }
-            parts.push(Part {
-                key: chapter.key,
-                kind: "chapter".into(),
-                title: chapter.title,
-                number: chapter.number.map(|v| v.to_string()),
-                language: language.clone(),
-                direction: Some(site.direction.into()),
-                segments,
-                ..Part::default()
-            });
-        }
-        if parts.is_empty() || (req.part_key.is_some() && parts.len() != 1) {
+            (
+                vec![Part {
+                    key: chapter.key.clone(),
+                    kind: "chapter".into(),
+                    title: chapter.title.clone(),
+                    number: chapter.number.map(|value| value.to_string()),
+                    language: language.clone(),
+                    direction: Some(site.direction.into()),
+                    segments,
+                    ..Part::default()
+                }],
+                next_cursor,
+            )
+        } else {
+            let start = match req.cursor.as_deref() {
+                Some(value) => value
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| *n > 0 && *n % CHAPTER_BATCH == 0)
+                    .ok_or(Failure::InvalidResponse)?,
+                None => 0,
+            };
+            let has_next = all.len().saturating_sub(start) > CHAPTER_BATCH;
+            let next_cursor = has_next.then(|| (start + CHAPTER_BATCH).to_string());
+            let parts = all
+                .into_iter()
+                .skip(start)
+                .take(CHAPTER_BATCH)
+                .map(|chapter| Part {
+                    key: chapter.key,
+                    kind: "chapter".into(),
+                    title: chapter.title,
+                    number: chapter.number.map(|value| value.to_string()),
+                    language: language.clone(),
+                    direction: Some(site.direction.into()),
+                    ..Part::default()
+                })
+                .collect::<Vec<_>>();
+            (parts, next_cursor)
+        };
+        if parts.is_empty() {
             return Err(Failure::Permission);
         }
         Ok(Page {

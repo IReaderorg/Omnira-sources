@@ -1,12 +1,12 @@
 id = "org.omnira.en.towerofgodmangaonline"
 name = "Tower Of God Manga Online"
 lang = "en"
-version = 4
-last_updated = "20261230"
+version = 5
+last_updated = "20270101"
 abi = 1
 draft = true
 supported_types = ["manhwa"]
 nsfw = false
-origins = ["https://w85.thetowerofgod.com"]
+origins = ["https://w85.thetowerofgod.com", "https://1.bp.blogspot.com"]
 cover_origins = ["https://w85.thetowerofgod.com"]
 description = "Tower Of God Manga Online · en · manhwa"

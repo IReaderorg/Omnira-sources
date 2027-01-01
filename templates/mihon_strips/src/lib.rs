@@ -351,6 +351,25 @@ fn schlock(site: &Site, key: &str) -> ResultOf<Vec<Chapter>> {
     }
     Ok(out)
 }
+fn schlock_page_range(total: usize, cursor: Option<&str>) -> ResultOf<(usize, usize, Option<String>)> {
+    if total > 512 {
+        return Err(LIMIT.into());
+    }
+    let start = match cursor {
+        Some(value) => value
+            .parse::<usize>()
+            .ok()
+            .filter(|n| *n > 0 && *n % 32 == 0)
+            .ok_or(INVALID)?,
+        None => 0,
+    };
+    if start >= total {
+        return Err(DENIED.into());
+    }
+    let end = start.saturating_add(32).min(total);
+    let next = (end < total).then(|| end.to_string());
+    Ok((start, end, next))
+}
 fn index<C: Config>(key: &str) -> ResultOf<Vec<Chapter>> {
     match C::MODE {
         Demons => demons(C::site(), key),
@@ -471,5 +490,75 @@ impl<C: Config> Reader for Archive<C> {
             }
         }
         Ok(pages)
+    }
+    fn illustrated_batch(
+        &self,
+        key: &str,
+        chapter: &ChapterItem,
+        next_chapter: Option<&ChapterItem>,
+        cursor: Option<&str>,
+    ) -> ResultOf<(usize, Vec<(String, Option<String>)>, Option<String>)> {
+        if C::MODE != Schlock {
+            if cursor.is_some() {
+                return Err(UNSUPPORTED.into());
+            }
+            return Ok((0, self.illustrated_pages(key, &chapter.key)?, None));
+        }
+        let day = chapter
+            .key
+            .rsplit_once("/chapter/")
+            .map(|(_, day)| day)
+            .ok_or(DENIED)?;
+        let start_ms = stamp(day).ok_or(INVALID)?;
+        let total = if let Some(next_chapter) = next_chapter {
+            let next_day = next_chapter
+                .key
+                .rsplit_once("/chapter/")
+                .map(|(_, day)| day)
+                .ok_or(INVALID)?;
+            let next_ms = stamp(next_day).ok_or(INVALID)?;
+            let span = (next_ms - start_ms) / 86_400_000;
+            usize::try_from(span).ok().filter(|n| (1..=512).contains(n)).ok_or(LIMIT)?
+        } else {
+            1
+        };
+        if chapter.key != chapter_key(key, day) {
+            return Err(DENIED.into());
+        }
+        let (start, end, next) = schlock_page_range(total, cursor)?;
+        let mut pages = Vec::with_capacity(end - start);
+        let mut page_day = day.to_string();
+        for _ in 0..start {
+            page_day = next_day(&page_day)?;
+        }
+        for _ in start..end {
+            let doc = html(self.site(), &page_day)?;
+            let image = doc
+                .select_first(&format!("div#strip-{page_day} > img"))?
+                .ok_or(INVALID)?;
+            let raw = image.attr("src").ok_or(INVALID)?;
+            pages.push((links::absolute(self.site(), &page_day, &raw)?, None));
+            page_day = next_day(&page_day)?;
+        }
+        Ok((start, pages, next))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::schlock_page_range;
+
+    #[test]
+    fn schlock_page_continuation_is_contiguous_at_32() {
+        let (start, end, next) = schlock_page_range(42, None).expect("first batch");
+        assert_eq!((start, end, next.as_deref()), (0, 32, Some("32")));
+        let (start, end, next) = schlock_page_range(42, Some("32")).expect("continued batch");
+        assert_eq!((start, end, next.as_deref()), (32, 42, None));
+    }
+
+    #[test]
+    fn schlock_page_continuation_rejects_unaligned_or_exhausted_cursors() {
+        assert!(schlock_page_range(42, Some("31")).is_err());
+        assert!(schlock_page_range(42, Some("64")).is_err());
     }
 }
