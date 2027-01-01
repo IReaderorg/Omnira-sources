@@ -28,5 +28,5 @@ impl mihon_archive::Config for Provider {
     const IMAGES: &'static str = "#strip";
 }
 
-type Extension = Guest<mihon_archive::Family<Provider>, 3>;
+type Extension = Guest<mihon_archive::Family<Provider>, 4>;
 omnira_source_sdk::export_extended_source!(Extension);

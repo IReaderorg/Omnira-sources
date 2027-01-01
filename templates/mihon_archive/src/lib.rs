@@ -133,6 +133,14 @@ impl<C: Config> Family<C> {
                 break;
             };
             let doc = Node::parse(&body)?;
+            if C::ARCHIVE == Archive::Qc
+                && doc
+                    .select_first("title")?
+                    .is_some_and(|title| title.text().trim() == "One moment, please...")
+                && doc.select_first("#outer-container .throbber")?.is_some()
+            {
+                return Err("source.verification".into());
+            }
             if C::ARCHIVE == Archive::Mega
                 && !doc
                     .select("div.content h2")?

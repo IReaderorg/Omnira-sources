@@ -84,7 +84,19 @@ impl Strip for Webcomic {
     fn pages(path: &str) -> ResultOf<Vec<ChapterPageContent>> {
         let doc = document(path)?;
         let mut out = vec![];
-        let mut panels = Panels::new(path, &doc)?;
+        // Comic Fury emits a doubled authority in this site's canonical tag.
+        // Match only the exact malformed spelling for the selected same-site
+        // path, then use the body for the panel context. All other canonical
+        // URLs still pass through the normal identity check.
+        let doubled = format!("http://politeandgood.comhttp://politeandgood.com/{path}");
+        let canonicals = doc.select("link[rel~=canonical][href]")?;
+        let mut panels = if let [canonical] = canonicals.as_slice()
+            && canonical.attr("href").as_deref() == Some(doubled.as_str())
+        {
+            Panels::new(path, &doc.select_first("body")?.ok_or(INVALID)?)?
+        } else {
+            Panels::new(path, &doc)?
+        };
         if path != CAST {
             for img in doc.select("#comic img")? {
                 panels.append(&img, &mut out)?;

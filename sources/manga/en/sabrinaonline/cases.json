@@ -33,6 +33,60 @@
           "contentType": "text/html"
         }
       ]
+    },
+    {
+      "name": "archive-columns",
+      "request": {
+        "op": "chapters",
+        "book_key": "sabrina",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://www.sabrina-online.com/archive.html",
+          "body": "<center><table><tr><td>1999</td><td>2000</td></tr><tr><td><a href='1999-01.html'>First</a><br><a href='1999-02.html'>Second</a><a href='https://outside.invalid/1999-03.html'>Other site</a></td><td><a href='2000-01.html'>First</a></td></tr><tr><td>New Comics</td></tr><tr><td><a href='2023-01.html'>New arc</a></td></tr></table><table><tr><td><a href='index.html'>Home</a></td></tr></table></center>",
+          "contentType": "text/html"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "sabrina/chapter/1999-01.html",
+              "title": "1999 First"
+            },
+            {
+              "key": "sabrina/chapter/1999-02.html",
+              "title": "1999 Second"
+            },
+            {
+              "key": "sabrina/chapter/2000-01.html",
+              "title": "2000 First"
+            },
+            {
+              "key": "sabrina/chapter/2023-01.html",
+              "title": "2023 New arc"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "deny-unlisted-navigation",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "sabrina/chapter/index.html"
+      },
+      "responses": [
+        {
+          "url": "https://www.sabrina-online.com/archive.html",
+          "body": "<center><table><tr><td>1999</td><td>2000</td></tr><tr><td><a href='1999-01.html'>First</a><br><a href='1999-02.html'>Second</a><a href='https://outside.invalid/1999-03.html'>Other site</a></td><td><a href='2000-01.html'>First</a></td></tr><tr><td>New Comics</td></tr><tr><td><a href='2023-01.html'>New arc</a></td></tr></table><table><tr><td><a href='index.html'>Home</a></td></tr></table></center>",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

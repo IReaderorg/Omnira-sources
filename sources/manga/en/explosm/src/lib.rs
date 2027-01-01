@@ -7,7 +7,12 @@ const LANG: &str = "en";
 const SITE: &str = "https://explosm.net";
 const BASE: &str = "https://explosm.net";
 const SLUG: &str = "explosm";
-const ORIGINS: &[&str] = &[SITE, "https://files.explosm.net", "https://vhx.imgix.net"];
+const ORIGINS: &[&str] = &[
+    SITE,
+    "https://files.explosm.net",
+    "https://static.explosm.net",
+    "https://vhx.imgix.net",
+];
 const KIND: &str = "manga";
 const DESCRIPTION: &str = "Cyanide & Happiness · en · manga";
 const MATURE: bool = false;

@@ -1,9 +1,12 @@
 //! Keiyoushi src/en/mlbblore, 79b9d048914d, Apache-2.0. See NOTICE.
 use super::SITE;
 use mihon_illustrated::*;
+use std::cell::RefCell;
 
 #[derive(Default)]
-pub struct Provider;
+pub struct Provider {
+    listed_album: RefCell<Option<(String, Value)>>,
+}
 
 use omnira_source_sdk::host::http;
 use serde_json::Value;
@@ -98,7 +101,9 @@ impl Reader for Provider {
         })
     }
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        album(key)?;
+        let mut listed = self.listed_album.borrow_mut();
+        *listed = None;
+        *listed = Some((key.into(), album(key)?));
         Ok(vec![ChapterItem {
             key: chapter_key(key, "1"),
             title: "Chapter 1".into(),
@@ -110,11 +115,32 @@ impl Reader for Provider {
         if chapter_key(key, "1") != part {
             return Err(DENIED.into());
         }
-        album(key)?["comic_content"]
-            .as_array()
-            .ok_or(INVALID)?
-            .iter()
-            .map(|src| links::absolute(&SITE, "", src.as_str().ok_or(INVALID)?))
-            .collect()
+        image_refs(&album(key)?)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let (_, data) = self
+            .listed_album
+            .borrow_mut()
+            .take()
+            .filter(|(work, _)| work == key && chapter.key == chapter_key(key, "1"))
+            .ok_or(DENIED)?;
+        Ok(image_refs(&data)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn image_refs(data: &Value) -> ResultOf<Vec<String>> {
+    data["comic_content"]
+        .as_array()
+        .ok_or(INVALID)?
+        .iter()
+        .map(|src| links::absolute(&SITE, "", src.as_str().ok_or(INVALID)?))
+        .collect()
 }

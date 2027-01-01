@@ -9,6 +9,16 @@ pub struct Provider;
 const WORK: &str = "sabrina";
 const AUTHOR: &str = "Eric W. Schwartz";
 
+fn is_year(value: &str) -> bool {
+    value.len() == 4 && value.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn dated_year(path: &str) -> Option<&str> {
+    let (year, quarter) = path.strip_suffix(".html")?.split_once('-')?;
+    (is_year(year) && quarter.len() == 2 && quarter.bytes().all(|b| b.is_ascii_digit()))
+        .then_some(year)
+}
+
 impl Reader for Provider {
     fn site(&self) -> &'static Site {
         &SITE
@@ -45,35 +55,63 @@ impl Reader for Provider {
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
         self.details(key)?;
         let doc = Node::parse(&get(&format!("{}/archive.html", SITE.base()))?)?;
-        let mut chapters = vec![];
-        for pair in doc.select("center table tr")?.chunks(2) {
-            let labels = if pair.len() == 2 {
-                pair[0].select("td")?
-            } else {
-                vec![]
-            };
-            for (i, td) in pair.last().ok_or(INVALID)?.select("td")?.iter().enumerate() {
-                let year = labels
-                    .get(i)
-                    .map(Node::text)
-                    .filter(|s| s.starts_with(|c: char| c.is_ascii_digit()));
-                for a in td.select("a")? {
-                    let title = a.text();
-                    if title.is_empty() {
-                        continue;
-                    }
-                    let path = links::path(&SITE, "archive.html", &a.attr("href").ok_or(INVALID)?)?;
-                    chapters.push(ChapterItem {
-                        key: chapter_key(key, &path),
-                        number: None,
-                        date_upload: None,
-                        title: if let Some(y) = &year {
-                            format!("{y} {title}")
-                        } else {
-                            title
-                        },
-                    });
+        let tables = doc.select("center table")?;
+        if tables.len() > 8 {
+            return Err(LIMIT.into());
+        }
+        let mut chapters = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for table in tables {
+            // Keep the table context. Standalone tr/td fragments lose their tags
+            // when the HTML host parses them outside a table.
+            const ROWS: &str = "table > tbody > tr";
+            let row_count = table.select(ROWS)?.len();
+            if row_count > 128 {
+                return Err(LIMIT.into());
+            }
+            let mut labels: Vec<Option<String>> = Vec::new();
+            for row in 1..=row_count {
+                let selector = format!("{ROWS}:nth-of-type({row}) > td");
+                let cells = table.select(&selector)?;
+                if cells.len() > 16 {
+                    return Err(LIMIT.into());
                 }
+                for i in 0..cells.len() {
+                    let anchors = format!("{selector}:nth-of-type({}) a[href]", i + 1);
+                    for a in table.select(&anchors)? {
+                        let label = a.text();
+                        let title = label.trim();
+                        let href = a.attr("href").ok_or(INVALID)?;
+                        let Ok(path) = links::path(&SITE, "archive.html", &href) else {
+                            continue;
+                        };
+                        let year =
+                            dated_year(&path).or_else(|| labels.get(i).and_then(Option::as_deref));
+                        let Some(year) = year else {
+                            continue;
+                        };
+                        if title.is_empty() || !seen.insert(path.clone()) {
+                            continue;
+                        }
+                        if chapters.len() >= 512 {
+                            return Err(LIMIT.into());
+                        }
+                        chapters.push(ChapterItem {
+                            key: chapter_key(key, &path),
+                            number: None,
+                            date_upload: None,
+                            title: format!("{year} {title}"),
+                        });
+                    }
+                }
+                labels = cells
+                    .into_iter()
+                    .map(|cell| {
+                        let text = cell.text();
+                        let text = text.trim();
+                        is_year(text).then(|| text.to_owned())
+                    })
+                    .collect();
             }
         }
         Ok(chapters)

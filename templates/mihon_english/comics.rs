@@ -16,6 +16,15 @@ pub fn filters() -> Vec<FilterDef> {
 fn archive() -> Reply<Value> {
     // A trailing analytics script is unrelated to Next's build ID.
     let doc = document(&format!("{BASE}/comics"))?;
+    // Next may already include the archive in the current public page.
+    if let Some(script) = doc.select_first("script#__NEXT_DATA__")?
+        && let Ok(mut state) = serde_json::from_str::<Value>(&script.text())
+    {
+        let archive = state["props"]["pageProps"]["comicArchiveData"].take();
+        if archive.as_object().is_some_and(|years| !years.is_empty()) {
+            return Ok(archive);
+        }
+    }
     let mut build = None;
     for script in doc.select("head > script[src]")? {
         let Some(src) = script.attr("src") else {

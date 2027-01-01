@@ -2,7 +2,10 @@
 use mihon_illustrated::*;
 use omnira_source_sdk::templates::catalog::Select;
 use serde_json::{Value, json};
+use std::{cell::RefCell, collections::HashMap};
 mod lists;
+
+const WEBSITE_API: &str = "https://official-website-api.webcomicsapp.com";
 
 static SITE: Site = Site {
     id: "org.omnira.multi.webcomics",
@@ -14,12 +17,16 @@ static SITE: Site = Site {
     latest: true,
     origins: &[
         "https://webcomicsapp.com",
-        "https://official-website-api.webcomicsapp.com",
+        WEBSITE_API,
+        "https://imgg.mangaina.com",
     ],
     description: "Webcomics localized discovery and free episodes.",
 };
 #[derive(Default)]
-struct Provider;
+struct Provider {
+    // Guest::resolve invokes listed_pages with an item in this invocation's fresh index.
+    listed: RefCell<HashMap<String, i64>>,
+}
 fn id(value: &str) -> ResultOf<&str> {
     if value.len() != 24
         || !value
@@ -37,7 +44,7 @@ fn identity(key: &str) -> ResultOf<(&str, &str)> {
 }
 fn api(lang: &str, endpoint: &str, body: Value) -> ResultOf<Value> {
     let site = Site {
-        origins: &SITE.origins[1..],
+        origins: &[WEBSITE_API],
         ..SITE
     };
     let path = format!("/api/web/v4/book/{endpoint}");
@@ -51,7 +58,10 @@ fn api(lang: &str, endpoint: &str, body: Value) -> ResultOf<Value> {
 }
 fn media(s: &str) -> ResultOf<String> {
     let url = SITE.image(s)?;
-    if url.starts_with(&format!("{}/", SITE.origins[1])) {
+    if url
+        .strip_prefix(WEBSITE_API)
+        .is_some_and(|path| path.starts_with('/'))
+    {
         return Err(DENIED.into());
     }
     Ok(url)
@@ -167,28 +177,58 @@ impl Reader for Provider {
         })
     }
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
-        Ok(index(key)?.into_iter().map(|v| v.0).collect())
-    }
-    fn images(&self, key: &str, part: &str) -> ResultOf<Vec<String>> {
-        let (lang, book) = identity(key)?;
-        let (_, n) = index(key)?
+        let mut listed = self.listed.borrow_mut();
+        listed.clear();
+        Ok(index(key)?
             .into_iter()
-            .find(|v| v.0.key == part)
+            .map(|(item, number)| {
+                listed.insert(item.key.clone(), number);
+                item
+            })
+            .collect())
+    }
+
+    fn images(&self, key: &str, part: &str) -> ResultOf<Vec<String>> {
+        let (_, number) = index(key)?
+            .into_iter()
+            .find(|(item, _)| item.key == part)
             .ok_or(DENIED)?;
-        let chapter = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let row = api(
-            lang,
-            "chapter/detail",
-            json!({"book_id":book,"chapter_id":chapter,"index":n}),
-        )?;
-        let base = row["base_url"].as_str().ok_or(INVALID)?;
-        row["images"]
-            .as_array()
-            .ok_or(INVALID)?
-            .iter()
-            .map(|v| media(&format!("{base}{}", v["url"].as_str().ok_or(INVALID)?)))
-            .collect()
+        read_images(key, part, number)
+    }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let number = self
+            .listed
+            .borrow_mut()
+            .remove(&chapter.key)
+            .ok_or(DENIED)?;
+        Ok(read_images(key, &chapter.key, number)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
     }
 }
-type Extension = Guest<Provider, 3>;
+
+fn read_images(key: &str, part: &str, number: i64) -> ResultOf<Vec<String>> {
+    let (lang, book) = identity(key)?;
+    let chapter = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let row = api(
+        lang,
+        "chapter/detail",
+        json!({"book_id":book,"chapter_id":chapter,"index":number}),
+    )?;
+    let base = row["base_url"].as_str().ok_or(INVALID)?;
+    row["images"]
+        .as_array()
+        .ok_or(INVALID)?
+        .iter()
+        .map(|v| media(&format!("{base}{}", v["url"].as_str().ok_or(INVALID)?)))
+        .collect()
+}
+
+type Extension = Guest<Provider, 4>;
 omnira_source_sdk::export_extended_source!(Extension);

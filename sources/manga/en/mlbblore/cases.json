@@ -85,6 +85,109 @@
           "contentType": "application/json"
         }
       ]
+    },
+    {
+      "name": "publisher-image-cdn",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "8/chapter/1"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://akmweb.youngjoygame.com/1.png?size=1200"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://api.mobilelegends.com/lore/album/detail",
+          "method": "POST",
+          "expectRequest": {
+            "body": "id=8&lang=en&token=",
+            "cookie": false,
+            "credential": "none"
+          },
+          "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"https://akmweb.youngjoygame.com/1.png?size=1200\"]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "selected-single-album",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "8",
+        "part_key": "8/chapter/1"
+      },
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "8",
+          "parts": [
+            {
+              "key": "8/chapter/1",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://akmweb.youngjoygame.com/1.png?size=1200"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "responses": [
+        {
+          "url": "https://api.mobilelegends.com/lore/album/detail",
+          "method": "POST",
+          "expectRequest": {
+            "body": "id=8&lang=en&token=",
+            "cookie": false,
+            "credential": "none"
+          },
+          "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"https://akmweb.youngjoygame.com/1.png?size=1200\"]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "grants": [
+        "https://api.mobilelegends.com",
+        "https://akmweb.youngjoygame.com"
+      ]
+    },
+    {
+      "name": "selected-cdn-not-granted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "8",
+        "part_key": "8/chapter/1"
+      },
+      "responses": [
+        {
+          "url": "https://api.mobilelegends.com/lore/album/detail",
+          "method": "POST",
+          "expectRequest": {
+            "body": "id=8&lang=en&token=",
+            "cookie": false,
+            "credential": "none"
+          },
+          "body": "{\"data\": {\"id\": 8, \"type\": 3, \"title\": \"Sample\", \"comic_content\": [\"https://akmweb.youngjoygame.com/1.png?size=1200\"]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "grants": [
+        "https://api.mobilelegends.com"
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

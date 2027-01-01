@@ -1,11 +1,12 @@
 id = "org.omnira.en.mlbblore"
 name = "MLBB Lore Comics"
 lang = "en"
-version = 3
+version = 4
+last_updated = "20270101"
 abi = 1
 draft = true
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://play.mobilelegends.com", "https://api.mobilelegends.com"]
-cover_origins = ["https://play.mobilelegends.com", "https://api.mobilelegends.com"]
+origins = ["https://play.mobilelegends.com", "https://api.mobilelegends.com", "https://akmweb.youngjoygame.com"]
+cover_origins = ["https://play.mobilelegends.com", "https://api.mobilelegends.com", "https://akmweb.youngjoygame.com"]
 description = "English lore comic albums and public comic pages."
