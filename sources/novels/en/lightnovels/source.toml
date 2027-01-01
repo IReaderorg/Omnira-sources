@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 ireader_ids = ["6", "6348192593570527696"]
 id = "org.omnira.en.lightnovels"
 name = "LightNovel.me"

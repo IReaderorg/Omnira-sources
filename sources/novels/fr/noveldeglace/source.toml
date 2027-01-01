@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["80", "4140598854940859954"]
 id = "org.omnira.fr.noveldeglace"

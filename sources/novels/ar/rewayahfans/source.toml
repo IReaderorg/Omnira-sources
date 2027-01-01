@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["4202", "3980836936578107254"]
 id = "org.omnira.ar.rewayahfans"

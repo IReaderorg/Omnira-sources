@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["3356054362536333166"]
 id = "org.omnira.en.onekissnovel"

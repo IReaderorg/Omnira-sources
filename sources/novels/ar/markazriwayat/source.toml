@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["842746329", "1441955874798897327"]
 id = "org.omnira.ar.markazriwayat"

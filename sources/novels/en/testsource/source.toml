@@ -4,6 +4,7 @@ lang = "en"
 supported_types = ["novel"]
 version = 4
 abi = 1
+draft = true
 nsfw = false
 origins = ["https://testsource.omnira.dev"]
 cover_origins = []

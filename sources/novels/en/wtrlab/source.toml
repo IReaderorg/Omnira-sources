@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 ireader_ids = ["7279785898999559336"]
 id = "org.omnira.en.wtrlab"
 name = "WTRLab"

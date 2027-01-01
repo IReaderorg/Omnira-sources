@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["5063535590230494450"]
 id = "org.omnira.en.brightnovels"

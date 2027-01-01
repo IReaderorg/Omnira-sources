@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["65", "496739870442277884"]
 id = "org.omnira.en.wuxiav"

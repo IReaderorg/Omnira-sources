@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["85", "4712328156844803272"]
 id = "org.omnira.zh.quanben"

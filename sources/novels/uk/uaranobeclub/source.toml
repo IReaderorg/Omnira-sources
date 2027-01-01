@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["88", "5998737044107821420"]
 id = "org.omnira.uk.uaranobeclub"

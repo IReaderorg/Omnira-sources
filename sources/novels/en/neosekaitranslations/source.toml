@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["45", "3148538527760704097"]
 id = "org.omnira.en.neosekaitranslations"

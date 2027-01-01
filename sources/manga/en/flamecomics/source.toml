@@ -3,6 +3,7 @@ name = "Flame Comics"
 lang = "en"
 version = 3
 abi = 1
+draft = true
 supported_types = ["manhwa"]
 nsfw = false
 origins = ["https://flamecomics.xyz", "https://cdn.flamecomics.xyz"]

@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 ireader_ids = ["86", "6155709955353490564"]
 id = "org.omnira.en.coolnovel"
 name = "Cool Novel"

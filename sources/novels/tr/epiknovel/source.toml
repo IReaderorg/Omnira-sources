@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["84", "4844890656048697396"]
 id = "org.omnira.tr.epiknovel"

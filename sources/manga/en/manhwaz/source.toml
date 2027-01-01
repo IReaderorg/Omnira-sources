@@ -3,6 +3,7 @@ name = "ManhwaZ"
 lang = "en"
 version = 3
 abi = 1
+draft = true
 supported_types = ["manhwa"]
 nsfw = true
 origins = ["https://manhwaz.cc", "https://api.qtoon.ai", "https://img.qtoon.ai"]

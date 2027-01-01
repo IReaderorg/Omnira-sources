@@ -1,5 +1,5 @@
 # IReader source ID: 1876355330276701201
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["1876355330276701201", "38", "1838324541872303334"]
 id = "org.omnira.en.novelbin"

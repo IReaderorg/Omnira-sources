@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["29", "3036240446850231794"]
 id = "org.omnira.en.pandanovel"

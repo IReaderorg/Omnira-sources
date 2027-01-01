@@ -1,4 +1,4 @@
-public_preview = true
+draft = true
 supported_types = ["novel"]
 ireader_ids = ["56", "4241748576174736976"]
 id = "org.omnira.en.sleepytranslations"

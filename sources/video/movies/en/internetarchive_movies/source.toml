@@ -3,6 +3,7 @@ name = "Internet Archive Movies"
 lang = "en"
 version = 4
 abi = 1
+draft = true
 supported_types = ["movie"]
 nsfw = false
 origins = ["https://archive.org"]
