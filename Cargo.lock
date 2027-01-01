@@ -2535,6 +2535,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_mangacherri"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_mangack"
 version = "1.0.0"
 dependencies = [

@@ -202,7 +202,6 @@ exclude = [
     "sources/manga/en/magusmanga",
     "sources/manga/en/mahouirexnohentaikarte",
     "sources/manga/en/mangabolt",
-    "sources/manga/en/mangacherri",
     "sources/manga/en/mangade",
     "sources/manga/en/mangademon",
     "sources/manga/en/mangafox",
