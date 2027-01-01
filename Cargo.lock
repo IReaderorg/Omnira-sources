@@ -3469,6 +3469,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "source_en_solarandsundry"
+version = "1.0.0"
+dependencies = [
+ "omnira_source_sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "source_en_sonicmtl"
 version = "1.0.0"
 dependencies = [

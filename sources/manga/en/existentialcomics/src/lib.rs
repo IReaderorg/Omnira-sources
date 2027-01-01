@@ -5,7 +5,11 @@ static SITE: Site = Site {
     id: "org.omnira.en.existentialcomics",
     name: "Existential Comics",
     lang: "en",
-    origins: &["https://existentialcomics.com", "https://i.ibb.co"],
+    origins: &[
+        "https://existentialcomics.com",
+        "https://i.ibb.co",
+        "https://static.existentialcomics.com",
+    ],
     nsfw: false,
     latest: false,
     direction: "ltr",
@@ -28,5 +32,5 @@ impl mihon_archive::Config for Provider {
     const IMAGES: &'static str = ".comicImg";
 }
 
-type Extension = Guest<mihon_archive::Family<Provider>, 3>;
+type Extension = Guest<mihon_archive::Family<Provider>, 4>;
 omnira_source_sdk::export_extended_source!(Extension);

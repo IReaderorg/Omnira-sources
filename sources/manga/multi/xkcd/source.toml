@@ -1,12 +1,11 @@
 id = "org.omnira.multi.xkcd"
 name = "xkcd"
 lang = "multi"
-version = 5
-last_updated = "20261230"
+version = 6
+last_updated = "20270101"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://xkcd.com", "https://es.xkcd.com", "https://xkcd.tw", "https://xkcd.lapin.org", "https://xkcd.ru"]
-cover_origins = ["https://xkcd.com", "https://es.xkcd.com", "https://xkcd.tw", "https://xkcd.lapin.org", "https://xkcd.ru"]
+origins = ["https://xkcd.com", "https://es.xkcd.com", "https://xkcd.tw", "https://xkcd.lapin.org", "https://xkcd.ru", "https://imgs.xkcd.com"]
+cover_origins = ["https://xkcd.com", "https://es.xkcd.com", "https://xkcd.tw", "https://xkcd.lapin.org", "https://xkcd.ru", "https://imgs.xkcd.com"]
 description = "Archive and translated static comics by Randall Munroe."

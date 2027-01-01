@@ -59,6 +59,8 @@
           "contentType": "text/html"
         }
       ]
-    }
+    },
+    {"name":"publisher-cdn","request":{"op":"resolve","version":1,"work_key":"existentialcomics","part_key":"existentialcomics/chapter/comic/1"},"responses":[{"url":"https://existentialcomics.com/archive/byDate","body":"<div id=\"date-comics\"><ul><li><a href=\"/comic/1\">First</a></li></ul></div>","contentType":"text/html"},{"url":"https://existentialcomics.com/archive/byDate","body":"<div id=\"date-comics\"><ul><li><a href=\"/comic/1\">First</a></li></ul></div>","contentType":"text/html"},{"url":"https://existentialcomics.com/comic/1","body":"<img class=\"comicImg\" src=\"//static.existentialcomics.com/comics/sample.png\">","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"existentialcomics","parts":[{"key":"existentialcomics/chapter/comic/1","segments":[{"tracks":[{"kind":"image","url":"https://static.existentialcomics.com/comics/sample.png"}]}]}]}},"grants":["https://static.existentialcomics.com"]},
+    {"name":"publisher-cdn-without-grant","request":{"op":"resolve","version":1,"work_key":"existentialcomics","part_key":"existentialcomics/chapter/comic/1"},"responses":[{"url":"https://existentialcomics.com/archive/byDate","body":"<div id=\"date-comics\"><ul><li><a href=\"/comic/1\">First</a></li></ul></div>","contentType":"text/html"},{"url":"https://existentialcomics.com/archive/byDate","body":"<div id=\"date-comics\"><ul><li><a href=\"/comic/1\">First</a></li></ul></div>","contentType":"text/html"},{"url":"https://existentialcomics.com/comic/1","body":"<img class=\"comicImg\" src=\"//static.existentialcomics.com/comics/sample.png\">","contentType":"text/html"}],"expectError":"source.permission"}
   ]
 }

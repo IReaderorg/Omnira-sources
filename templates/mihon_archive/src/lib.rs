@@ -291,3 +291,21 @@ impl<C: Config> Reader for Family<C> {
         Ok(pages)
     }
 }
+
+impl<C: Config> Family<C> {
+    /// Pair fresh archive rows with their validated local paths, before they
+    /// are reduced to the public chapter list.
+    pub fn chapters_with_paths(&self, work: &str) -> ResultOf<Vec<(ChapterItem, String)>> {
+        self.index(work)
+    }
+
+    /// Read a single image at the local path carried by a fresh archive row.
+    pub fn first_image_at(&self, path: &str) -> ResultOf<String> {
+        let base = C::site().base();
+        let url = format!("{base}{path}");
+        let path = local(base, &url)?;
+        let doc = Node::parse(&get(&url)?)?;
+        let image = doc.select_first(C::IMAGES)?.ok_or(INVALID)?;
+        relative(base, &path, &image.attr("src").ok_or(INVALID)?)
+    }
+}

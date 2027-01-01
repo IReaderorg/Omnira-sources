@@ -5,7 +5,7 @@ use mihon_illustrated::*;
 use omnira_source_sdk::{
     capabilities::Failure,
     content::{Page, Request},
-    templates::media::{Edition, illustrated::review_origin},
+    templates::media::Edition,
 };
 use omnira_source_sdk::{host::html::Node, templates::catalog::Select};
 use std::collections::{BTreeMap, HashMap};
@@ -73,31 +73,44 @@ fn link(base: &str, page: &str, raw: &str) -> ResultOf<String> {
 fn archive(lang: &str) -> ResultOf<Vec<Strip>> {
     let base = origin(lang)?;
     let english = format!("{}/archive/", origin("en")?);
-    let doc = Node::parse(&get(&english)?)?;
+    let html = get(&english)?;
+    let fields = [("", "href"), ("", "title"), ("", "")];
+    let entries = omnira_source_sdk::host::utilities::html_rows(
+        &html,
+        "#middleContainer > a",
+        &fields,
+        10_000,
+    )?;
     let mut rows = vec![];
     let mut dates = BTreeMap::new();
-    for a in doc.select("#middleContainer > a")? {
-        let href = a.attr("href").ok_or(INVALID)?;
-        let id = href.trim_matches('/').parse::<u32>().map_err(|_| INVALID)?;
-        let stamp = a.attr("title").ok_or(INVALID)?;
-        let mut fields = stamp.split('-').filter_map(|s| s.parse::<u32>().ok());
-        let date = format!(
-            "{:04}-{:02}-{:02}",
-            fields.next().ok_or(INVALID)?,
-            fields.next().ok_or(INVALID)?,
-            fields.next().ok_or(INVALID)?
-        );
+    for entry in entries {
+        let [Some(href), Some(stamp), Some(title)] = entry.as_slice() else {
+            continue;
+        };
+        let Ok(id) = href.trim_matches('/').parse::<u32>() else {
+            continue;
+        };
+        let mut fields = stamp.split('-').map(str::parse::<u32>);
+        let (Some(Ok(year)), Some(Ok(month)), Some(Ok(day)), None) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        let date = format!("{year:04}-{month:02}-{day:02}");
         if lang == "en" {
             rows.push(Strip {
                 id,
                 date,
-                title: a.text(),
-                url: link(base, &english, &href)?,
+                title: title.clone(),
+                url: link(base, &english, href)?,
                 cover: None,
             });
         } else {
             dates.insert(id, date);
         }
+    }
+    if rows.is_empty() && dates.is_empty() {
+        return Err(INVALID.into());
     }
     if lang == "zh" {
         let data: BTreeMap<String, serde_json::Value> =
@@ -406,7 +419,7 @@ fn comic(lang: &str, url: &str, review: bool) -> ResultOf<(String, Option<String
     Ok((image, (!alt.is_empty()).then_some(alt)))
 }
 
-const IMAGES: &str = "https://imgs.xkcd.com";
+pub(super) const IMAGES: &str = "https://imgs.xkcd.com";
 
 fn comic_asset(raw: &str) -> Option<String> {
     let path = raw
@@ -419,7 +432,7 @@ fn comic_asset(raw: &str) -> Option<String> {
         || !matches!(ext, "png" | "jpg" | "jpeg" | "gif" | "webp")
         || !stem
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'(' | b')'))
     {
         return None;
     }
@@ -448,7 +461,6 @@ pub(super) fn selected_english(req: &Request, key: &str) -> Result<Page, Failure
         .find(|(c, _)| c.key == key)
         .ok_or(Failure::Permission)?;
     let (image, alt) = comic("en", &url, true).map_err(failure)?;
-    let review = image.starts_with("https://imgs.xkcd.com/");
     let edition = Edition {
         direction: Some(SITE.direction),
         language: Some("en"),
@@ -458,12 +470,7 @@ pub(super) fn selected_english(req: &Request, key: &str) -> Result<Page, Failure
     segments[0].alt = alt;
     let mut part = edition.part(key, &chapter.title, segments);
     part.number = chapter.number.map(|n| n.to_string());
-    let page = edition.work(&req.work_key, SITE.name, vec![part]).into();
-    if review {
-        review_origin(req, page, IMAGES)
-    } else {
-        Ok(page)
-    }
+    Ok(edition.work(&req.work_key, SITE.name, vec![part]).into())
 }
 
 #[cfg(test)]
@@ -471,7 +478,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_exact_english_image_paths_can_be_proposed() {
+    fn only_exact_english_image_paths_are_allowed() {
         assert_eq!(
             comic_asset("//imgs.xkcd.com/comics/one_2x.png").as_deref(),
             Some("https://imgs.xkcd.com/comics/one_2x.png")

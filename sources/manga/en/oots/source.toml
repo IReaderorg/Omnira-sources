@@ -3,7 +3,6 @@ name = "The Order Of The Stick (OOTS)"
 lang = "en"
 version = 3
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://www.giantitp.com", "https://i.giantitp.com"]

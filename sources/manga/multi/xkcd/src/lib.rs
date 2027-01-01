@@ -2,7 +2,7 @@
 use mihon_illustrated::*;
 use omnira_source_sdk::{
     ExtendedSource, Source,
-    capabilities::{Capability, Failure},
+    capabilities::{Capability, Failure, HTML_ROWS},
     content::{Page, Request},
 };
 
@@ -27,14 +27,14 @@ static SITE: Site = Site {
 mod reader;
 use reader::Provider;
 
-// Keep the ordinary catalog and legacy chapter path on the original grant set.
-// Only a selected illustrated chapter can propose a new image origin for review.
 #[derive(Default)]
-struct Extension(Guest<Provider, 5>);
+struct Extension(Guest<Provider, 6>);
 
 impl Source for Extension {
     fn manifest(&self) -> SourceManifest {
-        self.0.manifest()
+        let mut manifest = self.0.manifest();
+        manifest.base_urls.push(reader::IMAGES.into());
+        manifest
     }
     fn listings(&self) -> Vec<Listing> {
         self.0.listings()
@@ -61,7 +61,9 @@ impl Source for Extension {
 
 impl ExtendedSource for Extension {
     fn capabilities(&self) -> Vec<Capability> {
-        self.0.capabilities()
+        let mut capabilities = self.0.capabilities();
+        capabilities.push(HTML_ROWS.required());
+        capabilities
     }
     fn content(&self, req: &Request) -> Result<Page, Failure> {
         self.0.content(req)

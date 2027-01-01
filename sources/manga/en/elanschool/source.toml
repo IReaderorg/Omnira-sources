@@ -3,7 +3,6 @@ name = "Elan School"
 lang = "en"
 version = 3
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://elan.school"]

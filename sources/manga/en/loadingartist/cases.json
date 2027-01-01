@@ -46,6 +46,49 @@
       ]
     },
     {
+      "name": "illustrated-resolve-single-index",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "loadingartist",
+        "part_key": "loadingartist/chapter/comic/first/"
+      },
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "loadingartist",
+          "parts": [
+            {
+              "key": "loadingartist/chapter/comic/first/",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://loadingartist.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "responses": [
+        {
+          "url": "https://loadingartist.com/search.json",
+          "body": "[{\"section\": \"comic\", \"title\": \"First\", \"url\": \"/comic/first/\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://loadingartist.com/comic/first/",
+          "body": "<div class=\"main-image-container\"><img src=\"/a.jpg\"></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
       "name": "deny-unlisted",
       "request": {
         "op": "chapter_content",

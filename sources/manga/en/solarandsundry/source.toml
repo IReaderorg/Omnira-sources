@@ -4,7 +4,6 @@ lang = "en"
 version = 4
 last_updated = "20261230"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://sas-api.fly.dev", "https://imagedelivery.net"]
