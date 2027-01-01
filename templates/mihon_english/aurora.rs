@@ -47,14 +47,47 @@ pub fn filters() -> Vec<FilterDef> {
     vec![]
 }
 
+// Published chapter covers may have no text or alt label. The official
+// storyline slug still identifies the arc and chapter without a second fetch.
+fn archive_label(key: &str) -> Option<String> {
+    let route = path(key)
+        .ok()?
+        .trim_end_matches('/')
+        .strip_prefix("aurora-storyline/arc-")?;
+    let (arc, slug) = route.split_once('/')?;
+    let chapter = if let Some(raw) = slug.strip_prefix("chapter-") {
+        if let Some((n, edition)) = raw.split_once("-arc-") {
+            (edition == arc).then_some(n)?
+        } else {
+            raw
+        }
+    } else {
+        let (edition, n) = slug.strip_prefix("chap-")?.split_once('-')?;
+        (edition == arc).then_some(n)?
+    };
+    let arc = arc.parse::<u32>().ok()?;
+    let chapter = chapter.parse::<u32>().ok()?;
+    Some(format!("Arc {arc}, Chapter {chapter}"))
+}
+
 fn archive() -> Reply<Vec<BookItem>> {
     let url = format!("{BASE}/archive/");
     let mut books = vec![];
     for block in document(&url)?.select(".wp-block-image:has(a)")? {
         let anchor = first(&block, "a")?;
+        let key = link(&url, &anchor.attr("href").ok_or(INVALID)?)?;
+        let label = anchor.text();
+        let title = if label.trim().is_empty() {
+            let Some(title) = archive_label(&key) else {
+                continue;
+            };
+            title
+        } else {
+            label.trim().to_owned()
+        };
         books.push(BookItem {
-            key: link(&url, &anchor.attr("href").ok_or(INVALID)?)?,
-            title: format!("{NAME} - {}", anchor.text()),
+            key,
+            title: format!("{NAME} - {title}"),
             author: Some("OSP-Red".into()),
             cover_url: cover(
                 &url,

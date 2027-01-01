@@ -72,6 +72,168 @@
           "contentType": "application/json"
         }
       ]
+    },
+    {
+      "name": "decimal-string-chapter-identity",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/1/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://manga.honkaiimpact3.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/2",
+          "body": "<img class=\"comic_img lazy\" data-original=\"/a.png\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "foreign-decimal-string-book",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/1/chapter/2"
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"2\", \"chapterid\": \"2\", \"title\": \"Other\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "duplicate-mixed-chapter-identity",
+      "request": {
+        "op": "chapters",
+        "book_key": "book/1",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": 1, \"chapterid\": 2, \"title\": \"Sample\"}, {\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Duplicate\"}]",
+          "contentType": "application/json"
+        }
+      ],
+      "expectError": "source.invalid_response"
+    },
+    {
+      "name": "first-party-cdn-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "book/1/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://act-webstatic.hoyoverse.com/synthetic/page-1.jpg"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/2",
+          "body": "<img class=\"comic_img lazy\" data-original=\"https://act-webstatic.hoyoverse.com/synthetic/page-1.jpg\">",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "selected-cdn-page-with-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/1",
+        "part_key": "book/1/chapter/2"
+      },
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "book/1/chapter/2",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://act-webstatic.hoyoverse.com/synthetic/page-1.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/2",
+          "body": "<img class=\"comic_img lazy\" data-original=\"https://act-webstatic.hoyoverse.com/synthetic/page-1.jpg\">",
+          "contentType": "text/html"
+        }
+      ],
+      "grants": [
+        "https://act-webstatic.hoyoverse.com"
+      ]
+    },
+    {
+      "name": "selected-cdn-page-without-grant",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "book/1",
+        "part_key": "book/1/chapter/2"
+      },
+      "responses": [
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/get_chapter",
+          "body": "[{\"bookid\": \"1\", \"chapterid\": \"2\", \"title\": \"Sample\"}]",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://manga.honkaiimpact3.com/book/1/2",
+          "body": "<img class=\"comic_img lazy\" data-original=\"https://act-webstatic.hoyoverse.com/synthetic/page-1.jpg\">",
+          "contentType": "text/html"
+        }
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

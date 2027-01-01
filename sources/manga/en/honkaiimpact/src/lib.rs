@@ -5,7 +5,10 @@ static SITE: Site = Site {
     id: "org.omnira.en.honkaiimpact",
     name: "Honkai Impact 3rd",
     lang: "en",
-    origins: &["https://manga.honkaiimpact3.com"],
+    origins: &[
+        "https://manga.honkaiimpact3.com",
+        "https://act-webstatic.hoyoverse.com",
+    ],
     nsfw: false,
     latest: false,
     direction: "rtl",
@@ -16,5 +19,5 @@ static SITE: Site = Site {
 mod reader;
 use reader::Provider;
 
-type Extension = Guest<Provider, 3>;
+type Extension = Guest<Provider, 4>;
 omnira_source_sdk::export_extended_source!(Extension);

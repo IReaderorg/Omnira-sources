@@ -1,11 +1,12 @@
 id = "org.omnira.en.honkaiimpact"
 name = "Honkai Impact 3rd"
 lang = "en"
-version = 3
+version = 4
+last_updated = "20270101"
 abi = 1
-draft = true
+draft = false
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://manga.honkaiimpact3.com"]
+origins = ["https://manga.honkaiimpact3.com", "https://act-webstatic.hoyoverse.com"]
 cover_origins = ["https://manga.honkaiimpact3.com"]
 description = "English book index, chapter list and original comic images."

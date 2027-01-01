@@ -160,7 +160,10 @@ impl Reader for Provider {
                 title: item
                     .select_first(".manga-detail__list-title")?
                     .ok_or(INVALID)?
-                    .text(),
+                    .text()
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" "),
                 number: None,
                 date_upload: None,
             });

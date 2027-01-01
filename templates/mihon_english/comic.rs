@@ -148,7 +148,7 @@ fn patches() -> Reply<Vec<ChapterRow>> {
     let mut url = format!("{BASE}/search/?search=");
     let mut rows = vec![];
     let mut offset = None;
-    for _ in 0..8 {
+    for _ in 0..20 { // Leave room for the selected strip within the 32-request limit.
         let doc = document(&url)?;
         let current = match offset {
             Some(n) => n,

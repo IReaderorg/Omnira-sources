@@ -1,9 +1,10 @@
 id = "org.omnira.multi.holonometria"
 name = "HOLONOMETRIA"
 lang = "multi"
-version = 4
+version = 5
+last_updated = "20270101"
 abi = 1
-draft = true
+draft = false
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://holoearth.com"]

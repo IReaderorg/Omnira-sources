@@ -2,6 +2,7 @@
 use super::SITE;
 use mihon_illustrated::*;
 use omnira_source_sdk::host::html::Node;
+use serde_json::Value;
 
 #[derive(Default)]
 pub struct Provider;
@@ -10,6 +11,19 @@ fn book_id(key: &str) -> ResultOf<u32> {
     key.strip_prefix("book/")
         .and_then(|s| s.parse().ok())
         .ok_or_else(|| DENIED.into())
+}
+
+// The official chapter feed has used both JSON numbers and digit strings.
+fn record_id(value: &Value) -> Option<u32> {
+    if let Some(text) = value.as_str() {
+        return text
+            .bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| text.parse().ok())
+            .flatten();
+    }
+    let n = value.as_f64()?;
+    ((0.0..=f64::from(u32::MAX)).contains(&n) && n.fract() == 0.0).then_some(n as u32)
 }
 
 fn cover(doc: &Node, key: &str, selector: &str) -> Option<String> {
@@ -64,19 +78,19 @@ impl Reader for Provider {
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
         let book = book_id(key)?;
         let data = get(&format!("{}/{key}/get_chapter", SITE.base()))?;
-        let rows: Vec<serde_json::Value> = serde_json::from_str(&data).map_err(|_| INVALID)?;
+        let rows: Vec<Value> = serde_json::from_str(&data).map_err(|_| INVALID)?;
         let mut chapters = vec![];
         let mut seen = std::collections::HashSet::new();
         for row in rows {
-            if row["bookid"] != book {
+            if record_id(&row["bookid"]) != Some(book) {
                 return Err(DENIED.into());
             }
-            let n = row["chapterid"].as_f64().ok_or(INVALID)?;
-            if !(0.0..=f64::from(u32::MAX)).contains(&n) || !seen.insert(n as u32) {
+            let n = record_id(&row["chapterid"]).ok_or(INVALID)?;
+            if !seen.insert(n) {
                 return Err(INVALID.into());
             }
             chapters.push(ChapterItem {
-                key: chapter_key(key, &(n as u32).to_string()),
+                key: chapter_key(key, &n.to_string()),
                 title: row["title"].as_str().ok_or(INVALID)?.into(),
                 number: Some(n as f32),
                 date_upload: None,
