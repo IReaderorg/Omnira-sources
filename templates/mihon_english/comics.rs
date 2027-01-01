@@ -146,19 +146,28 @@ fn strips() -> Reply<Vec<BookItem>> {
                     continue;
                 }
                 let img = first(&a, "img")?;
-                let text = a.text();
-                if !text.contains(" by ") {
+                let (title, by) =
+                    if let Some(title) = a.select_first(".home-tile-info > .home-tile-title")? {
+                        let by = a
+                            .select_first(".home-tile-info > .home-tile-author")?
+                            .map(|author| author.text())
+                            .and_then(|text| {
+                                let text = text.trim();
+                                let name = text.strip_prefix("by ").unwrap_or(text).trim();
+                                (!name.is_empty()).then(|| name.to_owned())
+                            });
+                        (title.text().trim().to_owned(), by)
+                    } else {
+                        let text = a.text();
+                        let Some((title, author)) = text.split_once(" by ") else {
+                            continue;
+                        };
+                        (title.to_owned(), Some(author.into()))
+                    };
+                let title = img.attr("alt").filter(|s| !s.is_empty()).unwrap_or(title);
+                if title.is_empty() {
                     continue;
                 }
-                let (title, by) = text
-                    .split_once(" by ")
-                    .map_or((text.as_str(), None), |(s, author)| {
-                        (s, Some(author.into()))
-                    });
-                let title = img
-                    .attr("alt")
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| title.to_owned());
                 books.push(BookItem {
                     key,
                     title,
@@ -295,7 +304,8 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
     let mut rows = vec![];
     match SLUG {
         "snafucomic" => {
-            if path(key)?.contains('/') {
+            let series = path(key)?;
+            if series.contains('/') {
                 return Err(DENIED.into());
             }
             let url = format!("{key}/archive");
@@ -321,11 +331,20 @@ pub fn chapters(key: &str) -> Reply<Vec<ChapterRow>> {
                 rows.push(chapter(target, title)?);
             }
             if rows.is_empty() {
+                let series_prefix = format!("{series}/");
                 for option in doc.select("select option[value]")? {
                     let Some(v) = option.attr("value").filter(|v| !v.trim().is_empty()) else {
                         continue;
                     };
-                    let target = link(&prefix, v.trim())?;
+                    // The current archive uses site-relative values, while older
+                    // archives used chapter-relative strip names.
+                    let raw = v.trim();
+                    let base = if raw.starts_with(&series_prefix) {
+                        BASE
+                    } else {
+                        &prefix
+                    };
+                    let target = link(base, raw)?;
                     if !target.starts_with(&prefix)
                         || target == url
                         || target == prefix
@@ -514,12 +533,24 @@ pub fn pages(key: &str) -> Reply<Vec<String>> {
         _ => return Err(UNSUPPORTED.into()),
     };
     let work = format!("{BASE}/{parent}");
-    let row = chapters(&work)?
-        .into_iter()
+    let rows = chapters(&work)?;
+    let row = rows
+        .iter()
         .find(|r| r.key == key)
+        .or_else(|| {
+            if SLUG != "snafucomic" {
+                return None;
+            }
+            // Earlier builds emitted a doubled series prefix for site-relative
+            // options. Keep those keys readable only for a current chapter.
+            let old_prefix = format!("{work}/{parent}/");
+            let rest = key.strip_prefix(&old_prefix)?;
+            let canonical = format!("{work}/{rest}");
+            rows.iter().find(|r| r.key == canonical)
+        })
         .ok_or(DENIED)?;
-    let selected = row.reader.ok_or(INVALID)?;
-    (selected.pages)(key, &selected.id)
+    let selected = row.reader.as_ref().ok_or(INVALID)?;
+    (selected.pages)(&row.key, &selected.id)
 }
 
 fn listed_strip(key: &str, _: &str) -> Reply<Vec<String>> {

@@ -1,10 +1,9 @@
 id = "org.omnira.multi.sandraandwoo"
 name = "Sandra and Woo"
 lang = "multi"
-version = 4
-last_updated = "20261230"
+version = 5
+last_updated = "20270101"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://www.sandraandwoo.com"]

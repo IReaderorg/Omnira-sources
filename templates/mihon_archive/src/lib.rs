@@ -309,3 +309,58 @@ impl<C: Config> Family<C> {
         relative(base, &path, &image.attr("src").ok_or(INVALID)?)
     }
 }
+
+/// Reuse the validated path from the fresh index for a single-image resolve.
+/// Normal chapter reads still fetch the archive to validate membership.
+#[derive(Default)]
+pub struct ListedSingleImage<C: Config> {
+    archive: Family<C>,
+    paths: std::cell::RefCell<std::collections::HashMap<String, String>>,
+}
+
+impl<C: Config> Reader for ListedSingleImage<C> {
+    fn site(&self) -> &'static Site {
+        C::site()
+    }
+
+    fn browse(
+        &self,
+        listing: &str,
+        query: &str,
+        page: u32,
+        filters: &[FilterValue],
+    ) -> ResultOf<BookPage> {
+        self.archive.browse(listing, query, page, filters)
+    }
+
+    fn details(&self, work: &str) -> ResultOf<BookDetails> {
+        self.archive.details(work)
+    }
+
+    fn chapters(&self, work: &str) -> ResultOf<Vec<ChapterItem>> {
+        let mut paths = self.paths.borrow_mut();
+        paths.clear();
+        Ok(self
+            .archive
+            .chapters_with_paths(work)?
+            .into_iter()
+            .map(|(item, path)| {
+                paths.insert(item.key.clone(), path);
+                item
+            })
+            .collect())
+    }
+
+    fn images(&self, work: &str, chapter: &str) -> ResultOf<Vec<String>> {
+        self.archive.images(work, chapter)
+    }
+
+    fn listed_pages(
+        &self,
+        _: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        let path = self.paths.borrow_mut().remove(&chapter.key).ok_or(DENIED)?;
+        Ok(vec![(self.archive.first_image_at(&path)?, None)])
+    }
+}

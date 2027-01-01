@@ -248,7 +248,6 @@ exclude = [
     "sources/manga/en/readcomicsonlinelol",
     "sources/manga/en/revivalscans",
     "sources/manga/en/sacachispa",
-    "sources/manga/en/snafucomic",
     "sources/manga/en/stonescape",
     "sources/manga/en/supermega",
     "sources/manga/en/tcbscans",

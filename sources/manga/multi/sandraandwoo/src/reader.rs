@@ -16,8 +16,8 @@ const LANG: omnira_source_sdk::templates::catalog::Select<'static> =
 
 fn index(work: &str) -> ResultOf<Vec<ChapterItem>> {
     let archive = match work {
-        "de" => "woode/archiv",
-        "en" => "archive",
+        "de" => "woode/archiv/",
+        "en" => "archive/",
         _ => return Err(DENIED.into()),
     };
     let doc = Node::parse(&get(&format!("{}/{archive}", SITE.base()))?)?;

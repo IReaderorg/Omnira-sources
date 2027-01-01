@@ -101,7 +101,15 @@ impl<C: Config> Family<C> {
             }
             let (lang, year) = key.split_once('/').ok_or(INVALID)?;
             for i in 1..=count {
-                let list = Node::parse(&get(&format!("{prefix}/page/{i}/?"))?)?;
+                let next;
+                let list = if i == 1 {
+                    // WordPress redirects /page/1/. The archive response
+                    // already contains the first page in this edition.
+                    &doc
+                } else {
+                    next = Node::parse(&get(&format!("{prefix}/page/{i}/"))?)?;
+                    &next
+                };
                 for a in list.select(".excerpt a")? {
                     let raw = a.attr("href").ok_or(INVALID)?;
                     let path = links::path(C::site(), "", &raw)?;
@@ -112,7 +120,13 @@ impl<C: Config> Family<C> {
                     if !seen.insert(path.to_owned()) {
                         continue;
                     }
-                    let title = a.select_first("span")?.ok_or(INVALID)?.text();
+                    let title = a
+                        .select_first("span")?
+                        .ok_or(INVALID)?
+                        .text()
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ");
                     items.push((
                         ChapterItem {
                             key: chapter_key(key, path.trim_end_matches('/')),

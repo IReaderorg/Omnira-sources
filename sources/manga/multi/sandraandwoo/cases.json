@@ -19,7 +19,7 @@
       },
       "responses": [
         {
-          "url": "https://www.sandraandwoo.com/woode/archiv",
+          "url": "https://www.sandraandwoo.com/woode/archiv/",
           "body": "<div id=\"column\"><a href=\"/woode/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>",
           "contentType": "text/html"
         },
@@ -39,12 +39,13 @@
       "expectError": "source.permission",
       "responses": [
         {
-          "url": "https://www.sandraandwoo.com/woode/archiv",
+          "url": "https://www.sandraandwoo.com/woode/archiv/",
           "body": "<div id=\"column\"><a href=\"/woode/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>",
           "contentType": "text/html"
         }
       ]
     },
-    {"name":"selected-de","request":{"op":"resolve","version":1,"work_key":"de","part_key":"de/chapter/woode/2020/01/01/test/"},"responses":[{"url":"https://www.sandraandwoo.com/woode/archiv","body":"<div id=\"column\"><a href=\"/woode/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>","contentType":"text/html"},{"url":"https://www.sandraandwoo.com/woode/2020/01/01/test/","body":"<div id=\"comic\"><img src=\"strip.png\"></div>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"de","language":"de","parts":[{"key":"de/chapter/woode/2020/01/01/test/","language":"de","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.sandraandwoo.com/woode/2020/01/01/test/strip.png"}]}]}]}}}
+    {"name":"selected-de","request":{"op":"resolve","version":1,"work_key":"de","part_key":"de/chapter/woode/2020/01/01/test/"},"responses":[{"url":"https://www.sandraandwoo.com/woode/archiv/","body":"<div id=\"column\"><a href=\"/woode/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>","contentType":"text/html"},{"url":"https://www.sandraandwoo.com/woode/2020/01/01/test/","body":"<div id=\"comic\"><img src=\"strip.png\"></div>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"de","language":"de","parts":[{"key":"de/chapter/woode/2020/01/01/test/","language":"de","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.sandraandwoo.com/woode/2020/01/01/test/strip.png"}]}]}]}}},
+    {"name":"selected-en","request":{"op":"resolve","version":1,"work_key":"en","part_key":"en/chapter/2020/01/01/test/"},"responses":[{"url":"https://www.sandraandwoo.com/archive/","body":"<div id=\"column\"><a href=\"/2020/01/01/test/\" title=\"Permanent Link: [0001] Test\">Test</a></div>","contentType":"text/html"},{"url":"https://www.sandraandwoo.com/2020/01/01/test/","body":"<div id=\"comic\"><img src=\"strip.png\"></div>","contentType":"text/html"}],"expect":{"kind":"content","work":{"key":"en","language":"en","parts":[{"key":"en/chapter/2020/01/01/test/","language":"en","segments":[{"key":"page-1","tracks":[{"kind":"image","url":"https://www.sandraandwoo.com/2020/01/01/test/strip.png"}]}]}]}}}
   ]
 }

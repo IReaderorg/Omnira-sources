@@ -1,11 +1,11 @@
 id = "org.omnira.en.aethonwebcomics"
 name = "Aethon Webcomics"
 lang = "en"
-version = 3
+version = 4
+last_updated = "20270101"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://aethonwebcomics.com"]
+origins = ["https://aethonwebcomics.com", "https://b4600180.assetcdn.net"]
 cover_origins = ["https://aethonwebcomics.com"]
 description = "Aethon series and publicly accessible episodes."

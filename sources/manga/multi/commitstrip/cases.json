@@ -20,12 +20,7 @@
       "responses": [
         {
           "url": "https://www.commitstrip.com/en/2012/?",
-          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 1</p></div>",
-          "contentType": "text/html"
-        },
-        {
-          "url": "https://www.commitstrip.com/en/2012/page/1/?",
-          "body": "<div class=\"excerpt\"><a href=\"/2012/03/12/demo/\"><span>Demo</span></a></div>",
+          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 1</p></div><div class=\"excerpt\"><a href=\"/2012/03/12/demo/\"><span>Demo</span></a></div>",
           "contentType": "text/html"
         },
         {
@@ -53,16 +48,92 @@
       "responses": [
         {
           "url": "https://www.commitstrip.com/fr/2012/?",
-          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 1</p></div>",
-          "contentType": "text/html"
-        },
-        {
-          "url": "https://www.commitstrip.com/fr/2012/page/1/?",
-          "body": "<div class=\"excerpt\"><a href=\"/2012/03/12/demo/\"><span>Demo</span></a></div>",
+          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 1</p></div><div class=\"excerpt\"><a href=\"/2012/03/12/demo/\"><span>Demo</span></a></div>",
           "contentType": "text/html"
         },
         {
           "url": "https://www.commitstrip.com/fr/2012/03/12/demo/",
+          "body": "<div class=\"entry-content\"><p><img src=\"/a.png\"></p></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "next-archive-page",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "en/2012/chapter/2012/03/12/demo"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.commitstrip.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://www.commitstrip.com/en/2012/?",
+          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 2</p></div><div class=\"excerpt\"><a href=\"/2012/03/12/later/\"><span>Later</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.commitstrip.com/en/2012/page/2/",
+          "body": "<div class=\"excerpt\"><a href=\"/en/2012/03/12/demo/\"><span>Demo</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.commitstrip.com/en/2012/03/12/demo/",
+          "body": "<div class=\"entry-content\"><p><img src=\"/a.png\"></p></div>",
+          "contentType": "text/html"
+        }
+      ]
+    },
+    {
+      "name": "selected-strip-title-layout-whitespace",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "en/2012",
+        "part_key": "en/2012/chapter/2012/03/12/demo"
+      },
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "en/2012",
+          "parts": [
+            {
+              "key": "en/2012/chapter/2012/03/12/demo",
+              "title": "A radical solution",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://www.commitstrip.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "responses": [
+        {
+          "url": "https://www.commitstrip.com/en/2012/?",
+          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 1</p></div><div class=\"excerpt\"><a href=\"/2012/03/12/demo/\"><span>\n\tA radical\n\t solution \r\n</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.commitstrip.com/en/2012/?",
+          "body": "<div class=\"wp-pagenavi\"><p class=\"pages\">1 / 1</p></div><div class=\"excerpt\"><a href=\"/2012/03/12/demo/\"><span>\n\tA radical\n\t solution \r\n</span></a></div>",
+          "contentType": "text/html"
+        },
+        {
+          "url": "https://www.commitstrip.com/en/2012/03/12/demo/",
           "body": "<div class=\"entry-content\"><p><img src=\"/a.png\"></p></div>",
           "contentType": "text/html"
         }

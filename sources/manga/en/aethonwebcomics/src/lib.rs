@@ -12,7 +12,10 @@ static SITE: Site = Site {
     lang: "en",
     kind: "manga",
     direction: "vertical",
-    origins: &["https://aethonwebcomics.com"],
+    origins: &[
+        "https://aethonwebcomics.com",
+        "https://b4600180.assetcdn.net",
+    ],
     nsfw: false,
     latest: true,
     description: "Aethon series and publicly accessible episodes.",
@@ -74,6 +77,10 @@ fn series(args: &str, page: u32) -> ResultOf<(Vec<Value>, BTreeMap<u64, String>,
             if let Some(url) = media["source_url"]
                 .as_str()
                 .and_then(|v| SITE.image(v).ok())
+                .filter(|url| {
+                    url.strip_prefix(SITE.base())
+                        .is_some_and(|path| path.starts_with('/'))
+                })
             {
                 covers.insert(media["id"].as_u64().ok_or(INVALID)?, url);
             }
@@ -309,5 +316,5 @@ impl Reader for Provider {
             .collect()
     }
 }
-type Extension = Guest<Provider, 3>;
+type Extension = Guest<Provider, 4>;
 omnira_source_sdk::export_extended_source!(Extension);

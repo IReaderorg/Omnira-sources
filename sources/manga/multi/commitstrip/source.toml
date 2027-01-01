@@ -1,9 +1,9 @@
 id = "org.omnira.multi.commitstrip"
 name = "Commit Strip"
 lang = "multi"
-version = 3
+version = 5
+last_updated = "20270101"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://www.commitstrip.com", "https://i.imgur.com"]

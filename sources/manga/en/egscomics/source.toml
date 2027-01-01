@@ -1,9 +1,9 @@
 id = "org.omnira.en.egscomics"
 name = "El Goonish Shive"
 lang = "en"
-version = 3
+version = 4
+last_updated = "20270101"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://www.egscomics.com", "https://static.tumblr.com"]
