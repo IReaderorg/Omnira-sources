@@ -236,7 +236,10 @@ fn italian_field(info: &Node, selector: &str) -> Reply<Option<String>> {
         .ok_or(INVALID)?
         .0;
     let mut plain = String::new();
-    for child in node.select(":scope > *")? {
+    // Element-scoped `:scope` is not supported by the host selector engine.
+    // FoolSlide's Italian fields use only a bold label and line breaks, so
+    // remove those supported nodes while preserving their surrounding text.
+    for child in node.select("b, br")? {
         let markup = child.outer_html();
         let (before, after) = inner.split_once(&markup).ok_or(INVALID)?;
         plain.push_str(before);

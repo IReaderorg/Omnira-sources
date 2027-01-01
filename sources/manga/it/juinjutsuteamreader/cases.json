@@ -42,6 +42,18 @@
       "request": {"op":"book_details","book_key":"https://www.juinjutsureader.ovh/series/paper/"},
       "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"thumbnail_comic\"><img src=\"/thumb_cover.jpg\"></div><div class=\"info_comic\"><div class=\"autore\"><b>Autore</b>: Ink</div><div class=\"trama\"><b>Trama</b>: A &amp; B<br>Capitoli Paper ITA, keyword</div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
       "expect": {"kind":"book_details","details":{"key":"https://www.juinjutsureader.ovh/series/paper/","title":"Paper","cover_url":"https://www.juinjutsureader.ovh/cover.jpg","author":"Ink","description":"A & B"}}
+    },
+    {
+      "name": "details-missing-fields-are-omitted",
+      "request": {"op":"book_details","book_key":"https://www.juinjutsureader.ovh/series/paper/"},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"info_comic\"><p>Unlabeled facts</p></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.juinjutsureader.ovh/series/paper/","title":"Paper","author":null,"description":null}}
+    },
+    {
+      "name": "details-unsupported-markup-is-omitted",
+      "request": {"op":"book_details","book_key":"https://www.juinjutsureader.ovh/series/paper/"},
+      "responses": [{"url":"https://www.juinjutsureader.ovh/series/paper/","contentType":"text/html","body":"<div class=\"title_high\">Paper</div><div class=\"info_comic\"><div class=\"autore\"><b>Autore</b>: Ink</div><div class=\"trama\"><span>Unexpected</span>: text</div></div>","expectRequest":{"cookie":false,"credential":"none"}}],
+      "expect": {"kind":"book_details","details":{"key":"https://www.juinjutsureader.ovh/series/paper/","title":"Paper","author":"Ink","description":null}}
     }
   ]
 }

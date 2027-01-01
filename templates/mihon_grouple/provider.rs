@@ -164,25 +164,29 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
     }
     let doc = public_document(path)?;
     let mut publication = Publication::titled(&title(&doc)?);
-    let mut dates = vec![];
-    for row in doc.select("tr.item-row")? {
-        if row.select_first("td.date:not(.text-info)")?.is_none()
-            || row
-                .select_first(".locked, .fa-lock, .purchase-form")?
-                .is_some()
-        {
-            continue;
-        }
-        let Some(a) = row.select_first("td > a.chapter-link[href]")? else {
-            continue;
-        };
+    let eligible =
+        "tr.item-row:has(td.date:not(.text-info)):not(:has(.locked, .fa-lock, .purchase-form))";
+    // Select eligible descendants from the document in one pass. HTML handles
+    // are serialized as fragments, and reparsing a bare <tr> loses its cells.
+    let links = doc.select(&format!("{eligible} td.item-title > a.chapter-link[href]"))?;
+    let date_nodes = doc.select(&format!("{eligible} td.date"))?;
+    if links.len() != date_nodes.len() {
+        return Err(BAD.into());
+    }
+    let mut dates = Vec::with_capacity(links.len());
+    for (a, date_node) in links.iter().zip(&date_nodes) {
         let raw = a.attr("href").ok_or(BAD)?;
         if raw.contains(['?', '#']) {
             return Err(DENIED.into());
         }
         let route = local_path(&raw)?;
         let id = chapter_id(path, &route)?;
-        let num = attr(&row, "td.item-title", "data-num")?
+        // A bare <td> fragment loses its attributes in the host HTML parser.
+        // The validated route carries the same chapter number without a
+        // second, row-scoped lookup.
+        let num = id
+            .rsplit('/')
+            .next()
             .ok_or(BAD)?
             .parse::<f32>()
             .map_err(|_| BAD)?
@@ -190,12 +194,7 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<Index> {
         let item = chapter(path, id, &a.text(), Some(num))?;
         publication.credit(&item, a.attr("title").as_deref());
         page.chapters.push(item);
-        dates.push(
-            field(&row, "td.d-none:last-of-type, td.date")?
-                .as_deref()
-                .and_then(day_first)
-                .unwrap_or_default(),
-        );
+        dates.push(day_first(&date_node.text()).unwrap_or_default());
     }
     upload_dates(&mut page.chapters, &dates);
     Ok(Index { page, publication })
