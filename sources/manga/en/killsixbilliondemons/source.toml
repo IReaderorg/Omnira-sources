@@ -1,9 +1,10 @@
 id = "org.omnira.en.killsixbilliondemons"
 name = "Kill Six Billion Demons"
 lang = "en"
-version = 3
+version = 5
+last_updated = "20270101"
 abi = 1
-draft = true
+draft = false
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://killsixbilliondemons.com"]

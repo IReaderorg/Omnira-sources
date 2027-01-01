@@ -5,7 +5,11 @@ static SITE: Site = Site {
     id: "org.omnira.multi.mangapluscreators",
     name: "MANGA Plus Creators by SHUEISHA",
     lang: "multi",
-    origins: &["https://mangaplus-creators.jp", "https://medibang.com"],
+    origins: &[
+        "https://mangaplus-creators.jp",
+        "https://medibang.com",
+        "https://assets.mangaplus-creators.jp",
+    ],
     nsfw: false,
     latest: true,
     direction: "ltr",
@@ -14,5 +18,5 @@ static SITE: Site = Site {
 };
 
 mod reader;
-type Extension = Guest<reader::Provider, 1>;
+type Extension = Guest<reader::Provider, 3>;
 omnira_source_sdk::export_extended_source!(Extension);

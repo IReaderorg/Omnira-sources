@@ -67,7 +67,7 @@ fn episodes(links: Vec<Node>, key: &str, listing: &str) -> ResultOf<Vec<ChapterI
             }
             Ok(ChapterItem {
                 key: chapter_key(key, &route),
-                title: link.text(),
+                title: link.text().split_whitespace().collect::<Vec<_>>().join(" "),
                 number: None,
                 date_upload: None,
             })

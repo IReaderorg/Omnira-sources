@@ -1,5 +1,5 @@
 //! Keiyoushi src/all/zealplane, 79b9d048914d, Apache-2.0. See NOTICE.
-use super::SITE;
+use super::{CLOUDINARY, SITE};
 use mihon_illustrated::*;
 use omnira_source_sdk::host::html::Node;
 
@@ -101,6 +101,7 @@ fn book(row: &Value) -> ResultOf<BookItem> {
         author: row["author"].as_str().map(String::from),
         cover_url: row["thumbnailImage"]
             .as_str()
+            .filter(|s| !s.starts_with(CLOUDINARY))
             .and_then(|s| SITE.image(s).ok()),
     })
 }
@@ -272,7 +273,22 @@ fn pages(data: &Series, key: &str, part: &str) -> ResultOf<Vec<String>> {
     };
     for field in fields {
         for v in row[*field].as_array().ok_or(INVALID)? {
-            urls.push(SITE.image(v.as_str().ok_or(INVALID)?)?);
+            let url = SITE.image(v.as_str().ok_or(INVALID)?)?;
+            if let Some(path) = url.strip_prefix(CLOUDINARY)
+                && !path
+                    .strip_prefix("/datgyuhmy/image/upload/")
+                    .is_some_and(|p| {
+                        let (version, file) = p.split_once('/').unwrap_or_default();
+                        version.strip_prefix('v').is_some_and(|digits| {
+                            !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+                        }) && !file.is_empty()
+                            && !file.contains(['?', ':'])
+                            && !file.contains("//")
+                    })
+            {
+                return Err(DENIED.into());
+            }
+            urls.push(url);
         }
     }
     Ok(urls)

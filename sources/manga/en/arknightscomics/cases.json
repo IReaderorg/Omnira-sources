@@ -77,6 +77,106 @@
           "contentType": "application/json"
         }
       ]
+    },
+    {
+      "name": "publisher-image-cdn",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "Sample/chapter/2"
+      },
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://webusstatic.yo-star.com/a.png"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999&chapter=2",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10, \"detailsContent\": [\"https://webusstatic.yo-star.com/a.png\"]}]}}",
+          "contentType": "application/json"
+        }
+      ]
+    },
+    {
+      "name": "selected-two-requests",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "Sample",
+        "part_key": "Sample/chapter/2"
+      },
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "Sample",
+          "parts": [
+            {
+              "key": "Sample/chapter/2",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "tracks": [
+                    {
+                      "kind": "image",
+                      "url": "https://webusstatic.yo-star.com/a.png"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "responses": [
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999&chapter=2",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10, \"detailsContent\": [\"https://webusstatic.yo-star.com/a.png\"]}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "grants": [
+        "https://arknights.global",
+        "https://webusstatic.yo-star.com"
+      ]
+    },
+    {
+      "name": "selected-cdn-not-granted",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "Sample",
+        "part_key": "Sample/chapter/2"
+      },
+      "responses": [
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10}]}}",
+          "contentType": "application/json"
+        },
+        {
+          "url": "https://arknights.global/api/resource/comic/details?name=Sample&index=1&size=9999&chapter=2",
+          "body": "{\"data\": {\"rows\": [{\"name\": \"Sample\", \"chapter\": 2, \"detailsName\": \"Second\", \"publishTime\": 10, \"detailsContent\": [\"https://webusstatic.yo-star.com/a.png\"]}]}}",
+          "contentType": "application/json"
+        }
+      ],
+      "grants": [
+        "https://arknights.global"
+      ],
+      "expectError": "source.permission"
     }
   ]
 }

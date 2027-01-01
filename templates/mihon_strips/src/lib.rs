@@ -53,7 +53,8 @@ fn options(site: &Site, d: &Node) -> ResultOf<Vec<(String, String, bool)>> {
         if value.is_empty() || value == "0" || text.trim().eq_ignore_ascii_case("select chapter") {
             continue;
         }
-        let name = text.split(" (").next().ok_or(INVALID)?.trim();
+        let label = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let name = label.split(" (").next().ok_or(INVALID)?.trim();
         out.push((
             links::path(site, "", &value)?,
             name.to_string(),
@@ -121,9 +122,21 @@ fn books<C: Config>(group: bool, want: Option<&str>) -> ResultOf<Vec<BookDetails
                     if want.is_none() && out.len() >= 12 {
                         return Err(LIMIT.into());
                     }
-                    cover = html(site, &format!("{p}?order=ASC"))?
-                        .select_first(".comic-thumbnail-in-archive a img")?
-                        .and_then(|v| links::absolute(site, &p, &v.attr("src")?).ok());
+                    match html(site, &format!("{p}?order=ASC")) {
+                        Ok(archive) => {
+                            cover = archive
+                                .select_first(".comic-thumbnail-in-archive a img")?
+                                .and_then(|v| links::absolute(site, &p, &v.attr("src")?).ok());
+                        }
+                        // A transport failure for optional artwork does not
+                        // invalidate the book already found in the index.
+                        Err(error)
+                            if matches!(
+                                error.as_str(),
+                                "source.network" | "source.unavailable" | "source.timeout"
+                            ) => {}
+                        Err(error) => return Err(error),
+                    }
                 }
                 out.push(book(
                     key,
@@ -195,7 +208,7 @@ fn demons(site: &Site, key: &str) -> ResultOf<Vec<Chapter>> {
         if mode == "grouped" && active != Some(i) {
             chapters.push(Chapter {
                 info: ChapterItem {
-                    key: chapter_key(key, p),
+                    key: chapter_key(key.trim_end_matches('/'), p),
                     title: label,
                     number: Some(number),
                     date_upload: None,
@@ -211,7 +224,7 @@ fn demons(site: &Site, key: &str) -> ResultOf<Vec<Chapter>> {
                     format!("{label} - {desc}")
                 };
                 let info = ChapterItem {
-                    key: chapter_key(key, &path),
+                    key: chapter_key(key.trim_end_matches('/'), &path),
                     title,
                     number: Some(number + n as f32 / 1000.),
                     date_upload: None,
@@ -409,7 +422,26 @@ impl<C: Config> Reader for Archive<C> {
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>> {
         Ok(index::<C>(key)?.into_iter().map(|v| v.info).collect())
     }
+    fn chapter_work<'a>(&self, key: &'a str) -> Option<&'a str> {
+        if C::MODE == Demons
+            && let Some((mode, path)) = key.split_once('/')
+            && matches!(mode, "pages" | "grouped")
+            && let Some(path) = path.strip_prefix("chapter/")
+            && let Some((book, suffix)) = path.split_once('/')
+            && !book.is_empty()
+            && (suffix.starts_with("chapter/") || suffix.starts_with("/chapter/"))
+        {
+            // The archive route itself begins with chapter/ and ends in a slash.
+            return key.get(..key.len() - suffix.len());
+        }
+        key.split_once("/chapter/").map(|(work, _)| work)
+    }
     fn images(&self, key: &str, part: &str) -> ResultOf<Vec<String>> {
+        let alias = (C::MODE == Demons && key.ends_with('/'))
+            .then(|| part.strip_prefix(key)?.strip_prefix("/chapter/"))
+            .flatten()
+            .map(|id| chapter_key(key.trim_end_matches('/'), id));
+        let part = alias.as_deref().unwrap_or(part);
         let ch = index::<C>(key)?
             .into_iter()
             .find(|v| v.info.key == part)

@@ -133,6 +133,9 @@ pub trait Reader: Default {
     ) -> ResultOf<BookPage>;
     fn details(&self, key: &str) -> ResultOf<BookDetails>;
     fn chapters(&self, key: &str) -> ResultOf<Vec<ChapterItem>>;
+    fn chapter_work<'a>(&self, key: &'a str) -> Option<&'a str> {
+        key.split_once("/chapter/").map(|(work, _)| work)
+    }
     // Return the current public chapter index when resolving a part. Never fetch a
     // caller-supplied arbitrary reader URL.
     fn images(&self, work: &str, chapter: &str) -> ResultOf<Vec<String>>;
@@ -179,7 +182,7 @@ impl<R: Reader, const VERSION: u32> Guest<R, VERSION> {
         key: &str,
         listed: Option<&ChapterItem>,
     ) -> ResultOf<Vec<(String, Option<String>)>> {
-        if key.split_once("/chapter/").map(|p| p.0) != Some(work) || work.is_empty() {
+        if self.0.chapter_work(key) != Some(work) || work.is_empty() {
             return Err(DENIED.into());
         }
         let images = match listed {
@@ -270,7 +273,7 @@ impl<R: Reader, const VERSION: u32> Source for Guest<R, VERSION> {
     }
 
     fn get_chapter_content(&self, key: &str) -> ResultOf<Vec<ChapterPageContent>> {
-        let (work, _) = key.split_once("/chapter/").ok_or(DENIED)?;
+        let work = self.0.chapter_work(key).ok_or(DENIED)?;
         Ok(self
             .pages(work, key, None)?
             .into_iter()

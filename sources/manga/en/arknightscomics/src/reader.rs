@@ -107,18 +107,36 @@ impl Reader for Provider {
         if !self.chapters(key)?.iter().any(|c| c.key == part) {
             return Err(DENIED.into());
         }
-        let n = part.split_once("/chapter/").ok_or(DENIED)?.1;
-        let mut images = vec![];
-        for row in rows(&format!("{}&chapter={n}", index(key)?))? {
-            if enc(row["name"].as_str().ok_or(INVALID)?) != key
-                || row["chapter"].as_u64().ok_or(INVALID)?.to_string() != n
-            {
-                return Err(DENIED.into());
-            }
-            for page in row["detailsContent"].as_array().ok_or(INVALID)? {
-                images.push(SITE.image(page.as_str().ok_or(INVALID)?)?);
-            }
-        }
-        Ok(images)
+        read_pages(key, part)
     }
+
+    fn listed_pages(
+        &self,
+        key: &str,
+        chapter: &ChapterItem,
+    ) -> ResultOf<Vec<(String, Option<String>)>> {
+        Ok(read_pages(key, &chapter.key)?
+            .into_iter()
+            .map(|url| (url, None))
+            .collect())
+    }
+}
+
+fn read_pages(key: &str, part: &str) -> ResultOf<Vec<String>> {
+    let n = part.split_once("/chapter/").ok_or(DENIED)?.1;
+    let mut images = vec![];
+    for row in rows(&format!("{}&chapter={n}", index(key)?))? {
+        if enc(row["name"].as_str().ok_or(INVALID)?) != key
+            || row["chapter"].as_u64().ok_or(INVALID)?.to_string() != n
+        {
+            return Err(DENIED.into());
+        }
+        for page in row["detailsContent"].as_array().ok_or(INVALID)? {
+            images.push(SITE.image(page.as_str().ok_or(INVALID)?)?);
+        }
+    }
+    if images.is_empty() {
+        return Err(INVALID.into());
+    }
+    Ok(images)
 }

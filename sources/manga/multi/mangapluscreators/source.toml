@@ -1,12 +1,11 @@
 id = "org.omnira.multi.mangapluscreators"
 name = "MANGA Plus Creators by SHUEISHA"
 lang = "multi"
-version = 1
-last_updated = "20261230"
+version = 3
+last_updated = "20270101"
 abi = 1
-draft = true
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://mangaplus-creators.jp", "https://medibang.com"]
-cover_origins = ["https://mangaplus-creators.jp", "https://medibang.com"]
+origins = ["https://mangaplus-creators.jp", "https://medibang.com", "https://assets.mangaplus-creators.jp"]
+cover_origins = ["https://mangaplus-creators.jp", "https://medibang.com", "https://assets.mangaplus-creators.jp"]
 description = "Creator-submitted manga in English and Spanish."

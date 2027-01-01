@@ -227,7 +227,7 @@ impl Reader for Provider {
                 if !seen.insert(ep.to_owned()) {
                     return Err(INVALID.into());
                 }
-                let label = field(&node, ".number")?.ok_or(INVALID)?;
+                let label = field(&node, ".number")?.ok_or(INVALID)?.trim().to_owned();
                 let number = if label == "One-shot" {
                     Some(0.0)
                 } else {

@@ -1,7 +1,7 @@
 //! English comic books from src/en/{keenspot,darthsdroids,thewanderinginn}.
 //! Keiyoushi 79b9d048914d, Apache-2.0. Guest notices identify the original sources.
 use mihon_illustrated::*;
-use omnira_source_sdk::host::html::Node;
+use omnira_source_sdk::host::{html::Node, utilities::html_rows};
 use serde_json::Value;
 use std::{collections::BTreeMap, marker::PhantomData};
 
@@ -62,21 +62,24 @@ fn works<C: Config>() -> ResultOf<Vec<BookItem>> {
             ),
         ]),
         Droids => {
-            let doc = Node::parse(&get(&format!("{}/archive.html", site.base()))?)?;
+            let html = get(&format!("{}/archive.html", site.base()))?;
             let mut name = site.name.to_string();
             let mut books = vec![];
             let cast = [
                 "QuiGon", "Anakin2", "ObiWan3", "JarJar2", "Leia4", "Han5", "Luke6", "Cassian",
                 "C3PO4", "Finn7", "Han4", "Hux8",
             ];
-            for row in doc.select("div.text > table.text > tbody > tr")? {
-                if let Some(th) = row.select_first("th")? {
-                    name = format!("{} {}", site.name, th.text());
+            let fields = [("th", ""), ("td[colspan='3'] > a", "href")];
+            for row in html_rows(&html, DROIDS_ROWS, &fields, 10_000)? {
+                let [heading, link] = row.as_slice() else {
+                    return Err(INVALID.into());
+                };
+                if let Some(heading) = heading {
+                    name = format!("{} {}", site.name, heading);
                     continue;
                 }
-                let link = row.select_first("td[colspan='3'] > a")?;
-                let key = if let Some(a) = link {
-                    links::path(site, "archive.html", &a.attr("href").ok_or(INVALID)?)?
+                let key = if let Some(href) = link {
+                    links::path(site, "archive.html", href)?
                 } else {
                     "archive.html".into()
                 };
@@ -145,37 +148,35 @@ fn kinds(site: &Site, key: &str) -> ResultOf<Vec<Chapter>> {
     }
     Ok(parts)
 }
+const DROIDS_ROWS: &str = "div.text > table.text > tbody > tr";
+
 fn droids(site: &Site, key: &str) -> ResultOf<Vec<Chapter>> {
-    let doc = Node::parse(&get(&format!("{}/{key}", site.base()))?)?;
+    let html = get(&format!("{}/{key}", site.base()))?;
+    let fields = [
+        ("td:nth-child(3) a", "href"),
+        ("td:nth-child(3) a", ""),
+        ("td[colspan]", "colspan"),
+        ("td:first-child a", "href"),
+        ("td:first-child a", ""),
+    ];
     let mut parts = vec![];
-    for row in doc.select("div.text > table.text > tbody > tr")? {
-        let cells = row.select("td")?;
-        let anchor = if let Some(td) = cells.get(2) {
-            td.select_first("a")?
-        } else {
-            None
+    for row in html_rows(&html, DROIDS_ROWS, &fields, 10_000)? {
+        let [third_href, third_title, colspan, first_href, first_title] = row.as_slice() else {
+            return Err(INVALID.into());
         };
-        let anchor = match anchor {
-            Some(a) => a,
-            None if !cells.iter().any(|n| n.attr("colspan").is_some()) => {
-                let Some(td) = cells.first() else {
-                    continue;
-                };
-                let Some(a) = td.select_first("a")? else {
-                    continue;
-                };
-                a
-            }
+        let (href, title) = match (third_href, colspan, first_href) {
+            (Some(href), _, _) => (href, third_title),
+            (None, None, Some(href)) => (href, first_title),
             _ => continue,
         };
-        let p = links::path(site, key, &anchor.attr("href").ok_or(INVALID)?)?;
-        parts.push(chapter(
-            key,
-            &p,
-            anchor.text(),
-            parts.len(),
-            vec![p.clone()],
-        ));
+        let p = links::path(site, key, href)?;
+        let title = title
+            .as_deref()
+            .ok_or(INVALID)?
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        parts.push(chapter(key, &p, title, parts.len(), vec![p.clone()]));
     }
     Ok(parts)
 }

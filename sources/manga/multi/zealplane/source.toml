@@ -1,12 +1,12 @@
 id = "org.omnira.multi.zealplane"
 name = "ZealPlane"
 lang = "multi"
-version = 4
-last_updated = "20261230"
+version = 5
+last_updated = "20270101"
 abi = 1
-draft = true
+draft = false
 supported_types = ["manga"]
 nsfw = false
-origins = ["https://www.zealplane.com", "https://api.zealplane.com"]
+origins = ["https://www.zealplane.com", "https://api.zealplane.com", "https://res.cloudinary.com"]
 cover_origins = ["https://www.zealplane.com", "https://api.zealplane.com"]
 description = "Series grouped from published projects with author and license information."

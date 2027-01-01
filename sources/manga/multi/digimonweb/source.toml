@@ -1,9 +1,9 @@
 id = "org.omnira.multi.digimonweb"
 name = "Digimon Web"
 lang = "multi"
-version = 4
+version = 5
 abi = 1
-draft = true
+draft = false
 supported_types = ["manga"]
 nsfw = false
 origins = ["https://digimon.net"]
