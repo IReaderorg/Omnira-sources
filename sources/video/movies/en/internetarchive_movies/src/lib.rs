@@ -9,7 +9,7 @@ use omnira_source_sdk::{
     ExtendedSource, Source,
     capabilities::{CONTENT, Capability, Failure, PLAYBACK_INDEX, RESOLVE},
     content::{Page, Part, Request, Track, Work},
-    host::http,
+    host::{http, utilities},
     protocol::*,
     simple::encode_query_component,
     templates::media::{self, Edition},
@@ -47,6 +47,31 @@ struct SearchDoc {
     identifier: String,
     #[serde(default)]
     title: Option<Value>,
+    #[serde(default)]
+    mediatype: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ArchiveKind {
+    Movie,
+    Audio,
+}
+
+impl ArchiveKind {
+    fn matches_metadata(self, metadata: &Value) -> Result<(), Failure> {
+        let Some(mediatype) = metadata["mediatype"].as_str() else {
+            return if self == Self::Movie {
+                Ok(())
+            } else {
+                Err(Failure::Stale)
+            };
+        };
+        let matches = match self {
+            Self::Movie => mediatype == "movies",
+            Self::Audio => mediatype == "audio",
+        };
+        matches.then_some(()).ok_or(Failure::Stale)
+    }
 }
 
 #[derive(Deserialize)]
@@ -104,6 +129,41 @@ fn restricted(value: &Value) -> bool {
     }
 }
 
+fn open_license_label(value: &Value) -> Option<&'static str> {
+    let raw = value.as_str()?.trim();
+    let rest = raw
+        .strip_prefix("https://creativecommons.org/")
+        .or_else(|| raw.strip_prefix("http://creativecommons.org/"))?;
+    if rest.contains(['?', '#', '@', ':']) || rest.contains(char::is_control) {
+        return None;
+    }
+    let path = rest.trim_end_matches('/');
+    match path {
+        "licenses/publicdomain" | "publicdomain/mark/1.0" => Some("Public domain"),
+        "licenses/cc0/1.0" | "publicdomain/zero/1.0" => Some("CC0 1.0"),
+        _ => {
+            let (family, version) = path.strip_prefix("licenses/")?.split_once('/')?;
+            if !matches!(family, "by" | "by-sa")
+                || !matches!(version, "1.0" | "2.0" | "2.5" | "3.0" | "4.0")
+            {
+                return None;
+            }
+            Some(match (family, version) {
+                ("by", "1.0") => "CC BY 1.0",
+                ("by", "2.0") => "CC BY 2.0",
+                ("by", "2.5") => "CC BY 2.5",
+                ("by", "3.0") => "CC BY 3.0",
+                ("by", _) => "CC BY 4.0",
+                ("by-sa", "1.0") => "CC BY-SA 1.0",
+                ("by-sa", "2.0") => "CC BY-SA 2.0",
+                ("by-sa", "2.5") => "CC BY-SA 2.5",
+                ("by-sa", "3.0") => "CC BY-SA 3.0",
+                _ => "CC BY-SA 4.0",
+            })
+        }
+    }
+}
+
 fn public_item(id: &str, envelope: &MetadataEnvelope) -> Result<(), Failure> {
     if restricted(&envelope.is_dark)
         || restricted(&envelope.metadata["access-restricted-item"])
@@ -117,6 +177,9 @@ fn public_item(id: &str, envelope: &MetadataEnvelope) -> Result<(), Failure> {
         .is_some_and(|v| v.as_str() != Some(id))
     {
         return Err(Failure::Stale);
+    }
+    if open_license_label(&envelope.metadata["licenseurl"]).is_none() {
+        return Err(Failure::Permission);
     }
     Ok(())
 }
@@ -149,24 +212,38 @@ fn encode_path_segments(path: &str) -> String {
         .join("/")
 }
 
-fn parse_book_key(book_key: &str) -> Result<&str, String> {
-    let id = book_key
-        .strip_prefix("https://archive.org/details/")
-        .ok_or(DENIED)?;
+fn parse_book_key(book_key: &str) -> Result<(&str, ArchiveKind), String> {
+    let (id, kind) = if let Some(id) = book_key.strip_prefix("audio/") {
+        (id, ArchiveKind::Audio)
+    } else {
+        (
+            book_key
+                .strip_prefix("https://archive.org/details/")
+                .ok_or(DENIED)?,
+            ArchiveKind::Movie,
+        )
+    };
     if !is_safe_identifier(id) {
         return Err(DENIED.into());
     }
-    Ok(id)
+    Ok((id, kind))
 }
 
-fn parse_work_key(work_key: &str) -> Result<&str, Failure> {
-    let id = work_key
-        .strip_prefix("details/")
-        .ok_or(Failure::Permission)?;
+fn parse_work_key(work_key: &str) -> Result<(&str, ArchiveKind), Failure> {
+    let (id, kind) = if let Some(id) = work_key.strip_prefix("audio/") {
+        (id, ArchiveKind::Audio)
+    } else {
+        (
+            work_key
+                .strip_prefix("details/")
+                .ok_or(Failure::Permission)?,
+            ArchiveKind::Movie,
+        )
+    };
     if !is_safe_identifier(id) {
         return Err(Failure::Permission);
     }
-    Ok(id)
+    Ok((id, kind))
 }
 
 fn work_title_from_id(id: &str) -> String {
@@ -296,6 +373,29 @@ fn video_format(name: &str) -> Option<&'static str> {
         Some("m4v")
     } else if lower.ends_with(".webm") {
         Some("webm")
+    } else if lower.ends_with(".mpg") || lower.ends_with(".mpeg") {
+        Some("mpeg")
+    } else if lower.ends_with(".mkv") {
+        Some("mkv")
+    } else if lower.ends_with(".avi") {
+        Some("avi")
+    } else if lower.ends_with(".ogv") {
+        Some("ogv")
+    } else if lower.ends_with(".ogg") {
+        Some("ogg")
+    } else {
+        None
+    }
+}
+
+fn audio_format(name: &str) -> Option<&'static str> {
+    let lower = name.to_ascii_lowercase();
+    if lower.ends_with(".mp3") {
+        Some("mp3")
+    } else if lower.ends_with(".wav") {
+        Some("wav")
+    } else if lower.ends_with(".flac") {
+        Some("flac")
     } else {
         None
     }
@@ -391,6 +491,57 @@ fn api_get<T: for<'de> Deserialize<'de>>(path_and_query: &str) -> Result<T, Stri
     serde_json::from_str(&response.body).map_err(|_| INVALID.into())
 }
 
+fn checked_og_video(id: &str, raw: &str) -> Result<(String, &'static str), Failure> {
+    let url = if raw.starts_with("/download/") {
+        format!("{SITE}{raw}")
+    } else {
+        raw.to_owned()
+    };
+    let prefix = format!("{SITE}/download/{id}/");
+    let path = url.strip_prefix(&prefix).ok_or(Failure::Permission)?;
+    if path.is_empty() || path.contains(['?', '#', '@', '%', '\\']) || !is_safe_file_path(path) {
+        return Err(Failure::Permission);
+    }
+    let format = video_format(path).ok_or(Failure::Unsupported)?;
+    Ok((url, format))
+}
+
+fn page_og_video(id: &str) -> Result<Option<(String, &'static str)>, Failure> {
+    let url = format!("{SITE}/details/{id}");
+    let mut request = HostHttpRequest::get(url.clone());
+    request.allow_redirects = false;
+    request.use_cookies = false;
+    request.headers.insert("Accept".into(), "text/html".into());
+    let response = http::request(&request).map_err(|_| Failure::Network)?;
+    if response.final_url != request.url {
+        return Err(Failure::Permission);
+    }
+    match response.status {
+        200 => {}
+        401 | 403 => return Err(Failure::Permission),
+        429 => return Err(Failure::RateLimited),
+        _ => return Err(Failure::Unavailable),
+    }
+    if response.body.len() > MAX_BODY_BYTES {
+        return Err(Failure::InvalidResponse);
+    }
+    let rows = utilities::html_rows(
+        &response.body,
+        "meta[property='og:video']",
+        &[("", "content")],
+        1,
+    )
+    .map_err(|_| Failure::InvalidResponse)?;
+    let Some(raw) = rows
+        .into_iter()
+        .next()
+        .and_then(|row| row.into_iter().next().flatten())
+    else {
+        return Ok(None);
+    };
+    checked_og_video(id, raw.trim()).map(Some)
+}
+
 fn search_archive(query: &str, sort: Option<&str>, page: u32) -> Result<BookPage, String> {
     if page == 0 || page > 500 {
         return Err("source.limit".into());
@@ -409,13 +560,21 @@ fn search_archive(query: &str, sort: Option<&str>, page: u32) -> Result<BookPage
         if !is_safe_identifier(&doc.identifier) {
             continue;
         }
+        let kind = match doc.mediatype.as_deref() {
+            Some("movies") => ArchiveKind::Movie,
+            Some("audio") => ArchiveKind::Audio,
+            _ => continue,
+        };
         let title = doc
             .title
             .as_ref()
             .and_then(first_string)
             .unwrap_or_else(|| doc.identifier.clone());
         books.push(BookItem {
-            key: format!("{SITE}/details/{}", doc.identifier),
+            key: match kind {
+                ArchiveKind::Movie => format!("{SITE}/details/{}", doc.identifier),
+                ArchiveKind::Audio => format!("audio/{}", doc.identifier),
+            },
             title,
             author: None,
             cover_url: Some(format!("{SITE}/services/img/{}", doc.identifier)),
@@ -490,12 +649,173 @@ fn build_video_track(
     track
 }
 
-fn build_playback_page(
+fn build_audio_playback_page(
     request: &Request,
     id: &str,
     envelope: &MetadataEnvelope,
 ) -> Result<Page, Failure> {
     public_item(id, envelope)?;
+    ArchiveKind::Audio.matches_metadata(&envelope.metadata)?;
+    if request
+        .part_key
+        .as_deref()
+        .is_some_and(|key| key != "audio")
+    {
+        return Err(Failure::Stale);
+    }
+
+    let mut files: Vec<(&ArchiveFile, &'static str)> = envelope
+        .files
+        .iter()
+        .filter_map(|file| {
+            (!restricted(&file.private) && is_safe_file_path(&file.name))
+                .then(|| audio_format(&file.name).map(|format| (file, format)))
+                .flatten()
+        })
+        .collect();
+    if files.is_empty() {
+        return Err(Failure::Unavailable);
+    }
+    files.sort_by(|(left, _), (right, _)| {
+        parse_u64_value(right.size.as_ref())
+            .unwrap_or(0)
+            .cmp(&parse_u64_value(left.size.as_ref()).unwrap_or(0))
+    });
+
+    let title = first_string(&envelope.metadata["title"]).unwrap_or_else(|| id.to_owned());
+    let mut groups = BTreeMap::new();
+    groups.insert("audio".to_owned(), files.clone());
+    let subtitles: Vec<_> = envelope
+        .files
+        .iter()
+        .filter_map(|file| {
+            (!restricted(&file.private) && is_safe_file_path(&file.name))
+                .then(|| subtitle_format(&file.name).map(|format| (file, format)))
+                .flatten()
+        })
+        .collect();
+    let mut captions = captions::by_part(id, &groups, subtitles, &envelope.files)
+        .remove("audio")
+        .unwrap_or_default();
+
+    let mut seen = HashSet::new();
+    let mut tracks = Vec::new();
+    let mut matched_asset = request.asset_key.is_none();
+    for (index, (file, format)) in files.into_iter().take(16).enumerate() {
+        let key = make_unique_key(
+            format!("a-{}", sanitize_key(&file.name, &(index + 1).to_string())),
+            &mut seen,
+        );
+        if request.asset_key.as_deref() == Some(key.as_str()) {
+            matched_asset = true;
+        }
+        let format_label = file
+            .format
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(format);
+        let label = format!("Audio ({format_label})");
+        let url = format!("{SITE}/download/{id}/{}", encode_path_segments(&file.name));
+        let mut track =
+            if request.asset_key.is_none() || request.asset_key.as_deref() == Some(key.as_str()) {
+                Track::file(&key, "audio", &label, url)
+            } else {
+                Track::deferred(&key, "audio", &label, key.clone())
+            };
+        track.format = Some(format.into());
+        track.language = captions::file_language(file).map(str::to_owned);
+        track.size = parse_u64_value(file.size.as_ref()).filter(|size| *size > 0);
+        let duration_sec = parse_length_seconds(file.length.as_ref());
+        if duration_sec >= 1.0 {
+            track.duration_ms = Some((duration_sec * 1000.0).round() as u64);
+        }
+        track.seekable = true;
+        tracks.push(track);
+    }
+    if !matched_asset {
+        return Err(Failure::Removed);
+    }
+    tracks.append(&mut captions);
+
+    let edition = Edition::audio();
+    let part = edition.part("audio", &title, vec![edition.segment("main", tracks)]);
+    Ok(edition.work(&request.work_key, &title, vec![part]).into())
+}
+
+fn build_og_video_page(
+    request: &Request,
+    id: &str,
+    envelope: &MetadataEnvelope,
+) -> Result<Page, Failure> {
+    let Some((url, format)) = page_og_video(id)? else {
+        return Err(Failure::Unavailable);
+    };
+    if request
+        .part_key
+        .as_deref()
+        .is_some_and(|key| key != "movie")
+    {
+        return Err(Failure::Stale);
+    }
+    let key = "v-og-video";
+    if request
+        .asset_key
+        .as_deref()
+        .is_some_and(|asset| asset != key)
+    {
+        return Err(Failure::Removed);
+    }
+    let file_name = url
+        .strip_prefix(&format!("{SITE}/download/{id}/"))
+        .ok_or(Failure::Permission)?;
+    let synthetic = ArchiveFile {
+        name: file_name.to_owned(),
+        private: Value::Null,
+        language: None,
+        format: None,
+        original: None,
+        length: None,
+        size: None,
+        width: None,
+        height: None,
+    };
+    let mut groups = BTreeMap::new();
+    groups.insert("og-video".to_owned(), vec![(&synthetic, format)]);
+    let subtitles: Vec<_> = envelope
+        .files
+        .iter()
+        .filter_map(|file| {
+            (!restricted(&file.private) && is_safe_file_path(&file.name))
+                .then(|| subtitle_format(&file.name).map(|format| (file, format)))
+                .flatten()
+        })
+        .collect();
+    let mut captions = captions::by_part(id, &groups, subtitles, &envelope.files)
+        .remove("og-video")
+        .unwrap_or_default();
+    let mut video = Track::file(key, "video", &format!("Internet Archive ({format})"), url);
+    video.format = Some(format.into());
+    video.seekable = true;
+    let mut tracks = vec![video];
+    tracks.append(&mut captions);
+    let title = first_string(&envelope.metadata["title"]).unwrap_or_else(|| id.to_owned());
+    let edition = Edition::movie();
+    let part = edition.part("movie", &title, vec![edition.segment("main", tracks)]);
+    Ok(edition.work(&request.work_key, &title, vec![part]).into())
+}
+
+fn build_playback_page(
+    request: &Request,
+    id: &str,
+    kind: ArchiveKind,
+    envelope: &MetadataEnvelope,
+) -> Result<Page, Failure> {
+    if kind == ArchiveKind::Audio {
+        return build_audio_playback_page(request, id, envelope);
+    }
+    public_item(id, envelope)?;
+    kind.matches_metadata(&envelope.metadata)?;
     let desired_part = request.part_key.as_deref();
     let selected_asset = request.asset_key.as_deref();
 
@@ -517,7 +837,7 @@ fn build_playback_page(
     }
 
     if videos.is_empty() {
-        return Err(Failure::Unavailable);
+        return build_og_video_page(request, id, envelope);
     }
 
     // Group renditions by their underlying episode/film stem.
@@ -639,13 +959,11 @@ impl Source for InternetArchiveMovies {
             id: "org.omnira.en.internetarchive.movies".into(),
             name: "Internet Archive Movies".into(),
             lang: "en".into(),
-            version: 4,
+            version: 6,
             nsfw: false,
             base_urls: vec![SITE.into()],
             supports_latest: true,
-            description:
-                "Browse and stream public-domain and open movies from the Internet Archive (archive.org)."
-                    .into(),
+            description: "Browse public-domain and open Internet Archive movies and audio. Only files with an approved public license can play.".into(),
         }
     }
 
@@ -693,20 +1011,25 @@ impl Source for InternetArchiveMovies {
         if trimmed.is_empty() || trimmed.len() > 256 {
             return Err("source.limit".into());
         }
-        let full = format!("{trimmed} mediatype:(movies)");
+        let full = format!("{trimmed} mediatype:(movies OR audio)");
         search_archive(&full, None, page)
     }
 
     fn get_book_details(&self, book_key: &str) -> Result<BookDetails, String> {
-        let id = parse_book_key(book_key)?;
+        let (id, kind) = parse_book_key(book_key)?;
         let env: MetadataEnvelope = api_get(&format!("/metadata/{id}"))?;
         public_item(id, &env).map_err(String::from)?;
+        kind.matches_metadata(&env.metadata).map_err(String::from)?;
+        let license =
+            open_license_label(&env.metadata["licenseurl"]).ok_or_else(|| DENIED.to_owned())?;
         let title = first_string(&env.metadata["title"]).unwrap_or_else(|| id.to_owned());
         let creators = value_strings(&env.metadata["creator"]);
         let author = (!creators.is_empty()).then(|| creators.join(", "));
         let description = first_string(&env.metadata["description"])
             .map(|raw| strip_html(&raw))
-            .filter(|s| !s.is_empty());
+            .filter(|s| !s.is_empty())
+            .map(|s| format!("{s}\n\nMedia license: {license}"))
+            .or_else(|| Some(format!("Media license: {license}")));
         let mut genres = Vec::new();
         for item in value_strings(&env.metadata["subject"]) {
             for piece in item.split(';') {
@@ -717,7 +1040,10 @@ impl Source for InternetArchiveMovies {
             }
         }
         Ok(BookDetails {
-            key: format!("{SITE}/details/{id}"),
+            key: match kind {
+                ArchiveKind::Movie => format!("{SITE}/details/{id}"),
+                ArchiveKind::Audio => format!("audio/{id}"),
+            },
             title,
             author,
             status: Some("Completed".into()),
@@ -750,20 +1076,24 @@ impl ExtendedSource for InternetArchiveMovies {
     }
 
     fn content(&self, request: &Request) -> Result<Page, Failure> {
-        let id = parse_work_key(&request.work_key)?;
+        let (id, kind) = parse_work_key(&request.work_key)?;
         if request.cursor.is_some() || request.part_key.is_some() || request.asset_key.is_some() {
             return Err(Failure::Unsupported);
         }
-        Ok(Work::playback_catalog(&request.work_key, "movie", work_title_from_id(id)).into())
+        let work_kind = match kind {
+            ArchiveKind::Movie => "movie",
+            ArchiveKind::Audio => "audiobook",
+        };
+        Ok(Work::playback_catalog(&request.work_key, work_kind, work_title_from_id(id)).into())
     }
 
     fn resolve(&self, request: &Request) -> Result<Page, Failure> {
-        let id = parse_work_key(&request.work_key)?;
+        let (id, kind) = parse_work_key(&request.work_key)?;
         if request.cursor.is_some() || request.asset_key.is_some() && request.part_key.is_none() {
             return Err(Failure::Unsupported);
         }
         let env: MetadataEnvelope = api_get(&format!("/metadata/{id}")).map_err(map_failure)?;
-        build_playback_page(request, id, &env)
+        build_playback_page(request, id, kind, &env)
     }
 }
 
@@ -776,14 +1106,14 @@ mod tests {
     fn validates_archive_identifiers_and_work_keys() {
         assert_eq!(
             parse_book_key("https://archive.org/details/TheFast_1954.rip").ok(),
-            Some("TheFast_1954.rip")
+            Some(("TheFast_1954.rip", ArchiveKind::Movie))
         );
         assert!(parse_book_key("https://archive.org/details/..").is_err());
         assert!(parse_book_key("https://evil.example/details/abc").is_err());
 
         assert_eq!(
             parse_work_key("details/classic_film").ok(),
-            Some("classic_film")
+            Some(("classic_film", ArchiveKind::Movie))
         );
         assert!(parse_work_key("other/classic_film").is_err());
     }
@@ -798,7 +1128,10 @@ mod tests {
     #[test]
     fn builds_single_movie_with_qualities_and_subtitles() {
         let env: MetadataEnvelope = serde_json::from_value(json!({
-            "metadata": { "title": "Night Classic" },
+            "metadata": {
+                "title": "Night Classic",
+                "licenseurl": "http://creativecommons.org/licenses/publicdomain/"
+            },
             "files": [
                 { "name": "classic.mp4", "format": "h.264", "height": "720", "width": "1280", "length": "5400", "size": "900000000" },
                 { "name": "classic_512kb.mp4", "format": "512Kb MPEG4", "height": "240", "width": "320", "length": "5400", "size": "250000000", "original": "classic.mp4" },
@@ -811,26 +1144,29 @@ mod tests {
             work_key: "details/night_classic".into(),
             ..Request::default()
         };
-        let page = build_playback_page(&req, "night_classic", &env).expect("playback");
+        let page =
+            build_playback_page(&req, "night_classic", ArchiveKind::Movie, &env).expect("playback");
         assert_eq!(page.work.kind, "movie");
         assert_eq!(page.work.parts.len(), 1);
         assert_eq!(page.work.parts[0].key, "movie");
         let tracks = &page.work.parts[0].segments[0].tracks;
-        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks.len(), 4);
         assert_eq!(tracks[0].height, Some(720));
         assert_eq!(tracks[1].height, Some(240));
-        assert_eq!(tracks[2].kind, "subtitle");
-        assert_eq!(tracks[2].format.as_deref(), Some("vtt"));
+        assert_eq!(tracks[2].format.as_deref(), Some("ogv"));
+        assert_eq!(tracks[3].kind, "subtitle");
+        assert_eq!(tracks[3].format.as_deref(), Some("vtt"));
     }
 
     #[test]
     fn unavailable_siblings_cannot_steal_or_donate_captions() {
         let env = serde_json::from_value(json!({
+            "metadata": { "licenseurl": "https://creativecommons.org/licenses/by-sa/4.0/" },
             "files":[
                 {"name":"Public.720p.mp4","language":["pt-BR"]},
                 {"name":"Public.720p.srt","private":true},
                 {"name":"Public.720p.en.vtt"},
-                {"name":"Unplayable.mkv"}, {"name":"Unplayable.fr.vtt"},
+                {"name":"Unplayable.flv"}, {"name":"Unplayable.fr.vtt"},
                 {"name":"Trailer.mp4","length":4}, {"name":"Trailer.es.srt"}
             ]
         }))
@@ -839,7 +1175,8 @@ mod tests {
             work_key: "details/public".into(),
             ..Default::default()
         };
-        let page = build_playback_page(&req, "public", &env).expect("public tracks");
+        let page =
+            build_playback_page(&req, "public", ArchiveKind::Movie, &env).expect("public tracks");
         let tracks = &page.work.parts[0].segments[0].tracks;
         assert_eq!(tracks.len(), 2);
         assert_eq!(tracks[0].label, "720p (mp4)");
@@ -851,7 +1188,10 @@ mod tests {
     #[test]
     fn language_sidecars_bind_only_to_their_public_episode_on_reselection() {
         let env: MetadataEnvelope = serde_json::from_value(json!({
-            "metadata":{"identifier":"serial"},
+            "metadata":{
+                "identifier":"serial",
+                "licenseurl":"https://creativecommons.org/licenses/by-sa/4.0/"
+            },
             "files":[
                 {"name":"First.mp4"}, {"name":"Second.mp4"},
                 {"name":"First.es.vtt"}, {"name":"Second.pt-BR.srt"},
@@ -864,7 +1204,8 @@ mod tests {
             work_key: "details/serial".into(),
             ..Default::default()
         };
-        let page = build_playback_page(&request, "serial", &env).expect("two-episode serial index");
+        let page = build_playback_page(&request, "serial", ArchiveKind::Movie, &env)
+            .expect("two-episode serial index");
         let first = &page.work.parts[0].segments[0].tracks;
         assert_eq!(first.len(), 2);
         assert_eq!(first[1].language.as_deref(), Some("es"));
@@ -872,8 +1213,8 @@ mod tests {
             part_key: Some("ep-second".into()),
             ..request
         };
-        let refreshed =
-            build_playback_page(&part, "serial", &env).expect("reselected second episode");
+        let refreshed = build_playback_page(&part, "serial", ArchiveKind::Movie, &env)
+            .expect("reselected second episode");
         let second = &refreshed.work.parts[0].segments[0].tracks;
         assert_eq!(second.len(), 3);
         assert_eq!(second[1].language.as_deref(), Some("pt-BR"));
@@ -897,13 +1238,139 @@ mod tests {
             let env =
                 serde_json::from_value(json!({"metadata":metadata, "files":[{"name":"film.mp4"}]}))
                     .expect("well-formed metadata for the access or identity denial case");
-            assert!(matches!(build_playback_page(&req, "film", &env), Err(err) if err == error));
+            assert!(
+                matches!(build_playback_page(&req, "film", ArchiveKind::Movie, &env), Err(err) if err == error)
+            );
+        }
+    }
+
+    #[test]
+    fn only_public_domain_and_commercial_open_licenses_are_eligible() {
+        for (license, expected) in [
+            (
+                "http://creativecommons.org/licenses/publicdomain/",
+                Some("Public domain"),
+            ),
+            (
+                "https://creativecommons.org/licenses/cc0/1.0/",
+                Some("CC0 1.0"),
+            ),
+            (
+                "https://creativecommons.org/licenses/by/4.0/",
+                Some("CC BY 4.0"),
+            ),
+            (
+                "https://creativecommons.org/licenses/by-sa/3.0/",
+                Some("CC BY-SA 3.0"),
+            ),
+            ("https://creativecommons.org/licenses/by-nc-nd/4.0/", None),
+            ("https://creativecommons.org/licenses/by/5.0/", None),
+            (
+                "https://creativecommons.org.evil.example/licenses/by/4.0/",
+                None,
+            ),
+            ("https://example.org/public-domain", None),
+        ] {
+            assert_eq!(open_license_label(&json!(license)), expected, "{license}");
+        }
+        assert_eq!(open_license_label(&Value::Null), None);
+    }
+
+    #[test]
+    fn all_public_video_extensions_are_preserved_without_audio_reclassification() {
+        for (name, format) in [
+            ("film.mp4", "mp4"),
+            ("film.m4v", "m4v"),
+            ("film.webm", "webm"),
+            ("film.mpg", "mpeg"),
+            ("film.mpeg", "mpeg"),
+            ("film.mkv", "mkv"),
+            ("film.avi", "avi"),
+            ("film.ogv", "ogv"),
+            ("film.ogg", "ogg"),
+        ] {
+            assert_eq!(video_format(name), Some(format), "{name}");
+        }
+        assert_eq!(video_format("track.mp3"), None);
+        assert_eq!(video_format("film.flv"), None);
+    }
+
+    #[test]
+    fn audio_tracks_use_audio_work_kind_and_keep_bound_captions() {
+        assert_eq!(audio_format("recording.mp3"), Some("mp3"));
+        assert_eq!(audio_format("recording.wav"), Some("wav"));
+        assert_eq!(audio_format("recording.flac"), Some("flac"));
+        assert_eq!(audio_format("recording.mp4"), None);
+
+        let env: MetadataEnvelope = serde_json::from_value(json!({
+            "metadata": {
+                "identifier": "public_reading",
+                "mediatype": "audio",
+                "title": "Public-domain Reading",
+                "licenseurl": "http://creativecommons.org/licenses/publicdomain/"
+            },
+            "files": [
+                {"name":"public_reading.mp3","format":"MP3","length":"90","size":"9000","language":"en"},
+                {"name":"public_reading.en.vtt","format":"WebVTT"}
+            ]
+        }))
+        .expect("public audio metadata");
+        let request = Request {
+            work_key: "audio/public_reading".into(),
+            ..Request::default()
+        };
+        let page = build_playback_page(&request, "public_reading", ArchiveKind::Audio, &env)
+            .expect("public audio choice");
+        assert_eq!(page.work.kind, "audiobook");
+        assert_eq!(page.work.parts[0].segments[0].kind, "audio");
+        let tracks = &page.work.parts[0].segments[0].tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].kind, "audio");
+        assert_eq!(tracks[0].format.as_deref(), Some("mp3"));
+        assert_eq!(tracks[1].kind, "subtitle");
+        assert_eq!(tracks[1].language.as_deref(), Some("en"));
+    }
+
+    #[test]
+    fn open_graph_fallback_stays_on_the_same_public_archive_item() {
+        assert_eq!(
+            checked_og_video(
+                "open_film",
+                "https://archive.org/download/open_film/movie.mp4"
+            )
+            .expect("same origin video"),
+            (
+                "https://archive.org/download/open_film/movie.mp4".to_owned(),
+                "mp4"
+            )
+        );
+        assert_eq!(
+            checked_og_video("open_film", "/download/open_film/movie.webm")
+                .expect("same origin relative video"),
+            (
+                "https://archive.org/download/open_film/movie.webm".to_owned(),
+                "webm"
+            )
+        );
+        for rejected in [
+            "https://media.example.invalid/movie.mp4",
+            "https://archive.org/download/other/movie.mp4",
+            "https://archive.org/download/open_film/../movie.mp4",
+            "https://archive.org/download/open_film/movie.mp4?token=private",
+            "http://archive.org/download/open_film/movie.mp4",
+        ] {
+            assert_eq!(
+                checked_og_video("open_film", rejected),
+                Err(Failure::Permission),
+                "{rejected}"
+            );
         }
     }
 
     #[test]
     fn dotted_episode_numbers_stay_separate_from_quality_variants() {
         let env = serde_json::from_value(json!({
+            "metadata": { "licenseurl": "https://creativecommons.org/licenses/by-sa/4.0/" },
             "files":[
                 {"name":"Rain.S01E03.mp4"}, {"name":"Rain.S02E03.mp4"},
                 {"name":"Rain.S02E03_512kb.mp4","original":"Rain.S02E03.mp4"}
@@ -914,7 +1381,7 @@ mod tests {
             work_key: "details/rain".into(),
             ..Default::default()
         };
-        let work = build_playback_page(&request, "rain", &env)
+        let work = build_playback_page(&request, "rain", ArchiveKind::Movie, &env)
             .expect("season index with separate episodes and renditions")
             .work;
         assert_eq!(work.parts.len(), 2);
@@ -944,7 +1411,10 @@ mod tests {
     #[test]
     fn omits_partial_dimensions_to_satisfy_host_contract() {
         let env: MetadataEnvelope = serde_json::from_value(json!({
-            "metadata": { "title": "Height Only" },
+            "metadata": {
+                "title": "Height Only",
+                "licenseurl": "https://creativecommons.org/licenses/by/4.0/"
+            },
             "files": [
                 { "name": "clip.mp4", "format": "h.264", "height": "480", "length": "120" }
             ]
@@ -954,7 +1424,8 @@ mod tests {
             work_key: "details/height_only".into(),
             ..Request::default()
         };
-        let page = build_playback_page(&req, "height_only", &env).expect("playback");
+        let page =
+            build_playback_page(&req, "height_only", ArchiveKind::Movie, &env).expect("playback");
         let track = &page.work.parts[0].segments[0].tracks[0];
         assert_eq!((track.width, track.height), (None, None));
         assert_eq!(track.label, "480p (h.264)");

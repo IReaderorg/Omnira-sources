@@ -188,6 +188,39 @@ pub fn chapters(path: &str, n: u32) -> ResultOf<ChapterPage> {
                 .unwrap_or(0);
             items.push((std::cmp::Reverse(order), chapter(path, &id, &name, None)?));
         }
+        // Some releases expose the chapter list as direct anchors in a chapter
+        // container rather than table rows. Keep this fallback scoped to those
+        // containers so navigation and unrelated links cannot become chapters.
+        if items.is_empty() {
+            for a in doc.select(
+                "table.list-chapter a[href], table.list-chapter__container a[href], .chapter-list-inner a[href]",
+            )? {
+                let id = href(&a)?;
+                if id.starts_with("un-lock/")
+                    || !(id.contains("/chap") || id.contains("/chuong"))
+                {
+                    continue;
+                }
+                let name = a.text();
+                if name.trim().is_empty() {
+                    continue;
+                }
+                let order = id
+                    .split('/')
+                    .find_map(|s| {
+                        let (kind, num) = s.split_once('-')?;
+                        if !matches!(kind, "chap" | "chuong" | "chapter") {
+                            return None;
+                        }
+                        num.split(|c: char| !c.is_ascii_digit())
+                            .next()?
+                            .parse::<u32>()
+                            .ok()
+                    })
+                    .unwrap_or(0);
+                items.push((std::cmp::Reverse(order), chapter(path, &id, &name, None)?));
+            }
+        }
     }
     items.sort_by_key(|entry| entry.0);
     let mut seen = std::collections::BTreeSet::new();

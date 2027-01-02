@@ -4,85 +4,458 @@
   "cases": [
     {
       "name": "registration",
-      "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.gaugaumonsterplus","name":"がうがうモンスター＋","lang":"ja","nsfw":true,"version":2,"supports_latest":false,"base_urls":["https://gaugau.futabanet.jp"]}}
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.gaugaumonsterplus",
+          "name": "がうがうモンスター＋",
+          "lang": "ja",
+          "nsfw": true,
+          "version": 2,
+          "supports_latest": false,
+          "base_urls": [
+            "https://gaugau.futabanet.jp"
+          ]
+        }
+      }
     },
     {
       "name": "browse",
-      "request": {"op":"book_list","listing_id":"popular","page":1},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/works?page=1","body":"<div class=\"works__grid\"><div class=\"list__box\"><h4><a href=\"/list/work/44\">Paper</a></h4></div></div><ol class=\"pagination\"><li class=\"next\"><a href=\"?page=2\">Next</a></li></ol>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://gaugau.futabanet.jp/list/work/44","title":"Paper"}],"has_next_page":true}}
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/works?page=1",
+          "body": "<div class=\"works__grid\"><div class=\"list__box\"><h4><a href=\"/list/work/44\">Paper</a></h4></div></div><ol class=\"pagination\"><li class=\"next\"><a href=\"?page=2\">Next</a></li></ol>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://gaugau.futabanet.jp/list/work/44",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     },
     {
       "name": "query",
-      "request": {"op":"search","query":"A & B","page":2,"filters":[]},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/search-result?word=A%20%26%20B&page=2","body":"<div class=\"works__grid\"><div class=\"list__box\"><h4><a href=\"/list/work/44\">Paper</a></h4></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://gaugau.futabanet.jp/list/work/44","title":"Paper"}],"has_next_page":false}}
+      "request": {
+        "op": "search",
+        "query": "A & B",
+        "page": 2,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/search-result?word=A%20%26%20B&page=2",
+          "body": "<div class=\"works__grid\"><div class=\"list__box\"><h4><a href=\"/list/work/44\">Paper</a></h4></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://gaugau.futabanet.jp/list/work/44",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "genre",
-      "request": {"op":"search","query":"","page":1,"filters":[{"id":"tag","value":"探偵"}]},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/tag/%E6%8E%A2%E5%81%B5","body":"<div class=\"works__grid\"><div class=\"list__box\"><h4><a href=\"/list/work/44\">Paper</a></h4></div></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://gaugau.futabanet.jp/list/work/44","title":"Paper"}],"has_next_page":false}}
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "tag",
+            "value": "探偵"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/tag/%E6%8E%A2%E5%81%B5",
+          "body": "<div class=\"works__grid\"><div class=\"list__box\"><h4><a href=\"/list/work/44\">Paper</a></h4></div></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://gaugau.futabanet.jp/list/work/44",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "details",
-      "request": {"op":"book_details","book_key":"https://gaugau.futabanet.jp/list/work/44"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_details","details":{"key":"https://gaugau.futabanet.jp/list/work/44","title":"Paper","author":"Ink","description":"A fold","genres":["Art"]}}
+      "request": {
+        "op": "book_details",
+        "book_key": "https://gaugau.futabanet.jp/list/work/44"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://gaugau.futabanet.jp/list/work/44",
+          "title": "Paper",
+          "author": "Ink",
+          "description": "A fold",
+          "genres": [
+            "Art"
+          ]
+        }
+      }
     },
     {
       "name": "public-list",
-      "request": {"op":"chapters","book_key":"https://gaugau.futabanet.jp/list/work/44"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://gaugau.futabanet.jp/list/work/44/episode/5","title":"Start"},{"key":"https://gaugau.futabanet.jp/list/work/44/episode/10","title":"第2話(1)","number":2.1}],"has_next_page":false}}
+      "request": {
+        "op": "chapters",
+        "book_key": "https://gaugau.futabanet.jp/list/work/44"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://gaugau.futabanet.jp/list/work/44/episode/5",
+              "title": "Start"
+            },
+            {
+              "key": "https://gaugau.futabanet.jp/list/work/44/episode/10",
+              "title": "第2話(1)",
+              "number": 2.1
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "plain-selected",
-      "request": {"op":"resolve","version":1,"work_key":"list/work/44","part_key":"list/work/44/episode/5"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://gaugau.futabanet.jp/list/work/44/episodes/5","body":"<main id=\"content\" ><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"content","version":1,"work":{"key":"list/work/44","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"list/work/44/episode/5","title":"Start","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://gaugau.futabanet.jp/images/z.webp"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://gaugau.futabanet.jp/images/a.jpg"}]},{"key":"page-3","kind":"image","tracks":[{"key":"image-3","url":"https://gaugau.futabanet.jp/images/a.jpg"}]}]}]}}
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/work/44",
+        "part_key": "list/work/44/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes/5",
+          "body": "<main id=\"content\" ><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "list/work/44",
+          "title": "Paper",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "list/work/44/episode/5",
+              "title": "Start",
+              "kind": "chapter",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://gaugau.futabanet.jp/images/z.webp"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://gaugau.futabanet.jp/images/a.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-3",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-3",
+                      "url": "https://gaugau.futabanet.jp/images/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "legacy-duplicates",
-      "request": {"op":"chapter_content","chapter_key":"https://gaugau.futabanet.jp/list/work/44/episode/5"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://gaugau.futabanet.jp/list/work/44/episodes/5","body":"<main id=\"content\" ><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://gaugau.futabanet.jp/images/z.webp"},{"kind":"image_url","url":"https://gaugau.futabanet.jp/images/a.jpg"},{"kind":"image_url","url":"https://gaugau.futabanet.jp/images/a.jpg"}]}
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://gaugau.futabanet.jp/list/work/44/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes/5",
+          "body": "<main id=\"content\" ><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div><div data-ptimg=\"https://gaugau.futabanet.jp/images/a.jpg\"></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://gaugau.futabanet.jp/images/z.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://gaugau.futabanet.jp/images/a.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://gaugau.futabanet.jp/images/a.jpg"
+          }
+        ]
+      }
     },
     {
       "name": "app-exclusive",
-      "request": {"op":"resolve","version":1,"work_key":"list/work/44","part_key":"list/work/44/episode/9"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/work/44",
+        "part_key": "list/work/44/episode/9"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "not-available",
-      "request": {"op":"resolve","version":1,"work_key":"list/work/44","part_key":"list/work/44/episode/8"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/work/44",
+        "part_key": "list/work/44/episode/8"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "cross-product",
-      "request": {"op":"chapters","book_key":"https://gaugau.futabanet.jp/list/work/44"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/72/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "chapters",
+        "book_key": "https://gaugau.futabanet.jp/list/work/44"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/72/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "metadata-required",
-      "request": {"op":"resolve","version":1,"work_key":"list/work/44","part_key":"list/work/44/episode/5"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://gaugau.futabanet.jp/list/work/44/episodes/5","body":"<main id=\"content\" ><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div><div data-ptimg=\"/b.ptimg.json\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/work/44",
+        "part_key": "list/work/44/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes/5",
+          "body": "<main id=\"content\" ><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div><div data-ptimg=\"/b.ptimg.json\"></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "protected",
-      "request": {"op":"resolve","version":1,"work_key":"list/work/44","part_key":"list/work/44/episode/5"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://gaugau.futabanet.jp/list/work/44/episodes/5","body":"<main id=\"content\" data-ptbinb=\"/metadata\"><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "list/work/44",
+        "part_key": "list/work/44/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes/5",
+          "body": "<main id=\"content\" data-ptbinb=\"/metadata\"><div data-ptimg=\"https://gaugau.futabanet.jp/images/z.webp\"></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "no-implicit-grant",
-      "request": {"op":"chapter_content","chapter_key":"https://gaugau.futabanet.jp/list/work/44/episode/5"},
-      "responses": [{"url":"https://gaugau.futabanet.jp/list/work/44/episodes","body":"<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://gaugau.futabanet.jp/list/work/44/episodes/5","body":"<main id=\"content\" ><div data-ptimg=\"https://cdn.example.org/a.png\"></div></main>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://gaugau.futabanet.jp/list/work/44/episode/5"
+      },
+      "responses": [
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes",
+          "body": "<div class=\"mbOff\"><h1>Paper</h1></div><div class=\"list__text\"><span><a>Ink</a></span><i class=\"tag__item\">Art</i></div><p class=\"mbOff\">A fold</p><section id=\"episodes\"><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/10\"><span class=\"episode__num\">第2話(1)</span></a></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/9\"><span class=\"episode__num\">Paid</span></a><i class=\"episode__button-app\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/8\"><span class=\"episode__num\">Old</span></a><i class=\"episode__button-complete\"></i></div><div class=\"episode__grid\"><a href=\"/list/work/44/episodes/5\"><span class=\"episode__num\">Start</span></a></div></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://gaugau.futabanet.jp/list/work/44/episodes/5",
+          "body": "<main id=\"content\" ><div data-ptimg=\"https://cdn.example.org/a.png\"></div></main>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     }
   ]

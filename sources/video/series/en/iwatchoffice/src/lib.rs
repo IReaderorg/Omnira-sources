@@ -228,14 +228,32 @@ impl Web for Registration {
             }
         }
         let mut choices = Frames::default();
-        let open = ":not(.locked):not([data-premium]):not([data-locked]):not(.trailer)";
-        let selector = format!(
-            "aside#aa-options{open} div.video{open}{} iframe{open}",
-            film_controls::PASSIVE,
-        );
-        choices.read(&body, &selector, "series")?;
+        for row in rows(
+            &body,
+            &selection_selector(),
+            &[
+                ("", "data-src"),
+                ("", "src"),
+                ("", "title"),
+                ("", "aria-label"),
+            ],
+            64,
+        )? {
+            let Some(url) = field(&row, 0).or_else(|| field(&row, 1)) else {
+                continue;
+            };
+            let hint = field(&row, 2).or_else(|| field(&row, 3)).unwrap_or("");
+            choices.push(url, hint, "series");
+        }
         choices.selected(req, edition, Self::NAME)
     }
+}
+
+fn selection_selector() -> String {
+    let open = ":not(.locked,[data-premium],[data-locked],.trailer)";
+    let guarded_parent = ":not([onclick],[hidden],[data-drm],[data-license],[data-key],[data-cookie],[data-referer],[data-headers],[data-encrypted],[aria-disabled=true])";
+    let guarded_frame = ":not([srcdoc],[onclick],[hidden],[download],[data-drm],[data-license],[data-key],[data-cookie],[data-referer],[data-headers],[data-encrypted],[aria-disabled=true],[rel=sponsored],.ad,.locked,[data-premium],[data-locked],.trailer)";
+    format!("aside#aa-options{open} div.video{open}{guarded_parent} iframe{guarded_frame}")
 }
 
 omnira_source_sdk::export_extended_source!(Guest<Hosted<Registration>, 4>);
@@ -258,6 +276,33 @@ mod tests {
             "episode/the-office-1x1/other",
         ] {
             assert!(slot(invalid).is_none());
+        }
+    }
+
+    #[test]
+    fn selected_player_query_fits_host_limit_and_preserves_denial_gates() {
+        let selector = selection_selector();
+        assert!(selector.len() <= 512, "selector must fit HTML rows limit");
+        for gate in [
+            ".locked",
+            "[data-premium]",
+            "[data-locked]",
+            ".trailer",
+            "[onclick]",
+            "[hidden]",
+            "[download]",
+            "[data-cookie]",
+            "[data-key]",
+            "[data-referer]",
+            "[data-headers]",
+            "[data-drm]",
+            "[data-license]",
+            "[data-encrypted]",
+            "[srcdoc]",
+            ".ad",
+            "[rel=sponsored]",
+        ] {
+            assert!(selector.contains(gate), "missing player denial gate {gate}");
         }
     }
 }

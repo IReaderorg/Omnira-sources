@@ -3,7 +3,7 @@
   "source": "org.omnira.en.clanmanhwa",
   "cases": [
     {
-      "name": "archive-prefers-backup-image",
+      "name": "lazy-image-preferred",
       "request": {
         "op": "search",
         "query": "Orbit",
@@ -28,7 +28,7 @@
             {
               "key": "https://www.clanmanhwa.com/manga/orbit",
               "title": "Orbit",
-              "cover_url": "https://www.clanmanhwa.com/cover.png"
+              "cover_url": "https://www.clanmanhwa.com/lazy.png"
             }
           ],
           "has_next_page": true

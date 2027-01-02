@@ -30,7 +30,7 @@ fn cards(doc: &Node, label: &str) -> ResultOf<Vec<Node>> {
     let mut items = vec![];
     for group in doc.select("*:has(> h3 ~ div.comic-rows-videos-div)")? {
         let mut matched = false;
-        for el in group.select(":scope > h3, :scope > div.comic-rows-videos-div")? {
+        for el in group.select("h3, div.comic-rows-videos-div")? {
             if el.outer_html().starts_with("<h3") {
                 matched |= el.text().contains(label);
             } else if matched {

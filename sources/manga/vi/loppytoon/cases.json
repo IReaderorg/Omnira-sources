@@ -58,6 +58,11 @@
           "body": "<a class=chapter-item href=\"/truyen/rain/second\">Second</a><button class=load-more-btn></button>"
         },
         {
+          "url": "https://loppytoonn.com/truyen/rain",
+          "contentType": "text/html",
+          "body": "<a class=chapter-item href=\"/truyen/rain/second\">Second</a><button class=load-more-btn></button>"
+        },
+        {
           "url": "https://loppytoonn.com/load-more-chapters?slug=rain&offset=1&sortByPosition=desc",
           "contentType": "application/json",
           "body": "{\"html\": \"<li class=episode-item><a href=\\\"/truyen/rain/first\\\">First</a></li>\", \"has_more\": false}"

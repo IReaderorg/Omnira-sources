@@ -50,7 +50,7 @@ pub fn catalog(mode: &str, q: &str, n: u32, filters: &[FilterValue]) -> ResultOf
     for link in doc
         .select_first("div.post-list")?
         .ok_or(BAD)?
-        .select(":scope > a")?
+        .select("a")?
     {
         let path = href(&link)?;
         validate(&path)?;

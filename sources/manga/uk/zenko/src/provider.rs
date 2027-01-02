@@ -1162,17 +1162,13 @@ fn storage(item: &str) -> ResultOf<String> {
 fn values(filters: &[FilterValue], id: &str, choices: &[(&str, &str)]) -> ResultOf<String> {
     let text = filter_text(filters, id);
     let mut values = vec![];
-    if id == "categories" && text.is_empty() {
-        values.extend(choices.iter().map(|v| v.1));
-    } else {
-        for name in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            let item = choices
-                .iter()
-                .find(|&&(label, code)| label == name || code == name)
-                .ok_or(UNSUPPORTED)?;
-            if !values.contains(&item.1) {
-                values.push(item.1);
-            }
+    for name in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let item = choices
+            .iter()
+            .find(|&&(label, code)| label == name || code == name)
+            .ok_or(UNSUPPORTED)?;
+        if !values.contains(&item.1) {
+            values.push(item.1);
         }
     }
     Ok(encode(&values.join(",")))

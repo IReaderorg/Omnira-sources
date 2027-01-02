@@ -509,6 +509,24 @@
           "contentType": "text/html",
           "body": "",
           "status": 429
+        },
+        {
+          "url": "https://www.ucracizgiroman.com/2024/01/rain.html",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://www.ucracizgiroman.com/2024/01/rain.html",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://www.ucracizgiroman.com/2024/01/rain.html",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
         }
       ],
       "expectError": "source.rate_limited"

@@ -1,11 +1,11 @@
 id = "org.omnira.en.internetarchive.movies"
 name = "Internet Archive Movies"
 lang = "en"
-version = 4
+version = 6
 abi = 1
 draft = true
-supported_types = ["movie"]
+supported_types = ["movie", "audio"]
 nsfw = false
 origins = ["https://archive.org"]
 cover_origins = ["https://archive.org"]
-description = "Browse and stream public-domain and open movies from the Internet Archive (archive.org)."
+description = "Browse public-domain and open Internet Archive movies and audio. Only files with an approved public license can play."

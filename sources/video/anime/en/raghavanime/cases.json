@@ -4,245 +4,1098 @@
   "cases": [
     {
       "name": "detail-poster",
-      "request": {"op":"book_details","book_key":"https://graphql.anilist.co/info/831"},
-      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2,\"coverImage\":{\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg\"}}}}"}],
-      "expect": {"kind":"book_details","details":{"key":"https://graphql.anilist.co/info/831","title":"Example","cover_url":null}}
+      "request": {
+        "op": "book_details",
+        "book_key": "https://graphql.anilist.co/info/831"
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2,\"coverImage\":{\"medium\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg\"}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://graphql.anilist.co/info/831",
+          "title": "Example",
+          "cover_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg"
+        }
+      }
     },
     {
       "name": "poster-fallback-and-title",
-      "request": {"op":"search","query":"Example","page":1,"filters":[]},
-      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Page\":{\"media\":[{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2,\"coverImage\":{\"extraLarge\":\"https://s4.anilist.co.fake.test/no.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg\"}},{\"id\":832,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}],\"pageInfo\":{\"hasNextPage\":false}}}}"}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://graphql.anilist.co/info/831","title":"Example","cover_url":null}],"has_next_page":false}}
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Page\":{\"media\":[{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2,\"coverImage\":{\"extraLarge\":\"https://s4.anilist.co.fake.test/no.jpg\",\"large\":\"https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx831-test.jpg\"}},{\"id\":832,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}],\"pageInfo\":{\"hasNextPage\":false}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://graphql.anilist.co/info/831",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "partial-provider-results",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
-      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}},\"broken\":{\"episodes\":{\"sub\":[{\"number\":1.5,\"id\":\"watch/west/831/sub/special\"}],\"dub\":\"unsupported\"}},\"empty\":null}}}"}],
-      "expect": {"kind":"content","work":{"metadata":{"omnira.playback.provider.aninami":{"values":{"origin":"https://www.aninami.site"}}},"parts":[{"key":"e1","title":"First","number":"1","segments":[{"key":"main","tracks":[{"key":"Sub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},{"key":"Dub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"}]}]},{"key":"e2","number":"2"}]}}
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"
+        },
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}},\"broken\":{\"episodes\":{\"sub\":[{\"number\":1.5,\"id\":\"watch/west/831/sub/special\"}],\"dub\":\"unsupported\"}},\"empty\":null}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "metadata": {
+            "omnira.playback.provider.aninami": {
+              "values": {
+                "origin": "https://www.aninami.site"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "e1",
+              "title": "First",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "Sub.east",
+                      "deferred_key": "links.v1.builtin.aninami.831.1.east.831.sub.first"
+                    },
+                    {
+                      "key": "Dub.east",
+                      "deferred_key": "links.v1.builtin.aninami.831.1.east.831.dub.first"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "e2",
+              "number": "2"
+            }
+          ]
+        }
+      }
     },
     {
       "name": "explicit-audio-and-sidecar",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},
-      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.aninami.site/api/watch/east/831/sub/first","contentType":"application/json","body":"{\"success\":true,\"results\":{\"streams\":[{\"type\":\"hls\",\"server\":\"East\",\"url\":\"https://www.aninami.site/dub/first.m3u8\",\"quality\":\"720\",\"audio\":\"English\",\"referer\":\"\"}],\"subtitles\":[{\"lang\":\"ja\",\"url\":\"https://www.aninami.site/ja.vtt\"},{\"lang\":\"en\",\"url\":\"https://www.aninami.site/en.srt\",\"requiresAuth\":true}]}}","expectRequest":{"credential":"none","cookie":false}}],
-      "expect": {"kind":"content","work":{"key":"links.v1.builtin.aninami.831.1.east.831.sub.first","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","server":"East","language":"en","format":"hls","label":"720p"},{"kind":"subtitle","language":"ja","format":"vtt","url":"https://www.aninami.site/ja.vtt"}]}]}]}},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aninami.831.1.east.831.sub.first"
+      },
+      "responses": [
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.aninami.site/api/watch/east/831/sub/first",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"streams\":[{\"type\":\"hls\",\"server\":\"East\",\"url\":\"https://www.aninami.site/dub/first.m3u8\",\"quality\":\"720\",\"audio\":\"English\",\"referer\":\"\"}],\"subtitles\":[{\"lang\":\"ja\",\"url\":\"https://www.aninami.site/ja.vtt\"},{\"lang\":\"en\",\"url\":\"https://www.aninami.site/en.srt\",\"requiresAuth\":true}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.aninami.831.1.east.831.sub.first",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "East",
+                      "language": "en",
+                      "format": "hls",
+                      "label": "720p"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "ja",
+                      "format": "vtt",
+                      "url": "https://www.aninami.site/ja.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
       "playbackProvider": "aninami",
-      "grants": ["https://www.aninami.site"]
+      "grants": [
+        "https://www.aninami.site"
+      ]
     },
     {
       "name": "safe-search",
-      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
       "responses": [
-        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Page\":{\"media\":[{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2},{\"id\":832,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}],\"pageInfo\":{\"hasNextPage\":false}}}}"}
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Page\":{\"media\":[{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2},{\"id\":832,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}],\"pageInfo\":{\"hasNextPage\":false}}}}"
+        }
       ],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://graphql.anilist.co/info/831","title":"Example"}],"has_next_page":false}}
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://graphql.anilist.co/info/831",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "offline-marker",
-      "request": {"op":"content","version":1,"work_key":"info/831"},
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "info/831"
+      },
       "responses": [],
-      "expect": {"kind":"content","work":{"key":"info/831","kind":"anime","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "info/831",
+          "kind": "anime",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
     },
     {
       "name": "explicit-episodes-and-audio",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
       "responses": [
-        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},
-        {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"}
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"
+        },
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"
+        }
       ],
-      "expect": {"kind":"content","work":{"metadata":{"omnira.playback.provider.aninami":{"values":{"origin":"https://www.aninami.site"}}},"parts":[{"key":"e1","title":"First","number":"1","segments":[{"key":"main","tracks":[{"key":"Sub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},{"key":"Dub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"}]}]},{"key":"e2","number":"2"}]}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "metadata": {
+            "omnira.playback.provider.aninami": {
+              "values": {
+                "origin": "https://www.aninami.site"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "e1",
+              "title": "First",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "Sub.east",
+                      "deferred_key": "links.v1.builtin.aninami.831.1.east.831.sub.first"
+                    },
+                    {
+                      "key": "Dub.east",
+                      "deferred_key": "links.v1.builtin.aninami.831.1.east.831.dub.first"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "e2",
+              "number": "2"
+            }
+          ]
+        }
+      }
     },
     {
       "name": "wrong-series",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
       "responses": [
-        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":432,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"}
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":432,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"
+        }
       ],
       "expectError": "source.stale"
     },
     {
       "name": "adult-metadata-stops-before-lookup",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
       "responses": [
-        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}}}"}
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":true,\"episodes\":2}}}"
+        }
       ],
       "expectError": "source.unavailable"
     },
     {
       "name": "episode-from-other-work",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
       "responses": [
-        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},
-        {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/832/sub/other\"},{\"number\":1,\"id\":\"watch/east/832/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/832/dub/first\"}]}}}}}"}
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"
+        },
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/832/sub/other\"},{\"number\":1,\"id\":\"watch/east/832/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/832/dub/first\"}]}}}}}"
+        }
       ],
       "expectError": "source.unavailable"
     },
     {
       "name": "same-watch-id-on-two-episodes",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
       "responses": [
-        {"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},
-        {"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/first\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"}
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"
+        },
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/first\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"
+        }
       ],
       "expectError": "source.stale"
     },
     {
       "name": "selected-sub-direct-and-protected-mirrors",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},
-      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.aninami.site/api/watch/east/831/sub/first","contentType":"application/json","body":"{\"success\":true,\"results\":{\"streams\":[{\"type\":\"mp4\",\"url\":\"https://www.aninami.site/blocked.mp4\",\"drm\":true},{\"type\":\"embed\",\"url\":\"https://www.aninami.site/frame.mp4\"},{\"type\":\"hls\",\"server\":\"East\",\"quality\":\"720p\",\"url\":\"https://www.aninami.site/sub/first.m3u8\"},{\"type\":\"mp4\",\"server\":\"West\",\"quality\":\"1080p\",\"url\":\"https://www.aninami.site/sub/first.mp4\"}]}}","expectRequest":{"credential":"none","cookie":false}}],
-      "expect": {"kind":"content","work":{"key":"links.v1.builtin.aninami.831.1.east.831.sub.first","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","server":"East","format":"hls","label":"720p","url":"https://www.aninami.site/sub/first.m3u8"},{"kind":"video","server":"West","format":"mp4","label":"1080p","url":"https://www.aninami.site/sub/first.mp4"}]}]}]}},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aninami.831.1.east.831.sub.first"
+      },
+      "responses": [
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.aninami.site/api/watch/east/831/sub/first",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"streams\":[{\"type\":\"mp4\",\"url\":\"https://www.aninami.site/blocked.mp4\",\"drm\":true},{\"type\":\"embed\",\"url\":\"https://www.aninami.site/frame.mp4\"},{\"type\":\"hls\",\"server\":\"East\",\"quality\":\"720p\",\"url\":\"https://www.aninami.site/sub/first.m3u8\"},{\"type\":\"mp4\",\"server\":\"West\",\"quality\":\"1080p\",\"url\":\"https://www.aninami.site/sub/first.mp4\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.aninami.831.1.east.831.sub.first",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "East",
+                      "format": "hls",
+                      "label": "720p",
+                      "url": "https://www.aninami.site/sub/first.m3u8"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "West",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "url": "https://www.aninami.site/sub/first.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
       "playbackProvider": "aninami",
-      "grants": ["https://www.aninami.site"]
+      "grants": [
+        "https://www.aninami.site"
+      ]
     },
     {
       "name": "selected-dub-direct-and-protected-mirrors",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},
-      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}},{"url":"https://www.aninami.site/api/watch/east/831/dub/first","contentType":"application/json","body":"{\"success\":true,\"results\":{\"streams\":[{\"type\":\"mp4\",\"url\":\"https://www.aninami.site/blocked.mp4\",\"drm\":true},{\"type\":\"embed\",\"url\":\"https://www.aninami.site/frame.mp4\"},{\"type\":\"hls\",\"server\":\"East\",\"quality\":\"720p\",\"url\":\"https://www.aninami.site/dub/first.m3u8\"},{\"type\":\"mp4\",\"server\":\"West\",\"quality\":\"1080p\",\"url\":\"https://www.aninami.site/dub/first.mp4\"}]}}","expectRequest":{"credential":"none","cookie":false}}],
-      "expect": {"kind":"content","work":{"key":"links.v1.builtin.aninami.831.1.east.831.dub.first","parts":[{"key":"selection","segments":[{"key":"renditions","tracks":[{"kind":"video","server":"East","format":"hls","label":"720p","url":"https://www.aninami.site/dub/first.m3u8"},{"kind":"video","server":"West","format":"mp4","label":"1080p","url":"https://www.aninami.site/dub/first.mp4"}]}]}]}},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aninami.831.1.east.831.dub.first"
+      },
+      "responses": [
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        },
+        {
+          "url": "https://www.aninami.site/api/watch/east/831/dub/first",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"streams\":[{\"type\":\"mp4\",\"url\":\"https://www.aninami.site/blocked.mp4\",\"drm\":true},{\"type\":\"embed\",\"url\":\"https://www.aninami.site/frame.mp4\"},{\"type\":\"hls\",\"server\":\"East\",\"quality\":\"720p\",\"url\":\"https://www.aninami.site/dub/first.m3u8\"},{\"type\":\"mp4\",\"server\":\"West\",\"quality\":\"1080p\",\"url\":\"https://www.aninami.site/dub/first.mp4\"}]}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "links.v1.builtin.aninami.831.1.east.831.dub.first",
+          "parts": [
+            {
+              "key": "selection",
+              "segments": [
+                {
+                  "key": "renditions",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "East",
+                      "format": "hls",
+                      "label": "720p",
+                      "url": "https://www.aninami.site/dub/first.m3u8"
+                    },
+                    {
+                      "kind": "video",
+                      "server": "West",
+                      "format": "mp4",
+                      "label": "1080p",
+                      "url": "https://www.aninami.site/dub/first.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
       "playbackProvider": "aninami",
-      "grants": ["https://www.aninami.site"]
+      "grants": [
+        "https://www.aninami.site"
+      ]
     },
     {
       "name": "watch-id-changed-before-selection",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},
-      "responses": [{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/replacement\"}]}}}}}","expectRequest":{"credential":"none","cookie":false}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aninami.831.1.east.831.dub.first"
+      },
+      "responses": [
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/replacement\"}]}}}}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
       "playbackProvider": "aninami",
-      "grants": ["https://www.aninami.site"],
+      "grants": [
+        "https://www.aninami.site"
+      ],
       "expectError": "source.stale"
     },
     {
       "name": "deny-watch-without-provider",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.aninami.831.1.east.831.dub.first"
+      },
       "responses": [],
-      "grants": ["https://www.aninami.site"],
+      "grants": [
+        "https://www.aninami.site"
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "scoped-alternatives-use-mapped-anilist-id",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"info/831"},
-      "responses": [{"url":"https://graphql.anilist.co/","method":"POST","contentType":"application/json","body":"{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"},{"url":"https://www.aninami.site/api/episodes/831","contentType":"application/json","body":"{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"}],
-      "expect": {"kind":"content","work":{"metadata":{"omnira.playback.provider.anikage":{"version":1,"values":{"origin":"https://anikage.cc","title":"Example"}},"omnira.playback.provider.kyren":{"version":1,"values":{"origin":"https://kyren.moe","title":"Example"}}},"parts":[{"key":"e1","title":"First","number":"1","segments":[{"key":"main","tracks":[{"key":"Sub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.sub.first"},{"key":"Dub.east","deferred_key":"links.v1.builtin.aninami.831.1.east.831.dub.first"},{"key":"anikage.sub","deferred_key":"links.v1.builtin.anikage.steps.831.1.sub"},{"key":"kyren.sub.megaplay","deferred_key":"links.v1.builtin.kyren.831.1.sub.megaplay"},{"key":"kyren.sub.megaplay-direct","deferred_key":"links.v1.builtin.kyren.831.1.sub.megaplay-direct"},{"key":"kyren.sub.tryembed","deferred_key":"links.v1.builtin.kyren.831.1.sub.tryembed"},{"key":"anikage.dub","deferred_key":"links.v1.builtin.anikage.steps.831.1.dub"},{"key":"kyren.dub.megaplay","deferred_key":"links.v1.builtin.kyren.831.1.dub.megaplay"},{"key":"kyren.dub.megaplay-direct","deferred_key":"links.v1.builtin.kyren.831.1.dub.megaplay-direct"},{"key":"kyren.dub.tryembed","deferred_key":"links.v1.builtin.kyren.831.1.dub.tryembed"}]}]}]}}
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "info/831"
+      },
+      "responses": [
+        {
+          "url": "https://graphql.anilist.co/",
+          "method": "POST",
+          "contentType": "application/json",
+          "body": "{\"data\":{\"Media\":{\"id\":831,\"title\":{\"romaji\":\"Example\"},\"isAdult\":false,\"episodes\":2}}}"
+        },
+        {
+          "url": "https://www.aninami.site/api/episodes/831",
+          "contentType": "application/json",
+          "body": "{\"success\":true,\"results\":{\"providers\":{\"origin\":{\"episodes\":{\"sub\":[{\"number\":2,\"id\":\"watch/east/831/sub/second\"},{\"number\":1,\"id\":\"watch/east/831/sub/first\",\"title\":\"First\"}],\"dub\":[{\"number\":1,\"id\":\"watch/east/831/dub/first\"}]}}}}}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "metadata": {
+            "omnira.playback.provider.anikage": {
+              "version": 1,
+              "values": {
+                "origin": "https://anikage.cc",
+                "title": "Example"
+              }
+            },
+            "omnira.playback.provider.kyren": {
+              "version": 1,
+              "values": {
+                "origin": "https://kyren.moe",
+                "title": "Example"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "e1",
+              "title": "First",
+              "number": "1",
+              "segments": [
+                {
+                  "key": "main",
+                  "tracks": [
+                    {
+                      "key": "Sub.east",
+                      "deferred_key": "links.v1.builtin.aninami.831.1.east.831.sub.first"
+                    },
+                    {
+                      "key": "Dub.east",
+                      "deferred_key": "links.v1.builtin.aninami.831.1.east.831.dub.first"
+                    },
+                    {
+                      "key": "anikage.sub",
+                      "deferred_key": "links.v1.builtin.anikage.steps.831.1.sub"
+                    },
+                    {
+                      "key": "kyren.sub.megaplay",
+                      "deferred_key": "links.v1.builtin.kyren.831.1.sub.megaplay"
+                    },
+                    {
+                      "key": "kyren.sub.megaplay-direct",
+                      "deferred_key": "links.v1.builtin.kyren.831.1.sub.megaplay-direct"
+                    },
+                    {
+                      "key": "kyren.sub.tryembed",
+                      "deferred_key": "links.v1.builtin.kyren.831.1.sub.tryembed"
+                    },
+                    {
+                      "key": "anikage.dub",
+                      "deferred_key": "links.v1.builtin.anikage.steps.831.1.dub"
+                    },
+                    {
+                      "key": "kyren.dub.megaplay",
+                      "deferred_key": "links.v1.builtin.kyren.831.1.dub.megaplay"
+                    },
+                    {
+                      "key": "kyren.dub.megaplay-direct",
+                      "deferred_key": "links.v1.builtin.kyren.831.1.dub.megaplay-direct"
+                    },
+                    {
+                      "key": "kyren.dub.tryembed",
+                      "deferred_key": "links.v1.builtin.kyren.831.1.dub.tryembed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "anikage-mapped-sub-and-caption",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
-      "responses": [{"url":"https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false","contentType":"application/json","body":"{\"data\":[{\"anilistId\":111,\"slug\":\"other\"},{\"anilistId\":831,\"slug\":\"sky\"}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://anikage.cc/api/media/anime/sky/episodes/1/servers","contentType":"application/json","body":"{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"sub\"]}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://anikage.cc/api/media/anime/sky/episodes/1/sources?provider=skycdn&lang=sub&server=east","contentType":"application/json","body":"{\"sources\":[{\"url\":\"https://anikage.cc/episode/one.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/episode/one.vtt\",\"label\":\"English\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://anikage.cc"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"anilistId\":111,\"slug\":\"other\"},{\"anilistId\":831,\"slug\":\"sky\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"sub\"]}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/sources?provider=skycdn&lang=sub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/episode/one.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/episode/one.vtt\",\"label\":\"English\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "playbackTitle": "Example",
-      "expect": {"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"kind":"video","server":"east","url":"https://anikage.cc/episode/one.m3u8","label":"720p","edition":"Sub"},{"kind":"subtitle","language":"en","url":"https://anikage.cc/episode/one.vtt"}]}]}]}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "east",
+                      "url": "https://anikage.cc/episode/one.m3u8",
+                      "label": "720p",
+                      "edition": "Sub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en",
+                      "url": "https://anikage.cc/episode/one.vtt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "anikage-stale-server-fallback",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
-      "responses": [{"url":"https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false","contentType":"application/json","body":"{\"data\":[{\"anilistId\":111,\"slug\":\"other\"},{\"anilistId\":831,\"slug\":\"sky\"}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://anikage.cc/api/media/anime/sky/episodes/1/servers","contentType":"application/json","body":"{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"sub\"]},{\"id\":\"onlydub\",\"subTypes\":[\"dub\"]},{\"id\":\"west\",\"subTypes\":[\"sub\"]}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://anikage.cc/api/media/anime/sky/episodes/1/sources?provider=skycdn&lang=sub&server=east","contentType":"application/json","body":"{\"sources\":[{\"url\":\"https://anikage.cc/episode/one.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/episode/one.vtt\",\"label\":\"English\"}],\"stale\":true}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://anikage.cc/api/media/anime/sky/episodes/1/sources?provider=west&lang=sub&server=west","contentType":"application/json","body":"{\"sources\":[{\"url\":\"https://anikage.cc/episode/one.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/episode/one.vtt\",\"label\":\"English\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://anikage.cc"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"anilistId\":111,\"slug\":\"other\"},{\"anilistId\":831,\"slug\":\"sky\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"sub\"]},{\"id\":\"onlydub\",\"subTypes\":[\"dub\"]},{\"id\":\"west\",\"subTypes\":[\"sub\"]}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/sources?provider=skycdn&lang=sub&server=east",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/episode/one.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/episode/one.vtt\",\"label\":\"English\"}],\"stale\":true}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/sources?provider=west&lang=sub&server=west",
+          "contentType": "application/json",
+          "body": "{\"sources\":[{\"url\":\"https://anikage.cc/episode/one.m3u8\",\"isM3U8\":true,\"quality\":\"720p\"}],\"subtitles\":[{\"file\":\"https://anikage.cc/episode/one.vtt\",\"label\":\"English\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "playbackTitle": "Example",
-      "expect": {"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"kind":"video","server":"west","url":"https://anikage.cc/episode/one.m3u8","label":"720p","edition":"Sub"},{"kind":"subtitle","language":"en"}]}]}]}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "server": "west",
+                      "url": "https://anikage.cc/episode/one.m3u8",
+                      "label": "720p",
+                      "edition": "Sub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "anikage-deny-name-only",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
-      "responses": [{"url":"https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false","contentType":"application/json","body":"{\"data\":[{\"slug\":\"sky\",\"title\":{\"english\":\"Example\"}}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://anikage.cc"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"slug\":\"sky\",\"title\":{\"english\":\"Example\"}}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "playbackTitle": "Example",
       "expectError": "source.stale"
     },
     {
       "name": "anikage-deny-adult-match",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
-      "responses": [{"url":"https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false","contentType":"application/json","body":"{\"data\":[{\"anilistId\":831,\"slug\":\"sky\",\"isAdult\":true}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://anikage.cc"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"anilistId\":831,\"slug\":\"sky\",\"isAdult\":true}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "playbackTitle": "Example",
       "expectError": "source.stale"
     },
     {
       "name": "anikage-deny-ambiguous",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
-      "responses": [{"url":"https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false","contentType":"application/json","body":"{\"data\":[{\"anilistId\":831,\"slug\":\"sky\"},{\"anilistId\":831,\"slug\":\"other\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://anikage.cc"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"anilistId\":831,\"slug\":\"sky\"},{\"anilistId\":831,\"slug\":\"other\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "playbackTitle": "Example",
       "expectError": "source.stale"
     },
     {
       "name": "anikage-no-dub-on-sub-route",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
-      "responses": [{"url":"https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false","contentType":"application/json","body":"{\"data\":[{\"anilistId\":111,\"slug\":\"other\"},{\"anilistId\":831,\"slug\":\"sky\"}]}","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://anikage.cc/api/media/anime/sky/episodes/1/servers","contentType":"application/json","body":"{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\"]}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://anikage.cc"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
+      "responses": [
+        {
+          "url": "https://anikage.cc/api/media/anime/browse?q=Example&sort=popularity&page=1&limit=25&adult=false",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"anilistId\":111,\"slug\":\"other\"},{\"anilistId\":831,\"slug\":\"sky\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://anikage.cc/api/media/anime/sky/episodes/1/servers",
+          "contentType": "application/json",
+          "body": "{\"servers\":[{\"id\":\"east\",\"providerId\":\"skycdn\",\"subTypes\":[\"dub\"]}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "playbackTitle": "Example",
       "expectError": "source.unavailable"
     },
     {
       "name": "missing-public-title",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.anikage.steps.831.1.sub"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.anikage.steps.831.1.sub"
+      },
       "responses": [],
-      "grants": ["https://anikage.cc"],
+      "grants": [
+        "https://anikage.cc"
+      ],
       "playbackProvider": "anikage",
       "expectError": "source.permission"
     },
     {
       "name": "kyren-direct-dub-qualities",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.megaplay-direct"},
-      "responses": [{"url":"https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay-direct","contentType":"application/json","body":"{\"ok\":true,\"sources\":[{\"type\":\"hls\",\"url\":\"https://kyren.moe/sub/other.m3u8\",\"language\":\"dub\",\"isDub\":false,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/dub/one.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/blocked.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\",\"drm\":true}],\"subtitles\":[{\"url\":\"https://kyren.moe/one.vtt\",\"lang\":\"ja\"},{\"url\":\"https://kyren.moe/private.vtt\",\"lang\":\"ja\",\"requiresAuth\":true}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://kyren.moe"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.megaplay-direct"
+      },
+      "responses": [
+        {
+          "url": "https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay-direct",
+          "contentType": "application/json",
+          "body": "{\"ok\":true,\"sources\":[{\"type\":\"hls\",\"url\":\"https://kyren.moe/sub/other.m3u8\",\"language\":\"dub\",\"isDub\":false,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/dub/one.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/blocked.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\",\"drm\":true}],\"subtitles\":[{\"url\":\"https://kyren.moe/one.vtt\",\"lang\":\"ja\"},{\"url\":\"https://kyren.moe/private.vtt\",\"lang\":\"ja\",\"requiresAuth\":true}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://kyren.moe"
+      ],
       "playbackProvider": "kyren",
       "playbackTitle": "Example",
-      "expect": {"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"kind":"video","format":"hls","url":"https://kyren.moe/dub/one.m3u8","label":"1080p","edition":"Dub"},{"kind":"subtitle","url":"https://kyren.moe/one.vtt","language":"ja"}]}]}]}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "format": "hls",
+                      "url": "https://kyren.moe/dub/one.m3u8",
+                      "label": "1080p",
+                      "edition": "Dub"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "url": "https://kyren.moe/one.vtt",
+                      "language": "ja"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "kyren-refuse-foreign-show",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.megaplay-direct"},
-      "responses": [{"url":"https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay-direct","contentType":"application/json","body":"{\"ok\":true,\"sources\":[{\"type\":\"hls\",\"url\":\"https://kyren.moe/sub/other.m3u8\",\"language\":\"dub\",\"isDub\":false,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/dub/one.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/blocked.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\",\"drm\":true}],\"subtitles\":[{\"url\":\"https://kyren.moe/one.vtt\",\"lang\":\"ja\"},{\"url\":\"https://kyren.moe/private.vtt\",\"lang\":\"ja\",\"requiresAuth\":true}],\"anilistId\":832}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://kyren.moe"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.megaplay-direct"
+      },
+      "responses": [
+        {
+          "url": "https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay-direct",
+          "contentType": "application/json",
+          "body": "{\"ok\":true,\"sources\":[{\"type\":\"hls\",\"url\":\"https://kyren.moe/sub/other.m3u8\",\"language\":\"dub\",\"isDub\":false,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/dub/one.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\"},{\"type\":\"hls\",\"url\":\"https://kyren.moe/blocked.m3u8\",\"language\":\"dub\",\"isDub\":true,\"quality\":\"1080p\",\"drm\":true}],\"subtitles\":[{\"url\":\"https://kyren.moe/one.vtt\",\"lang\":\"ja\"},{\"url\":\"https://kyren.moe/private.vtt\",\"lang\":\"ja\",\"requiresAuth\":true}],\"anilistId\":832}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://kyren.moe"
+      ],
       "playbackProvider": "kyren",
       "playbackTitle": "Example",
       "expectError": "source.stale"
     },
     {
       "name": "kyren-deny-wrong-audio",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.megaplay-direct"},
-      "responses": [{"url":"https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay-direct","contentType":"application/json","body":"{\"ok\":true,\"sources\":[{\"type\":\"hls\",\"url\":\"https://kyren.moe/dub/one.m3u8\",\"language\":\"sub\",\"isDub\":true,\"quality\":\"1080p\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://kyren.moe"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.megaplay-direct"
+      },
+      "responses": [
+        {
+          "url": "https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay-direct",
+          "contentType": "application/json",
+          "body": "{\"ok\":true,\"sources\":[{\"type\":\"hls\",\"url\":\"https://kyren.moe/dub/one.m3u8\",\"language\":\"sub\",\"isDub\":true,\"quality\":\"1080p\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://kyren.moe"
+      ],
       "playbackProvider": "kyren",
       "playbackTitle": "Example",
       "expectError": "source.unavailable"
     },
     {
       "name": "kyren-unknown-server",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.unregistered"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.unregistered"
+      },
       "responses": [],
-      "grants": ["https://kyren.moe"],
+      "grants": [
+        "https://kyren.moe"
+      ],
       "playbackProvider": "kyren",
       "playbackTitle": "Example",
       "expectError": "source.permission"
     },
     {
       "name": "kyren-no-provider-scope",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.megaplay-direct"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.megaplay-direct"
+      },
       "responses": [],
       "expectError": "source.permission"
     },
     {
       "name": "kyren-unsupported-embed",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.megaplay"},
-      "responses": [{"url":"https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay","contentType":"application/json","body":"{\"ok\":true,\"sources\":[{\"type\":\"embed\",\"url\":\"https://unregistered.test/play/123\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://kyren.moe"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.megaplay"
+      },
+      "responses": [
+        {
+          "url": "https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=megaplay",
+          "contentType": "application/json",
+          "body": "{\"ok\":true,\"sources\":[{\"type\":\"embed\",\"url\":\"https://unregistered.test/play/123\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://kyren.moe"
+      ],
       "playbackProvider": "kyren",
       "playbackTitle": "Example",
       "expectError": "source.unavailable"
     },
     {
       "name": "kyren-known-player",
-      "request": {"op":"resolve","version":1,"work_key":"links.v1.builtin.kyren.831.1.dub.tryembed"},
-      "responses": [{"url":"https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=tryembed","contentType":"application/json","body":"{\"ok\":true,\"sources\":[{\"type\":\"embed\",\"url\":\"https://krakenfiles.com/view/Jet123/file.html\"}]}","expectRequest":{"cookie":false,"credential":"none"}}],
-      "grants": ["https://kyren.moe"],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "links.v1.builtin.kyren.831.1.dub.tryembed"
+      },
+      "responses": [
+        {
+          "url": "https://kyren.moe/api/stream/831/1?lang=dub&title=Example&server=tryembed",
+          "contentType": "application/json",
+          "body": "{\"ok\":true,\"sources\":[{\"type\":\"embed\",\"url\":\"https://krakenfiles.com/view/Jet123/file.html\"}]}",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "grants": [
+        "https://kyren.moe"
+      ],
       "playbackProvider": "kyren",
       "playbackTitle": "Example",
-      "expect": {"kind":"content","work":{"parts":[{"segments":[{"tracks":[{"kind":"video","deferred_key":"extract/org.omnira.en.krakenfiles/player1.embed-video.p.Jet123"}]}]}]}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "deferred_key": "extract/org.omnira.en.krakenfiles/player1.embed-video.p.Jet123"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

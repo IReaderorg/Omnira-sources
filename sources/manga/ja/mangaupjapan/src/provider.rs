@@ -96,9 +96,17 @@ pub fn details(path: &str) -> ResultOf<BookDetails> {
 
 fn rows(path: &str, key: &str) -> ResultOf<Value> {
     let body = component_data(&format!("{SITE}/{path}"))?;
-    let marker = format!("\"{key}\":[");
-    let start = body.find(&marker).ok_or(BAD)? + marker.len() - 1;
-    let mut stream = serde_json::Deserializer::from_str(&body[start..]).into_iter::<Value>();
+    let marker = format!("\"{key}\"");
+    let property = body.find(&marker).ok_or(BAD)? + marker.len();
+    let value = body[property..]
+        .trim_start()
+        .strip_prefix(':')
+        .ok_or(BAD)?
+        .trim_start();
+    if !value.starts_with('[') {
+        return Err(BAD.into());
+    }
+    let mut stream = serde_json::Deserializer::from_str(value).into_iter::<Value>();
     stream.next().ok_or(BAD)?.map_err(|_| BAD.into())
 }
 

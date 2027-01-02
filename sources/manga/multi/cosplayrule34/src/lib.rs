@@ -67,7 +67,7 @@ fn post(key: &str) -> ResultOf<(Node, String)> {
     let script = d
         .select("script")?
         .iter()
-        .map(|n| n.outer_html())
+        .map(Node::text)
         .find(|s| s.contains("const albumId = "))
         .ok_or(INVALID)?;
     Ok((d, script))

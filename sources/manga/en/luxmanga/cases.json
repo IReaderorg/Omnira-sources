@@ -2,18 +2,362 @@
   "version": 1,
   "source": "org.omnira.en.luxmanga",
   "cases": [
-    {"name":"search-paging","request":{"op":"search","page":1,"query":"Sky & Sea","filters":[]},"responses":[{"url":"https://api.luxmanhwa.com/works?limit=24&page=1&search=Sky%20%26%20Sea","contentType":"application/json","body":"{\"data\":[{\"id\":\"sky\",\"title\":\"Sky\",\"author\":\"A / B\",\"cover_url\":\"https://luxmanhwa.com/cover.jpg\",\"status\":\"ongoing\",\"description\":\"A story\"}],\"meta\":{\"total_pages\":\"2\"}}"}],"expect":{"kind":"book_page","page":{"books":[{"key":"https://luxmanhwa.com/series/sky","title":"Sky","cover_url":"https://luxmanhwa.com/cover.jpg"}],"has_next_page":true}}},
-    {"name":"load-book","request":{"op":"book_details","book_key":"https://luxmanhwa.com/series/sky"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky","contentType":"application/json","body":"{\"id\":\"sky\",\"title\":\"Sky\",\"author\":\"A / B\",\"cover_url\":\"https://luxmanhwa.com/cover.jpg\",\"status\":\"ongoing\",\"description\":\"A story\"}"},{"url":"https://api.luxmanhwa.com/works/sky/genres","contentType":"application/json","body":"{\"data\":[{\"name_en\":\"Fantasy\"}]}"},{"url":"https://api.luxmanhwa.com/works/sky/metadata","contentType":"application/json","body":"{\"tags\":[\"fantasy\",\"Magic\"]}"}],"expect":{"kind":"book_details","details":{"key":"https://luxmanhwa.com/series/sky","title":"Sky","cover_url":"https://luxmanhwa.com/cover.jpg","description":"A story","genres":["Fantasy","Magic"],"status":"Ongoing","author":"A, B"}}},
-    {"name":"wrong-book","request":{"op":"book_details","book_key":"https://luxmanhwa.com/series/sky"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky","contentType":"application/json","body":"{\"id\":\"other\",\"title\":\"Sky\",\"author\":\"A / B\",\"cover_url\":\"https://luxmanhwa.com/cover.jpg\",\"status\":\"ongoing\",\"description\":\"A story\"}"}],"expectError":"source.permission"},
-    {"name":"archive","request":{"op":"chapters","book_key":"https://luxmanhwa.com/series/sky","page":1},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"}],"expect":{"kind":"chapter_page","page":{"chapters":[{"key":"https://luxmanhwa.com/reader/31?work=series/sky","title":"Chapter 2"}],"has_next_page":false}}},
-    {"name":"ordered-pages","request":{"op":"chapter_content","chapter_key":"https://luxmanhwa.com/reader/31?work=series/sky"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"},{"url":"https://api.luxmanhwa.com/chapters/31","contentType":"application/json","body":"{\"id\":\"31\",\"coins\":0,\"images\":[\"https://luxmanhwa.com/one.webp\",\"https://luxmanhwa.com/two.webp\"]}"}],"expect":{"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://luxmanhwa.com/one.webp"},{"kind":"image_url","url":"https://luxmanhwa.com/two.webp"}]}},
-    {"name":"fresh-illustrated","request":{"op":"resolve","version":1,"work_key":"series/sky","part_key":"reader/31"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"},{"url":"https://api.luxmanhwa.com/chapters/31","contentType":"application/json","body":"{\"id\":\"31\",\"coins\":0,\"images\":[\"/one.webp\",\"/two.webp\"]}"}],"expect":{"kind":"content","work":{"key":"series/sky","parts":[{"key":"reader/31","segments":[{"tracks":[{"url":"https://api.luxmanhwa.com/one.webp"}]},{"tracks":[{"url":"https://api.luxmanhwa.com/two.webp"}]}]}]}},"grants":["https://api.luxmanhwa.com"]},
-    {"name":"wrong-chapter","request":{"op":"chapter_content","chapter_key":"https://luxmanhwa.com/reader/31?work=series/sky"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"},{"url":"https://api.luxmanhwa.com/chapters/31","contentType":"application/json","body":"{\"id\":\"999\",\"coins\":0,\"images\":[\"https://luxmanhwa.com/one.webp\",\"https://luxmanhwa.com/two.webp\"]}"}],"expectError":"source.permission"},
-    {"name":"unknown","request":{"op":"resolve","version":1,"work_key":"series/sky","part_key":"reader/31-none"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"}],"expectError":"source.permission"},
-    {"name":"foreign","request":{"op":"chapter_content","chapter_key":"https://unlisted.invalid/chapters/31"},"responses":[],"expectError":"source.permission"},
-    {"name":"now-paid","request":{"op":"chapter_content","chapter_key":"https://luxmanhwa.com/reader/31?work=series/sky"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"},{"url":"https://api.luxmanhwa.com/chapters/31","contentType":"application/json","body":"{\"id\":\"31\",\"coins\":2,\"images\":[\"https://luxmanhwa.com/one.webp\",\"https://luxmanhwa.com/two.webp\"]}"}],"expectError":"source.permission"},
-    {"name":"priced","request":{"op":"resolve","version":1,"work_key":"series/sky","part_key":"reader/32"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"}],"expectError":"source.permission"},
-    {"name":"ranking-end","request":{"op":"book_list","page":2,"listing_id":"latest","filters":[]},"expect":{"kind":"book_page","page":{"books":[],"has_next_page":false}}},
-    {"name":"without-image-grant","request":{"op":"chapter_content","chapter_key":"https://luxmanhwa.com/reader/31?work=series/sky"},"responses":[{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"},{"url":"https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc","contentType":"application/json","body":"{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"},{"url":"https://api.luxmanhwa.com/chapters/31","contentType":"application/json","body":"{\"id\":\"31\",\"coins\":0,\"images\":[\"/one.webp\",\"/two.webp\"]}"}],"expectError":"source.permission"}
+    {
+      "name": "search-paging",
+      "request": {
+        "op": "search",
+        "page": 1,
+        "query": "Sky & Sea",
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works?limit=24&page=1&search=Sky%20%26%20Sea",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"id\":\"sky\",\"title\":\"Sky\",\"author\":\"A / B\",\"cover_url\":\"https://luxmanhwa.com/cover.jpg\",\"status\":\"ongoing\",\"description\":\"A story\"}],\"meta\":{\"total_pages\":\"2\"}}"
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://luxmanhwa.com/series/sky",
+              "title": "Sky",
+              "cover_url": "https://luxmanhwa.com/cover.jpg"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
+    },
+    {
+      "name": "load-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://luxmanhwa.com/series/sky"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"sky\",\"title\":\"Sky\",\"author\":\"A / B\",\"cover_url\":\"https://luxmanhwa.com/cover.jpg\",\"status\":\"ongoing\",\"description\":\"A story\"}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/genres",
+          "contentType": "application/json",
+          "body": "{\"data\":[{\"name_en\":\"Fantasy\"}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/metadata",
+          "contentType": "application/json",
+          "body": "{\"tags\":[\"fantasy\",\"Magic\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://luxmanhwa.com/series/sky",
+          "title": "Sky",
+          "cover_url": "https://luxmanhwa.com/cover.jpg",
+          "description": "A story",
+          "genres": [
+            "Fantasy",
+            "Magic"
+          ],
+          "status": "Ongoing",
+          "author": "A, B"
+        }
+      }
+    },
+    {
+      "name": "wrong-book",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://luxmanhwa.com/series/sky"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky",
+          "contentType": "application/json",
+          "body": "{\"id\":\"other\",\"title\":\"Sky\",\"author\":\"A / B\",\"cover_url\":\"https://luxmanhwa.com/cover.jpg\",\"status\":\"ongoing\",\"description\":\"A story\"}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "archive",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://luxmanhwa.com/series/sky",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://luxmanhwa.com/reader/31?work=series/sky",
+              "title": "Chapter 2"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "ordered-pages",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luxmanhwa.com/reader/31?work=series/sky"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/chapters/31",
+          "contentType": "application/json",
+          "body": "{\"id\":\"31\",\"coins\":0,\"images\":[\"https://luxmanhwa.com/one.webp\",\"https://luxmanhwa.com/two.webp\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://luxmanhwa.com/one.webp"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://luxmanhwa.com/two.webp"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fresh-illustrated",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sky",
+        "part_key": "reader/31"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/chapters/31",
+          "contentType": "application/json",
+          "body": "{\"id\":\"31\",\"coins\":0,\"images\":[\"/one.webp\",\"/two.webp\"]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "series/sky",
+          "parts": [
+            {
+              "key": "reader/31",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "url": "https://api.luxmanhwa.com/one.webp"
+                    }
+                  ]
+                },
+                {
+                  "tracks": [
+                    {
+                      "url": "https://api.luxmanhwa.com/two.webp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "grants": [
+        "https://api.luxmanhwa.com"
+      ]
+    },
+    {
+      "name": "wrong-chapter",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luxmanhwa.com/reader/31?work=series/sky"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/chapters/31",
+          "contentType": "application/json",
+          "body": "{\"id\":\"999\",\"coins\":0,\"images\":[\"https://luxmanhwa.com/one.webp\",\"https://luxmanhwa.com/two.webp\"]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "unknown",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sky",
+        "part_key": "reader/31-none"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "foreign",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://unlisted.invalid/chapters/31"
+      },
+      "responses": [],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "now-paid",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://luxmanhwa.com/reader/31?work=series/sky"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/chapters/31",
+          "contentType": "application/json",
+          "body": "{\"id\":\"31\",\"coins\":2,\"images\":[\"https://luxmanhwa.com/one.webp\",\"https://luxmanhwa.com/two.webp\"]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "priced",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sky",
+        "part_key": "reader/32"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "ranking-end",
+      "request": {
+        "op": "book_list",
+        "page": 2,
+        "listing_id": "latest",
+        "filters": []
+      },
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "unlisted-image-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "series/sky",
+        "part_key": "reader/31"
+      },
+      "responses": [
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=1&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"32\",\"chapter_number\":3,\"coins\":1}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/works/sky/chapters?page=2&limit=100&order=desc",
+          "contentType": "application/json",
+          "body": "{\"meta\":{\"total_pages\":2},\"data\":[{\"id\":\"31\",\"chapter_number\":2,\"coins\":0}]}"
+        },
+        {
+          "url": "https://api.luxmanhwa.com/chapters/31",
+          "contentType": "application/json",
+          "body": "{\"id\":\"31\",\"coins\":0,\"images\":[\"https://images.invalid/one.webp\",\"https://images.invalid/two.webp\"]}"
+        }
+      ],
+      "expectError": "source.permission",
+      "grants": [
+        "https://api.luxmanhwa.com"
+      ]
+    }
   ]
 }

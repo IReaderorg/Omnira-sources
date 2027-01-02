@@ -450,4 +450,17 @@ mod tests {
         assert!(same_site("https://anime3rb.com.example.org/player/7").is_none());
         assert!(same_site("https://anime3rb.com/player/7").is_some());
     }
+
+    #[test]
+    fn public_videzz_reference_keeps_its_exact_registered_identity() {
+        let track =
+            reference::frame_for("https://videzz.net/embed-River001.html", Edition::anime())
+                .expect("public Videzz anime reference");
+        assert_eq!(track.server.as_deref(), Some("Videzz"));
+        assert_eq!(track.key, "videzz-River001");
+        assert_eq!(
+            track.deferred_key.as_deref(),
+            Some("extract/org.omnira.en.videzzpublic/public1.River001")
+        );
+    }
 }

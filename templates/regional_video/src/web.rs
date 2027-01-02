@@ -575,6 +575,13 @@ pub fn html5_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<
     html5_scoped(page, body, name, player, (None, None))
 }
 
+/// Extract media from the already selected canonical movie page. A movie has
+/// one stable identity and must not invent episode coordinates to bind files.
+/// Series callers must use the episode-scoped helpers above instead.
+pub fn html5_movie_tracks(page: &str, body: &str, name: &str, player: &str) -> Result<Vec<Track>> {
+    html5_media(page, body, name, player, (None, None), None, true).map(|(_, media)| media.tracks)
+}
+
 pub(crate) fn html5_scoped(
     page: &str,
     body: &str,
@@ -616,7 +623,16 @@ pub fn html5_for_episode(
     number: u32,
     local: LocalEvidence,
 ) -> Result<EpisodeMedia> {
-    html5_media(page, body, name, player, (None, Some(number)), Some(local)).map(|(_, media)| media)
+    html5_media(
+        page,
+        body,
+        name,
+        player,
+        (None, Some(number)),
+        Some(local),
+        false,
+    )
+    .map(|(_, media)| media)
 }
 
 fn html5_bound(
@@ -626,7 +642,7 @@ fn html5_bound(
     player: &str,
     scope: crate::episode::Coordinates,
 ) -> Result<(crate::episode::Coordinates, Vec<Track>)> {
-    html5_media(page, body, name, player, scope, None)
+    html5_media(page, body, name, player, scope, None, false)
         .map(|(observed, media)| (observed, media.tracks))
 }
 
@@ -637,6 +653,7 @@ fn html5_media(
     player: &str,
     scope: crate::episode::Coordinates,
     local: Option<LocalEvidence>,
+    allow_unscoped_movie: bool,
 ) -> Result<(crate::episode::Coordinates, EpisodeMedia)> {
     let safe = format!("{player}{PUBLIC_MEDIA}");
     let mut sources = rows(body, &safe, MEDIA_FIELDS, 16)?;
@@ -650,7 +667,7 @@ fn html5_media(
     let scope = labels
         .into_iter()
         .try_fold(scope, |pos, label| media_scope(pos, label, local));
-    if scope.is_none() && local.is_none() {
+    if scope.is_none() && local.is_none() && !allow_unscoped_movie {
         return Err(Failure::Stale);
     }
     sources.extend(rows(
@@ -669,7 +686,7 @@ fn html5_media(
         return Err(Failure::InvalidResponse);
     }
     sources.extend(captions);
-    media_controls(page, name, scope, &sources, local)
+    media_controls(page, name, scope, &sources, local, allow_unscoped_movie)
 }
 
 fn media_controls(
@@ -678,6 +695,7 @@ fn media_controls(
     scope: Option<crate::episode::Coordinates>,
     sources: &[Row],
     local: Option<LocalEvidence>,
+    allow_unscoped_movie: bool,
 ) -> Result<(crate::episode::Coordinates, EpisodeMedia)> {
     use crate::episode;
 
@@ -699,11 +717,16 @@ fn media_controls(
         if !crate::players::public_hint(label) || !crate::players::public_hint(title) {
             continue;
         }
-        let Some(bound) = scope.and_then(|initial| {
-            [label, title, episode::filename(&url)]
-                .into_iter()
-                .try_fold(initial, |pos, value| media_scope(pos, value, local))
-        }) else {
+        let bound = if allow_unscoped_movie && scope.is_none() && local.is_none() {
+            Some((None, None))
+        } else {
+            scope.and_then(|initial| {
+                [label, title, episode::filename(&url)]
+                    .into_iter()
+                    .try_fold(initial, |pos, value| media_scope(pos, value, local))
+            })
+        };
+        let Some(bound) = bound else {
             if local.is_some() {
                 conflicts.insert(url);
             }
@@ -761,6 +784,50 @@ fn media_controls(
         }
     }
     Ok((chosen, EpisodeMedia { tracks, conflicts }))
+}
+
+#[cfg(test)]
+mod movie_scope_tests {
+    use super::*;
+
+    #[test]
+    fn selected_movie_can_use_public_direct_media_without_episode_coordinates() {
+        let mut row = vec![None; MEDIA_FIELDS.len()];
+        row[0] = Some("https://media.example.org/feature.mp4".into());
+        let (_, media) = media_controls(
+            "https://catalog.example.org/feature/",
+            "Example",
+            None,
+            &[row],
+            None,
+            true,
+        )
+        .expect("selected movie media should be accepted");
+        assert_eq!(media.tracks.len(), 1);
+        assert_eq!(
+            media.tracks[0].url.as_deref(),
+            Some("https://media.example.org/feature.mp4")
+        );
+    }
+
+    #[test]
+    fn episode_scoped_media_rejects_a_mismatched_series_file() {
+        fn no_local_evidence(_: &str) -> Option<crate::episode::Coordinates> {
+            Some((None, None))
+        }
+        let mut row = vec![None; MEDIA_FIELDS.len()];
+        row[0] = Some("https://media.example.org/show-s01e03.mp4".into());
+        let (_, media) = media_controls(
+            "https://catalog.example.org/show/episode-2/",
+            "Example",
+            Some((None, Some(2))),
+            &[row],
+            Some(no_local_evidence),
+            false,
+        )
+        .expect("mismatched media is denied as a candidate");
+        assert!(media.tracks.is_empty());
+    }
 }
 
 /// Some sites render direct file options in player controls instead of

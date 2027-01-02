@@ -152,7 +152,7 @@
         {
           "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
           "contentType": "text/html",
-          "body": "<aside id=\"aa-options\"><div class=\"video\"><iframe src=\"https://vidoza.net/embed-River_03.html\"></iframe><iframe data-src=\"https://sendvid.com/embed/Long03\" src=\"https://outside.invalid/video\"></iframe><iframe src=\"https://sendvid.com/embed/Long03\"></iframe></div></aside>",
+          "body": "<h1>Red River</h1><aside id=\"aa-options\"><div class=\"video\"><iframe src=\"https://vidoza.net/embed-River_03.html\"></iframe><iframe data-src=\"https://sendvid.com/embed/Long03\" src=\"https://outside.invalid/video\"></iframe><iframe src=\"https://sendvid.com/embed/Long03\"></iframe></div></aside>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -206,7 +206,7 @@
         {
           "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
           "contentType": "text/html",
-          "body": "<iframe src=\"https://sendvid.com/embed/Unlisted\"></iframe>",
+          "body": "<h1>Red River</h1><iframe src=\"https://sendvid.com/embed/Unlisted\"></iframe>",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -244,7 +244,7 @@
         {
           "url": "https://iwatchtheoffice.cc/episode/the-office-extended-1x3/",
           "contentType": "text/html",
-          "body": "<aside id=\"aa-options\"><div class=\"video\"><iframe src=\"https://not-vidoza.net/embed-River_03.html\"></iframe><iframe data-src=\"https://sendvid.com.evil.invalid/embed/Long03\" src=\"https://outside.invalid/video\"></iframe><iframe src=\"https://sendvid.com.evil.invalid/embed/Long03\"></iframe></div></aside>",
+          "body": "<h1>Red River</h1><aside id=\"aa-options\"><div class=\"video\"><iframe src=\"https://not-vidoza.net/embed-River_03.html\"></iframe><iframe data-src=\"https://sendvid.com.evil.invalid/embed/Long03\" src=\"https://outside.invalid/video\"></iframe><iframe src=\"https://sendvid.com.evil.invalid/embed/Long03\"></iframe></div></aside>",
           "expectRequest": {
             "credential": "none",
             "cookie": false

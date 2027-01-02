@@ -411,7 +411,7 @@
       "responses": [
         {
           "url": "https://anime3rb.com/episode/river/1",
-          "body": "<video><source src='https://media.example.org/river.mp4' data-quality='720p'><track kind='subtitles' src='/ar.vtt' srclang='ar'></video><iframe src='https://media.example.org/download/7.mp4'></iframe><button data-player-url=\"https://videzz.net/embed-River002.html\"></button><iframe src=\"https://csst.online/embed/River07\"></iframe><iframe src=\"https://sendvid.com/embed/River888\" ></iframe>",
+          "body": "<video><source src='https://anime3rb.com/videos/river.mp4' data-quality='720p'><track kind='subtitles' src='/ar.vtt' srclang='ar'></video><button data-player-url=\"https://videzz.net/embed-River001.html\"></button><iframe src=\"https://csst.online/embed/River01\"></iframe><iframe src=\"https://sendvid.com/embed/River888\"></iframe>",
           "expectRequest": {
             "cookie": false,
             "credential": "none"
@@ -443,19 +443,18 @@
                     },
                     {
                       "kind": "video",
-                      "server": "Videzz",
-                      "key": "videzz-River002",
-                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River002",
+                      "kind": "video",
+                      "key": "csst-River01",
+                      "server": "CSST",
+                      "deferred_key": "extract/org.omnira.uk.csst/csst.River01",
                       "cast": false,
                       "download": false
                     },
                     {
                       "kind": "video",
-                      "key": "csst-River07",
-                      "server": "CSST",
-                      "deferred_key": "extract/org.omnira.uk.csst/csst.River07",
-                      "cast": false,
-                      "download": false
+                      "deferred_key": "extract/org.omnira.en.videzzpublic/public1.River001",
+                      "seekable": true,
+                      "label": "Videzz"
                     }
                   ]
                 }

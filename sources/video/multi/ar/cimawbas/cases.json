@@ -26,7 +26,7 @@
         "page": {
           "books": [
             {
-              "key": "https://vid.mycima.cc/category.php?cat=Quiet-River-S02",
+              "key": "category/Quiet-River-S02",
               "title": "مسلسل Quiet River الموسم الثاني"
             }
           ],
@@ -39,13 +39,13 @@
       "request": {
         "op": "content",
         "version": 1,
-        "work_key": "category.php?cat=Quiet-River-S02"
+        "work_key": "category/Quiet-River-S02"
       },
       "responses": [],
       "expect": {
         "kind": "content",
         "work": {
-          "key": "category.php?cat=Quiet-River-S02",
+          "key": "category/Quiet-River-S02",
           "kind": "series",
           "parts": [],
           "metadata": {
@@ -64,7 +64,7 @@
         "op": "resolve",
         "version": 1,
         "role": "playback_index",
-        "work_key": "category.php?cat=Quiet-River-S02"
+        "work_key": "category/Quiet-River-S02"
       },
       "responses": [
         {
@@ -80,8 +80,9 @@
       "expect": {
         "kind": "content",
         "work": {
-          "key": "category.php?cat=Quiet-River-S02",
+          "key": "category/Quiet-River-S02",
           "kind": "series",
+          "title": "سيما وبس category/Quiet-River-S02",
           "metadata": {
             "omnira.playback.provider.cimawbas": {
               "values": {
@@ -92,21 +93,13 @@
           "parts": [
             {
               "key": "p.s2e3.Test03",
-              "number": "3",
               "segments": [
                 {
                   "key": "main",
-                  "kind": "video",
-                  "tracks": [
-                    {
-                      "kind": "video",
-                      "key": "cimawbas",
-                      "server": "سيما وبس",
-                      "deferred_key": "links.v1.builtin.cimawbas.series.p.s2e3.Test03"
-                    }
-                  ]
+                  "kind": "video"
                 }
-              ]
+              ],
+              "number": "3"
             }
           ]
         }
@@ -178,7 +171,7 @@
         "op": "resolve",
         "version": 1,
         "role": "playback_index",
-        "work_key": "category.php?cat=Quiet-River-S02"
+        "work_key": "category/Quiet-River-S02"
       },
       "responses": [
         {
@@ -223,7 +216,7 @@
         "op": "resolve",
         "version": 1,
         "role": "playback_index",
-        "work_key": "watch.php?vid=Film99"
+        "work_key": "movie/Film99"
       },
       "responses": [
         {
@@ -239,8 +232,9 @@
       "expect": {
         "kind": "content",
         "work": {
-          "key": "watch.php?vid=Film99",
+          "key": "movie/Film99",
           "kind": "movie",
+          "title": "سيما وبس movie/Film99",
           "metadata": {
             "omnira.playback.provider.cimawbas": {
               "values": {
@@ -254,15 +248,7 @@
               "segments": [
                 {
                   "key": "main",
-                  "kind": "video",
-                  "tracks": [
-                    {
-                      "kind": "video",
-                      "key": "cimawbas",
-                      "server": "سيما وبس",
-                      "deferred_key": "links.v1.builtin.cimawbas.movie.p.film.Film99"
-                    }
-                  ]
+                  "kind": "video"
                 }
               ]
             }
@@ -527,6 +513,16 @@
           ]
         }
       }
+    },
+    {
+      "name": "reject-unsafe-stable-work-key",
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "movie/../Film99"
+      },
+      "responses": [],
+      "expectError": "source.invalid_response"
     }
   ]
 }

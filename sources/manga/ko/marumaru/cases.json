@@ -341,7 +341,7 @@
         },
         {
           "url": "https://api.storagewebtoon.store/api/v1/reader/A2/episodes/9",
-          "body": "{\"item\": {\"body\": [{\"kind\": \"text\"}, {\"kind\": \"image\", \"url\": \"//marumaru112.com/b\"}, {\"kind\": \"image\", \"url\": \" https://marumaru112.com/a \"}]}}",
+          "body": "{\"item\": {\"body\": [{\"kind\":\"text\"},{\"kind\":\"image\",\"url\":\"//unapproved.invalid/b\"},{\"kind\":\"image\",\"url\":\"https://unapproved.invalid/a\"}]}}",
           "contentType": "application/json"
         }
       ],

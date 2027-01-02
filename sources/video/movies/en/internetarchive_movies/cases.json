@@ -4,13 +4,15 @@
   "cases": [
     {
       "name": "manifest",
-      "request": {"op": "manifest"},
+      "request": {
+        "op": "manifest"
+      },
       "expect": {
         "kind": "manifest",
         "manifest": {
           "id": "org.omnira.en.internetarchive.movies",
           "lang": "en",
-          "version": 4,
+          "version": 6,
           "nsfw": false,
           "supports_latest": true
         }
@@ -18,19 +20,32 @@
     },
     {
       "name": "listings",
-      "request": {"op": "listings"},
+      "request": {
+        "op": "listings"
+      },
       "expect": {
         "kind": "listings",
         "listings": [
-          {"id": "popular"},
-          {"id": "latest"},
-          {"id": "featured"}
+          {
+            "id": "popular"
+          },
+          {
+            "id": "latest"
+          },
+          {
+            "id": "featured"
+          }
         ]
       }
     },
     {
       "name": "popular",
-      "request": {"op": "book_list", "listing_id": "popular", "page": 1, "filters": []},
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1,
+        "filters": []
+      },
       "responses": [
         {
           "url": "https://archive.org/advancedsearch.php?q=collection%3A%28feature_films%29%20AND%20mediatype%3A%28movies%29&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=26&page=1&output=json&sort[]=downloads%20desc",
@@ -54,12 +69,17 @@
     },
     {
       "name": "search",
-      "request": {"op": "search", "query": "chaplin", "page": 1, "filters": []},
+      "request": {
+        "op": "search",
+        "query": "chaplin",
+        "page": 1,
+        "filters": []
+      },
       "responses": [
         {
-          "url": "https://archive.org/advancedsearch.php?q=chaplin%20mediatype%3A%28movies%29&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=26&page=1&output=json",
+          "url": "https://archive.org/advancedsearch.php?q=chaplin%20mediatype%3A%28movies%20OR%20audio%29&fl[]=identifier&fl[]=title&fl[]=mediatype&rows=26&page=1&output=json",
           "contentType": "application/json",
-          "body": "{\"response\":{\"numFound\":1,\"docs\":[{\"identifier\":\"chaplin_1915\",\"title\":[\"Chaplin Short\"],\"mediatype\":\"movies\"}]}}"
+          "body": "{\"response\":{\"numFound\":2,\"docs\":[{\"identifier\":\"chaplin_1915\",\"title\":[\"Chaplin Short\"],\"mediatype\":\"movies\"},{\"identifier\":\"public_reading\",\"title\":\"Public-domain Reading\",\"mediatype\":\"audio\"}]}}"
         }
       ],
       "expect": {
@@ -69,6 +89,10 @@
             {
               "key": "https://archive.org/details/chaplin_1915",
               "title": "Chaplin Short"
+            },
+            {
+              "key": "audio/public_reading",
+              "title": "Public-domain Reading"
             }
           ],
           "has_next_page": false
@@ -77,12 +101,15 @@
     },
     {
       "name": "details",
-      "request": {"op": "book_details", "book_key": "https://archive.org/details/classic_film_1954"},
+      "request": {
+        "op": "book_details",
+        "book_key": "https://archive.org/details/classic_film_1954"
+      },
       "responses": [
         {
           "url": "https://archive.org/metadata/classic_film_1954",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"title\":\"Classic Film\",\"creator\":[\"Jane Doe\"],\"description\":\"<p>Public domain &amp; restored.</p>\",\"subject\":[\"Drama; Classic\"]},\"files\":[]}"
+          "body": "{\"metadata\":{\"title\":\"Classic Film\",\"creator\":[\"Jane Doe\"],\"description\":\"<p>Public domain &amp; restored.</p>\",\"subject\":[\"Drama; Classic\"],\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[]}"
         }
       ],
       "expect": {
@@ -92,14 +119,21 @@
           "title": "Classic Film",
           "author": "Jane Doe",
           "status": "Completed",
-          "description": "Public domain & restored.",
-          "genres": ["Drama", "Classic"]
+          "description": "Public domain & restored.\n\nMedia license: Public domain",
+          "genres": [
+            "Drama",
+            "Classic"
+          ]
         }
       }
     },
     {
       "name": "offline-playback-catalog",
-      "request": {"op": "content", "version": 1, "work_key": "details/classic_film_1954"},
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "details/classic_film_1954"
+      },
       "expect": {
         "kind": "content",
         "version": 1,
@@ -108,18 +142,29 @@
           "kind": "movie",
           "title": "classic film 1954",
           "parts": [],
-          "metadata": {"omnira.playback": {"version": 1, "values": {"catalog": "online"}}}
+          "metadata": {
+            "omnira.playback": {
+              "version": 1,
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
         }
       }
     },
     {
       "name": "resolve-movie-tracks-and-subtitles",
-      "request": {"op": "resolve", "version": 1, "work_key": "details/classic_film_1954"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/classic_film_1954"
+      },
       "responses": [
         {
           "url": "https://archive.org/metadata/classic_film_1954",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"title\":\"Classic Film\"},\"files\":[{\"name\":\"film.mp4\",\"format\":\"h.264\",\"height\":\"720\",\"width\":\"1280\",\"length\":\"4320\",\"size\":\"500000000\"},{\"name\":\"film_512kb.mp4\",\"format\":\"512Kb MPEG4\",\"height\":\"240\",\"width\":\"320\",\"length\":\"4320\",\"size\":\"150000000\",\"original\":\"film.mp4\"},{\"name\":\"film.vtt\",\"format\":\"WebVTT\"}]}"
+          "body": "{\"metadata\":{\"title\":\"Classic Film\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"film.mp4\",\"format\":\"h.264\",\"height\":\"720\",\"width\":\"1280\",\"length\":\"4320\",\"size\":\"500000000\"},{\"name\":\"film_512kb.mp4\",\"format\":\"512Kb MPEG4\",\"height\":\"240\",\"width\":\"320\",\"length\":\"4320\",\"size\":\"150000000\",\"original\":\"film.mp4\"},{\"name\":\"film.vtt\",\"format\":\"WebVTT\"}]}"
         }
       ],
       "expect": {
@@ -180,7 +225,7 @@
         {
           "url": "https://archive.org/metadata/classic_film_1954",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"title\":\"Classic Film\"},\"files\":[{\"name\":\"film.mp4\",\"format\":\"h.264\",\"height\":\"720\",\"width\":\"1280\",\"length\":\"4320\",\"size\":\"500000000\"},{\"name\":\"film_512kb.mp4\",\"format\":\"512Kb MPEG4\",\"height\":\"240\",\"width\":\"320\",\"length\":\"4320\",\"size\":\"150000000\",\"original\":\"film.mp4\"}]}"
+          "body": "{\"metadata\":{\"title\":\"Classic Film\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"film.mp4\",\"format\":\"h.264\",\"height\":\"720\",\"width\":\"1280\",\"length\":\"4320\",\"size\":\"500000000\"},{\"name\":\"film_512kb.mp4\",\"format\":\"512Kb MPEG4\",\"height\":\"240\",\"width\":\"320\",\"length\":\"4320\",\"size\":\"150000000\",\"original\":\"film.mp4\"}]}"
         }
       ],
       "expect": {
@@ -196,7 +241,10 @@
                 {
                   "key": "main",
                   "tracks": [
-                    {"key": "v-film-mp4", "deferred_key": "v-film-mp4"},
+                    {
+                      "key": "v-film-mp4",
+                      "deferred_key": "v-film-mp4"
+                    },
                     {
                       "key": "v-film-512kb-mp4",
                       "url": "https://archive.org/download/classic_film_1954/film_512kb.mp4"
@@ -211,12 +259,16 @@
     },
     {
       "name": "resolve-multi-episode-playlist",
-      "request": {"op": "resolve", "version": 1, "work_key": "details/serial_collection"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/serial_collection"
+      },
       "responses": [
         {
           "url": "https://archive.org/metadata/serial_collection",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"title\":\"Serial Collection\"},\"files\":[{\"name\":\"Episode_01.mp4\",\"format\":\"h.264\",\"height\":\"480\",\"length\":\"1200\",\"size\":\"100000\"},{\"name\":\"Episode_02.mp4\",\"format\":\"h.264\",\"height\":\"480\",\"length\":\"1200\",\"size\":\"100000\"}]}"
+          "body": "{\"metadata\":{\"title\":\"Serial Collection\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"Episode_01.mp4\",\"format\":\"h.264\",\"height\":\"480\",\"length\":\"1200\",\"size\":\"100000\"},{\"name\":\"Episode_02.mp4\",\"format\":\"h.264\",\"height\":\"480\",\"length\":\"1200\",\"size\":\"100000\"}]}"
         }
       ],
       "expect": {
@@ -226,20 +278,37 @@
           "key": "details/serial_collection",
           "kind": "movie",
           "parts": [
-            {"key": "ep-episode-01", "kind": "episode", "title": "Episode 01"},
-            {"key": "ep-episode-02", "kind": "episode", "title": "Episode 02"}
+            {
+              "key": "ep-episode-01",
+              "kind": "episode",
+              "title": "Episode 01"
+            },
+            {
+              "key": "ep-episode-02",
+              "kind": "episode",
+              "title": "Episode 02"
+            }
           ]
         }
       }
     },
     {
       "name": "reject-invalid-work-key",
-      "request": {"op": "content", "version": 1, "work_key": "invalid/classic"},
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "invalid/classic"
+      },
       "expectError": "source.permission"
     },
     {
       "name": "sidecar-without-selected-asset-denied",
-      "request": {"op":"resolve","version":1,"work_key":"details/serial_collection","part_key":"ep-second"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/serial_collection",
+        "part_key": "ep-second"
+      },
       "expectError": "source.permission"
     },
     {
@@ -255,7 +324,7 @@
         {
           "url": "https://archive.org/metadata/serial_collection",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"identifier\":\"serial_collection\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "body": "{\"metadata\":{\"identifier\":\"serial_collection\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -299,7 +368,7 @@
         {
           "url": "https://archive.org/metadata/serial_collection",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"access-restricted-item\":\"true\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "body": "{\"metadata\":{\"access-restricted-item\":\"true\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
           "expectRequest": {
             "credential": "none",
             "cookie": false
@@ -310,30 +379,91 @@
     },
     {
       "name": "single-file-response-with-public-edition",
-      "request": {"op":"resolve","version":1,"work_key":"details/short_film"},
-      "responses": [{
-        "url":"https://archive.org/metadata/short_film",
-        "contentType":"application/json",
-        "body":"{\"metadata\":{\"identifier\":\"short_film\"},\"files\":{\"name\":\"film.720p.mp4\",\"language\":[\"fr\"],\"length\":\"180\"}}",
-        "expectRequest":{"credential":"none","cookie":false}
-      }],
-      "expect":{"kind":"content","work":{"parts":[{"key":"movie","segments":[{"tracks":[
-        {"key":"v-film-720p-mp4","kind":"video","format":"mp4","label":"720p (mp4)","language":"fr","url":"https://archive.org/download/short_film/film.720p.mp4"}
-      ]}]}]}}
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/short_film"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/short_film",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"short_film\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":{\"name\":\"film.720p.mp4\",\"language\":[\"fr\"],\"length\":\"180\"}}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "key": "v-film-720p-mp4",
+                      "kind": "video",
+                      "format": "mp4",
+                      "label": "720p (mp4)",
+                      "language": "fr",
+                      "url": "https://archive.org/download/short_film/film.720p.mp4"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "private-sibling-never-donates-captions",
-      "request": {"op":"resolve","version":1,"work_key":"details/public_part"},
-      "responses": [{
-        "url":"https://archive.org/metadata/public_part",
-        "contentType":"application/json",
-        "body":"{\"metadata\":{\"identifier\":\"public_part\"},\"files\":[{\"name\":\"Public.mp4\",\"language\":\"pt-BR\"},{\"name\":\"Hidden.mp4\",\"private\":true},{\"name\":\"Hidden.fr.srt\"},{\"name\":\"Public.en.vtt\"},{\"name\":\"Public.es.srt\",\"original\":\"Hidden.mp4\"}]}",
-        "expectRequest":{"credential":"none","cookie":false}
-      }],
-      "expect":{"kind":"content","work":{"parts":[{"key":"movie","segments":[{"tracks":[
-        {"kind":"video","key":"v-public-mp4","language":"pt-BR"},
-        {"kind":"subtitle","key":"sub-public-en-vtt","language":"en"}
-      ]}]}]}}
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/public_part"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/public_part",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"public_part\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"Public.mp4\",\"language\":\"pt-BR\"},{\"name\":\"Hidden.mp4\",\"private\":true},{\"name\":\"Hidden.fr.srt\"},{\"name\":\"Public.en.vtt\"},{\"name\":\"Public.es.srt\",\"original\":\"Hidden.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "work": {
+          "parts": [
+            {
+              "key": "movie",
+              "segments": [
+                {
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "v-public-mp4",
+                      "language": "pt-BR"
+                    },
+                    {
+                      "kind": "subtitle",
+                      "key": "sub-public-en-vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "stale-identifier",
@@ -346,7 +476,291 @@
         {
           "url": "https://archive.org/metadata/serial_collection",
           "contentType": "application/json",
-          "body": "{\"metadata\":{\"identifier\":\"different\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "body": "{\"metadata\":{\"identifier\":\"different\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"First.mp4\"},{\"name\":\"Second.mp4\"},{\"name\":\"First.fr.srt\"},{\"name\":\"Second.pt-BR.vtt\"},{\"name\":\"First.de.vtt\",\"private\":\"true\"},{\"name\":\"Unbound.srt\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.stale"
+    },
+    {
+      "name": "deny-unapproved-license",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/restricted_license"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/restricted_license",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"restricted_license\",\"licenseurl\":\"https://creativecommons.org/licenses/by-nc-nd/4.0/\"},\"files\":[{\"name\":\"film.mp4\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "audio-details-retains-typed-key",
+      "request": {
+        "op": "book_details",
+        "book_key": "audio/public_reading"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/public_reading",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"public_reading\",\"mediatype\":\"audio\",\"title\":\"Public-domain Reading\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[]}"
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "audio/public_reading",
+          "title": "Public-domain Reading",
+          "description": "Media license: Public domain"
+        }
+      }
+    },
+    {
+      "name": "resolve-public-domain-audio-and-caption",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "audio/public_reading"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/public_reading",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"public_reading\",\"mediatype\":\"audio\",\"title\":\"Public-domain Reading\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"public_reading.mp3\",\"format\":\"MP3\",\"length\":\"90\",\"size\":\"9000\",\"language\":\"en\"},{\"name\":\"public_reading.en.vtt\",\"format\":\"WebVTT\"}]}"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "audio/public_reading",
+          "kind": "audiobook",
+          "parts": [
+            {
+              "key": "audio",
+              "kind": "chapter",
+              "title": "Public-domain Reading",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "audio",
+                  "tracks": [
+                    {
+                      "key": "a-public-reading-mp3",
+                      "kind": "audio",
+                      "label": "Audio (MP3)",
+                      "format": "mp3",
+                      "language": "en",
+                      "url": "https://archive.org/download/public_reading/public_reading.mp3",
+                      "duration_ms": 90000,
+                      "size": 9000,
+                      "seekable": true
+                    },
+                    {
+                      "key": "sub-public-reading-en-vtt",
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deny-audio-unapproved-license",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "audio/restricted_recording"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/restricted_recording",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"restricted_recording\",\"mediatype\":\"audio\",\"licenseurl\":\"https://creativecommons.org/licenses/by-nc-nd/4.0/\"},\"files\":[{\"name\":\"restricted_recording.mp3\"}]}"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "resolve-same-origin-og-video-fallback",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/og_film"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/og_film",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"og_film\",\"mediatype\":\"movies\",\"title\":\"Open Graph Film\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"og_film.en.vtt\",\"format\":\"WebVTT\"}]}"
+        },
+        {
+          "url": "https://archive.org/details/og_film",
+          "contentType": "text/html",
+          "body": "<html><head><meta property=\"og:video\" content=\"https://archive.org/download/og_film/og_film.mp4\"></head></html>"
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "details/og_film",
+          "kind": "movie",
+          "parts": [
+            {
+              "key": "movie",
+              "kind": "movie",
+              "title": "Open Graph Film",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "key": "v-og-video",
+                      "kind": "video",
+                      "format": "mp4",
+                      "url": "https://archive.org/download/og_film/og_film.mp4",
+                      "seekable": true
+                    },
+                    {
+                      "key": "sub-og-film-en-vtt",
+                      "kind": "subtitle",
+                      "format": "vtt",
+                      "language": "en"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deny-foreign-og-video-origin",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "details/og_film"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/og_film",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"og_film\",\"mediatype\":\"movies\",\"title\":\"Open Graph Film\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[]}"
+        },
+        {
+          "url": "https://archive.org/details/og_film",
+          "contentType": "text/html",
+          "body": "<html><head><meta property=\"og:video\" content=\"https://media.example.invalid/og_film.mp4\"></head></html>"
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "resolve-selected-audio-format",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "audio/audio_choices",
+        "part_key": "audio",
+        "asset_key": "a-recording-mp3"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/audio_choices",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"audio_choices\",\"mediatype\":\"audio\",\"title\":\"Audio Choices\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"recording.mp3\",\"format\":\"MP3\",\"size\":\"1000\",\"length\":\"60\"},{\"name\":\"recording.flac\",\"format\":\"FLAC\",\"size\":\"2000\",\"length\":\"60\",\"original\":\"recording.mp3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "audio/audio_choices",
+          "kind": "audiobook",
+          "parts": [
+            {
+              "key": "audio",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "audio",
+                  "tracks": [
+                    {
+                      "key": "a-recording-flac",
+                      "kind": "audio",
+                      "deferred_key": "a-recording-flac",
+                      "format": "flac"
+                    },
+                    {
+                      "key": "a-recording-mp3",
+                      "kind": "audio",
+                      "format": "mp3",
+                      "url": "https://archive.org/download/audio_choices/recording.mp3"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "deny-private-audio-before-media",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "audio/private_recording"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/private_recording",
+          "contentType": "application/json",
+          "body": "{\"is_dark\":true,\"metadata\":{\"identifier\":\"private_recording\",\"mediatype\":\"audio\",\"title\":\"Private Recording\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"private_recording.mp3\"}]}",
+          "expectRequest": {
+            "credential": "none",
+            "cookie": false
+          }
+        }
+      ],
+      "expectError": "source.permission"
+    },
+    {
+      "name": "reject-audio-key-on-movie-item",
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "audio/not_audio"
+      },
+      "responses": [
+        {
+          "url": "https://archive.org/metadata/not_audio",
+          "contentType": "application/json",
+          "body": "{\"metadata\":{\"identifier\":\"not_audio\",\"mediatype\":\"movies\",\"title\":\"Not Audio\",\"licenseurl\":\"http://creativecommons.org/licenses/publicdomain/\"},\"files\":[{\"name\":\"not_audio.mp4\"}]}",
           "expectRequest": {
             "credential": "none",
             "cookie": false

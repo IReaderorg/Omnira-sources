@@ -91,6 +91,7 @@ fn scoped_media_controls_fit_the_host_and_keep_actual_item_coordinates() {
         Some((None, None)),
         &[first, conflicting, lazy, unrelated, captions],
         None,
+        false,
     )
     .expect("same episode only");
     let tracks = media.tracks;
@@ -185,6 +186,7 @@ fn selected_opaque_controls_reject_reused_urls_before_collapsing_quality_keys() 
             Some((None, Some(1))),
             &sources,
             Some(crate::episode::explicit),
+            false,
         )
         .expect("matching siblings survive");
         assert_eq!(media.tracks.len(), 2);
@@ -217,16 +219,23 @@ fn stale_player_excludes_every_child_but_unscoped_callers_keep_their_defaults() 
     source[10] = Some("Episode 2".into());
     let rows = [source];
     let page = "https://site.example.org/watch";
-    let (_, stale) = media_controls(page, "Series", None, &rows, Some(crate::episode::explicit))
-        .expect("stale evidence");
+    let (_, stale) = media_controls(
+        page,
+        "Series",
+        None,
+        &rows,
+        Some(crate::episode::explicit),
+        false,
+    )
+    .expect("stale evidence");
     assert!(stale.tracks.is_empty());
     assert!(
         stale
             .conflicts
             .contains("https://cdn.example.org/opaque.mp4")
     );
-    let (observed, legacy) =
-        media_controls(page, "Series", Some((None, None)), &rows, None).expect("infer episode");
+    let (observed, legacy) = media_controls(page, "Series", Some((None, None)), &rows, None, false)
+        .expect("infer episode");
     assert_eq!(observed, (None, Some(2)));
     assert_eq!(legacy.tracks.len(), 1);
     assert!(legacy.conflicts.is_empty());

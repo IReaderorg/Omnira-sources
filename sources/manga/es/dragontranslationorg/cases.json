@@ -29,7 +29,7 @@
       }
     },
     {
-      "name": "external-cover-without-grant",
+      "name": "external-cover-candidate-deferred-to-host-grant-check",
       "request": {
         "op": "book_details",
         "book_key": "https://dragontranslation.org/manga/sol/"
@@ -50,7 +50,7 @@
         "details": {
           "key": "https://dragontranslation.org/manga/sol/",
           "title": "Sol",
-          "cover_url": null
+          "cover_url": "https://art.test/sol.jpg"
         }
       }
     },

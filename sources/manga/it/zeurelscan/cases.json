@@ -342,6 +342,24 @@
           "contentType": "text/html",
           "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
           "status": 429
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 429
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 429
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 429
         }
       ],
       "expectError": "source.rate_limited"
@@ -380,6 +398,44 @@
         }
       ],
       "expectError": "source.permission"
+    },
+    {
+      "name": "rate-limit-recovers-on-retry",
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://www.zeurelscan.com/serie/fog/episode/read/fog/3"
+      },
+      "responses": [
+        {
+          "url": "https://www.zeurelscan.com/serie/fog",
+          "contentType": "text/html",
+          "body": "<div class=\"series-header\"><img src=\"/fog.png\"><h1>Nebbia</h1><p><b>Autore:</b> Lucia</p><p><b>Genere:</b> Arte, Storia</p><p class=\"series-plot\">Summary</p></div><div class=\"chapter\"><a href=\"/read/fog/3\">#3 – Alba</a><span class=\"chapter-date\">2/1/2024 – 125</span></div>"
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>",
+          "status": 429
+        },
+        {
+          "url": "https://www.zeurelscan.com/read/fog/3",
+          "contentType": "text/html",
+          "body": "<div class=\"reader\"><img src=\"z.jpg\"><img src=\"/a.jpg\"></div>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://www.zeurelscan.com/read/fog/z.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://www.zeurelscan.com/a.jpg"
+          }
+        ]
+      }
     }
   ]
 }

@@ -55,7 +55,12 @@
         {
           "url": "https://www.dingmanhua.com/comic/7",
           "contentType": "application/json",
-          "body": "{\"data\": {\"chapters\": [{\"id\": 3, \"contentId\": 7, \"chapterName\": \"三\"}]}}"
+          "body": "{\"data\": {\"chapters\": [{\"id\": 3, \"contentId\": 7, \"chapterName\": \"三\"}]}}",
+          "method": "POST",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
         },
         {
           "url": "https://www.dingmanhua.com/chapter/7-3.html",

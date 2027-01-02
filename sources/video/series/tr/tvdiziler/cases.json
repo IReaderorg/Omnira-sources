@@ -218,7 +218,7 @@
           }
         }
       ],
-      "expectError": "source.unavailable"
+      "expectError": "source.permission"
     },
     {
       "name": "different-kind",

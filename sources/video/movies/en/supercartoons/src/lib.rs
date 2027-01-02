@@ -101,11 +101,11 @@ impl Web for Registration {
 fn player(path: &str, html: &str) -> Result<Vec<Track>> {
     Registration::kind(path)?;
     let page = format!("{}/{path}", Registration::BASE);
-    let tracks = web::html5_tracks(
+    let tracks = web::html5_movie_tracks(
         &page,
         html,
         Registration::NAME,
-        "video:not([data-locked]):not([aria-disabled=true]):not(.locked):not(.premium)",
+        "video:not([data-locked],[aria-disabled=true],.locked,.premium)",
     )?;
     if !tracks.iter().any(|track| track.kind == "video") {
         return Err(Failure::Unavailable);
@@ -143,4 +143,5 @@ mod tests {
         }
         assert!(Registration::playable("short/episode-one/"));
     }
+
 }

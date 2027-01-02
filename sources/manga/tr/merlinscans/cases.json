@@ -546,6 +546,24 @@
           "contentType": "text/html",
           "body": "",
           "status": 429
+        },
+        {
+          "url": "https://merlintoon.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://merlintoon.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://merlintoon.net/wp-json/initmanga/v1/chapters?manga_id=42&per_page=50&paged=1",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
         }
       ],
       "expectError": "source.rate_limited"

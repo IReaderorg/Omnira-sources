@@ -4,31 +4,117 @@
   "cases": [
     {
       "name": "anonymous-public-search",
-      "request": {"op":"search","query":"Example","page":1,"filters":[]},
+      "request": {
+        "op": "search",
+        "query": "Example",
+        "page": 1,
+        "filters": []
+      },
       "responses": [
-        {"url":"https://www.supercartoons.net/search/?s=Example","body":"<a class=c href='/cartoon/example/'><b>Example</b></a>"}
+        {
+          "url": "https://www.supercartoons.net/search/?s=Example",
+          "body": "<a class=c href='/cartoon/example/'><b>Example</b></a>"
+        }
       ],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://www.supercartoons.net/cartoon/example/","title":"Example"}],"has_next_page":false}}
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://www.supercartoons.net/cartoon/example/",
+              "title": "Example"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "passive-preview-without-http",
-      "request": {"op":"content","version":1,"work_key":"cartoon/example/"},
+      "request": {
+        "op": "content",
+        "version": 1,
+        "work_key": "cartoon/example/"
+      },
       "responses": [],
-      "expect": {"kind":"content","work":{"key":"cartoon/example/","kind":"movie","parts":[],"metadata":{"omnira.playback":{"values":{"catalog":"online"}}}}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cartoon/example/",
+          "kind": "movie",
+          "parts": [],
+          "metadata": {
+            "omnira.playback": {
+              "values": {
+                "catalog": "online"
+              }
+            }
+          }
+        }
+      }
     },
     {
       "name": "explicit-episode-or-film",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cartoon/example/"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cartoon/example/"
+      },
       "responses": [
-        {"url":"https://www.supercartoons.net/cartoon/example/","body":"<h1>Example</h1><video src=\"https://media.example.test/example.mp4\"></video>"}
+        {
+          "url": "https://www.supercartoons.net/cartoon/example/",
+          "body": "<html><body><h1>Example</h1><video src=\"https://www.supercartoons.net/media/example.mp4\"></video></body></html>",
+          "contentType": "text/html"
+        }
       ],
-      "expect": {"kind":"content","work":{"key":"cartoon/example/","kind":"movie","metadata":{"omnira.playback.provider.supercartoons":{"values":{"origin":"https://www.supercartoons.net"}}},"parts":[{"key":"d.cartoon.example","segments":[{"key":"main","kind":"video","tracks":[{"kind":"video","key":"supercartoons","server":"SuperCartoons","deferred_key":"links.v1.builtin.supercartoons.movie.d.cartoon.example"}]}]}]}}
+      "expect": {
+        "kind": "content",
+        "work": {
+          "key": "cartoon/example/",
+          "kind": "movie",
+          "metadata": {
+            "omnira.playback.provider.supercartoons": {
+              "values": {
+                "origin": "https://www.supercartoons.net"
+              }
+            }
+          },
+          "parts": [
+            {
+              "key": "d.cartoon.example",
+              "segments": [
+                {
+                  "key": "main",
+                  "kind": "video",
+                  "tracks": [
+                    {
+                      "kind": "video",
+                      "key": "supercartoons",
+                      "server": "SuperCartoons",
+                      "deferred_key": "links.v1.builtin.supercartoons.movie.d.cartoon.example"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "challenge-with-usable-looking-rows",
-      "request": {"op":"resolve","version":1,"role":"playback_index","work_key":"cartoon/example/"},
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "role": "playback_index",
+        "work_key": "cartoon/example/"
+      },
       "responses": [
-        {"url":"https://www.supercartoons.net/cartoon/example/","body":"<title>Just a moment...</title><h1>Example</h1><video src=\"https://media.example.test/example.mp4\"></video>"}
+        {
+          "url": "https://www.supercartoons.net/cartoon/example/",
+          "body": "<title>Just a moment...</title><h1>Example</h1><video src=\"https://www.supercartoons.net/media/example.mp4\"></video>"
+        }
       ],
       "expectError": "source.verification"
     }

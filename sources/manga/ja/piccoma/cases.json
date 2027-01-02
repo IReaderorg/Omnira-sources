@@ -4,103 +4,622 @@
   "cases": [
     {
       "name": "registration",
-      "request": {"op":"manifest"},
-      "expect": {"kind":"manifest","manifest":{"id":"org.omnira.ja.piccoma","name":"Piccoma","lang":"ja","nsfw":true,"version":2,"supports_latest":true,"base_urls":["https://piccoma.com"]}}
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.ja.piccoma",
+          "name": "Piccoma",
+          "lang": "ja",
+          "nsfw": true,
+          "version": 2,
+          "supports_latest": true,
+          "base_urls": [
+            "https://piccoma.com"
+          ]
+        }
+      }
     },
     {
       "name": "ranking",
-      "request": {"op":"book_list","listing_id":"popular","page":1},
-      "responses": [{"url":"https://piccoma.com/web/ranking/K/P/0","body":"<section class=\"PCM-productRanking\"><ul><li><a href=\"/web/product/71\"><div class=\"PCM-rankingProduct_title\"><p>Paper</p></div></a></li></ul></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://piccoma.com/web/product/71","title":"Paper"}],"has_next_page":false}}
+      "request": {
+        "op": "book_list",
+        "listing_id": "popular",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/ranking/K/P/0",
+          "body": "<section class=\"PCM-productRanking\"><ul><li><a href=\"/web/product/71\"><div class=\"PCM-rankingProduct_title\"><p>Paper</p></div></a></li></ul></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://piccoma.com/web/product/71",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "smartoon",
-      "request": {"op":"search","query":"","page":1,"filters":[{"id":"ranking","value":"(Smartoon) 恋愛"}]},
-      "responses": [{"url":"https://piccoma.com/web/ranking/S/P/1","body":"<section class=\"PCM-productRanking\"><ul><li><a href=\"/web/product/71\"><div class=\"PCM-rankingProduct_title\"><p>Paper</p></div></a></li></ul></section>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://piccoma.com/web/product/71","title":"Paper"}],"has_next_page":false}}
+      "request": {
+        "op": "search",
+        "query": "",
+        "page": 1,
+        "filters": [
+          {
+            "id": "ranking",
+            "value": "(Smartoon) 恋愛"
+          }
+        ]
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/ranking/S/P/1",
+          "body": "<section class=\"PCM-productRanking\"><ul><li><a href=\"/web/product/71\"><div class=\"PCM-rankingProduct_title\"><p>Paper</p></div></a></li></ul></section>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://piccoma.com/web/product/71",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "weekday",
-      "request": {"op":"book_list","listing_id":"latest","page":2},
-      "responses": [{"url":"https://piccoma.com/web/weekday/product/list?page=2","body":"<ul><li><a href=\"/web/product/71\"><div class=\"PCOM-prdList_info\"><div class=\"PCOM-prdList_title\"><span>Paper</span></div></div></a></li></ul><a id=\"js_nextPage\"></a>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://piccoma.com/web/product/71","title":"Paper"}],"has_next_page":true}}
+      "request": {
+        "op": "book_list",
+        "listing_id": "latest",
+        "page": 2
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/weekday/product/list?page=2",
+          "body": "<ul><li><a href=\"/web/product/71\"><div class=\"PCOM-prdList_info\"><div class=\"PCOM-prdList_title\"><span>Paper</span></div></div></a></li></ul><a id=\"js_nextPage\"></a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://piccoma.com/web/product/71",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     },
     {
       "name": "title-search",
-      "request": {"op":"search","query":"A & B","page":1,"filters":[]},
-      "responses": [{"url":"https://piccoma.com/web/search/result_ajax/list?word=A%20%26%20B&page=1&tab_type=T","body":"{\"data\":{\"products\":[{\"title\":\"Audio\",\"id\":6,\"is_audio\":1},{\"title\":\"Film\",\"id\":8,\"is_anime\":1},{\"title\":\"Paper\",\"id\":71}],\"total_page\":2}}","contentType":"application/json","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_page","page":{"books":[{"key":"https://piccoma.com/web/product/71","title":"Paper"}],"has_next_page":true}}
+      "request": {
+        "op": "search",
+        "query": "A & B",
+        "page": 1,
+        "filters": []
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/search/result_ajax/list?word=A%20%26%20B&page=1&tab_type=T",
+          "body": "{\"data\":{\"products\":[{\"title\":\"Audio\",\"id\":6,\"is_audio\":1},{\"title\":\"Film\",\"id\":8,\"is_anime\":1},{\"title\":\"Paper\",\"id\":71}],\"total_page\":2}}",
+          "contentType": "application/json",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_page",
+        "page": {
+          "books": [
+            {
+              "key": "https://piccoma.com/web/product/71",
+              "title": "Paper"
+            }
+          ],
+          "has_next_page": true
+        }
+      }
     },
     {
       "name": "work",
-      "request": {"op":"book_details","book_key":"https://piccoma.com/web/product/71"},
-      "responses": [{"url":"https://piccoma.com/web/product/71","body":"<h1 class=\"PCM-productTitle\">Paper</h1><ul class=\"PCM-productAuthor\"><li><a>Ink</a></li></ul><ul class=\"PCM-productStatus\"><li>完結</li></ul><div class=\"PCM-productDesc\"><p>Fold</p></div>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"book_details","details":{"key":"https://piccoma.com/web/product/71","title":"Paper","author":"Ink","description":"Fold","status":"Completed"}}
+      "request": {
+        "op": "book_details",
+        "book_key": "https://piccoma.com/web/product/71"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71",
+          "body": "<h1 class=\"PCM-productTitle\">Paper</h1><ul class=\"PCM-productAuthor\"><li><a>Ink</a></li></ul><ul class=\"PCM-productStatus\"><li>完結</li></ul><div class=\"PCM-productDesc\"><p>Fold</p></div>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "book_details",
+        "details": {
+          "key": "https://piccoma.com/web/product/71",
+          "title": "Paper",
+          "author": "Ink",
+          "description": "Fold",
+          "status": "Completed"
+        }
+      }
     },
     {
       "name": "volume-trial-and-free-episode",
-      "request": {"op":"chapters","book_key":"https://piccoma.com/web/product/71"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"chapter_page","page":{"chapters":[{"key":"https://piccoma.com/web/product/71/episode/v-11","title":"Vol 1"},{"key":"https://piccoma.com/web/product/71/episode/p-12","title":"試し読み · Vol 2"},{"key":"https://piccoma.com/web/product/71/episode/e-31","title":"Act 1"}],"has_next_page":false}}
+      "request": {
+        "op": "chapters",
+        "book_key": "https://piccoma.com/web/product/71"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://piccoma.com/web/product/71/episode/v-11",
+              "title": "Vol 1"
+            },
+            {
+              "key": "https://piccoma.com/web/product/71/episode/p-12",
+              "title": "試し読み · Vol 2"
+            },
+            {
+              "key": "https://piccoma.com/web/product/71/episode/e-31",
+              "title": "Act 1"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     },
     {
       "name": "episode-pages",
-      "request": {"op":"resolve","version":1,"work_key":"web/product/71","part_key":"web/product/71/episode/e-31"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/31","body":"<script>var _pdata_ = {isScrambled:false,title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"content","version":1,"work":{"key":"web/product/71","title":"Paper","kind":"manga","language":"ja","parts":[{"key":"web/product/71/episode/e-31","title":"Act 1","kind":"chapter","segments":[{"key":"page-1","kind":"image","tracks":[{"key":"image-1","url":"https://piccoma.com/b.jpg"}]},{"key":"page-2","kind":"image","tracks":[{"key":"image-2","url":"https://piccoma.com/a.jpg"}]}]}]}}
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "web/product/71",
+        "part_key": "web/product/71/episode/e-31"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/31",
+          "body": "<script>var _pdata_ = {isScrambled:false,title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "content",
+        "version": 1,
+        "work": {
+          "key": "web/product/71",
+          "title": "Paper",
+          "kind": "manga",
+          "language": "ja",
+          "parts": [
+            {
+              "key": "web/product/71/episode/e-31",
+              "title": "Act 1",
+              "kind": "chapter",
+              "segments": [
+                {
+                  "key": "page-1",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-1",
+                      "url": "https://piccoma.com/b.jpg"
+                    }
+                  ]
+                },
+                {
+                  "key": "page-2",
+                  "kind": "image",
+                  "tracks": [
+                    {
+                      "key": "image-2",
+                      "url": "https://piccoma.com/a.jpg"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "name": "trial-contents",
-      "request": {"op":"chapter_content","chapter_key":"https://piccoma.com/web/product/71/episode/p-12"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/12","body":"<script>var _pdata_ = {isScrambled:false,title:'Paper',contents:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
-      "expect": {"kind":"chapter_content","pages":[{"kind":"image_url","url":"https://piccoma.com/b.jpg"},{"kind":"image_url","url":"https://piccoma.com/a.jpg"}]}
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://piccoma.com/web/product/71/episode/p-12"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/12",
+          "body": "<script>var _pdata_ = {isScrambled:false,title:'Paper',contents:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
+      "expect": {
+        "kind": "chapter_content",
+        "pages": [
+          {
+            "kind": "image_url",
+            "url": "https://piccoma.com/b.jpg"
+          },
+          {
+            "kind": "image_url",
+            "url": "https://piccoma.com/a.jpg"
+          }
+        ]
+      }
     },
     {
       "name": "purchase-not-a-preview",
-      "request": {"op":"resolve","version":1,"work_key":"web/product/71","part_key":"web/product/71/episode/v-12"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "web/product/71",
+        "part_key": "web/product/71/episode/v-12"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "changed-clock-requirement",
-      "request": {"op":"resolve","version":1,"work_key":"web/product/71","part_key":"web/product/71/episode/e-33"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "web/product/71",
+        "part_key": "web/product/71/episode/e-33"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "protected",
-      "request": {"op":"resolve","version":1,"work_key":"web/product/71","part_key":"web/product/71/episode/e-31"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/31","body":"<script>var _pdata_ = {isScrambled:true,title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "web/product/71",
+        "part_key": "web/product/71/episode/e-31"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/31",
+          "body": "<script>var _pdata_ = {isScrambled:true,title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "unknown-protection",
-      "request": {"op":"chapter_content","chapter_key":"https://piccoma.com/web/product/71/episode/v-11"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/11","body":"<script>var _pdata_ = {title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://piccoma.com/web/product/71/episode/v-11"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/11",
+          "body": "<script>var _pdata_ = {title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "duplicate-security-field",
-      "request": {"op":"chapter_content","chapter_key":"https://piccoma.com/web/product/71/episode/v-11"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/11","body":"<script>var _pdata_ = {isScrambled:false,isScrambled:true,title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://piccoma.com/web/product/71/episode/v-11"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/11",
+          "body": "<script>var _pdata_ = {isScrambled:false,isScrambled:true,title:'Paper',img:[{path:'//piccoma.com/b.jpg'},{path:''},{path:'//piccoma.com/a.jpg'},],}; var _rcm_ = {};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.invalid_response"
     },
     {
       "name": "foreign-product",
-      "request": {"op":"chapters","book_key":"https://piccoma.com/web/product/71"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"72\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "chapters",
+        "book_key": "https://piccoma.com/web/product/71"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"72\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "unreviewed-legacy-origin",
-      "request": {"op":"chapter_content","chapter_key":"https://piccoma.com/web/product/71/episode/e-31"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/31","body":"<script>var _pdata_ = {isScrambled:false,title:'Paper',img:[{path:'//img.example.org/b.jpg'},{path:''},{path:'//img.example.org/a.jpg'},],}; var _rcm_ = {};</script>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "chapter_content",
+        "chapter_key": "https://piccoma.com/web/product/71/episode/e-31"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/31",
+          "body": "<script>var _pdata_ = {isScrambled:false,title:'Paper',img:[{path:'//img.example.org/b.jpg'},{path:''},{path:'//img.example.org/a.jpg'},],}; var _rcm_ = {};</script>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     },
     {
       "name": "changed-work",
-      "request": {"op":"resolve","version":1,"work_key":"web/product/71","part_key":"web/product/71/episode/e-31"},
-      "responses": [{"url":"https://piccoma.com/web/product/71/episodes?etype=V","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/product/71/episodes?etype=E","body":"<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}},{"url":"https://piccoma.com/web/viewer/71/31","body":"<a>Sign in</a>","contentType":"text/html","expectRequest":{"cookie":false,"credential":"none"}}],
+      "request": {
+        "op": "resolve",
+        "version": 1,
+        "work_key": "web/product/71",
+        "part_key": "web/product/71/episode/e-31"
+      },
+      "responses": [
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=V",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_volumeList\"><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 1</h2></div><a class=\"PCM-prdVol_freeBtn\" data-product_id=\"71\" data-episode_id=\"11\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 2</h2></div><a class=\"PCM-prdVol_trialBtn\" data-product_id=\"71\" data-episode_id=\"12\"></a></li><li><div class=\"PCM-prdVol_title\"><h2>Paper Vol 3</h2></div><a class=\"PCM-prdVol_buyBtn\" data-product_id=\"71\" data-episode_id=\"13\"></a></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/product/71/episodes?etype=E",
+          "body": "<span class=\"PCM-headTitle_name\">Paper</span><ul id=\"js_episodeList\"><li><div class=\"PCM-epList_title\"><h2>Paper Act 1</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"31\"></a><div class=\"PCM-epList_status\"></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 2</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"32\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_point\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 3</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"33\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_waitfree\"></span></div></li><li><div class=\"PCM-epList_title\"><h2>Paper Act 4</h2></div><a class=\"PCM-row\" data-product_id=\"71\" data-episode_id=\"34\"></a><div class=\"PCM-epList_status\"><span class=\"PCM-epList_status_zeroPlus\"></span></div></li></ul>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        },
+        {
+          "url": "https://piccoma.com/web/viewer/71/31",
+          "body": "<a>Sign in</a>",
+          "contentType": "text/html",
+          "expectRequest": {
+            "cookie": false,
+            "credential": "none"
+          }
+        }
+      ],
       "expectError": "source.permission"
     }
   ]

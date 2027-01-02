@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "source": "org.omnira.en.gakamangas",
+  "cases": [
+    {
+      "name": "registration",
+      "request": {
+        "op": "manifest"
+      },
+      "expect": {
+        "kind": "manifest",
+        "manifest": {
+          "id": "org.omnira.en.gakamangas",
+          "name": "GakaMangas",
+          "lang": "en",
+          "nsfw": false,
+          "version": 4,
+          "supports_latest": true
+        }
+      }
+    },
+    {
+      "name": "foreign-origin-denied",
+      "request": {
+        "op": "book_details",
+        "book_key": "https://other.invalid/manga/sample"
+      },
+      "expectError": "source.permission"
+    }
+  ]
+}

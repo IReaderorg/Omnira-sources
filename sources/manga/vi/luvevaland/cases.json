@@ -46,6 +46,55 @@
       }
     },
     {
+      "name": "direct-anchor-chapter-list",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://luvevalandn1.co/truyen-tranh/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://luvevalandn1.co/truyen-tranh/rain",
+          "contentType": "text/html",
+          "body": "<table class=list-chapter><tr data-order=1><td><a href=\"/truyen-tranh/rain/chap-1\">First</a></td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://luvevalandn1.co/truyen-tranh/rain/episode/truyen-tranh/rain/chap-1",
+              "title": "First"
+            }
+          ],
+          "has_next_page": false
+        }
+      }
+    },
+    {
+      "name": "empty-chapter-label-is-ignored",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://luvevalandn1.co/truyen-tranh/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://luvevalandn1.co/truyen-tranh/rain",
+          "contentType": "text/html",
+          "body": "<table class=list-chapter><tr data-order=1><td><a href=\"/truyen-tranh/rain/chap-1\"> </a></td></tr></table>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [],
+          "has_next_page": false
+        }
+      }
+    },
+    {
       "name": "ordered-pages",
       "request": {
         "op": "chapter_content",

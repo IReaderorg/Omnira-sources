@@ -179,9 +179,61 @@
           "contentType": "text/html",
           "body": "",
           "status": 429
+        },
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
         }
       ],
       "expectError": "source.rate_limited"
+    },
+    {
+      "name": "terminal-index-recovers-on-retry",
+      "request": {
+        "op": "chapters",
+        "book_key": "https://merlinshoujo.com/manga/rain",
+        "page": 1
+      },
+      "responses": [
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "",
+          "status": 429
+        },
+        {
+          "url": "https://merlinshoujo.com/manga/rain",
+          "contentType": "text/html",
+          "body": "<a data-sr-chapter href=\"/read/1\"><strong>First</strong><time>02.01.2024</time></a>"
+        }
+      ],
+      "expect": {
+        "kind": "chapter_page",
+        "page": {
+          "chapters": [
+            {
+              "key": "https://merlinshoujo.com/manga/rain/episode/read/1",
+              "title": "First",
+              "date_upload": 1704153600000
+            }
+          ],
+          "has_next_page": false
+        }
+      }
     }
   ]
 }

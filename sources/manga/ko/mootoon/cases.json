@@ -610,7 +610,7 @@
         },
         {
           "url": "https://m.mootoon.co.kr/comic/moo_view.mg?tcode=A1&cuid=abc%3D&isview=R",
-          "body": "<img data-original='https://im.mootoon.co.kr/z.jpg'><img data-original='https://im.mootoon.co.kr/a.jpg'>",
+          "body": "<img data-original='https://unapproved.invalid/z.jpg'><img data-original='https://unapproved.invalid/a.jpg'>",
           "contentType": "text/html"
         }
       ],

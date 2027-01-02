@@ -54,9 +54,11 @@ fn search_encodes_alternatives_separately() {
 }
 
 #[test]
-fn optional_cover_review_keeps_the_legacy_boundary() {
+fn reviewed_external_cover_is_only_a_candidate_for_host_grant_checks() {
     let site = "https://works.test";
     let cdn = "https://art.test/cover.jpg";
+    // Negotiation lets this guest offer an external cover candidate. It does
+    // not approve that origin; the host still applies this source's grants.
     for negotiated in [false, true] {
         let cover = |url: &str| routes::public_cover(site, url.into(), negotiated);
         assert_eq!(

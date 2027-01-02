@@ -234,8 +234,14 @@ pub fn servers(html: &str, layout: ListPage) -> Result<Vec<Row>> {
                 .as_deref()
                 .is_some_and(|s| s.eq_ignore_ascii_case("express"))
                 && raw.starts_with("https://")
-                && let Some(file) = row(&server, &server, raw)
+                && let Some(mut file) = row(&server, &server, raw)
             {
+                // `data-name="express"` selects the provider's literal
+                // server route; visible child text carries the rendition.
+                // Keep the route name out of the user-facing quality label.
+                if krmzy {
+                    file[1] = web::field(&file, 2).map(str::to_owned);
+                }
                 files.push(file);
             }
             continue;

@@ -73,14 +73,7 @@ pub(super) fn by_part(
     // Filtering a restricted or unplayable episode may leave one playable
     // movie. Its sibling's captions must not become that movie's sidecars.
     for file in files {
-        if super::video_format(&file.name).is_none()
-            && !file.name.rsplit_once('.').is_some_and(|(_, ext)| {
-                matches!(
-                    ext.to_ascii_lowercase().as_str(),
-                    "mkv" | "mpg" | "avi" | "ogv" | "ogg"
-                )
-            })
-        {
+        if super::video_format(&file.name).is_none() && super::audio_format(&file.name).is_none() {
             continue;
         }
         if super::restricted(&file.private) {
@@ -104,7 +97,7 @@ pub(super) fn by_part(
             .filter_map(|name| aliases.get(name).copied());
         let group = match matches.next() {
             Some(Some(group)) if matches.all(|other| other == Some(group)) => group,
-            None if groups.len() == 1 => {
+            None if groups.len() == 1 && labelled.is_none() => {
                 let Some(group) = groups.keys().next() else {
                     continue;
                 };

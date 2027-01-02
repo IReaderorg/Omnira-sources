@@ -56,6 +56,11 @@
           "url": "https://api.manga.d34d.one/manga/00000000-0000-4000-8000-000000000001/chapters",
           "contentType": "application/json",
           "body": "[{\"id\": \"00000000-0000-4000-8000-000000000002\", \"version\": 4, \"length\": 2, \"name\": \"Test\", \"number\": 1}]"
+        },
+        {
+          "url": "https://api.manga.d34d.one/manga/00000000-0000-4000-8000-000000000001/chapters",
+          "contentType": "application/json",
+          "body": "[{\"id\": \"00000000-0000-4000-8000-000000000002\", \"version\": 4, \"length\": 2, \"name\": \"Test\", \"number\": 1}]"
         }
       ],
       "expect": {
